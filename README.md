@@ -76,6 +76,56 @@ Build variables interact with this loop:
 - 💎 **Accessory** — passive tradeoffs, AP for HP and beyond
 - 🔄 **Path** — locked mid-battle; might disable parry entirely for burst potential
 
+### Playable Combat Prototype
+
+The design above is the long-term direction. The current prototype implements
+`WORLD -> BATTLE -> WORLD` using the existing `GameState.BATTLE`.
+Talk to Messmer at tile **(25, 12)** with **E** and finish his dialogue to enter.
+
+| Phase | Controls |
+|-------|----------|
+| Offense | **A/D** or arrow keys to select; **E/Enter** to confirm; **X** to end offense |
+| Defense | Tap **Space** when the marker reaches the highlighted window; each attempt costs 1 AP |
+| Victory | **E/Enter** to return to the world |
+| Defeat | **R** to retry, or **E/Enter** to return to the world |
+
+- Each round starts with **6 AP** shared between offense and defense. Ending offense
+  keeps the remaining AP; surviving all enemy strikes restores AP for the next round.
+- Punch costs 1 AP. Slash costs 2 AP and requires a katana; the prototype does not
+  auto-equip one or change the existing inventory/equipment system.
+- Enemy strikes resolve automatically even with no AP or no input. One deflect
+  attempt is allowed per strike: early takes half damage (rounded down), perfect
+  takes no damage, late/missed takes full damage.
+- Temporary timing: perfect at **70-85%** of the strike duration, followed by
+  **36 update ticks** of feedback. Constants live in `BattleManager`; move duration
+  lives in `BattleMove.frameCount`. Updates run at 60 Hz.
+- Losing window focus pauses the battle timer. Held keys do not repeat combat
+  actions or leak into world movement on exit.
+- Victory keeps remaining HP. Retry/return after defeat restores HP **for testing**.
+  Position, equipment, XP and currency are preserved; enemies remain re-challengeable.
+- Rewards, death penalties, counter damage, enemy AP, unparryable moves, items,
+  fleeing and Path effects are **not implemented by this prototype**.
+- `gui/BattleArt.java` draws replaceable 16-bit-style pixel placeholders;
+  `gui/UI_Battle.java` owns the HUD and scales the battle view with letterboxing.
+  Exploration rendering is unchanged. No new dependencies are required.
+
+### Build and Regression Tests
+
+Use **JDK 25 or newer** and set `JAVA_HOME` to that JDK. Run from the repository
+root (macOS/Linux); keep `res` on the runtime classpath:
+
+```sh
+BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/eternafall.XXXXXX")"
+"$JAVA_HOME/bin/javac" --release 25 -encoding UTF-8 -d "$BUILD_DIR" src/*/*.java tests/battle/*.java
+"$JAVA_HOME/bin/java" -Djava.awt.headless=true -cp "${BUILD_DIR}:res" battle.BattleFlowTest
+"$JAVA_HOME/bin/java" -Djava.awt.headless=true -cp "${BUILD_DIR}:res" battle.BattleInputTest
+"$JAVA_HOME/bin/java" -cp "${BUILD_DIR}:res" main.Main
+```
+
+The tests use the standard library only. To export offscreen renders of offense,
+defense, perfect deflect, victory and defeat, pass an existing output directory
+as the argument to `battle.BattleInputTest`.
+
 ---
 
 ## 🌍 Exploration

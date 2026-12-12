@@ -4,6 +4,7 @@ import battle.BattleManager;
 import dialog.DialogManager;
 import entity.Entity;
 import entity.Player;
+import gui.UI_Battle;
 import gui.UI_Dialog;
 import gui.UI_Inventory;
 import gui.UI_Nav;
@@ -16,10 +17,13 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Toolkit;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.image.BufferStrategy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import object.ObjectManager;
 import world.TileManager;
 
@@ -58,7 +62,7 @@ public class GamePanel extends Canvas implements Runnable {
     Thread gameThread;
 
     // GAME STATE
-    public GameState gameState;
+    public volatile GameState gameState;
 
     // UI
     public UserInterface ui = new UserInterface(this);
@@ -70,6 +74,9 @@ public class GamePanel extends Canvas implements Runnable {
 
     // BATTLE
     public BattleManager battleManager = new BattleManager(this);
+    public UI_Battle battleUI = new UI_Battle(this);
+    private final ConcurrentLinkedQueue<Integer> battleInput = new ConcurrentLinkedQueue<>();
+    private volatile boolean battleFocused = true;
 
     // ENTITY AND OBJECT
     public Player player = new Player(this, keyHandler);
@@ -92,7 +99,45 @@ public class GamePanel extends Canvas implements Runnable {
         this.addKeyListener(keyHandler);
         this.setFocusable(true);
         this.setFocusTraversalKeysEnabled(false);
+        this.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent event) {
+                battleFocused = false;
+                keyHandler.resetMovement();
+                keyHandler.clearHeldKeys();
+                battleInput.clear();
+            }
 
+            @Override
+            public void focusGained(FocusEvent event) {
+                battleFocused = true;
+            }
+        });
+
+    }
+
+    public void queueBattleInput(int keyCode) {
+        if (gameState == GameState.BATTLE && battleFocused) battleInput.add(keyCode);
+    }
+
+    public boolean isBattleFocused() { return battleFocused; }
+
+    public void enterBattle() {
+        keyHandler.resetMovement();
+        battleInput.clear();
+        nav.closeAll();
+        dialogManager.forceClose();
+        dialogUI.reset();
+        interactionManager.currentTarget = null;
+        battleUI.reset();
+        gameState = GameState.BATTLE;
+    }
+
+    public void leaveBattle() {
+        keyHandler.resetMovement();
+        keyHandler.suppressHeldKeys();
+        battleInput.clear();
+        gameState = GameState.WORLD;
     }
 
     public void setupGame() {
@@ -183,8 +228,20 @@ public class GamePanel extends Canvas implements Runnable {
             dialogUI.update();
         }
 
-        if (gameState == GameState.BATTLE) {
-            // TODO: battleUI.update() dipanggil di sini setelah UI_Battle dibuat
+        if (gameState == GameState.BATTLE && battleFocused) {
+            Integer key;
+            while ((key = battleInput.poll()) != null) {
+                BattleManager.Phase previousPhase = battleManager.phase;
+                battleUI.onKeyPressed(key);
+                if (gameState != GameState.BATTLE || battleManager.phase != previousPhase) {
+                    battleInput.clear();
+                    break;
+                }
+            }
+            if (gameState == GameState.BATTLE) {
+                battleManager.update();
+                battleUI.update();
+            }
         }
 
         if (fading) {
@@ -257,7 +314,7 @@ public class GamePanel extends Canvas implements Runnable {
         }
 
         if (gameState == GameState.BATTLE) {
-            // TODO: battleUI.draw(g2) dipanggil di sini setelah UI_Battle dibuat
+            battleUI.draw(g2);
         }
 
         // Debug HUD

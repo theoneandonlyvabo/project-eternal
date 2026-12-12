@@ -2,6 +2,8 @@ package main;
 
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class KeyHandler implements KeyListener {
 
@@ -38,6 +40,8 @@ public class KeyHandler implements KeyListener {
     public FacingDirection lastDir = FacingDirection.DOWN;
 
     public boolean checkDrawTime = false;
+    private final Set<Integer> heldKeys = ConcurrentHashMap.newKeySet();
+    private final Set<Integer> suppressedKeys = ConcurrentHashMap.newKeySet();
 
     public KeyHandler(GamePanel gp) {
         this.gp = gp;
@@ -47,6 +51,19 @@ public class KeyHandler implements KeyListener {
         return upPressed || downPressed || leftPressed || rightPressed;
     }
 
+    public void resetMovement() {
+        upPressed = downPressed = leftPressed = rightPressed = interactPressed = false;
+    }
+
+    public void clearHeldKeys() {
+        heldKeys.clear();
+        suppressedKeys.clear();
+    }
+
+    public void suppressHeldKeys() {
+        suppressedKeys.addAll(heldKeys);
+    }
+
     @Override
     public void keyTyped(KeyEvent e) {}
 
@@ -54,6 +71,14 @@ public class KeyHandler implements KeyListener {
     public void keyPressed(KeyEvent e) {
 
         int code = e.getKeyCode();
+        boolean firstPress = heldKeys.add(code);
+        if (suppressedKeys.contains(code)) return;
+
+        if (gp.gameState == GameState.BATTLE) {
+            resetMovement();
+            if (firstPress) gp.queueBattleInput(code);
+            return;
+        }
 
         // ── Dialog aktif ──
         if (gp.dialogManager.isActive) {
@@ -145,6 +170,8 @@ public class KeyHandler implements KeyListener {
     public void keyReleased(KeyEvent e) {
 
         int code = e.getKeyCode();
+        heldKeys.remove(code);
+        suppressedKeys.remove(code);
 
         if (code == KEY_UP)       upPressed = false;
         if (code == KEY_DOWN)     downPressed = false;
