@@ -1,0 +1,15 @@
+---
+tags: [character, deity, boss]
+aliases: [The False Shepherd]
+---
+# Lucian
+
+Ruler of the [[Citadel of Solvar]] and the **penultimate / final world boss** blocking the path to [[Godspire]].
+
+## Domain & Narrative Thread
+- **Concept**: **False Hope** (*"The False Shepherd"*).
+- Built an order on light that was never honest — visually pure white, spotless, radiant, and deeply **spiritual / cult-like**, masking hollow deception underneath.
+
+## Power & Story Role
+- Rose to become King of the world through sheer conviction and persuasion, convincing people that he holds the ultimate truth.
+- Must be defeated in the throne room of the [[Citadel of Solvar]] before [[Eterna]] can breach [[Godspire]] to seek answers from [[Theron]].

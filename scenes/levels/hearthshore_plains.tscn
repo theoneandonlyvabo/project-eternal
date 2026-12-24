@@ -1,0 +1,49 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/hearthshore_plains.gd" id="1_plains_script"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="3_bench"]
+[ext_resource type="PackedScene" path="res://scenes/props/lamp_post.tscn" id="4_lamp_post"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hearthshore"]
+sky_top_color = Color(0.24, 0.42, 0.64, 1)
+sky_horizon_color = Color(0.76, 0.78, 0.72, 1)
+ground_bottom_color = Color(0.22, 0.25, 0.19, 1)
+ground_horizon_color = Color(0.62, 0.66, 0.58, 1)
+sun_angle_max = 28.0
+
+[sub_resource type="Sky" id="Sky_hearthshore"]
+sky_material = SubResource("ProceduralSkyMaterial_hearthshore")
+
+[sub_resource type="Environment" id="Environment_hearthshore"]
+background_mode = 2
+sky = SubResource("Sky_hearthshore")
+ambient_light_source = 3
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.72, 0.76, 0.69, 1)
+fog_density = 0.0065
+fog_sky_affect = 0.35
+
+[node name="HearthshorePlains" type="Node3D"]
+script = ExtResource("1_plains_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_hearthshore")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.369644, 0.44097, 0, 0.766044, 0.642788, -0.573576, -0.527942, 0.629747, 0, 20, 0)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="SpawnArea" type="Node3D" parent="."]
+
+[node name="Bench" parent="SpawnArea" instance=ExtResource("3_bench")]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, -2.6, 0, -1.8)
+
+[node name="LampPost" parent="SpawnArea" instance=ExtResource("4_lamp_post")]
+transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, -0.7, 0, -2.9)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 2.2)

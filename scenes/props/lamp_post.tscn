@@ -1,0 +1,77 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
+albedo_color = Color(0.15, 0.16, 0.18, 1)
+metallic = 0.5
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lantern_glow"]
+albedo_color = Color(1, 0.86, 0.55, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.32, 1)
+emission_energy_multiplier = 2.4
+roughness = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_post"]
+radius = 0.18
+height = 3.6
+
+[node name="LampPost" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+shape = SubResource("CylinderShape3D_post")
+
+[node name="Base" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+radius = 0.24
+height = 0.4
+sides = 6
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="Post" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
+radius = 0.08
+height = 3.3
+sides = 6
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="Arm" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 3.42, 0)
+size = Vector3(0.75, 0.08, 0.08)
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="Brace" type="CSGBox3D" parent="."]
+transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 3.22, 0)
+size = Vector3(0.45, 0.06, 0.06)
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="LanternCap" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.28, 0)
+radius = 0.22
+height = 0.16
+sides = 6
+cone = true
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="LanternGlass" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.04, 0)
+radius = 0.14
+height = 0.34
+sides = 6
+material = SubResource("StandardMaterial3D_lantern_glow")
+
+[node name="LanternBottom" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 2.84, 0)
+radius = 0.16
+height = 0.08
+sides = 6
+material = SubResource("StandardMaterial3D_iron")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.0, 0)
+light_color = Color(1, 0.8, 0.48, 1)
+light_energy = 2.6
+shadow_enabled = true
+omni_range = 13.0
+omni_attenuation = 1.4

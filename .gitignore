@@ -1,0 +1,8 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# OS & Obsidian workspace ignores
+.DS_Store
+docs/.obsidian/workspace.json
+docs/.obsidian/workspace-mobile.json

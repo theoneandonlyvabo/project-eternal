@@ -1,0 +1,16 @@
+---
+tags: [region, landmark, lore]
+aliases: [The Grater]
+---
+# The Crater
+
+*(Working name; dark brown/grey basin in center-west [[Witherfeld]], labeled "The Grater" on early map legend.)*
+
+## Overview
+- Impact site of an **unknown meteor** that introduced and redistributed power and magic across [[Witherfeld]].
+- Because the world is medieval, no one has the technology to analyze what fell from the sky.
+- Direct catalyst for [[Eterna]] accidentally gaining godlike power and falling into [[The Time Loop]], as well as the scattering of [[Withershards]].
+
+## Borders & Visuals
+- Borders [[Hearthshore]], [[Greymore]], and [[Dreadcoast]].
+- Palette: Charcoal/obsidian terrain with an ominous, surreal sky (see [[VISUAL_STYLE]]).
