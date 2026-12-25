@@ -14,7 +14,7 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
   - **Magic 1H (`grip_type = "1h_magic"`, `GroundSword1H`, Hip Sheath)**: `Crater Wand` (`+18%` Spell Power, `+15` Max Arcane; `R2` channels active spell).
   - **Magic 2H (`grip_type = "2h_magic"`, `GroundGS` + 2H IK, Back Sheath)**: `Elder Scepter` (`+35%` Spell Power, `-15%` Arcane cost, `+30` Max Arcane; `R2` channels active spell).
   - Physical damage scales off [[Core Stats|Strength]] and **Blacksmith Upgrades** (`+0..+10`); magic catalysts scale off [[Core Stats|Magicka]] and upgrades.
-- **Relic (`OffHand`)**: Passive gameplay modifiers (e.g. **Iron Shrine Relic** for Stamina Regen + Acuity Gain, **Cinder Fang Talisman** for Acuity Gain + Damage).
+- **Off-Hand (`Relic` OR 1H Dual Wield Weapon)**: Equips either a passive Relic (**Iron Shrine Relic**, **Cinder Fang Talisman**) OR any owned **1H weapon** (`Iron Dagger`, `Curved Falchion`, `Cavalry Saber`, `Needle Rapier`, `Crater Wand`) via `[X]`/`[RMB]`/`[F]` in `InventoryUI` or `D-Pad Left` (`4`) for **True 1H Dual Wield** (`[PAIR]` Powerstance for matched 1H class; `[DUAL]` off-hand left combo for mismatched 1H; auto-tucks onto Right Hip when sheathing or two-handing a 2H weapon).
 - **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Stamina).
 
 ## Inventory, Item Values, Blacksmith & Merchant Economy

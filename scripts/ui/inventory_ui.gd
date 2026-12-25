@@ -87,9 +87,9 @@ func _update_hint() -> void:
 	if hint_label == null:
 		return
 	if _using_gamepad:
-		hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Equip / Use   ·   [LB / RB] Switch Tab   ·   [B / Start] Close"
+		hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Equip/Use   ·   [X] Off-Hand 1H (Dual Wield)   ·   [LB/RB] Tab   ·   [B] Close"
 	else:
-		hint_label.text = "[Arrows / Click] Navigate & Equip / Use   ·   [Tab] Switch Column   ·   [I / Esc] Close"
+		hint_label.text = "[Click] Equip/Use   ·   [RMB / F] Off-Hand 1H (Dual Wield)   ·   [I / Esc] Close"
 
 
 func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
@@ -212,9 +212,16 @@ func _rebuild_inventory_list() -> void:
 			if def.is_empty():
 				continue
 			var slot := str(def.get("slot", ""))
-			var is_eq := str(_inventory.equipped.get(slot, "")) == iid
+			var is_eq_main := str(_inventory.equipped.get(slot, "")) == iid
+			var is_eq_off := (slot == "main_hand" and str(_inventory.equipped.get("off_hand", "")) == iid)
 			var slot_tag := str(InventorySystem.SLOT_LABELS.get(slot, slot)).to_upper()
-			var eq_mark := "  ◆ EQUIPPED" if is_eq else ""
+			var eq_mark := ""
+			if is_eq_main and is_eq_off:
+				eq_mark = "  ◆ DUAL PAIRED"
+			elif is_eq_main:
+				eq_mark = "  ◆ EQUIPPED"
+			elif is_eq_off:
+				eq_mark = "  ◆ OFF-HAND"
 			var btn := _make_item_row("[%s] %s%s" % [slot_tag, _inventory.get_item_display_name(iid), eq_mark], def.get("color", Color.WHITE))
 			var captured_id: String = iid
 			var captured_idx: int = i
@@ -224,6 +231,14 @@ func _rebuild_inventory_list() -> void:
 			)
 			btn.mouse_entered.connect(func():
 				btn.grab_focus()
+			)
+			btn.gui_input.connect(func(ev: InputEvent):
+				if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+					if InventorySystem.is_weapon_one_handed(captured_id):
+						_selected_item_id = captured_id
+						_inventory.equip_offhand_weapon(captured_id)
+						_refresh_all("items", captured_idx)
+						get_viewport().set_input_as_handled()
 			)
 			btn.pressed.connect(func():
 				_selected_item_id = captured_id
@@ -380,11 +395,21 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_inventory") or event.is_action_pressed("ui_cancel"):
 		close_menu()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F:
+		if _active_tab == "gear" and not _selected_item_id.is_empty() and InventorySystem.is_weapon_one_handed(_selected_item_id):
+			_inventory.equip_offhand_weapon(_selected_item_id)
+			_refresh_all("items", maxi(0, _inventory.gear_items.find(_selected_item_id)))
+			get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton and event.pressed:
 		var jb := (event as InputEventJoypadButton).button_index
 		if jb == JOY_BUTTON_B:
 			close_menu()
 			get_viewport().set_input_as_handled()
+		elif jb == JOY_BUTTON_X:
+			if _active_tab == "gear" and not _selected_item_id.is_empty() and InventorySystem.is_weapon_one_handed(_selected_item_id):
+				_inventory.equip_offhand_weapon(_selected_item_id)
+				_refresh_all("items", maxi(0, _inventory.gear_items.find(_selected_item_id)))
+				get_viewport().set_input_as_handled()
 		elif jb == JOY_BUTTON_LEFT_SHOULDER:
 			_switch_tab("gear")
 			get_viewport().set_input_as_handled()

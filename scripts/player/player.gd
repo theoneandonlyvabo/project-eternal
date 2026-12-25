@@ -7,6 +7,7 @@ const SpellSystem := preload("res://scripts/weapons/spell_system.gd")
 const PlayerAnimCtrlScript := preload("res://scripts/player/player_anim_controller.gd")
 const TwoHandGripScript := preload("res://scripts/player/two_hand_grip_modifier.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
+const WeaponSlashTrailScript := preload("res://scripts/vfx/weapon_slash_trail.gd")
 const SoulShrineUIScript := preload("res://scripts/ui/soul_shrine_ui.gd")
 const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
 const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
@@ -116,8 +117,10 @@ signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 @onready var model_root: Node3D = $Visual/Model
 @onready var anim_player: AnimationPlayer = $Visual/Model/AnimationPlayer
 @onready var hand_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/RightHandSocket/HandPivot") as Marker3D
+@onready var left_hand_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/LeftHandSocket/LeftHandPivot") as Marker3D
 @onready var back_sheath_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/BackSheathSocket/BackSheathPivot") as Marker3D
 @onready var hip_sheath_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/HipSheathSocket/HipSheathPivot") as Marker3D
+@onready var off_hip_sheath_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/HipSheathSocket/OffHipSheathPivot") as Marker3D
 @onready var skeleton: Skeleton3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton") as Skeleton3D
 @onready var acuity_light: OmniLight3D = get_node_or_null("Visual/AcuityLight") as OmniLight3D
 @onready var body_collider: CollisionShape3D = $CollisionShape3D
@@ -210,9 +213,13 @@ var _air_peak_vy: float = 0.0
 var _anim_ctrl: PlayerAnimController = null
 var _two_hand_ik: TwoHandGripModifier = null
 
-# Equipped Weapon, Sheathe State & Blade Pill Hitbox (30 TPS)
-var equipped_weapon: String = "" # "" = unarmed, "broadsword" = Medium Broadsword (2H, hip sheath), "dragonslayer" = Heavy Greatsword (2H, back sheath)
+# Equipped Weapons (Main + Off-Hand Dual Wield), Sheathe State, Slash Trails & Blade Pill Hitboxes (30 TPS)
+var equipped_weapon: String = ""
+var equipped_offhand_weapon: String = ""
 var _equipped_weapon_node: Node3D = null
+var _offhand_weapon_node: Node3D = null
+var _main_slash_trail: WeaponSlashTrail = null
+var _off_slash_trail: WeaponSlashTrail = null
 var _is_weapon_sheathed: bool = false
 var _sheathe_anim_ticks: int = 0
 var _sheathe_swap_ticks: int = 0
@@ -220,6 +227,9 @@ var _sheathe_target_state: bool = false
 var _blade_pill_start_local: Vector3 = Vector3(0.0, 0.36, 0.0)
 var _blade_pill_end_local: Vector3 = Vector3(0.0, 1.78, 0.0)
 var _blade_pill_radius: float = 0.28
+var _off_blade_pill_start_local: Vector3 = Vector3(0.0, 0.14, 0.0)
+var _off_blade_pill_end_local: Vector3 = Vector3(0.0, 0.44, 0.0)
+var _off_blade_pill_radius: float = 0.14
 var _attack_tick: int = -1
 var _attack_total_ticks: int = 0
 var _attack_active_start: int = 0
@@ -231,11 +241,14 @@ var _attack_damage: float = 0.0
 var _attack_acuity_gain: float = 5.5
 var _attack_lunge_speed: float = 0.0
 var _attack_is_heavy: bool = false
+var _attack_hand_mode: String = "main" # "main" | "off" | "both"
 var _attack_hit_targets: Array[int] = []
 var _combo_window_ticks: int = 0
-var _buffered_attack_type: String = "" # "" | "normal" | "power"
+var _offhand_combo_step: int = 0
+var _buffered_attack_type: String = "" # "" | "normal" | "power" | "offhand"
 var _buffered_attack_ticks: int = 0
 var _in_jump_attack: bool = false
+var _jump_attack_is_paired: bool = false
 var _active_boss: Node3D = null
 
 const COMBO_CHAIN_WINDOW_TICKS: int = 28 # ~0.93s @ 30 TPS generous window after attack ends to trigger combo!
@@ -255,6 +268,7 @@ var _climb_cooldown_ticks: int = 0
 var _hurtbox_vis: MeshInstance3D = null
 var _attack_hitbox_vis: MeshInstance3D = null
 var _sword_hitbox_vis: MeshInstance3D = null
+var _offhand_hitbox_vis: MeshInstance3D = null
 var _debug_hud_label: Label = null
 
 # Camera lock-on / recenter (R3) + thresholded target switching
@@ -284,7 +298,15 @@ func _ready() -> void:
 		_anim_ctrl = PlayerAnimCtrlScript.new()
 		_anim_ctrl.name = "AnimController"
 		add_child(_anim_ctrl)
-		_anim_ctrl.setup(model_root, anim_player)
+		_anim_ctrl.setup(model_root, anim_player, skeleton)
+
+	_main_slash_trail = WeaponSlashTrailScript.new()
+	_main_slash_trail.name = "MainSlashTrail"
+	add_child(_main_slash_trail)
+
+	_off_slash_trail = WeaponSlashTrailScript.new()
+	_off_slash_trail.name = "OffSlashTrail"
+	add_child(_off_slash_trail)
 
 	if skeleton:
 		_two_hand_ik = TwoHandGripScript.new()
@@ -317,9 +339,12 @@ func _ready() -> void:
 	add_child(_shop_ui)
 	_shop_ui.shop_closed.connect(_on_service_menu_closed)
 
-	# Spawn starter equipped weapon visual (Broadsword default) since Inventory._ready ran before signal hookup
-	if inventory and not str(inventory.equipped.get("main_hand", "")).is_empty():
-		_apply_equipped_weapon_visual(str(inventory.equipped["main_hand"]))
+	# Spawn starter equipped weapon visuals since Inventory._ready ran before signal hookup
+	if inventory:
+		if not str(inventory.equipped.get("main_hand", "")).is_empty():
+			_apply_equipped_weapon_visual(str(inventory.equipped["main_hand"]))
+		if InventorySystem.is_weapon_one_handed(str(inventory.equipped.get("off_hand", ""))):
+			_apply_equipped_offhand_visual(str(inventory.equipped["off_hand"]))
 
 	# Derive initial stats from Core Stats + starter gear
 	_recalculate_stats(true)
@@ -407,6 +432,8 @@ func _sync_all_hud() -> void:
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if slot == "main_hand":
 		_apply_equipped_weapon_visual(item_id)
+	elif slot == "off_hand":
+		_apply_equipped_offhand_visual(item_id if InventorySystem.is_weapon_one_handed(item_id) else "")
 
 
 func _on_path_changed(path_id: String) -> void:
@@ -609,7 +636,7 @@ func _on_shrine_menu_closed() -> void:
 	_is_sitting_at_shrine = false
 	_dialogue_exit_cooldown_ticks = 6
 	if _anim_ctrl:
-		_anim_ctrl.exit_sit_rest(equipped_weapon, _is_weapon_sheathed)
+		_anim_ctrl.exit_sit_rest(equipped_weapon, _is_weapon_sheathed, is_dual_wielding_drawn())
 	_recalculate_stats(false)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -641,10 +668,16 @@ func _clear_combat_states() -> void:
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
 	_combo_step = 0
+	_offhand_combo_step = 0
 	_combo_window_ticks = 0
 	_buffered_attack_type = ""
 	_buffered_attack_ticks = 0
 	_in_jump_attack = false
+	_jump_attack_is_paired = false
+	if _main_slash_trail:
+		_main_slash_trail.clear_immediately()
+	if _off_slash_trail:
+		_off_slash_trail.clear_immediately()
 	if _anim_ctrl:
 		_anim_ctrl.set_hit_stop(false)
 		_anim_ctrl.abort_upper_action()
@@ -707,6 +740,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_buffer_attack("normal")
 	elif not (event is InputEventJoypadMotion) and event.is_action_pressed("main_hand_power", false):
 		_buffer_attack("power")
+	elif event.is_action_pressed("offhand_normal", false) and is_dual_wielding_drawn():
+		_buffer_attack("offhand")
 
 	if event.is_action_pressed("jump", false):
 		_buffered_jump_ticks = 8
@@ -820,6 +855,9 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("main_hand_power"):
 		if _buffered_attack_ticks < 14 or _buffered_attack_type != "power":
 			_buffer_attack("power")
+	elif Input.is_action_just_pressed("offhand_normal") and is_dual_wielding_drawn():
+		if _buffered_attack_ticks < 14 or _buffered_attack_type != "offhand":
+			_buffer_attack("offhand")
 	if Input.is_action_just_pressed("jump"):
 		_buffered_jump_ticks = maxi(_buffered_jump_ticks, 8)
 	if Input.is_action_just_pressed("offhand_secondary"):
@@ -838,7 +876,8 @@ func _physics_process(delta: float) -> void:
 		_update_camera(delta, false)
 		return
 
-	# Tick down non-frozen input buffers
+	# Tick down non-frozen input buffers & step live Weapon Slash Trails
+	_step_weapon_slash_trails()
 	if _buffered_roll_ticks > 0:
 		_buffered_roll_ticks -= 1
 	if _buffered_jump_ticks > 0:
@@ -881,22 +920,35 @@ func _physics_process(delta: float) -> void:
 		_air_peak_vy = minf(_air_peak_vy, velocity.y)
 	elif not _was_on_floor:
 		if _in_jump_attack:
+			var was_paired_jump := _jump_attack_is_paired
 			_in_jump_attack = false
+			_jump_attack_is_paired = false
 			if _has_drawn_sword():
 				var j_dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
-				var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-				var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
-				var wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
-				var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 24.0
-				var is_2h := InventorySystem.is_weapon_two_handed(equipped_weapon)
-				var is_heavy_2h := (equipped_weapon == "dragonslayer" or equipped_weapon == "greataxe" or equipped_weapon == "iron_mace")
-				var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if is_2h else &"MeleeLib/LightJumpAttack"
-				if is_heavy_2h:
-					_start_weapon_attack(j_clip, 22, 2, 12, 16, 19, base_dmg * 1.45 * j_dmg_mult, 9.5, 2.6, 0.88 * w_spd, true)
-				elif is_2h:
-					_start_weapon_attack(j_clip, 19, 2, 10, 14, 17, base_dmg * 1.38 * j_dmg_mult, 6.5, 2.8, 0.96 * w_spd, true)
+				if was_paired_jump and is_powerstancing_drawn():
+					var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+					var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
+					var mdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+					var odef := inventory.get_item_def(equipped_offhand_weapon) if inventory else {}
+					var m_base := float(mdef.get("stats", {}).get("damage", 20.0))
+					var o_base := float(odef.get("stats", {}).get("damage", 20.0))
+					var paired_dmg := (m_base + o_base * (inventory.get_weapon_damage_mult(equipped_offhand_weapon) / maxf(0.1, inventory.get_weapon_damage_mult(equipped_weapon)))) * 0.88 * j_dmg_mult
+					var pj_clip: StringName = &"DualLib/PairedJumpLight" if (anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight")) else &"MeleeLib/LightJumpAttack"
+					_start_weapon_attack(pj_clip, 18, 2, 10, 13, 16, paired_dmg, 7.5, 3.2, 1.04 * w_spd, true, "both")
 				else:
-					_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 5.5, 3.0, 1.05 * w_spd, true)
+					var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+					var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
+					var wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+					var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 24.0
+					var is_2h := InventorySystem.is_weapon_two_handed(equipped_weapon)
+					var is_heavy_2h := (equipped_weapon == "dragonslayer" or equipped_weapon == "greataxe" or equipped_weapon == "iron_mace")
+					var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if is_2h else &"MeleeLib/LightJumpAttack"
+					if is_heavy_2h:
+						_start_weapon_attack(j_clip, 22, 2, 12, 16, 19, base_dmg * 1.45 * j_dmg_mult, 9.5, 2.6, 0.88 * w_spd, true, "main")
+					elif is_2h:
+						_start_weapon_attack(j_clip, 19, 2, 10, 14, 17, base_dmg * 1.38 * j_dmg_mult, 6.5, 2.8, 0.96 * w_spd, true, "main")
+					else:
+						_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 5.5, 3.0, 1.05 * w_spd, true, "main")
 		elif _air_peak_vy < -14.5 and not _is_rolling:
 			_action_lock_ticks = 13
 			if _anim_ctrl:
@@ -941,6 +993,7 @@ func _physics_process(delta: float) -> void:
 		if _spend_stamina(roll_stamina_cost, true):
 			_buffered_roll_ticks = 0
 			_attack_tick = -1
+			_end_slash_trails()
 			_upper_action_ticks = 0
 			_upper_is_punch = false
 			_pending_hit_ticks = 0
@@ -1011,7 +1064,7 @@ func _physics_process(delta: float) -> void:
 		if _pending_spell_ticks == 0:
 			_spawn_arcane_bolt()
 
-	# Active full-body weapon attack (committed until finished unless enemy interrupts; buffers next combo cleanly!)
+	# Active full-body weapon attack (Elden Ring commitment + direct ActionXFade combo chain + move-cancel tail!)
 	if _attack_tick >= 0:
 		_is_guarding = false
 		_attack_tick += 1
@@ -1023,10 +1076,17 @@ func _physics_process(delta: float) -> void:
 		elif _attack_tick <= _attack_active_end:
 			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.5 * delta, 0.0, 1.0))
 
+		# Emit Weapon Slash Trail ribbon across active blade sweep window!
+		var trail_start := maxi(1, _attack_active_start - 1)
+		if _attack_tick == trail_start:
+			_begin_slash_trails_for_current_attack()
+		elif _attack_tick == _attack_active_end + 1:
+			_end_slash_trails()
+
 		if _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end:
 			_check_blade_sweep_hits(_attack_damage, _attack_acuity_gain)
 
-		# Carry entry momentum into heavy forward step-in lunge rather than stopping abruptly
+		# Carry entry momentum into forward step-in lunge rather than braking to a dead stop
 		var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
 		if _attack_tick < _attack_active_start - 3:
 			velocity.x = lerpf(velocity.x, fwd.x * maxf(1.4, _attack_lunge_speed * 0.48), clampf(6.5 * delta, 0.0, 1.0))
@@ -1038,26 +1098,39 @@ func _physics_process(delta: float) -> void:
 			velocity.x = lerpf(velocity.x, 0.0, clampf(9.5 * delta, 0.0, 1.0))
 			velocity.z = lerpf(velocity.z, 0.0, clampf(9.5 * delta, 0.0, 1.0))
 
-		# Wait for full attack animation to complete, then smoothly blend into buffered combo or open wide combo window!
-		if _attack_tick >= _attack_total_ticks:
+		# 1. Elden Ring Combo-Chain Cancel: at cancel_tick, immediately crossfade DIRECTLY into buffered combo!
+		if on_floor and _attack_tick >= _attack_cancel_tick and not _buffered_attack_type.is_empty():
+			var next_atk := _buffered_attack_type
+			_buffered_attack_type = ""
+			_buffered_attack_ticks = 0
 			_attack_tick = -1
+			_end_slash_trails()
 			_combo_window_ticks = COMBO_CHAIN_WINDOW_TICKS
-			if on_floor and not _buffered_attack_type.is_empty():
-				var next_atk := _buffered_attack_type
-				_buffered_attack_type = ""
-				_buffered_attack_ticks = 0
-				if next_atk == "normal" and _trigger_main_hand_normal():
-					move_and_slide()
-					_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
-					_update_camera(delta, false)
-					_update_hitbox_visuals()
-					return
-				elif next_atk == "power" and _trigger_main_hand_power():
-					move_and_slide()
-					_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
-					_update_camera(delta, false)
-					_update_hitbox_visuals()
-					return
+			var fired := false
+			if next_atk == "normal":
+				fired = _trigger_main_hand_normal()
+			elif next_atk == "power":
+				fired = _trigger_main_hand_power()
+			elif next_atk == "offhand":
+				fired = _trigger_offhand_attack()
+			if fired:
+				move_and_slide()
+				_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
+				_update_camera(delta, false)
+				_update_hitbox_visuals()
+				return
+
+		# 2. Elden Ring Move-Cancel Tail: pushing movement during trailing recovery smoothly walks out of stance!
+		if on_floor and _attack_tick >= _attack_move_cancel_tick and move_strength > 0.28:
+			_attack_tick = -1
+			_end_slash_trails()
+			_combo_window_ticks = COMBO_CHAIN_WINDOW_TICKS
+			if _anim_ctrl:
+				_anim_ctrl.abort_full_action(0.14)
+		elif _attack_tick >= _attack_total_ticks:
+			_attack_tick = -1
+			_end_slash_trails()
+			_combo_window_ticks = COMBO_CHAIN_WINDOW_TICKS
 		else:
 			move_and_slide()
 			_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
@@ -1089,17 +1162,23 @@ func _physics_process(delta: float) -> void:
 				_update_hitbox_visuals()
 				return
 
-	# Mid-air Jump Attack with drawn Broadsword or Dragonslayer Greatsword (A + R1 / R2)
+	# Mid-air Jump Attack with drawn weapon (A + R1 / R2, OR A + L1 for Paired Dual Wield Plunge!)
 	if not on_floor and _has_drawn_sword() and not _in_jump_attack:
 		if not _buffered_attack_type.is_empty():
+			var is_paired_j := (_buffered_attack_type == "offhand" and is_powerstancing_drawn())
 			var j_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-			var j_cost := CombatImpactCalculator.get_weapon_stamina_cost(15.0, j_wt)
+			var j_cost := CombatImpactCalculator.get_weapon_stamina_cost(18.0 if is_paired_j else 15.0, j_wt)
 			if _spend_stamina(j_cost, true):
 				_buffered_attack_type = ""
 				_buffered_attack_ticks = 0
 				_in_jump_attack = true
+				_jump_attack_is_paired = is_paired_j
 				visual.rotation.y = _get_attack_aim_yaw()
-				var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if InventorySystem.is_weapon_two_handed(equipped_weapon) else &"MeleeLib/LightJumpAttack"
+				var j_clip: StringName
+				if is_paired_j and anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight"):
+					j_clip = &"DualLib/PairedJumpLight"
+				else:
+					j_clip = &"MeleeLib/HeavyJumpAttack" if InventorySystem.is_weapon_two_handed(equipped_weapon) else &"MeleeLib/LightJumpAttack"
 				if _anim_ctrl:
 					_anim_ctrl.play_full_action(j_clip, 0.50 * CombatImpactCalculator.get_weapon_swing_speed_mult(j_wt) + 0.14, 0.08, 0.16)
 
@@ -1129,7 +1208,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			jumped_this_frame = true
 
-	_is_guarding = Input.is_action_pressed("offhand_normal") and on_floor and (not _in_combat or not _stamina_exhausted)
+	# L1 / RMB holds Guard when NOT dual-wielding; when dual-wielding two 1H weapons, L1 executes Dual/Off-Hand attacks!
+	_is_guarding = (not is_dual_wielding_drawn()) and Input.is_action_pressed("offhand_normal") and on_floor and (not _in_combat or not _stamina_exhausted)
 	var is_alt_walk := Input.is_key_pressed(KEY_ALT)
 	var wants_sprint := _dodge_became_sprint and Input.is_action_pressed("sprint") and move_strength > 0.35 and not is_alt_walk and not _is_guarding
 	if wants_sprint and _is_crouching:
@@ -1456,11 +1536,17 @@ func _handle_action_buttons() -> bool:
 			return _apply_consumable_by_id(inventory.active_consumable_id, true)
 		return false
 
-	# R1 / LMB & R2 / Q: Execute buffered Main Hand attack on the FIRST legal frame (never drops taps!)
+	# R1 / LMB, R2 / Q & Dual-Wield L1 / RMB: Execute buffered attack on the FIRST legal frame (never drops taps!)
 	if not _buffered_attack_type.is_empty():
 		if _upper_action_ticks <= 0 and _sheathe_anim_ticks <= 0:
 			var next_atk := _buffered_attack_type
-			var ok := _trigger_main_hand_normal() if next_atk == "normal" else _trigger_main_hand_power()
+			var ok := false
+			if next_atk == "normal":
+				ok = _trigger_main_hand_normal()
+			elif next_atk == "power":
+				ok = _trigger_main_hand_power()
+			elif next_atk == "offhand":
+				ok = _trigger_offhand_attack()
 			if ok:
 				_buffered_attack_type = ""
 				_buffered_attack_ticks = 0
@@ -1720,7 +1806,7 @@ func _perform_soul_shrine_respawn() -> void:
 	_reset_world_enemies()
 
 	if _anim_ctrl:
-		_anim_ctrl.reset_alive(equipped_weapon, _is_weapon_sheathed)
+		_anim_ctrl.reset_alive(equipped_weapon, _is_weapon_sheathed, is_dual_wielding_drawn())
 	elif not _is_weapon_sheathed and InventorySystem.is_weapon_two_handed(equipped_weapon):
 		_play_anim(&"MeleeLib/HeavyIdle", 0.0, 1.0, true)
 	elif not _is_weapon_sheathed and not equipped_weapon.is_empty():
@@ -2083,10 +2169,16 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	_upper_action_ticks = 0
 	_upper_is_punch = false
 	_combo_step = 0
+	_offhand_combo_step = 0
 	_combo_window_ticks = 0
 	_buffered_attack_type = ""
 	_buffered_attack_ticks = 0
 	_in_jump_attack = false
+	_jump_attack_is_paired = false
+	if _main_slash_trail:
+		_main_slash_trail.clear_immediately()
+	if _off_slash_trail:
+		_off_slash_trail.clear_immediately()
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
 	_action_lock_ticks = 9
@@ -2107,8 +2199,28 @@ func equip_weapon(weapon_id: String) -> void:
 		_apply_equipped_weapon_visual(weapon_id)
 
 
+func equip_offhand_weapon(weapon_id: String) -> void:
+	if inventory:
+		if weapon_id.is_empty():
+			inventory.unequip_slot("off_hand")
+		else:
+			inventory.add_gear(weapon_id, false)
+			if str(inventory.equipped.get("off_hand", "")) != weapon_id:
+				inventory.equip_offhand_weapon(weapon_id)
+	else:
+		_apply_equipped_offhand_visual(weapon_id)
+
+
 func _has_drawn_sword() -> bool:
 	return not equipped_weapon.is_empty() and not _is_weapon_sheathed
+
+
+func is_dual_wielding_drawn() -> bool:
+	return _has_drawn_sword() and InventorySystem.is_weapon_one_handed(equipped_weapon) and not equipped_offhand_weapon.is_empty()
+
+
+func is_powerstancing_drawn() -> bool:
+	return is_dual_wielding_drawn() and InventorySystem.is_dual_wield_paired(equipped_weapon, equipped_offhand_weapon)
 
 
 func is_weapon_sheathed() -> bool:
@@ -2167,29 +2279,109 @@ func _get_drawn_weapon_local_xform(weapon_id: String) -> Transform3D:
 
 
 func _mount_weapon_node() -> void:
-	if _equipped_weapon_node == null or not is_instance_valid(_equipped_weapon_node):
-		return
-	var target_parent: Node3D = hand_pivot
-	var local_xform := _get_drawn_weapon_local_xform(equipped_weapon)
-	if _is_weapon_sheathed:
-		var use_back := InventorySystem.is_weapon_back_sheathed(equipped_weapon)
-		if use_back and back_sheath_pivot:
-			target_parent = back_sheath_pivot
-			local_xform = Transform3D.IDENTITY
-		elif not use_back and hip_sheath_pivot:
-			target_parent = hip_sheath_pivot
-			local_xform = Transform3D.IDENTITY
-	if target_parent == null:
-		return
-	if _equipped_weapon_node.get_parent() != target_parent:
-		if _equipped_weapon_node.get_parent() != null:
-			_equipped_weapon_node.get_parent().remove_child(_equipped_weapon_node)
-		target_parent.add_child(_equipped_weapon_node)
-	_equipped_weapon_node.transform = local_xform
-	if _two_hand_ik:
-		var geo := WeaponMeshBuilder.get_weapon_geometry(equipped_weapon)
-		_two_hand_ik.weapon_local_xform = _get_drawn_weapon_local_xform(equipped_weapon)
-		_two_hand_ik.lower_hilt_y = float(geo.get("lower_hilt_y", -0.14))
+	if _equipped_weapon_node != null and is_instance_valid(_equipped_weapon_node):
+		var target_parent: Node3D = hand_pivot
+		var local_xform := _get_drawn_weapon_local_xform(equipped_weapon)
+		if _is_weapon_sheathed:
+			var use_back := InventorySystem.is_weapon_back_sheathed(equipped_weapon)
+			if use_back and back_sheath_pivot:
+				target_parent = back_sheath_pivot
+				local_xform = Transform3D.IDENTITY
+			elif not use_back and hip_sheath_pivot:
+				target_parent = hip_sheath_pivot
+				local_xform = Transform3D.IDENTITY
+		if target_parent != null:
+			if _equipped_weapon_node.get_parent() != target_parent:
+				if _equipped_weapon_node.get_parent() != null:
+					_equipped_weapon_node.get_parent().remove_child(_equipped_weapon_node)
+				target_parent.add_child(_equipped_weapon_node)
+			_equipped_weapon_node.transform = local_xform
+		if _two_hand_ik:
+			var geo := WeaponMeshBuilder.get_weapon_geometry(equipped_weapon)
+			_two_hand_ik.weapon_local_xform = _get_drawn_weapon_local_xform(equipped_weapon)
+			_two_hand_ik.lower_hilt_y = float(geo.get("lower_hilt_y", -0.14))
+
+	# Mount Off-Hand 1H Weapon: in LeftHandPivot when drawn with 1H main-hand, else tucked onto Right Hip (OffHipSheathPivot)!
+	if _offhand_weapon_node != null and is_instance_valid(_offhand_weapon_node):
+		var off_drawn := (not _is_weapon_sheathed) and (equipped_weapon.is_empty() or InventorySystem.is_weapon_one_handed(equipped_weapon))
+		var off_parent: Node3D = left_hand_pivot if (off_drawn and left_hand_pivot != null) else off_hip_sheath_pivot
+		if off_parent != null:
+			if _offhand_weapon_node.get_parent() != off_parent:
+				if _offhand_weapon_node.get_parent() != null:
+					_offhand_weapon_node.get_parent().remove_child(_offhand_weapon_node)
+				off_parent.add_child(_offhand_weapon_node)
+			_offhand_weapon_node.transform = Transform3D.IDENTITY
+
+
+func _apply_equipped_offhand_visual(weapon_id: String) -> void:
+	if _offhand_weapon_node and is_instance_valid(_offhand_weapon_node):
+		_offhand_weapon_node.queue_free()
+		_offhand_weapon_node = null
+	if _offhand_hitbox_vis and is_instance_valid(_offhand_hitbox_vis):
+		_offhand_hitbox_vis.queue_free()
+		_offhand_hitbox_vis = null
+	if _off_slash_trail:
+		_off_slash_trail.clear_immediately()
+
+	equipped_offhand_weapon = weapon_id if InventorySystem.is_weapon_one_handed(weapon_id) else ""
+	_offhand_combo_step = 0
+
+	if not equipped_offhand_weapon.is_empty() and left_hand_pivot:
+		_offhand_weapon_node = WeaponMeshBuilder.build_weapon_node(equipped_offhand_weapon)
+		var geo := WeaponMeshBuilder.get_weapon_geometry(equipped_offhand_weapon)
+		_off_blade_pill_start_local = geo.get("start", Vector3(0.0, 0.14, 0.0))
+		_off_blade_pill_end_local = geo.get("end", Vector3(0.0, 0.44, 0.0))
+		_off_blade_pill_radius = float(geo.get("radius", 0.14))
+
+	if _offhand_weapon_node != null:
+		_mount_weapon_node()
+		var pill_h := _off_blade_pill_start_local.distance_to(_off_blade_pill_end_local) + _off_blade_pill_radius * 2.0
+		_offhand_hitbox_vis = HitboxDebug.create_capsule_mesh(_off_blade_pill_radius, pill_h, HitboxDebug.COL_HITBOX_ACTIVE)
+		_offhand_hitbox_vis.name = "OffhandHitboxVis"
+		_offhand_hitbox_vis.position = (_off_blade_pill_start_local + _off_blade_pill_end_local) * 0.5
+		_offhand_hitbox_vis.visible = false
+		_offhand_weapon_node.add_child(_offhand_hitbox_vis)
+
+
+func _get_slash_trail_colors(weapon_id: String) -> Array[Color]:
+	if _acuity_active:
+		return [Color(1.0, 0.92, 0.54, 0.92), Color(0.84, 0.58, 0.18, 0.0)]
+	if InventorySystem.is_weapon_magic_catalyst(weapon_id) or _arcane_buff_ticks > 0:
+		return [Color(0.40, 0.96, 0.88, 0.88), Color(0.14, 0.54, 0.68, 0.0)]
+	if _attack_is_heavy:
+		return [Color(1.0, 0.86, 0.58, 0.88), Color(0.76, 0.36, 0.18, 0.0)]
+	return [Color(0.95, 0.96, 1.0, 0.82), Color(0.54, 0.62, 0.74, 0.0)]
+
+
+func _begin_slash_trails_for_current_attack() -> void:
+	var life := 8 if _attack_is_heavy else 6
+	if (_attack_hand_mode == "main" or _attack_hand_mode == "both") and _main_slash_trail and _has_drawn_sword():
+		var cols := _get_slash_trail_colors(equipped_weapon)
+		_main_slash_trail.begin_swing(cols[0], cols[1], life)
+	if (_attack_hand_mode == "off" or _attack_hand_mode == "both") and _off_slash_trail and is_dual_wielding_drawn():
+		var cols_o := _get_slash_trail_colors(equipped_offhand_weapon)
+		_off_slash_trail.begin_swing(cols_o[0], cols_o[1], life)
+
+
+func _end_slash_trails() -> void:
+	if _main_slash_trail:
+		_main_slash_trail.end_swing()
+	if _off_slash_trail:
+		_off_slash_trail.end_swing()
+
+
+func _step_weapon_slash_trails() -> void:
+	if _main_slash_trail != null and _equipped_weapon_node != null and is_instance_valid(_equipped_weapon_node):
+		var p := get_blade_pill_world_segment()
+		_main_slash_trail.step_trail(p["a"], p["b"])
+	elif _main_slash_trail != null:
+		_main_slash_trail.clear_immediately()
+
+	if _off_slash_trail != null and _offhand_weapon_node != null and is_instance_valid(_offhand_weapon_node):
+		var po := get_offhand_blade_pill_world_segment()
+		_off_slash_trail.step_trail(po["a"], po["b"])
+	elif _off_slash_trail != null:
+		_off_slash_trail.clear_immediately()
 
 
 func _apply_equipped_weapon_visual(weapon_id: String) -> void:
@@ -2199,6 +2391,8 @@ func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 	if _sword_hitbox_vis and is_instance_valid(_sword_hitbox_vis):
 		_sword_hitbox_vis.queue_free()
 		_sword_hitbox_vis = null
+	if _main_slash_trail:
+		_main_slash_trail.clear_immediately()
 
 	equipped_weapon = weapon_id
 	_is_weapon_sheathed = false
@@ -2313,40 +2507,46 @@ func _trigger_main_hand_normal() -> bool:
 	var aim_yaw := _get_attack_aim_yaw()
 	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
 
-	# A. 1H Melee & Magic 1H (iron_dagger, curved_falchion, duelist_saber, needle_rapier, crater_wand)
+	# A. 1H Melee & Magic 1H (4-hit Elden Ring Light1->Light2->Light3->Light4 chain!)
 	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
 		var chaining_1h := _combo_window_ticks > 0
-		_combo_step = ((_combo_step % 3) + 1) if chaining_1h else 1
+		_combo_step = ((_combo_step % 4) + 1) if chaining_1h else 1
 		if active_wid == "iron_dagger":
 			var spd := 1.48 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"MeleeLib/Slash1", 21, 7, 13, 16, 18, base_dmg * dmg_mult, 4.5, 2.8, spd, false)
+				_start_weapon_attack(&"MeleeLib/Slash1", 21, 6, 12, 15, 18, base_dmg * dmg_mult, 4.5, 2.8, spd, false, "main")
 			elif _combo_step == 2:
-				_start_weapon_attack(&"MeleeLib/Slash2", 21, 6, 12, 16, 18, base_dmg * 1.08 * dmg_mult, 4.5, 3.0, spd, false)
+				_start_weapon_attack(&"MeleeLib/Slash2", 21, 6, 12, 15, 18, base_dmg * 1.08 * dmg_mult, 4.5, 3.0, spd, false, "main")
+			elif _combo_step == 3:
+				_start_weapon_attack(&"MeleeLib/Stab1", 22, 6, 13, 16, 19, base_dmg * 1.18 * dmg_mult, 5.0, 3.5, spd, false, "main")
 			else:
-				_start_weapon_attack(&"MeleeLib/Stab1", 23, 7, 14, 17, 20, base_dmg * 1.24 * dmg_mult, 5.5, 3.6, spd, false)
+				_start_weapon_attack(&"MeleeLib/SlashUppercut", 25, 8, 15, 19, 22, base_dmg * 1.28 * dmg_mult, 5.8, 3.8, spd * 0.96, true, "main")
 			return true
 		if active_wid == "needle_rapier":
-			var spd := 1.32 * wt_speed
+			var spd := 1.34 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"MeleeLib/Stab1", 24, 9, 15, 19, 22, base_dmg * dmg_mult, 5.0, 3.9, spd, false)
+				_start_weapon_attack(&"MeleeLib/Stab1", 23, 8, 14, 17, 20, base_dmg * dmg_mult, 5.0, 3.9, spd, false, "main")
 			elif _combo_step == 2:
-				_start_weapon_attack(&"MeleeLib/Slash2", 25, 9, 16, 20, 23, base_dmg * 1.06 * dmg_mult, 5.0, 3.4, spd, false)
+				_start_weapon_attack(&"MeleeLib/Slash2", 24, 8, 15, 18, 21, base_dmg * 1.06 * dmg_mult, 5.0, 3.4, spd, false, "main")
+			elif _combo_step == 3:
+				_start_weapon_attack(&"MeleeLib/Stab1", 23, 8, 14, 17, 20, base_dmg * 1.14 * dmg_mult, 5.5, 4.2, spd, false, "main")
 			else:
-				_start_weapon_attack(&"MeleeLib/Stab1", 26, 9, 16, 20, 23, base_dmg * 1.28 * dmg_mult, 6.0, 4.5, spd * 0.94, true)
+				_start_weapon_attack(&"MeleeLib/Slash3", 30, 11, 19, 24, 27, base_dmg * 1.32 * dmg_mult, 6.2, 4.6, spd * 0.94, true, "main")
 			return true
 		if active_wid == "crater_wand":
 			var spd := 1.36 * wt_speed
-			_start_weapon_attack(&"MeleeLib/Slash1", 23, 8, 15, 18, 21, base_dmg * dmg_mult, 4.5, 2.4, spd, false)
+			_start_weapon_attack(&"MeleeLib/Slash1", 23, 8, 15, 18, 21, base_dmg * dmg_mult, 4.5, 2.4, spd, false, "main")
 			return true
-		# Curved Falchion / Cavalry Saber: sweeping 1H Slash1 -> Slash2 -> SlashUppercut!
-		var spd_sw := 1.26 * wt_speed
+		# Curved Falchion / Cavalry Saber: 4-hit Elden Ring Slash1 -> Slash2 -> SlashUppercut -> Slash3!
+		var spd_sw := 1.28 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"MeleeLib/Slash1", 27, 11, 18, 22, 25, base_dmg * dmg_mult, 5.0, 3.2, spd_sw, false)
+			_start_weapon_attack(&"MeleeLib/Slash1", 26, 9, 16, 19, 22, base_dmg * dmg_mult, 5.0, 3.3, spd_sw, false, "main")
 		elif _combo_step == 2:
-			_start_weapon_attack(&"MeleeLib/Slash2", 27, 9, 16, 21, 24, base_dmg * 1.08 * dmg_mult, 5.0, 3.4, spd_sw, false)
+			_start_weapon_attack(&"MeleeLib/Slash2", 26, 8, 15, 19, 22, base_dmg * 1.08 * dmg_mult, 5.0, 3.5, spd_sw, false, "main")
+		elif _combo_step == 3:
+			_start_weapon_attack(&"MeleeLib/SlashUppercut", 30, 11, 19, 23, 26, base_dmg * 1.18 * dmg_mult, 5.8, 3.9, spd_sw * 0.96, false, "main")
 		else:
-			_start_weapon_attack(&"MeleeLib/SlashUppercut", 32, 13, 21, 25, 29, base_dmg * 1.24 * dmg_mult, 6.0, 3.8, spd_sw * 0.95, true)
+			_start_weapon_attack(&"MeleeLib/Slash3", 34, 12, 22, 27, 30, base_dmg * 1.32 * dmg_mult, 6.5, 4.3, spd_sw * 0.95, true, "main")
 		return true
 
 	# B. Heavy 2H Melee (dragonslayer, greataxe, iron_mace): slow devastating 2-hit 2H cleaves!
@@ -2437,9 +2637,9 @@ func _trigger_main_hand_power() -> bool:
 
 	if drawn_sword and grip == "1h":
 		_combo_step = 0
-		var clip_1h: StringName = &"MeleeLib/Stab1" if (active_wid == "needle_rapier" or active_wid == "iron_dagger") else &"MeleeLib/Slash3"
+		var clip_1h: StringName = &"MeleeLib/Stab1" if (active_wid == "needle_rapier" or active_wid == "iron_dagger") else &"MeleeLib/SlashRelease"
 		var spd := 1.18 * wt_speed
-		_start_weapon_attack(clip_1h, 30, 12, 20, 24, 28, base_dmg * 1.50 * dmg_mult, 7.0, 4.8, spd, true)
+		_start_weapon_attack(clip_1h, 30, 11, 19, 23, 27, base_dmg * 1.50 * dmg_mult, 7.0, 4.8, spd, true, "main")
 		return true
 
 	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
@@ -2471,7 +2671,74 @@ func _trigger_main_hand_power() -> bool:
 	return true
 
 
-func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, move_cancel_tick: int, dmg: float, acuity_gain: float, lunge: float, anim_spd: float, is_heavy: bool = false) -> void:
+func _trigger_offhand_attack() -> bool:
+	# True Elden Ring 1H Dual Wield on L1 / RMB:
+	#   - Matched 1H class (e.g. Dual Daggers / Dual Sabers / Dual Falchions / Dual Rapiers):
+	#       3-hit Paired Powerstance Combo (PairedLight1 -> PairedLight2 [X-Slash] -> PairedLight3 [Cross]) hitting with BOTH blades!
+	#   - Mismatched 1H (e.g. Saber + Dagger, or Saber + Crater Wand):
+	#       2-hit Off-Hand Left Combo (LeftSlash1 -> LeftSlash2) using Left Blade, OR casts active Spell if off-hand is Wand!
+	if not is_dual_wielding_drawn() or _attack_tick >= 0:
+		return false
+
+	# Off-hand Magic 1H Wand casts active spell on L1!
+	if InventorySystem.is_weapon_magic_catalyst(equipped_offhand_weapon):
+		return _trigger_cast_arcane()
+
+	var main_wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+	var off_wdef := inventory.get_item_def(equipped_offhand_weapon) if inventory else {}
+	var main_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+	var off_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_offhand_weapon)
+	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+	var main_upg := inventory.get_weapon_damage_mult(equipped_weapon) if inventory else 1.0
+	var off_upg := inventory.get_weapon_damage_mult(equipped_offhand_weapon) if inventory else 1.0
+	var off_dmg_mult := dmg_mult * (off_upg / maxf(0.1, main_upg))
+
+	var aim_yaw := _get_attack_aim_yaw()
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+
+	# A. PAIRED POWERSTANCE (matched 1H weapon class in both hands!)
+	if is_powerstancing_drawn():
+		var pair_wt := main_wt + off_wt * 0.65
+		var cost := CombatImpactCalculator.get_weapon_stamina_cost(15.0, pair_wt)
+		if not _spend_stamina(cost, true):
+			return false
+		_set_crouch(false)
+		var chaining := _combo_window_ticks > 0
+		_offhand_combo_step = ((_offhand_combo_step % 3) + 1) if chaining else 1
+		var spd := 1.24 * CombatImpactCalculator.get_weapon_swing_speed_mult(pair_wt * 0.65)
+		var m_base := float(main_wdef.get("stats", {}).get("damage", 20.0))
+		var o_base := float(off_wdef.get("stats", {}).get("damage", 20.0))
+		var pair_dmg := (m_base * dmg_mult + o_base * off_dmg_mult) * 0.72
+		if _offhand_combo_step == 1:
+			var c1: StringName = &"DualLib/PairedLight1" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight1")) else &"MeleeLib/Slash1"
+			_start_weapon_attack(c1, 27, 8, 17, 20, 23, pair_dmg, 6.2, 3.6, spd, false, "both")
+		elif _offhand_combo_step == 2:
+			var c2: StringName = &"DualLib/PairedLight2" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight2")) else &"MeleeLib/Slash2"
+			_start_weapon_attack(c2, 28, 8, 17, 21, 24, pair_dmg * 1.12, 6.8, 4.0, spd, false, "both")
+		else:
+			var c3: StringName = &"DualLib/PairedLight3" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight3")) else &"MeleeLib/SlashUppercut"
+			_start_weapon_attack(c3, 33, 10, 21, 25, 29, pair_dmg * 1.28, 7.6, 4.4, spd * 0.96, true, "both")
+		return true
+
+	# B. MISMATCHED OFF-HAND 1H LEFT COMBO (LeftLight1 -> LeftLight2)
+	var cost_l := CombatImpactCalculator.get_weapon_stamina_cost(unarmed_r1_stamina, off_wt)
+	if not _spend_stamina(cost_l, true):
+		return false
+	_set_crouch(false)
+	var chaining_l := _combo_window_ticks > 0
+	_offhand_combo_step = (2 if (_offhand_combo_step == 1 and chaining_l) else 1)
+	var spd_l := 1.32 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
+	var off_base := float(off_wdef.get("stats", {}).get("damage", 16.0))
+	if _offhand_combo_step == 1:
+		var cl1: StringName = &"DualLib/LeftSlash1" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash1")) else &"MeleeLib/SlashL1"
+		_start_weapon_attack(cl1, 24, 7, 15, 18, 21, off_base * off_dmg_mult, 4.8, 3.2, spd_l, false, "off")
+	else:
+		var cl2: StringName = &"DualLib/LeftSlash2" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash2")) else &"MeleeLib/SlashL1"
+		_start_weapon_attack(cl2, 25, 7, 15, 19, 22, off_base * 1.12 * off_dmg_mult, 5.2, 3.5, spd_l, false, "off")
+	return true
+
+
+func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, move_cancel_tick: int, dmg: float, acuity_gain: float, lunge: float, anim_spd: float, is_heavy: bool = false, hand_mode: String = "main") -> void:
 	_attack_tick = 0
 	_attack_total_ticks = total_ticks
 	_attack_active_start = act_start
@@ -2483,10 +2750,11 @@ func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: in
 	_attack_acuity_gain = acuity_gain
 	_attack_lunge_speed = lunge
 	_attack_is_heavy = is_heavy
+	_attack_hand_mode = hand_mode
 	_attack_hit_targets.clear()
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(anim_name, anim_spd, 0.10, 0.18)
+		_anim_ctrl.play_full_action(anim_name, anim_spd, 0.10, 0.16)
 
 
 func get_blade_pill_world_segment() -> Dictionary:
@@ -2499,11 +2767,25 @@ func get_blade_pill_world_segment() -> Dictionary:
 	return {"a": seg_a, "b": seg_b, "radius": _blade_pill_radius}
 
 
+func get_offhand_blade_pill_world_segment() -> Dictionary:
+	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.45 + Vector3(0.0, 1.05, 0.0)
+	var seg_b := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 1.12 + Vector3(0.0, 1.05, 0.0)
+	if _offhand_weapon_node != null and is_instance_valid(_offhand_weapon_node):
+		seg_a = _offhand_weapon_node.to_global(_off_blade_pill_start_local)
+		seg_b = _offhand_weapon_node.to_global(_off_blade_pill_end_local)
+	return {"a": seg_a, "b": seg_b, "radius": _off_blade_pill_radius}
+
+
 func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
-	var pill := get_blade_pill_world_segment()
-	var seg_a: Vector3 = pill["a"]
-	var seg_b: Vector3 = pill["b"]
-	var pill_radius: float = float(pill["radius"])
+	var pills: Array[Dictionary] = []
+	if _attack_hand_mode == "main" or _attack_hand_mode == "both":
+		pills.append(get_blade_pill_world_segment())
+	if (_attack_hand_mode == "off" or _attack_hand_mode == "both") and is_dual_wielding_drawn():
+		pills.append(get_offhand_blade_pill_world_segment())
+	if pills.is_empty():
+		pills.append(get_blade_pill_world_segment())
+
+	var impact_wid := equipped_offhand_weapon if _attack_hand_mode == "off" else equipped_weapon
 	var max_hit_stop := 0
 	var attacker_w := get_total_weight()
 
@@ -2522,24 +2804,35 @@ func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
 		var e_a := enemy_node.global_position + Vector3(0.0, minf(enemy_rad, enemy_height * 0.45), 0.0)
 		var e_b := enemy_node.global_position + Vector3(0.0, maxf(enemy_height - enemy_rad, enemy_height * 0.55), 0.0)
 
-		# Exact 3D Pill-vs-Capsule intersection along sword blade segment!
-		var closest := Geometry3D.get_closest_points_between_segments(seg_a, seg_b, e_a, e_b)
-		var pt_blade: Vector3 = closest[0]
-		var pt_enemy: Vector3 = closest[1]
-		if pt_blade.distance_to(pt_enemy) <= pill_radius + enemy_rad:
+		# Exact 3D Pill-vs-Capsule intersection across active main/off-hand blade segments!
+		var did_hit := false
+		var hit_point := enemy_node.global_position + Vector3(0.0, 1.15, 0.0)
+		for pill in pills:
+			var seg_a: Vector3 = pill["a"]
+			var seg_b: Vector3 = pill["b"]
+			var pill_radius: float = float(pill["radius"])
+			var closest := Geometry3D.get_closest_points_between_segments(seg_a, seg_b, e_a, e_b)
+			var pt_blade: Vector3 = closest[0]
+			var pt_enemy: Vector3 = closest[1]
+			if pt_blade.distance_to(pt_enemy) <= pill_radius + enemy_rad:
+				did_hit = true
+				hit_point = pt_blade.lerp(pt_enemy, 0.5)
+				break
+
+		if did_hit:
 			_attack_hit_targets.append(iid)
 			var strike_dir := enemy_node.global_position - global_position
 			strike_dir.y = 0.0
 			strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
 			var defender_w: float = float(enemy_node.get_total_weight()) if enemy_node.has_method("get_total_weight") else 78.0
 			var enemy_hp: float = float(enemy_node.get("hp")) if "hp" in enemy_node else 100.0
-			var wdef := inventory.get_item_def(equipped_weapon) if (inventory and not equipped_weapon.is_empty()) else {}
-			var base_poise := float(wdef.get("poise_dmg", 22.0)) * (1.45 if _attack_is_heavy else 1.0)
+			var wdef := inventory.get_item_def(impact_wid) if (inventory and not impact_wid.is_empty()) else {}
+			var paired_poise_bonus := 1.48 if _attack_hand_mode == "both" else 1.0
+			var base_poise := float(wdef.get("poise_dmg", 22.0)) * (1.45 if _attack_is_heavy else 1.0) * paired_poise_bonus
 			var poise_dmg := base_poise * float(_effective_stats.get("poise_dmg_mult", 1.0))
 			var impact := CombatImpactCalculator.compute_hit_impact(
-				attacker_w, defender_w, strike_dir, equipped_weapon, _attack_is_heavy, _acuity_active, enemy_hp <= damage, poise_dmg, false
+				attacker_w, defender_w, strike_dir, impact_wid, _attack_is_heavy, _acuity_active, enemy_hp <= damage, poise_dmg, false
 			)
-			var hit_point := pt_blade.lerp(pt_enemy, 0.5)
 			enemy_node.take_hit(damage, self, impact, hit_point, strike_dir)
 			add_acuity(acuity_gain)
 			max_hit_stop = maxi(max_hit_stop, int(impact["hit_stop_frames"]))
@@ -2653,7 +2946,9 @@ func _update_hitbox_visuals() -> void:
 		_attack_hitbox_vis.visible = show_dbg and _attack_hitbox_vis_ticks > 0
 	var gs_active := _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end
 	if _sword_hitbox_vis:
-		_sword_hitbox_vis.visible = show_dbg and gs_active and not _is_weapon_sheathed
+		_sword_hitbox_vis.visible = show_dbg and gs_active and not _is_weapon_sheathed and (_attack_hand_mode == "main" or _attack_hand_mode == "both")
+	if _offhand_hitbox_vis:
+		_offhand_hitbox_vis.visible = show_dbg and gs_active and is_dual_wielding_drawn() and (_attack_hand_mode == "off" or _attack_hand_mode == "both")
 
 	if _debug_hud_label:
 		_debug_hud_label.visible = show_dbg
@@ -2955,11 +3250,12 @@ func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bo
 		is_guarding,
 		equipped_weapon,
 		loco_scale,
-		_is_weapon_sheathed
+		_is_weapon_sheathed,
+		is_dual_wielding_drawn()
 	)
 
-	# Drive 2-Handed Left-Arm Grip IK for every unsheathed sword above Dagger grade!
+	# Drive 2-Handed Left-Arm Grip IK for every unsheathed 2H weapon (including mid-air 2H jump attacks; 0.0 loco_assist during swings so swings sweep wide!)
 	if _two_hand_ik:
-		var use_2h := is_holding_two_handed() and not _is_dead and not _is_rolling and not _is_climbing and not _is_crouching and _sheathe_anim_ticks <= 0 and _upper_action_ticks <= 0 and _action_lock_ticks <= 0 and is_on_floor()
+		var use_2h := is_holding_two_handed() and not _is_dead and not _is_rolling and not _is_climbing and not _is_crouching and _sheathe_anim_ticks <= 0 and _upper_action_ticks <= 0 and _action_lock_ticks <= 0 and (is_on_floor() or _in_jump_attack)
 		_two_hand_ik.target_weight = 1.0 if use_2h else 0.0
-		_two_hand_ik.loco_assist_weight = (0.20 if _attack_tick >= 0 else 1.0) if use_2h else 0.0
+		_two_hand_ik.loco_assist_weight = (0.0 if (_attack_tick >= 0 or _in_jump_attack) else 1.0) if use_2h else 0.0

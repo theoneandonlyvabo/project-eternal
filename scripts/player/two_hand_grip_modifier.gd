@@ -83,9 +83,9 @@ func _process_modification() -> void:
 	var chest_fwd := chest_pose.basis.z.normalized()
 	var chest_left := chest_pose.basis.x.normalized()
 
-	# 1. Gentle Right-Upper-Arm inward tuck during idle/walk/run so the sword sits cleanly across
-	# the front-right chest/shoulder where BOTH hands comfortably grip the hilt!
-	# (In +X=Left, +Y=Up, +Z=Fwd: +angle around +Y brings right arm FORWARD & INWARD toward centerline!)
+	# 1. Gentle Right-Upper-Arm inward tuck ONLY during idle/walk/run (loco_assist_weight = 0 during swings so swings sweep full wide!)
+	#    For medium 2H swords (Broadsword/Longsword/Katana), positions the hilt squarely across chest like Elden Ring 2H;
+	#    for heavy colossal weapons (Dragonslayer/Greataxe), preserves heavy shoulder-rest silhouette!
 	if _idx_r_upper >= 0 and _current_loco_assist > 0.001:
 		var assist := _current_weight * _current_loco_assist
 		var tuck_q := Quaternion(chest_up, deg_to_rad(36.0 * assist)) * Quaternion(chest_left, deg_to_rad(8.0 * assist))

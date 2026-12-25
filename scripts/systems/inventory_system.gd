@@ -772,9 +772,52 @@ static func is_weapon_two_handed(weapon_id: String) -> bool:
 	return g == "2h" or g == "2h_magic"
 
 
+static func is_weapon_one_handed(weapon_id: String) -> bool:
+	if weapon_id.is_empty():
+		return false
+	var g := get_weapon_grip_type(weapon_id)
+	return g == "1h" or g == "1h_magic"
+
+
 static func is_weapon_magic_catalyst(weapon_id: String) -> bool:
 	var g := get_weapon_grip_type(weapon_id)
 	return g == "1h_magic" or g == "2h_magic"
+
+
+static func is_dual_wield_paired(main_id: String, off_id: String) -> bool:
+	if main_id.is_empty() or off_id.is_empty():
+		return false
+	if get_weapon_grip_type(main_id) != "1h" or get_weapon_grip_type(off_id) != "1h":
+		return false
+	var mdef: Dictionary = ITEM_DB.get(main_id, {})
+	var odef: Dictionary = ITEM_DB.get(off_id, {})
+	return str(mdef.get("weapon_class", "")) == str(odef.get("weapon_class", ""))
+
+
+func is_dual_wielding() -> bool:
+	var m := str(equipped.get("main_hand", ""))
+	var o := str(equipped.get("off_hand", ""))
+	return is_weapon_one_handed(m) and is_weapon_one_handed(o)
+
+
+func is_powerstancing() -> bool:
+	return is_dual_wield_paired(str(equipped.get("main_hand", "")), str(equipped.get("off_hand", "")))
+
+
+func equip_offhand_weapon(item_id: String) -> bool:
+	if not ITEM_DB.has(item_id) or not gear_items.has(item_id):
+		return false
+	if not is_weapon_one_handed(item_id):
+		return false
+	if str(equipped.get("off_hand", "")) == item_id:
+		unequip_slot("off_hand")
+		return false
+	equipped["off_hand"] = item_id
+	equipment_changed.emit("off_hand", item_id)
+	stats_changed.emit()
+	inventory_changed.emit()
+	quick_slots_changed.emit()
+	return true
 
 
 static func is_weapon_back_sheathed(weapon_id: String) -> bool:
@@ -933,7 +976,8 @@ func cycle_relic() -> String:
 	var pool: Array[String] = [""]
 	for gid in gear_items:
 		var def := get_item_def(gid)
-		if str(def.get("slot", "")) == "off_hand":
+		var slot := str(def.get("slot", ""))
+		if slot == "off_hand" or (slot == "main_hand" and is_weapon_one_handed(gid)):
 			pool.append(gid)
 	if pool.size() <= 1:
 		return str(equipped["off_hand"])
@@ -942,6 +986,12 @@ func cycle_relic() -> String:
 	var next_id := pool[(idx + 1) % pool.size()]
 	if next_id.is_empty():
 		unequip_slot("off_hand")
+	elif is_weapon_one_handed(next_id):
+		equipped["off_hand"] = next_id
+		equipment_changed.emit("off_hand", next_id)
+		stats_changed.emit()
+		inventory_changed.emit()
+		quick_slots_changed.emit()
 	else:
 		equip_gear(next_id)
 	return next_id
@@ -1082,6 +1132,12 @@ func get_hud_quick_slot_state() -> Dictionary:
 		main_short = "%s +%d" % [main_short, upg]
 	var relic_id := str(equipped.get("off_hand", ""))
 	var relic_def := get_item_def(relic_id)
+	var off_is_wep := is_weapon_one_handed(relic_id)
+	var off_short := str(relic_def.get("short_name", "NONE")) if not relic_def.is_empty() else "NONE"
+	if off_is_wep:
+		var o_upg := get_weapon_upgrade_level(relic_id)
+		var mode_tag := "PAIR" if is_powerstancing() else "DUAL"
+		off_short = "%s%s [%s]" % [off_short, (" +%d" % o_upg if o_upg > 0 else ""), mode_tag]
 	var cons_def := get_item_def(active_consumable_id)
 	var spell := get_active_spell()
 	return {
@@ -1089,7 +1145,10 @@ func get_hud_quick_slot_state() -> Dictionary:
 		"main_hand_name": main_short,
 		"main_hand_color": main_def.get("color", Color(0.76, 0.74, 0.68)) if not main_def.is_empty() else Color(0.76, 0.74, 0.68),
 		"off_hand_id": relic_id,
-		"off_hand_name": str(relic_def.get("short_name", "NONE")) if not relic_def.is_empty() else "NONE",
+		"off_hand_name": off_short,
+		"off_hand_is_weapon": off_is_wep,
+		"is_dual_wield": is_dual_wielding(),
+		"is_paired_dual": is_powerstancing(),
 		"off_hand_color": relic_def.get("color", Color(0.46, 0.50, 0.52)) if not relic_def.is_empty() else Color(0.46, 0.50, 0.52),
 		"consumable_id": active_consumable_id,
 		"consumable_name": str(cons_def.get("short_name", "NONE")) if not cons_def.is_empty() else "NONE",

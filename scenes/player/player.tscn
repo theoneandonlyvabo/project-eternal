@@ -46,6 +46,13 @@ bone_idx = 14
 [node name="HandPivot" type="Marker3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton/RightHandSocket"]
 transform = Transform3D(-4.37114e-08, 1, -4.37114e-08, 0, -4.37114e-08, -1, -1, -4.37114e-08, 1.91069e-15, 0, 0.085, 0.025)
 
+[node name="LeftHandSocket" type="BoneAttachment3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton"]
+bone_name = "LeftHand"
+bone_idx = 10
+
+[node name="LeftHandPivot" type="Marker3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton/LeftHandSocket"]
+transform = Transform3D(0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0.085, -0.025)
+
 [node name="BackSheathSocket" type="BoneAttachment3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton"]
 bone_name = "Chest"
 bone_idx = 3
@@ -59,6 +66,9 @@ bone_idx = 1
 
 [node name="HipSheathPivot" type="Marker3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton/HipSheathSocket"]
 transform = Transform3D(0.9903, 0.14, 0, 0.0961, -0.68, 0.727, 0.1018, -0.72, -0.6866, 0.19, 0.04, 0.10)
+
+[node name="OffHipSheathPivot" type="Marker3D" parent="Visual/Model/HumanoidRoot/GeneralSkeleton/HipSheathSocket"]
+transform = Transform3D(0.9903, -0.14, 0, -0.0961, -0.68, 0.727, -0.1018, -0.72, -0.6866, -0.19, 0.04, 0.10)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Visual/Model"]
 callback_mode_process = 0

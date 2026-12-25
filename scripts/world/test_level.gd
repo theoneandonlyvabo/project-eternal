@@ -218,6 +218,8 @@ func _build_interactables_zone(parent: Node3D) -> void:
 	_place_pickup(zone, Vector3(7.2, 0.0, -9.5), "Iron Shrine Relic", "iron_relic", 1, 0, 0, Color(0.78, 0.86, 0.96), 0)
 	_place_pickup(zone, Vector3(9.9, 0.0, -9.5), "Coin Pouch (+75)", "", 1, 0, 75, Color(0.98, 0.82, 0.30), 180)
 	_place_pickup(zone, Vector3(12.6, 0.0, -9.5), "Ashen Iron Greaves", "iron_greaves", 1, 0, 0, Color(0.76, 0.78, 0.84), 0)
+	_place_pickup(zone, Vector3(7.6, 0.0, -3.5), "Cavalry Saber (1H)", "duelist_saber", 1, 0, 0, Color(0.86, 0.84, 0.74), 0)
+	_place_pickup(zone, Vector3(9.8, 0.0, -3.5), "Iron Dagger (1H)", "iron_dagger", 1, 0, 0, Color(0.76, 0.80, 0.84), 0)
 
 	var broadsword := BROADSWORD_SCENE.instantiate()
 	broadsword.position = Vector3(3.0, 0.0, -3.5)
