@@ -118,11 +118,11 @@ func get_interact_position() -> Vector3:
 
 func _get_role_idle_anim() -> StringName:
 	if npc_role == "blacksmith" or npc_role == "story":
-		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_FoldArms_Loop"):
-			return &"UAL2/Idle_FoldArms_Loop"
+		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_FoldArms"):
+			return &"UAL2/Idle_FoldArms"
 	elif npc_role == "merchant" or npc_role == "ambient":
-		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Lantern_Loop"):
-			return &"UAL2/Idle_Lantern_Loop"
+		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Lantern"):
+			return &"UAL2/Idle_Lantern"
 	return &"UAL/Idle"
 
 

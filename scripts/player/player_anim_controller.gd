@@ -529,7 +529,7 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	sm.add_node(&"JumpStart", jump_start, Vector2(260, 120))
 
 	var air_loop := AnimationNodeAnimation.new()
-	air_loop.animation = &"UAL2/NinjaJump_Idle_Loop" if _anim_player.has_animation(&"UAL2/NinjaJump_Idle_Loop") else &"UAL/Jump"
+	air_loop.animation = &"UAL2/NinjaJump_Idle" if _anim_player.has_animation(&"UAL2/NinjaJump_Idle") else &"UAL/Jump"
 	sm.add_node(&"AirLoop", air_loop, Vector2(460, 120))
 
 	var air_light := AnimationNodeAnimation.new()
@@ -686,13 +686,13 @@ func update_locomotion(
 	_carry_weight = move_toward(_carry_weight, carry_target, (1.0 / 0.12) * delta)
 	anim_tree.set("parameters/WeaponCarryBlend/blend_amount", _carry_weight)
 
-	# 5. Upper-body Guard overlay (UAL2 Sword_Block_Loop for weapons, Idle_Shield_Loop for unarmed!)
+	# 5. Upper-body Guard overlay (UAL2 Sword_Block_Loop for weapons, Idle_Shield for unarmed!)
 	if _guard_anim_node:
 		var want_guard_clip: StringName
 		if has_drawn_weapon and _anim_player.has_animation(&"UAL2/Sword_Block_Loop"):
 			want_guard_clip = &"UAL2/Sword_Block_Loop"
-		elif not has_drawn_weapon and _anim_player.has_animation(&"UAL2/Idle_Shield_Loop"):
-			want_guard_clip = &"UAL2/Idle_Shield_Loop"
+		elif not has_drawn_weapon and _anim_player.has_animation(&"UAL2/Idle_Shield"):
+			want_guard_clip = &"UAL2/Idle_Shield"
 		else:
 			want_guard_clip = &"MeleeLib/Guarding"
 		if _guard_anim_node.animation != want_guard_clip:

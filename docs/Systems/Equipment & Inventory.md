@@ -7,7 +7,7 @@ Carried forward and adapted from the legacy draft to deliver deep build variety 
 
 ## 6 Equipment Slots
 Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryUI` (`I` / `Start`) plus live quick-slots (`1–4` / D-Pad):
-- **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Stamina/Arcane/Poise bonuses and contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`) used by the [[Combat System]] weight-based pushback calculator, constrained by carry weight from [[Core Stats|Endurance]].
+- **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Guard Stability/Arcane/Poise bonuses and contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`) used by the [[Combat System]] weight-based pushback calculator, constrained by carry weight from [[Core Stats|Endurance]].
 - **Armament (`MainHand`) — 12 Weapon Subclasses Across 4 Grip Categories (`scripts/weapons/weapon_mesh_builder.gd`)**:
   - **1H / Dual-Wield Ready (`grip_type = "1h"`, `GroundSword1H`, Hip Sheath)**: `Iron Dagger` (Dagger, high `1.35x` riposte), `Curved Falchion` (Machete/Falchion), `Cavalry Saber` (Saber), `Needle Rapier` (Rapier, piercing thrusts & `1.30x` riposte).
   - **2H Melee (`grip_type = "2h"`, `GroundGS` + live 2H Left-Arm IK)**: `Regular Broadsword` *(default starter, medium, hip sheath)*, `Knight Longsword` (hip sheath), `Ashen Katana` (hip sheath, fast draws & `+10%` Acuity gain), `Flanged War Mace` (back sheath, high `44` poise break), `Bearded Greataxe` (back sheath, heavy cleave), `Dragonslayer Greatsword` (back sheath, colossal `18 kg` slab).
@@ -15,7 +15,7 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
   - **Magic 2H (`grip_type = "2h_magic"`, `GroundGS` + 2H IK, Back Sheath)**: `Elder Scepter` (`+35%` Spell Power, `-15%` Arcane cost, `+30` Max Arcane; `R2` channels active spell).
   - Physical damage scales off [[Core Stats|Strength]] and **Blacksmith Upgrades** (`+0..+10`); magic catalysts scale off [[Core Stats|Magicka]] and upgrades.
 - **Off-Hand (`Relic` OR 1H Dual Wield Weapon)**: Equips either a passive Relic (**Iron Shrine Relic**, **Cinder Fang Talisman**) OR any owned **1H weapon** (`Iron Dagger`, `Curved Falchion`, `Cavalry Saber`, `Needle Rapier`, `Crater Wand`) via `[X]`/`[RMB]`/`[F]` in `InventoryUI` or `D-Pad Left` (`4`) for **True 1H Dual Wield** (`[PAIR]` Powerstance for matched 1H class; `[DUAL]` off-hand left combo for mismatched 1H; auto-tucks onto Right Hip when sheathing or two-handing a 2H weapon).
-- **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Stamina).
+- **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Attack Power & Acuity buildup).
 
 ## Inventory, Item Values, Blacksmith & Merchant Economy
 - **Gear Inventory**: Stores Armors, Armaments, Relics, Accessories; equipping/unequipping recalculates derived stats immediately.
@@ -30,7 +30,7 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
   - **Coin**: Standard world currency spent at the **Blacksmith** (weapon upgrades) and **Merchant Shop** (buying/selling wares; affected by [[Hearthshore]] [[Faction System|barter perks]]).
 
 ## Four-Corner HUD + Bottom-Center Boss Bar (`PlayerHUD`)
-- **Top-Left**: `VITALITY` (HP + delayed drain trail + rolling `-XX`/`+XX`), `ARCANE` bar, `STAMINA` bar (exhaustion indicator), `◈ ACUITY` bar (`◈ ACUITY · UNBROKEN` pale-gold pulse + `STAGGER+` when full), plus live `EXPLORING` vs. `⚔ IN COMBAT` stance indicator.
+- **Top-Left**: `VITALITY` (HP + delayed drain trail + rolling `-XX`/`+XX`), `ARCANE` bar, `◈ ACUITY` bar (`◈ ACUITY · UNBROKEN` pale-gold pulse + `STAGGER+` when full), plus live `EXPLORING` vs. `⚔ IN COMBAT` stance indicator (no Stamina bar clutter).
 - **Bottom-Left**: 4-slot Equipment Cross HUD (Active Arcane Spell with type tag `PROJ`/`AREA`/`CAST`/`CONJ`/`BUFF` + `5/T` cycle hint, Relic, Main-Hand Armament showing live `+N` tier & `ARM`/`BACK`/`HIP` sheath state, Quick Consumable with stack counter) + Inventory shortcut hint.
 - **Bottom-Center (Boss Fight Mode)**: Minimalist *Elden Ring*-style **Boss Health Bar** — shadowed title-case boss name (`Shard Golem`) on top-left, cumulative damage tally on top-right, and a thin 11px deep-crimson HP bar with gold damage trail and tarnished-iron border.
 - **Bottom-Right**: **[[Withershards]]** & **Coins** counters with rolling gain deltas.

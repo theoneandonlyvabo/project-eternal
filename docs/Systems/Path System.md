@@ -13,7 +13,7 @@ The bridge between **roleplay identity** and **mechanical build** for [[Eterna]]
 ## Implemented Paths (`scripts/systems/path_system.gd`, Sworn at Any [[Soul Shrine]])
 1. **Path of the Unbound** *(Default)*: Balanced stance with full access to neutral parry, guard, weapons, and arcane spells without restrictions.
 2. **Path of the Shattered Edge**: **Disables Parry** — `L2`/`F` transforms into **Shatter Burst** (explosive crimson AoE shockwave dealing heavy damage & stance break), paired with **`+30%` Physical Damage** and **`+35%` Poise Break**.
-3. **Path of the Iron Sentinel**: Defensive counter-specialist — **`+3` frames** added to active Parry window (`11` ticks @ 30 TPS), **`+40%` Riposte Critical multiplier**, and **`-25%` Guard Block stamina cost**.
+3. **Path of the Iron Sentinel**: Defensive counter-specialist — **`+3` frames** added to active Parry window (`11` ticks @ 30 TPS), **`+40%` Riposte Critical multiplier**, and **`-25%` Guard Posture loss** when blocking.
 4. **Path of the Crater Conduit**: Glass-cannon arcane channeler — **`-25%` Spell Arcane cost**, **`+28%` Spell Power**, and **`+3` bonus Acuity per spell hit**, in exchange for **`-15%` Max HP**.
 
 ## Open Narrative Ties

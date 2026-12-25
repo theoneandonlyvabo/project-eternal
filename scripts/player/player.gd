@@ -236,6 +236,22 @@ var _in_jump_attack: bool = false
 var _jump_attack_is_paired: bool = false
 var _active_boss: Node3D = null
 
+# Synchronized 2-Stage Elden Ring Riposte Critical Strike state (30 TPS — zero frame-0 instant damage!)
+var _is_riposting: bool = false
+var _riposte_tick: int = -1
+var _riposte_target: Node3D = null
+var _riposte_total_damage: float = 0.0
+var _riposte_stage1_damage: float = 0.0
+var _riposte_stage2_damage: float = 0.0
+var _riposte_weapon_id: String = ""
+var _riposte_align_pos: Vector3 = Vector3.ZERO
+var _riposte_align_yaw: float = 0.0
+const RIPOSTE_IMPACT1_TICK: int = 11
+const RIPOSTE_STAGE2_ANIM_TICK: int = 16
+const RIPOSTE_IMPACT2_TICK: int = 27
+const RIPOSTE_CANCEL_TICK: int = 35
+const RIPOSTE_TOTAL_TICKS: int = 40
+
 const COMBO_CHAIN_WINDOW_TICKS: int = 28 # ~0.93s @ 30 TPS generous window after attack ends to trigger combo!
 
 # Vault & Ledge Mantle Traversal State (30 TPS)
@@ -659,6 +675,9 @@ func _clear_combat_states() -> void:
 	_buffered_attack_ticks = 0
 	_in_jump_attack = false
 	_jump_attack_is_paired = false
+	_is_riposting = false
+	_riposte_tick = -1
+	_riposte_target = null
 	if _main_slash_trail:
 		_main_slash_trail.clear_immediately()
 	if _off_slash_trail:
@@ -900,6 +919,11 @@ func _physics_process(delta: float) -> void:
 	# Active Vault / Ledge Mantle deterministic 30 TPS traversal
 	if _is_climbing:
 		_step_vault_or_mantle(delta)
+		return
+
+	# Active 2-Stage Elden Ring Riposte Critical Strike choreography (0: align + drive-in -> 11: impale 30% -> 16: wrench/slam -> 27: finisher 70%!)
+	if _is_riposting:
+		_step_riposte_sequence(delta)
 		return
 
 	_process_stick_camera(delta)
@@ -1982,7 +2006,11 @@ func _set_crouch(enable: bool) -> void:
 # ---------------------------------------------------------------------------
 
 func is_invincible() -> bool:
-	return _iframes_active or _is_dead
+	return _iframes_active or _is_riposting or _is_dead
+
+
+func is_riposting() -> bool:
+	return _is_riposting
 
 
 func is_parrying() -> bool:
@@ -2139,6 +2167,9 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	_buffered_attack_ticks = 0
 	_in_jump_attack = false
 	_jump_attack_is_paired = false
+	_is_riposting = false
+	_riposte_tick = -1
+	_riposte_target = null
 	if _main_slash_trail:
 		_main_slash_trail.clear_immediately()
 	if _off_slash_trail:
@@ -2416,8 +2447,10 @@ func _try_execute_riposte() -> bool:
 		return false
 	var to_t := target.global_position - global_position
 	to_t.y = 0.0
-	if to_t.length_squared() > 0.001:
-		visual.rotation.y = atan2(to_t.x, to_t.z)
+	var dir_to_t := to_t.normalized() if to_t.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
+	var align_yaw := atan2(dir_to_t.x, dir_to_t.z)
+	var stand_dist: float = float(target.get_riposte_stand_distance()) if target.has_method("get_riposte_stand_distance") else 1.18
+	var desired_pos := Vector3(target.global_position.x - dir_to_t.x * stand_dist, global_position.y, target.global_position.z - dir_to_t.z * stand_dist)
 
 	var active_wid := equipped_weapon if _has_drawn_sword() else ""
 	var wdef := inventory.get_item_def(active_wid) if (inventory and not active_wid.is_empty()) else {}
@@ -2427,29 +2460,116 @@ func _try_execute_riposte() -> bool:
 	var wep_riposte := float(wdef.get("riposte_mult", 1.0)) if not wdef.is_empty() else 1.0
 	var crit_dmg := base_dmg * dmg_mult * path_riposte * wep_riposte
 
-	var strike_dir := to_t.normalized() if to_t.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
-	var def_w: float = float(target.get_total_weight()) if target.has_method("get_total_weight") else 78.0
-	var impact := CombatImpactCalculator.compute_hit_impact(get_total_weight(), def_w, strike_dir, active_wid, true, _acuity_active, false, 0.0, true)
+	# Lock victim in place BEFORE frame 1 so damage lands ONLY on synchronized Impale (tick 11) & Rip-Out Finisher (tick 27)!
+	if target.has_method("begin_riposte_victim"):
+		target.begin_riposte_victim(self)
 
 	_set_crouch(false)
+	_is_guarding = false
 	_combo_step = 0
-	_action_lock_ticks = 24
-	_iframes_active = false
-	var rip_clip: StringName = &"UAL2/Sword_Heavy_Slam" if InventorySystem.is_weapon_two_handed(active_wid) else &"UAL2/Sword_Dash"
-	if anim_player == null or not anim_player.has_animation(rip_clip):
-		rip_clip = &"MeleeLib/HeavyRelease" if InventorySystem.is_weapon_two_handed(active_wid) else &"MeleeLib/Stab1"
+	_offhand_combo_step = 0
+	_buffered_attack_type = ""
+	_buffered_attack_ticks = 0
+	_is_riposting = true
+	_riposte_tick = 0
+	_riposte_target = target
+	_riposte_total_damage = crit_dmg
+	_riposte_stage1_damage = crit_dmg * 0.30
+	_riposte_stage2_damage = crit_dmg - _riposte_stage1_damage
+	_riposte_weapon_id = active_wid
+	_riposte_align_pos = desired_pos
+	_riposte_align_yaw = align_yaw
+	visual.rotation.y = align_yaw
+	velocity = Vector3.ZERO
+
+	# Stage 1 Animation: Drive-In Impale / Gut-Cleave!
+	var stage1_clip: StringName
+	if active_wid.is_empty():
+		stage1_clip = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Jab"
+	elif InventorySystem.is_weapon_two_handed(active_wid):
+		stage1_clip = &"UAL2/Sword_Heavy_A" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Heavy_A")) else &"MeleeLib/Heavy1"
+	else:
+		stage1_clip = &"UAL2/Sword_Dash" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Dash")) else &"MeleeLib/Stab1"
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(rip_clip, 1.24, 0.06, 0.18)
-
-	if target.has_method("receive_riposte"):
-		target.receive_riposte(crit_dmg, self, impact)
-	add_acuity(18.0)
-	_hit_stop_ticks = 5
-	if _anim_ctrl:
-		_anim_ctrl.set_hit_stop(true)
-	banner_requested.emit("RIPOSTE CRITICAL  ·  -%d" % int(roundf(crit_dmg)), Color(1.0, 0.90, 0.36), 54)
+		_anim_ctrl.play_full_action(stage1_clip, 1.04, 0.06, 0.14)
 	return true
+
+
+func _step_riposte_sequence(delta: float) -> void:
+	_is_guarding = false
+	_riposte_tick += 1
+
+	# Smoothly glide player into exact facing alignment in front of victim during Stage 1 drive-in
+	if _riposte_tick <= 8:
+		global_position = global_position.lerp(_riposte_align_pos, clampf(16.0 * delta, 0.0, 1.0))
+	visual.rotation.y = lerp_angle(visual.rotation.y, _riposte_align_yaw, clampf(20.0 * delta, 0.0, 1.0))
+	velocity = Vector3.ZERO
+
+	# Golden-amber critical slash trails during Stage 1 Drive-In (ticks 5..12) and Stage 2 Finisher (ticks 22..30)
+	if _riposte_tick == 5 or _riposte_tick == 22:
+		if _has_drawn_sword() and _main_slash_trail:
+			_main_slash_trail.begin_swing(Color(1.0, 0.90, 0.42, 0.96), Color(0.86, 0.44, 0.14, 0.0), 8)
+	elif _riposte_tick == 12 or _riposte_tick == 30:
+		_end_slash_trails()
+
+	var target_valid := _riposte_target != null and is_instance_valid(_riposte_target) and not (_riposte_target.has_method("is_dead") and bool(_riposte_target.is_dead()))
+
+	# IMPACT 1 (tick 11): Impale Hit — 30% of total Riposte Crit Damage + 3f hit-stop + white flash + blood burst!
+	if _riposte_tick == RIPOSTE_IMPACT1_TICK and target_valid:
+		var strike_dir := Vector3(sin(_riposte_align_yaw), 0.0, cos(_riposte_align_yaw)).normalized()
+		var def_w: float = float(_riposte_target.get_total_weight()) if _riposte_target.has_method("get_total_weight") else 78.0
+		var imp1 := CombatImpactCalculator.compute_hit_impact(get_total_weight(), def_w, strike_dir, _riposte_weapon_id, false, _acuity_active, false, 0.0, false)
+		imp1["hit_stop_frames"] = 3
+		if _riposte_target.has_method("receive_riposte_stage1"):
+			_riposte_target.receive_riposte_stage1(_riposte_stage1_damage, self, imp1)
+		_hit_stop_ticks = 3
+		if _anim_ctrl:
+			_anim_ctrl.set_hit_stop(true)
+
+	# STAGE 2 TRANSITION (tick 16): Wrench & Brutal Execution Finisher via Ping-Pong ActionXFade!
+	elif _riposte_tick == RIPOSTE_STAGE2_ANIM_TICK:
+		var stage2_clip: StringName
+		var stage2_spd: float = 1.26
+		if _riposte_weapon_id.is_empty():
+			stage2_clip = &"UAL/Punch_Cross"
+			stage2_spd = 0.94
+		elif InventorySystem.is_weapon_two_handed(_riposte_weapon_id):
+			stage2_clip = &"UAL2/Sword_Heavy_Slam" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Heavy_Slam")) else &"MeleeLib/HeavyRelease"
+			stage2_spd = 1.28
+		else:
+			stage2_clip = &"UAL2/Sword_Regular_C" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Regular_C")) else &"MeleeLib/Slash3"
+			stage2_spd = 1.26
+		if _anim_ctrl:
+			_anim_ctrl.play_full_action(stage2_clip, stage2_spd, 0.08, 0.18)
+
+	# IMPACT 2 (tick 27): Rip-Out / Slam Detonation — remaining 70% Critical Damage + 5f hit-stop + massive blood + banner!
+	elif _riposte_tick == RIPOSTE_IMPACT2_TICK and target_valid:
+		var strike_dir := Vector3(sin(_riposte_align_yaw), 0.0, cos(_riposte_align_yaw)).normalized()
+		var def_w: float = float(_riposte_target.get_total_weight()) if _riposte_target.has_method("get_total_weight") else 78.0
+		var imp2 := CombatImpactCalculator.compute_hit_impact(get_total_weight(), def_w, strike_dir, _riposte_weapon_id, true, _acuity_active, false, 0.0, true)
+		if _riposte_target.has_method("receive_riposte"):
+			_riposte_target.receive_riposte(_riposte_stage2_damage, self, imp2, _riposte_total_damage)
+		add_acuity(18.0)
+		_hit_stop_ticks = 5
+		if _anim_ctrl:
+			_anim_ctrl.set_hit_stop(true)
+		banner_requested.emit("RIPOSTE CRITICAL  ·  -%d" % int(roundf(_riposte_total_damage)), Color(1.0, 0.90, 0.36), 56)
+
+	# Early roll/move cancel at recovery tail (tick 35) for crisp arcade-y RPG flow!
+	var raw_m := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
+	var early_exit := _riposte_tick >= RIPOSTE_CANCEL_TICK and (raw_m.length() > 0.25 or _buffered_roll_ticks > 0 or not _buffered_attack_type.is_empty())
+	if early_exit or _riposte_tick >= RIPOSTE_TOTAL_TICKS:
+		_is_riposting = false
+		_riposte_tick = -1
+		_riposte_target = null
+		_end_slash_trails()
+		if early_exit and _anim_ctrl:
+			_anim_ctrl.abort_full_action(0.14)
+
+	_update_locomotion_blend(delta, Vector3.ZERO, false, false, false)
+	_update_camera(delta, false)
+	_update_hitbox_visuals()
 
 
 func _trigger_main_hand_normal() -> bool:
@@ -3178,12 +3298,14 @@ func _update_camera(delta: float, _sprinting: bool) -> void:
 			_recentering_camera = false
 
 	camera_pitch.position.x = lerpf(camera_pitch.position.x, shoulder_offset, clampf(10.0 * delta, 0.0, 1.0))
-	# Zero sprint zoom/FOV distortion: camera zoom & FOV stay steady during walk/sprint (only shift for boss framing!)
-	var desired_zoom := _target_zoom + float(boss_cam["zoom_bonus"])
-	spring_arm.spring_length = lerpf(spring_arm.spring_length, desired_zoom, clampf(4.5 * delta, 0.0, 1.0))
+	# Zero sprint zoom/FOV distortion: camera zoom & FOV stay steady during walk/sprint; tighten cinematically on Riposte Critical!
+	var riposte_zoom_delta := -0.55 if _is_riposting else 0.0
+	var riposte_fov_delta := -5.5 if _is_riposting else 0.0
+	var desired_zoom := maxf(min_zoom, _target_zoom + float(boss_cam["zoom_bonus"]) + riposte_zoom_delta)
+	spring_arm.spring_length = lerpf(spring_arm.spring_length, desired_zoom, clampf(6.5 * delta if _is_riposting else 4.5 * delta, 0.0, 1.0))
 
-	var target_fov := base_fov + float(boss_cam["fov_bonus"])
-	camera.fov = lerpf(camera.fov, target_fov, clampf(4.5 * delta, 0.0, 1.0))
+	var target_fov := base_fov + float(boss_cam["fov_bonus"]) + riposte_fov_delta
+	camera.fov = lerpf(camera.fov, target_fov, clampf(6.5 * delta if _is_riposting else 4.5 * delta, 0.0, 1.0))
 
 
 func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bool, is_guarding: bool, jumped: bool) -> void:
@@ -3225,8 +3347,8 @@ func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bo
 		is_dual_wielding_drawn()
 	)
 
-	# Drive 2-Handed Left-Arm Grip IK for every unsheathed 2H weapon (including mid-air 2H jump attacks; 0.0 loco_assist during swings so swings sweep wide!)
+	# Drive 2-Handed Left-Arm Grip IK for every unsheathed 2H weapon (including Riposte & mid-air 2H jump attacks; 0.0 loco_assist during swings so swings sweep wide!)
 	if _two_hand_ik:
 		var use_2h := is_holding_two_handed() and not _is_dead and not _is_rolling and not _is_climbing and not _is_crouching and _sheathe_anim_ticks <= 0 and _upper_action_ticks <= 0 and _action_lock_ticks <= 0 and (is_on_floor() or _in_jump_attack)
 		_two_hand_ik.target_weight = 1.0 if use_2h else 0.0
-		_two_hand_ik.loco_assist_weight = (0.0 if (_attack_tick >= 0 or _in_jump_attack) else 1.0) if use_2h else 0.0
+		_two_hand_ik.loco_assist_weight = (0.0 if (_attack_tick >= 0 or _in_jump_attack or _is_riposting) else 1.0) if use_2h else 0.0

@@ -12,7 +12,7 @@ Early candidates (*Agility*, *Intelligence/Charisma*, *Mastery*) were cut to eli
 | Slot | Working Name | Final Name Candidates | Gameplay Effect |
 | :--- | :--- | :--- | :--- |
 | 1 | Vitality | `Vitality` / `Vigor` | Max HP, HP regeneration, healing effectiveness. |
-| 2 | Endurance | `Fortitude` / `Resilience` | Defensive physical resilience: Defense, Poise / stagger resistance, Stamina, Carry Weight. |
+| 2 | Endurance | `Fortitude` / `Resilience` | Defensive physical resilience: Defense (`+0.8`/pt), Poise (`+1.5`/pt), **Guard Stability** (`+3`/pt Guard Posture for `L1` blocking), and Carry Weight (`+2.4 kg`/pt). *(Stamina bar retired in favor of attack commitment + Guard Posture.)* |
 | 3 | Strength | `Prowess` / `Might` | All physical weapon damage (Sword, Katana, Dagger, Spear, Axe). |
 | 4 | Magicka | `Magicka` / `Arcana` | Max Magicka, Magicka regen, magic/sorcery damage (thematically linked to [[Dragons]] & [[Drael]]). |
 

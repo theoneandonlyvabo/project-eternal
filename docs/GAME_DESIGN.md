@@ -23,7 +23,7 @@ tags: [moc, design]
 - **Protagonist Philosophy (*Fallout: New Vegas*)**: [[Eterna]] starts as an ordinary person whose build and social identity are forged through the [[Faction System]] (favor-driven gear, skills, and world perks — without branching the main plot) and the [[Path System]].
 - **Movement vs. Combat Split**:
   - Exploration movement feels relaxed and fluid like a third-person RPG (implemented in [[ARCHITECTURE]]).
-  - [[Combat System]] applies the Soulslike enhancement (stamina, commitment, lock-on, dodge, neutral real-time parry).
+  - [[Combat System]] applies the Soulslike enhancement (weapon weight, attack commitment, Guard Posture, lock-on, dodge, neutral real-time parry, 2-stage critical riposte — no stamina bar).
 
 ## Development Priority
 1. Game design, world building ([[WORLD_LORE]]), and core mechanics ([[SYSTEMS]]) first.
