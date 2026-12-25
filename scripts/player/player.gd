@@ -152,6 +152,7 @@ var _shrine_phase_ticks: int = 0
 var _shrine_was_kindled: bool = false
 var _shrine_world_env: WorldEnvironment = null
 var _shrine_saved_fog_enabled: bool = false
+var _shrine_saved_fog_mode: int = Environment.FOG_MODE_DEPTH
 var _shrine_saved_fog_color: Color = Color(0.5, 0.6, 0.7)
 var _shrine_saved_fog_density: float = 0.01
 const SHRINE_FOG_IN_TICKS: int = 16
@@ -383,6 +384,7 @@ func _ready() -> void:
 	_detect_zone_label()
 	_setup_hitbox_visuals()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	PsxBlobShadow.attach_to(self, 0.56)
 	var psx_pipe := get_node_or_null("/root/PsxRenderPipeline")
 	if psx_pipe and psx_pipe.has_signal("preset_changed") and not psx_pipe.preset_changed.is_connected(_on_psx_preset_changed):
 		psx_pipe.preset_changed.connect(_on_psx_preset_changed)
@@ -1761,6 +1763,7 @@ func _capture_world_fog_state() -> void:
 	if _shrine_world_env and _shrine_world_env.environment:
 		var env := _shrine_world_env.environment
 		_shrine_saved_fog_enabled = env.fog_enabled
+		_shrine_saved_fog_mode = env.fog_mode
 		_shrine_saved_fog_color = env.fog_light_color
 		_shrine_saved_fog_density = env.fog_density
 
@@ -1772,10 +1775,12 @@ func _apply_shrine_green_fog(intensity: float, delta: float) -> void:
 		var env := _shrine_world_env.environment
 		if intensity > 0.01:
 			env.fog_enabled = true
+			env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 			env.fog_light_color = _shrine_saved_fog_color.lerp(Color(0.14, 0.56, 0.36), intensity)
-			env.fog_density = lerpf(_shrine_saved_fog_density if _shrine_saved_fog_enabled else 0.0, 0.38, intensity * intensity)
+			env.fog_density = lerpf(_shrine_saved_fog_density if (_shrine_saved_fog_enabled and _shrine_saved_fog_mode == Environment.FOG_MODE_EXPONENTIAL) else 0.0, 0.38, intensity * intensity)
 		else:
 			env.fog_enabled = _shrine_saved_fog_enabled
+			env.fog_mode = _shrine_saved_fog_mode
 			env.fog_light_color = _shrine_saved_fog_color
 			env.fog_density = _shrine_saved_fog_density
 

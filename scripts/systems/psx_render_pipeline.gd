@@ -1,14 +1,33 @@
 extends CanvasLayer
 
-# Global Crisp PSX Render Pipeline Autoload (CanvasLayer layer = 1)
-# Sits directly above the 3D world and strictly beneath all native-res UI layers (PlayerHUD=8..DeathOverlay=24).
-# Cycles live with F6: CRISP 360p (default) -> RETRO 270p -> RAW 240p -> NATIVE OFF.
+# Global Pure-PSX Lighting Enforcer & Optional Retro Downscale Pipeline Autoload (layer = 1)
+#
+# Philosophy (authentic PS1 / ULTRAKILL):
+#   1. DITCH ALL MODERN LIGHTING globally across every loaded scene & spawned node:
+#        - No real-time shadow maps (shadow_enabled = false on all Light3D; replaced by PsxBlobShadow)
+#        - No PBR specular/metallic/normal/clearcoat/rim (forces Gouraud SHADING_MODE_PER_VERTEX + SPECULAR_DISABLED + NEAREST)
+#        - No HDR bloom/glow, no SSAO/SSIL/SSR/SDFGI, no Sky IBL ambient, no Filmic/ACES tonemap (forces TONE_MAPPER_LINEAR)
+#        - No MSAA / Screen-Space AA
+#   2. DEFAULT TO NATIVE RESOLUTION (razor-sharp low-poly edges + crisp Nearest PSX textures, just like ULTRAKILL!)
+#   3. Optional F6 toggle cycles screen-space PSX downscale/dither overlay strictly beneath UI layers (>= 8):
+#        NATIVE (default OFF) -> CRISP 360p -> RETRO 270p -> RAW 240p
 
 signal preset_changed(preset_id: String, preset_label: String)
 
 const PSX_POST_SHADER_PATH := "res://assets/shaders/psx_post_process.gdshader"
 
 const PRESETS: Array[Dictionary] = [
+	{
+		"id": "native",
+		"label": "NATIVE · PURE PSX",
+		"enabled": false,
+		"virtual_height": 0.0,
+		"color_levels": 256.0,
+		"dither_strength": 0.0,
+		"contrast": 1.0,
+		"saturation": 1.0,
+		"shadow_crush": 0.0,
+	},
 	{
 		"id": "crisp_360p",
 		"label": "CRISP 360p (640x360)",
@@ -42,29 +61,26 @@ const PRESETS: Array[Dictionary] = [
 		"saturation": 1.08,
 		"shadow_crush": 0.032,
 	},
-	{
-		"id": "native",
-		"label": "NATIVE (PSX PASS OFF)",
-		"enabled": false,
-		"virtual_height": 0.0,
-		"color_levels": 256.0,
-		"dither_strength": 0.0,
-		"contrast": 1.0,
-		"saturation": 1.0,
-		"shadow_crush": 0.0,
-	},
 ]
 
 var _overlay: ColorRect = null
 var _mat: ShaderMaterial = null
 var _preset_index: int = 0
+var _converted_nodes: int = 0
 
 
 func _ready() -> void:
 	layer = 1
 	_enforce_crisp_viewport_aa()
 	_build_overlay()
-	apply_preset_index(0, false)
+	apply_preset_index(0, false) # Default: NATIVE · PURE PSX (no forced screen-blur filter!)
+
+	# Enforce Pure PSX lighting globally on all existing & dynamically spawned nodes!
+	var tree := get_tree()
+	if tree != null:
+		if not tree.node_added.is_connected(_on_node_added):
+			tree.node_added.connect(_on_node_added)
+		enforce_pure_psx_on_subtree.call_deferred(tree.root)
 
 
 func _enforce_crisp_viewport_aa() -> void:
@@ -73,6 +89,95 @@ func _enforce_crisp_viewport_aa() -> void:
 		return
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+func _on_node_added(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	# Defer 1 frame so procedural scripts (@tool / _ready) finish assigning materials first!
+	_enforce_node_deferred.call_deferred(node)
+
+
+func _enforce_node_deferred(node: Node) -> void:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	enforce_pure_psx_on_node(node)
+
+
+func enforce_pure_psx_on_subtree(root_node: Node) -> void:
+	if root_node == null or not is_instance_valid(root_node):
+		return
+	enforce_pure_psx_on_node(root_node)
+	for child in root_node.get_children():
+		enforce_pure_psx_on_subtree(child)
+
+
+func enforce_pure_psx_on_node(node: Node) -> void:
+	if node is Light3D:
+		var l := node as Light3D
+		l.shadow_enabled = false
+		_converted_nodes += 1
+	elif node is WorldEnvironment:
+		var we := node as WorldEnvironment
+		if we.environment != null:
+			_enforce_psx_environment(we.environment)
+			_converted_nodes += 1
+	elif node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.material_override is StandardMaterial3D:
+			_enforce_psx_material(mi.material_override as StandardMaterial3D)
+		if mi.mesh != null:
+			var sc := mi.mesh.get_surface_count()
+			for i in range(sc):
+				var ov := mi.get_surface_override_material(i)
+				if ov is StandardMaterial3D:
+					_enforce_psx_material(ov as StandardMaterial3D)
+				var sm := mi.mesh.surface_get_material(i)
+				if sm is StandardMaterial3D:
+					_enforce_psx_material(sm as StandardMaterial3D)
+		_converted_nodes += 1
+	elif node is CSGPrimitive3D:
+		var csg := node as CSGPrimitive3D
+		csg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if csg.material is StandardMaterial3D:
+			_enforce_psx_material(csg.material as StandardMaterial3D)
+		_converted_nodes += 1
+
+
+func _enforce_psx_environment(env: Environment) -> void:
+	# Strip ALL modern post-processing & PBR environment lighting!
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.glow_enabled = false
+	env.ssao_enabled = false
+	env.ssil_enabled = false
+	env.ssr_enabled = false
+	env.sdfgi_enabled = false
+	env.volumetric_fog_enabled = false
+	# Flat constant PSX ambient color (zero sky-cubemap PBR IBL reflections!)
+	if env.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR and env.ambient_light_source != Environment.AMBIENT_SOURCE_DISABLED:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# Strip modern aerial perspective & sun scatter from fog so fog stays crisp PS1 depth-cueing
+	env.fog_sun_scatter = 0.0
+	env.fog_aerial_perspective = 0.0
+
+
+func _enforce_psx_material(mat: StandardMaterial3D) -> void:
+	if mat == null:
+		return
+	# Keep unshaded combat/VFX/telegraph/emissive materials strictly unshaded (ULTRAKILL rule!)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	if mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	# Convert all lit surfaces to authentic PS1 Gouraud per-vertex shading (zero PBR specular/gloss/normal maps!)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.metallic = 0.0
+	mat.roughness = 1.0
+	mat.normal_enabled = false
+	mat.clearcoat_enabled = false
+	mat.rim_enabled = false
 
 
 func _build_overlay() -> void:

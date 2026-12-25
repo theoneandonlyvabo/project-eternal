@@ -88,10 +88,8 @@ func _build_floor_and_perimeter(parent: Node3D) -> void:
 	var grid_mi := MeshInstance3D.new()
 	grid_mi.name = "FloorGrid"
 	grid_mi.mesh = st.commit()
-	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = Color(0.50, 0.53, 0.57)
-	gmat.roughness = 0.88
-	grid_mi.material_override = gmat
+	grid_mi.material_override = PsxTexturePalette.make_psx_material(Color(0.52, 0.55, 0.60), "flagstone_floor", 0.42)
+	grid_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(grid_mi)
 
 	var wall_h := 5.0

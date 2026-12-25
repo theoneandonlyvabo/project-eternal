@@ -11,21 +11,29 @@ tags: [moc, visual]
 - **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full asset art pass follow once gameplay is proven; the **Crisp PSX Render Pass** runs live on top of greybox & final assets alike.
 
 ## ULTRAKILL-Derived Visual Identity Pillars (6 Rules)
-1. **Bold 1–2 Hue Dominance per Region (Anti-Mud)**: Never wash regions into flat desaturated grey/brown. Each biome of [[Witherfeld]] owns 1–2 strong dominant hues paired with deep dark shadow pockets so low-poly silhouettes pop immediately.
-2. **Hard Separation: Lit/Textured World vs. Unshaded Pure-Saturation Combat**: Architecture and terrain receive lighting and dark shadows; **blood (`#D80A10`), slash trails, parry/impact starbursts, enemy telegraphs, arcane spells, and key interactables** render **unshaded** with crisp high saturation for instant `0.1s` combat readability.
-3. **Monumental Brutalist Low-Poly + Baked-Crevice `Nearest` Textures**: Keep meshes bold and geometric (chamfered arches, tall ribs, colossal silhouettes); bake grime, brick seams, and dark bevel crevices straight into `64×64`–`128×128` `Nearest` pixel textures rather than adding high poly counts or normal maps.
-4. **High-Contrast Lighting & Monumental Silhouettes Against Glowing Skies**: Let room corners and cliffs fall into deep shadow pockets, carved by colored local light sources (lamps, altars, [[Soul Shrine]] green wisps, portals), and frame major landmarks ([[Godspire]], [[Citadel of Solvar]]) as stark silhouettes against dramatic luminous skies.
+1. **Native Resolution + Strictly Constrained Low-Poly + Crisp `Nearest` PSX Textures**: Like default **ULTRAKILL**, 3D renders at **native resolution** (sharp polygon edges, zero mandatory screen-blur/pixelate shader). Authentic PSX identity comes from **strict low-poly faceted geometry** paired with **low-res `Nearest` pixel textures (`32×32`–`128×128`)** with mortar, grime, and dark corner crevices baked straight into albedo.
+2. **Zero Modern Lighting (Ditch PBR, Shadow Maps, Bloom & Filmic Tonemap)**:
+   - **No real-time shadow maps** (`shadow_enabled = false` on all lights) — replaced by **classic PS1 Blob Drop Shadows** (`PsxBlobShadow`: pixelated `16×16` `Nearest` disc raycasted beneath every character, enemy, boss, and NPC).
+   - **No per-pixel PBR / specular / normal maps / metallic gloss / multi-bounce GI / HDR bloom / Filmic-ACES tonemap**.
+   - **Pure PSX Lighting Stack**:
+     1. **Gouraud Per-Vertex Shading** (`SHADING_MODE_PER_VERTEX`, `DIFFUSE_LAMBERT`, `SPECULAR_DISABLED`, `TEXTURE_FILTER_NEAREST`).
+     2. **Raw `LINEAR` Tonemap (`tonemap_mode = 0`) & Flat Constant PSX Ambient (`AMBIENT_SOURCE_COLOR`)** — preserves punchy unwashed hues and deep black shadow pockets.
+     3. **Hard Linear Distance Depth Fog (`FOG_MODE_DEPTH`)** — authentic PS1 depth cueing without modern aerial-perspective or sun-scatter washout.
+     4. **Unshadowed Vertex Point Lights + Flat Unshaded Emissives** (lamps, [[Soul Shrine]] green core, torches, magic, windows).
+3. **Bold 1–2 Hue Dominance per Region (Anti-Mud)**: Never wash regions into flat desaturated grey/brown. Each biome of [[Witherfeld]] owns 1–2 strong dominant hues paired with deep dark shadow pockets so low-poly silhouettes pop immediately.
+4. **Hard Separation: Gouraud Lit World vs. Unshaded Pure-Saturation Combat**: Architecture and terrain use Gouraud per-vertex shading and dark crevices; **blood (`#D80A10`), slash trails, parry/impact starbursts, enemy telegraphs, arcane spells, and key interactables** render **unshaded** with crisp high saturation for instant `0.1s` combat readability.
 5. **Hard-Edged Pixel VFX & Persistent Battlefield Blood Paint**: Zero blurry modern smoke blobs. Use sharp `ALPHA_SCISSOR` pixel-art starbursts/streaks (`Nearest`), and **paint vivid unshaded crimson blood splats persistently onto both floors and walls** across encounters (`PsxBloodDecalPool`, capped FIFO ring buffer, washed clean behind the fog on [[Soul Shrine]] rest / death respawn).
-6. **Crisp Retro, Never Eye-Strain Mud**: Emphasize razor-sharp virtual pixel grids, `4×4` Bayer dithering aligned to the downscaled pixel grid, and clean color quantization — **NOT** blurry CRT mush or nauseating extreme vertex warp — while keeping all HUD, reticles, and menus crisp at native resolution.
+6. **Optional Retro Downscale Toggle (Like ULTRAKILL Settings)**: Screen-space downscale + `4×4` Bayer dithering + 15-bit color quantization stays **OFF (`NATIVE`) by default** and is freely cyclable live with **`F6`** (`NATIVE` → `CRISP 360p` → `RETRO 270p` → `RAW 240p`), always keeping HUD/menus native crisp.
 
-## PSX Style Pipeline Constraints (Godot 4.8 GL Compatibility)
+## PSX Style Pipeline Implementation (Godot 4.8 GL Compatibility)
 - **Frame rate & animation lock**: **30 FPS** game loop (`application/run/max_fps = 30`, `physics_ticks_per_second = 30`) and **30 FPS** keyframed animations for authentic retro cadence and lightweight performance.
-- **Crisp 3D Post-Process Pass (`PsxRenderPipeline` autoload at `CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`)**:
-  - Downscales the 3D scene buffer strictly below UI layers (`layer >= 8`) via aspect-aware nearest-center virtual pixel snapping (`640×360` default `CRISP 360p`, cyclable live with **`F6`**: `CRISP 360p` → `RETRO 270p` → `RAW 240p` → `NATIVE OFF`) with **MSAA and Screen-Space AA disabled**.
-  - Applies ULTRAKILL-style contrast/shadow-crush grading, **15-bit / configurable color quantization**, and **4×4 Bayer ordered dithering anchored to virtual PSX pixels** (`v_px`).
-  - Keeps **PlayerHUD, LockOnReticle, DialogueUI, InventoryUI, and Shrine/Shop menus 100% crisp at native resolution** without altering `Camera3D.unproject_position()` screen coordinates.
-- **Reusable PSX Spatial Surface Shader (`assets/shaders/psx_surface.gdshader`)**: `vertex_lighting`, `specular_disabled`, `filter_nearest` albedo, optional toggleable subtle clip-space vertex snapping (`vertex_snap_res = 0.0` default off for RPG comfort, or `200–240` subtle).
-- **Distance fog**: Hard/linear retro fog for open-world depth on low poly counts.
+- **Global Pure-PSX Enforcer (`PsxRenderPipeline` autoload, `scripts/systems/psx_render_pipeline.gd`)**:
+  - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, and converts all lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST` (while leaving unshaded combat/VFX materials untouched).
+  - Houses the optional `F6` retro downscale/dither overlay (`CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`, default `NATIVE` OFF).
+- **PSX Textures & Blob Shadows**:
+  - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): crisp `64×64` `Nearest` baked-crevice stone, flagstone, and ribbed tread textures mapped at consistent world texel density (`uv1_triplanar = true`) onto modular architecture and test level geometry.
+  - `PsxBlobShadow` (`scripts/vfx/psx_blob_shadow.gd`): classic PS1 `16×16` `Nearest` raycasted ground shadow attached under Player, Enemies, Bosses, and NPCs.
+  - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
 ## Geometry & Poly Budget
 - **Shading**: Flat/faceted low-poly silhouettes; sharp readable shapes over smooth subdivision.

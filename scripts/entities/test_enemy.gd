@@ -102,6 +102,7 @@ func _ready() -> void:
 	_spawn_yaw = initial_facing_yaw if absf(initial_facing_yaw) > 0.0001 else rotation.y
 	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
 	_build_body()
+	PsxBlobShadow.attach_to(self, 0.56)
 
 
 func is_riposte_vulnerable() -> bool:

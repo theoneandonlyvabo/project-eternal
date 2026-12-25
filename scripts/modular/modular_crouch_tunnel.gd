@@ -58,10 +58,7 @@ func _rebuild() -> void:
 
 
 func _mat(col: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.86
-	return m
+	return PsxTexturePalette.make_psx_material(col, "ashlar_stone", 0.46)
 
 
 func _add_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> void:
@@ -73,6 +70,7 @@ func _add_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> void:
 	bm.size = sz
 	mi.mesh = bm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sb.add_child(mi)
 	var col := CollisionShape3D.new()
 	var bs := BoxShape3D.new()

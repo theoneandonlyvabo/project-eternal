@@ -107,6 +107,7 @@ func _ready() -> void:
 	_spawn_pos = global_position
 	_spawn_yaw = rotation.y
 	_build_boss()
+	PsxBlobShadow.attach_to(self, 2.55)
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
 		add_to_group("bosses")

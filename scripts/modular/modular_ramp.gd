@@ -72,10 +72,8 @@ func _rebuild() -> void:
 			st.add_vertex(v)
 
 	var mesh := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = albedo_color
-	mat.roughness = roughness
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(albedo_color, "ribbed_tread", 0.50))
 
 	mesh_node.mesh = mesh
+	mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	col_node.shape = mesh.create_trimesh_shape()

@@ -46,9 +46,7 @@ func _rebuild() -> void:
 	holder.name = "_Steps"
 	add_child(holder)
 
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = albedo_color
-	mat.roughness = 0.82
+	var mat := PsxTexturePalette.make_psx_material(albedo_color, "ribbed_tread", 0.55)
 
 	for i in range(step_count):
 		var total_h := base_height + (float(i) + 1.0) * step_height
@@ -61,6 +59,7 @@ func _rebuild() -> void:
 		bm.size = Vector3(step_depth + 0.08, total_h, stair_width)
 		mi.mesh = bm
 		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sb.add_child(mi)
 
 		var col := CollisionShape3D.new()

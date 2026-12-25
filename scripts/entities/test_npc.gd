@@ -98,6 +98,7 @@ func _build_npc() -> void:
 	_hurtbox_vis.name = "NpcHurtboxVis"
 	_hurtbox_vis.position.y = 0.89
 	add_child(_hurtbox_vis)
+	PsxBlobShadow.attach_to(self, 0.54)
 
 
 func get_interact_prompt() -> String:

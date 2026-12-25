@@ -51,11 +51,9 @@ func _rebuild() -> void:
 	mesh_node.mesh = bm
 	mesh_node.position = Vector3(0.0, y_off, 0.0)
 
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = albedo_color
-	mat.roughness = roughness
-	mat.metallic = metallic
-	mesh_node.material_override = mat
+	var tex_pattern := "flagstone_floor" if (block_size.y <= 1.2 and (block_size.x >= 4.0 or block_size.z >= 4.0)) else "ashlar_stone"
+	mesh_node.material_override = PsxTexturePalette.make_psx_material(albedo_color, tex_pattern, 0.42)
+	mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var bs := BoxShape3D.new()
 	bs.size = block_size
