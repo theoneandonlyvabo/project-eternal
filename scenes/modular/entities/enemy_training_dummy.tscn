@@ -4,10 +4,10 @@
 
 [node name="EnemyTrainingDummy" type="CharacterBody3D"]
 script = ExtResource("1_dummy")
-entity_name = "Dummy"
+entity_name = "Skeleton Dummy"
 is_sparring_ai = false
 has_vision_cone = false
 armor_visible = false
-body_weight = 78.0
+body_weight = 52.0
 gear_weight = 0.0
 cloak_color = Color(0.26, 0.28, 0.30, 1)

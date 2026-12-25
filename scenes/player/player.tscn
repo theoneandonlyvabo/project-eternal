@@ -1,9 +1,10 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player_script"]
 [ext_resource type="PackedScene" path="res://assets/models/player_humanoid.glb" id="2_humanoid"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/MeleeLib.res" id="3_melee_lib"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/UAL_Standard.res" id="4_ual_lib"]
+[ext_resource type="AnimationLibrary" path="res://assets/animations/UAL2_Standard.res" id="12_ual2_lib"]
 [ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt_ui.tscn" id="5_interact_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_ui.tscn" id="6_dialogue_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/player_hud.tscn" id="7_player_hud"]
@@ -74,7 +75,8 @@ transform = Transform3D(0.9903, -0.14, 0, -0.0961, -0.68, 0.727, -0.1018, -0.72,
 callback_mode_process = 0
 libraries = {
 &"MeleeLib": ExtResource("3_melee_lib"),
-&"UAL": ExtResource("4_ual_lib")
+&"UAL": ExtResource("4_ual_lib"),
+&"UAL2": ExtResource("12_ual2_lib")
 }
 autoplay = &"UAL/Idle"
 

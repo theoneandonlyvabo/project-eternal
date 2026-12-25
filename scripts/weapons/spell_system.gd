@@ -53,12 +53,6 @@ static func _get_aim_direction(player: Node3D, spawn_pos: Vector3) -> Vector3:
 		if lt != null and is_instance_valid(lt) and not (lt.has_method("is_dead") and bool(lt.is_dead())):
 			var chest: Vector3 = lt.get_lock_on_position() if lt.has_method("get_lock_on_position") else (lt.global_position + Vector3(0.0, 1.32, 0.0))
 			return (chest - spawn_pos).normalized()
-	if "camera" in player:
-		var cam: Camera3D = player.get("camera") as Camera3D
-		if cam != null:
-			var cam_fwd := -cam.global_basis.z
-			if cam_fwd.length_squared() > 0.01:
-				return cam_fwd.normalized()
 	return fwd
 
 

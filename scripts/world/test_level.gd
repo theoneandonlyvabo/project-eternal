@@ -245,12 +245,25 @@ func _build_entities_zone(parent: Node3D) -> void:
 	var dummy := DUMMY_SCENE.instantiate()
 	dummy.name = "TrainingDummy"
 	dummy.position = Vector3(13.5, 0.1, -2.5)
+	dummy.set("initial_facing_yaw", -PI * 0.5)
 	zone.add_child(dummy)
 
-	var guard := GUARD_SCENE.instantiate()
-	guard.name = "SparringGuard"
-	guard.position = Vector3(21.5, 0.1, 2.5)
-	zone.add_child(guard)
+	# Spawn a pack of PSX Skeleton enemies patrolling the combat gym with staggered timings
+	var skeleton_spawns := [
+		{"name": "Skeleton_1", "pos": Vector3(19.0, 0.1,  2.5), "patrol": 3.0, "dir":  1.0, "yaw": -PI * 0.50},
+		{"name": "Skeleton_2", "pos": Vector3(24.5, 0.1, -3.5), "patrol": 3.2, "dir": -1.0, "yaw": -PI * 0.65},
+		{"name": "Skeleton_3", "pos": Vector3(24.5, 0.1,  7.5), "patrol": 3.2, "dir":  1.0, "yaw": -PI * 0.35},
+		{"name": "Skeleton_4", "pos": Vector3(32.5, 0.1, -1.0), "patrol": 3.8, "dir": -1.0, "yaw": -PI * 0.50},
+		{"name": "Skeleton_5", "pos": Vector3(32.5, 0.1,  5.5), "patrol": 3.8, "dir":  1.0, "yaw": -PI * 0.50},
+	]
+	for sp in skeleton_spawns:
+		var skel_enemy := GUARD_SCENE.instantiate()
+		skel_enemy.name = sp["name"]
+		skel_enemy.position = sp["pos"]
+		skel_enemy.set("patrol_radius", sp["patrol"])
+		skel_enemy.set("initial_patrol_dir", sp["dir"])
+		skel_enemy.set("initial_facing_yaw", sp["yaw"])
+		zone.add_child(skel_enemy)
 
 	var npc := NPC_STORY_SCENE.instantiate()
 	npc.name = "TestNPC_Claude"

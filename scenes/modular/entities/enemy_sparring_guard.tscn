@@ -4,12 +4,12 @@
 
 [node name="EnemySparringGuard" type="CharacterBody3D"]
 script = ExtResource("1_enemy")
-entity_name = "Sparring Guard"
+entity_name = "Skeleton"
 is_sparring_ai = true
 has_vision_cone = true
-armor_visible = true
-body_weight = 72.0
-gear_weight = 14.0
+armor_visible = false
+body_weight = 48.0
+gear_weight = 0.0
 cloak_color = Color(0.42, 0.12, 0.14, 1)
 reward_withershards = 75
 reward_coins = 20

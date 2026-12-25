@@ -120,6 +120,48 @@ func get_riposte_range() -> float:
 	return 5.0
 
 
+func get_riposte_stand_distance() -> float:
+	return 2.75
+
+
+func begin_riposte_victim(attacker: Node3D) -> void:
+	if _is_dead:
+		return
+	_state = "riposte_locked"
+	_state_tick = 0
+	_riposte_open_ticks = 0
+	_hide_all_telegraphs()
+	if _riposte_orb:
+		_riposte_orb.visible = false
+	velocity = Vector3.ZERO
+	if attacker and _visual:
+		var to_a := attacker.global_position - global_position
+		_visual.rotation.y = atan2(to_a.x, to_a.z)
+
+
+func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+	if _is_dead:
+		return
+	var applied := maxf(1.0, damage)
+	if hp - applied < 1.0:
+		applied = maxf(0.0, hp - 1.0)
+	if applied > 0.0:
+		hp = maxf(1.0, hp - applied)
+		boss_health_changed.emit(hp, max_hp, -applied)
+	var strike_dir := (global_position - attacker.global_position) if attacker else Vector3.FORWARD
+	strike_dir.y = 0.0
+	strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
+	var spawn_p := global_position + Vector3(0.0, 2.35, 0.0)
+	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	PsxBloodBurstScript.spawn_at(vfx_parent, spawn_p, strike_dir, 1.25)
+	_spawn_rock_chips(spawn_p, strike_dir, 8)
+	var hs := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)
+	_hit_stop_ticks = maxi(_hit_stop_ticks, hs)
+	_trigger_hit_flash(4 + hs)
+	_state = "riposte_locked"
+	_state_tick = 0
+
+
 func get_parry_count() -> int:
 	return _parry_count
 
@@ -165,7 +207,7 @@ func _enter_boss_riposte_open(actor: Node3D = null) -> void:
 		target_p.banner_requested.emit("STANCE BROKEN  ·  [R1] RIPOSTE!", Color(1.0, 0.92, 0.36), 75)
 
 
-func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary, total_crit_display: float = -1.0) -> void:
 	if _is_dead:
 		return
 	_riposte_open_ticks = 0
@@ -176,8 +218,9 @@ func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary) -> voi
 	_cooldown_ticks = 30
 	if _riposte_orb:
 		_riposte_orb.visible = false
+	var show_dmg := total_crit_display if total_crit_display > 0.0 else damage
 	if attacker and attacker.has_signal("banner_requested"):
-		attacker.banner_requested.emit("CRITICAL RIPOSTE  ·  -%d" % int(roundf(damage)), Color(1.0, 0.86, 0.32), 62)
+		attacker.banner_requested.emit("CRITICAL RIPOSTE  ·  -%d" % int(roundf(show_dmg)), Color(1.0, 0.86, 0.32), 62)
 	take_hit(damage, attacker, impact, global_position + Vector3(0.0, 2.4, 0.0), Vector3.ZERO)
 
 
@@ -673,6 +716,28 @@ func _physics_process(delta: float) -> void:
 			_state = "chase"
 			_state_tick = 0
 			_set_glow_intensity(0.15)
+		move_and_slide()
+		_update_debug_vis()
+		return
+
+	if _state == "riposte_locked":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_state_tick += 1
+		_set_glow_intensity(1.0 if (_state_tick % 6 < 3) else 0.45)
+		var recoil := sin(clampf(float(_state_tick) / 14.0, 0.0, 1.0) * PI)
+		_pose_limbs(
+			Vector3(0.0, -1.32, 0.30 - recoil * 0.28),
+			Vector3(0.74 - recoil * 0.25, 0.0, 0.0),
+			Vector3(-0.30 - recoil * 0.35, 0.0, 0.56 + recoil * 0.20),
+			Vector3(-0.55, 0.0, 0.0),
+			Vector3(-0.30 - recoil * 0.35, 0.0, -0.56 - recoil * 0.20),
+			Vector3(-0.55, 0.0, 0.0),
+			delta, 12.0
+		)
+		if _state_tick >= 65:
+			_state = "chase"
+			_state_tick = 0
 		move_and_slide()
 		_update_debug_vis()
 		return

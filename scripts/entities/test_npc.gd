@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const MANNYQUIN_SCENE: PackedScene = preload("res://assets/characters/mannyquin.glb")
 const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
+const UAL2_LIB: AnimationLibrary = preload("res://assets/animations/UAL2_Standard.res")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
 @export var npc_name: String = "Claude"
@@ -12,7 +13,7 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 @export var dialogue_tree: Dictionary = {}
 @export var ambient_lines: PackedStringArray = PackedStringArray([
 	"Keep your guard up near the sparring ring.",
-	"In combat, B rolls instantly (13 i-frames, 8 recovery). Out of combat, B toggles crouch.",
+	"Tap B to roll through blows (13 i-frames), hold B to sprint, or press L3 to crouch.",
 	"As long as all things persist, humanity will remain."
 ])
 
@@ -22,6 +23,7 @@ var _bubble: Label3D = null
 var _hurtbox_vis: MeshInstance3D = null
 var _line_idx: int = 0
 var _bubble_ticks: int = 0
+var _react_ticks: int = 0
 var _in_dialogue: bool = false
 var _player_ref: Node3D = null
 
@@ -71,7 +73,10 @@ func _build_npc() -> void:
 		_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		if not _anim_player.has_animation_library(&"UAL"):
 			_anim_player.add_animation_library(&"UAL", UAL_LIB)
-		_anim_player.play(&"UAL/Idle", 0.0)
+		if not _anim_player.has_animation_library(&"UAL2"):
+			_anim_player.add_animation_library(&"UAL2", UAL2_LIB)
+		_anim_player.playback_default_blend_time = 0.20
+		_play_role_idle(0.0)
 
 	_bubble = Label3D.new()
 	_bubble.position = Vector3(0.0, 2.25, 0.0)
@@ -111,12 +116,35 @@ func get_interact_position() -> Vector3:
 	return global_position + Vector3(0.0, 1.1, 0.0)
 
 
+func _get_role_idle_anim() -> StringName:
+	if npc_role == "blacksmith" or npc_role == "story":
+		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_FoldArms_Loop"):
+			return &"UAL2/Idle_FoldArms_Loop"
+	elif npc_role == "merchant" or npc_role == "ambient":
+		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Lantern_Loop"):
+			return &"UAL2/Idle_Lantern_Loop"
+	return &"UAL/Idle"
+
+
+func _play_role_idle(blend: float = 0.22) -> void:
+	if _anim_player == null:
+		return
+	var clip: StringName = _get_role_idle_anim()
+	if _anim_player.has_animation(clip):
+		_anim_player.play(clip, blend)
+
+
 func set_in_dialogue(active: bool) -> void:
 	_in_dialogue = active
 	if _bubble:
 		_bubble.visible = not active
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = HitboxDebug.enabled and not active
+	if _anim_player:
+		if active and _anim_player.has_animation(&"UAL/Idle_Talking"):
+			_anim_player.play(&"UAL/Idle_Talking", 0.22)
+		else:
+			_play_role_idle(0.22)
 
 
 func get_dialogue_camera_pose() -> Dictionary:
@@ -134,9 +162,15 @@ func interact(actor: Node3D) -> void:
 		_visual.rotation.y = atan2(to_a.x, to_a.z)
 
 	if npc_role == "blacksmith" and actor and actor.has_method("open_blacksmith_menu"):
+		if _anim_player and _anim_player.has_animation(&"UAL2/Yes"):
+			_anim_player.play(&"UAL2/Yes", 0.16)
+			_react_ticks = 60
 		actor.open_blacksmith_menu(self)
 		return
 	if npc_role == "merchant" and actor and actor.has_method("open_shop_menu"):
+		if _anim_player and _anim_player.has_animation(&"UAL2/Yes"):
+			_anim_player.play(&"UAL2/Yes", 0.16)
+			_react_ticks = 60
 		actor.open_shop_menu(self)
 		return
 
@@ -149,6 +183,9 @@ func interact(actor: Node3D) -> void:
 		_bubble.text = "\"%s\"" % ambient_lines[_line_idx % ambient_lines.size()]
 		_line_idx += 1
 		_bubble_ticks = 135 # 4.5s at 30 TPS
+		if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Rail_Call"):
+			_anim_player.play(&"UAL2/Idle_Rail_Call", 0.18)
+			_react_ticks = 66
 
 
 func _get_effective_tree() -> Dictionary:
@@ -200,6 +237,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 24.0 * delta
 		move_and_slide()
+
+	if _react_ticks > 0:
+		_react_ticks -= 1
+		if _react_ticks == 0 and not _in_dialogue:
+			_play_role_idle(0.24)
 
 	if not is_dedicated_npc and _bubble_ticks > 0:
 		_bubble_ticks -= 1

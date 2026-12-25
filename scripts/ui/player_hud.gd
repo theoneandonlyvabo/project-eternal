@@ -4,7 +4,7 @@ extends CanvasLayer
 @onready var lock_on_reticle: LockOnReticle = $Root/LockOnReticle
 @onready var safe_margin: MarginContainer = $Root/SafeMargin
 
-# TOP-LEFT: Vitals (HP, Arcane, Stamina, Acuity) + Combat Stance
+# TOP-LEFT: Vitals (HP, Arcane, Acuity) + Combat Stance
 @onready var hp_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/HPValueLabel
 @onready var hp_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/TrailFill
 @onready var hp_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/HPFill
@@ -13,11 +13,6 @@ extends CanvasLayer
 @onready var arcane_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneHeader/ArcaneValueLabel
 @onready var arcane_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/TrailFill
 @onready var arcane_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/ArcaneFill
-
-@onready var stamina_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader/TitleLabel
-@onready var stamina_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader/StaminaValueLabel
-@onready var stamina_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/TrailFill
-@onready var stamina_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/StaminaFill
 
 @onready var acuity_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/TitleLabel
 @onready var acuity_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/AcuityValueLabel
@@ -79,12 +74,6 @@ var _max_arcane: float = 80.0
 var _arcane: float = 80.0
 var _arcane_trail_ratio: float = 1.0
 var _arcane_trail_hold: int = 0
-
-var _max_stamina: float = 100.0
-var _stamina: float = 100.0
-var _stamina_trail_ratio: float = 1.0
-var _stamina_trail_hold: int = 0
-var _stamina_exhausted: bool = false
 
 var _max_acuity: float = 100.0
 var _acuity: float = 0.0
@@ -176,8 +165,6 @@ func bind_player(player: Node, inv: InventorySystem) -> void:
 			player.health_changed.connect(set_health)
 		if player.has_signal("arcane_changed") and not player.arcane_changed.is_connected(set_arcane):
 			player.arcane_changed.connect(set_arcane)
-		if player.has_signal("stamina_changed") and not player.stamina_changed.is_connected(set_stamina):
-			player.stamina_changed.connect(set_stamina)
 		if player.has_signal("acuity_changed") and not player.acuity_changed.is_connected(set_acuity):
 			player.acuity_changed.connect(set_acuity)
 		if player.has_signal("combat_state_changed") and not player.combat_state_changed.is_connected(set_combat_state):
@@ -382,18 +369,6 @@ func set_arcane(current_arcane: float, max_arcane: float, spent: bool = false) -
 	_on_inventory_quick_slots_changed()
 
 
-func set_stamina(current_stamina: float, max_stamina: float, exhausted: bool = false, spent: bool = false) -> void:
-	_max_stamina = maxf(1.0, max_stamina)
-	_stamina = clampf(current_stamina, 0.0, _max_stamina)
-	_stamina_exhausted = exhausted
-	var ratio := _stamina / _max_stamina
-	if spent:
-		_stamina_trail_hold = 8
-	elif ratio >= _stamina_trail_ratio:
-		_stamina_trail_ratio = ratio
-	_apply_stamina_bar()
-
-
 func set_acuity(current_acuity: float, max_acuity: float, active: bool) -> void:
 	_max_acuity = maxf(1.0, max_acuity)
 	_acuity = clampf(current_acuity, 0.0, _max_acuity)
@@ -514,7 +489,6 @@ func _update_damage_text() -> void:
 func _apply_all_bars() -> void:
 	_apply_hp_bar()
 	_apply_arcane_bar()
-	_apply_stamina_bar()
 	_apply_acuity_bar()
 
 
@@ -536,25 +510,6 @@ func _apply_arcane_bar() -> void:
 		arcane_trail_fill.anchor_right = clampf(_arcane_trail_ratio, ratio, 1.0)
 	if arcane_value_label:
 		arcane_value_label.text = "%d / %d" % [int(floorf(_arcane)), int(roundf(_max_arcane))]
-
-
-func _apply_stamina_bar() -> void:
-	var ratio := clampf(_stamina / maxf(1.0, _max_stamina), 0.0, 1.0)
-	if stamina_fill:
-		stamina_fill.anchor_right = ratio
-		if _stamina_exhausted:
-			stamina_fill.color = Color(0.80, 0.38, 0.18, 1.0)
-		elif _acuity_active:
-			stamina_fill.color = Color(0.42, 0.84, 0.52, 1.0)
-		else:
-			stamina_fill.color = Color(0.24, 0.66, 0.36, 1.0)
-	if stamina_trail_fill:
-		stamina_trail_fill.anchor_right = clampf(_stamina_trail_ratio, ratio, 1.0)
-	if stamina_title_label:
-		stamina_title_label.text = "▸ STAMINA · EXHAUSTED" if _stamina_exhausted else "▸ STAMINA"
-		stamina_title_label.add_theme_color_override("font_color", Color(0.98, 0.58, 0.34) if _stamina_exhausted else Color(0.80, 0.88, 0.78, 0.94))
-	if stamina_value_label:
-		stamina_value_label.text = "%d / %d" % [int(floorf(_stamina)), int(roundf(_max_stamina))]
 
 
 func _apply_acuity_bar() -> void:
@@ -599,17 +554,6 @@ func _physics_process(delta: float) -> void:
 	elif _arcane_trail_ratio < arc_r:
 		_arcane_trail_ratio = arc_r
 		_apply_arcane_bar()
-
-	var sta_r := clampf(_stamina / maxf(1.0, _max_stamina), 0.0, 1.0)
-	if _stamina_trail_ratio > sta_r:
-		if _stamina_trail_hold > 0:
-			_stamina_trail_hold -= 1
-		else:
-			_stamina_trail_ratio = move_toward(_stamina_trail_ratio, sta_r, 0.85 * delta)
-			_apply_stamina_bar()
-	elif _stamina_trail_ratio < sta_r:
-		_stamina_trail_ratio = sta_r
-		_apply_stamina_bar()
 
 	if _acuity_active:
 		_apply_acuity_bar()

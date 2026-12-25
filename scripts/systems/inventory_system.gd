@@ -51,7 +51,7 @@ const ITEM_DB: Dictionary = {
 		"poise_dmg": 12.0,
 		"riposte_mult": 1.35,
 		"color": Color(0.80, 0.84, 0.88),
-		"desc": "Razor-fast 1H knife. Lethal on ripostes (+35% critical counter damage) with minimal stamina drain.",
+		"desc": "Razor-fast 1H knife. Lethal on ripostes (+35% critical counter damage) with lightning recovery.",
 		"stats": {"damage": 16.0, "poise": 2.0, "defense": 0.0},
 	},
 	"curved_falchion": {
@@ -302,8 +302,8 @@ const ITEM_DB: Dictionary = {
 		"value": 75,
 		"is_quest": false,
 		"color": Color(0.62, 0.64, 0.68),
-		"desc": "Heavy greaves scarred by Greymore war-ash. Anchors footing during heavy swings.",
-		"stats": {"defense": 6.0, "max_stamina": 12.0, "poise": 10.0},
+		"desc": "Heavy greaves scarred by Greymore war-ash. Anchors footing and guard posture during heavy clashes.",
+		"stats": {"defense": 7.0, "guard_stability": 15.0, "poise": 14.0},
 	},
 	# === RELICS (off_hand) ===
 	"iron_relic": {
@@ -316,8 +316,8 @@ const ITEM_DB: Dictionary = {
 		"value": 95,
 		"is_quest": false,
 		"color": Color(0.45, 0.88, 0.78),
-		"desc": "Carved iron censer shard resonating with Soul Shrine flame. Quickens breath and sharpens Acuity.",
-		"stats": {"stamina_regen_mult": 0.20, "acuity_gain_mult": 0.12},
+		"desc": "Carved iron censer shard resonating with Soul Shrine flame. Fortifies guard stability and sharpens Acuity.",
+		"stats": {"guard_stability": 18.0, "acuity_gain_mult": 0.14},
 	},
 	"ember_talisman": {
 		"id": "ember_talisman",
@@ -356,8 +356,8 @@ const ITEM_DB: Dictionary = {
 		"value": 65,
 		"is_quest": false,
 		"color": Color(0.84, 0.42, 0.38),
-		"desc": "A brittle iron ring trading vitality for relentless endurance.",
-		"stats": {"max_stamina": 24.0, "stamina_regen_mult": 0.15, "max_hp": -10.0},
+		"desc": "A brittle iron ring trading vitality for lethal momentum and sharper Acuity buildup.",
+		"stats": {"damage_mult": 0.10, "acuity_gain_mult": 0.16, "max_hp": -12.0},
 	},
 	# === WORLD INVENTORY: CONSUMABLES ===
 	"crimson_vial": {
@@ -482,7 +482,7 @@ const SPELL_DB := [
 		"poise_dmg": 0.0,
 		"duration_sec": 15.0,
 		"color": Color(0.98, 0.84, 0.44),
-		"desc": "[Self Buff] Wraps you in Crater light for 15s: +25% damage, -25% damage taken, +35% stamina regen.",
+		"desc": "[Self Buff] Wraps you in Crater light for 15s: +25% damage, -25% damage taken, +40 Poise & Guard Stability.",
 	},
 ]
 
@@ -1035,14 +1035,13 @@ func get_max_equip_load() -> float:
 
 func get_effective_stats(acuity_active: bool = false, buff_active: bool = false) -> Dictionary:
 	var bonus_hp := 0.0
-	var bonus_sta := 0.0
 	var bonus_arc := 0.0
 	var bonus_def := 0.0
 	var bonus_poise := 0.0
+	var bonus_guard_stab := 0.0
 	var bonus_dmg_mult := 0.0
 	var bonus_arc_dmg_mult := 0.0
 	var bonus_arc_cost_mult := 0.0
-	var bonus_sta_regen := 0.0
 	var bonus_acuity_gain := 0.0
 
 	for slot in SLOT_ORDER:
@@ -1051,14 +1050,13 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 			continue
 		var stats: Dictionary = get_item_def(iid).get("stats", {})
 		bonus_hp += float(stats.get("max_hp", 0.0))
-		bonus_sta += float(stats.get("max_stamina", 0.0))
 		bonus_arc += float(stats.get("max_arcane", 0.0))
 		bonus_def += float(stats.get("defense", 0.0))
 		bonus_poise += float(stats.get("poise", 0.0))
+		bonus_guard_stab += float(stats.get("guard_stability", 0.0))
 		bonus_dmg_mult += float(stats.get("damage_mult", 0.0))
 		bonus_arc_dmg_mult += float(stats.get("arcane_dmg_mult", 0.0))
 		bonus_arc_cost_mult += float(stats.get("arcane_cost_mult", 0.0))
-		bonus_sta_regen += float(stats.get("stamina_regen_mult", 0.0))
 		bonus_acuity_gain += float(stats.get("acuity_gain_mult", 0.0))
 
 	var pmods := get_path_mods()
@@ -1066,15 +1064,13 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 	var upg_mult := get_weapon_damage_mult(main_id)
 
 	var max_hp := maxf(40.0, (80.0 + float(vitality) * 2.0 + bonus_hp) * float(pmods.get("max_hp_mult", 1.0)))
-	var max_stamina := maxf(40.0, 70.0 + float(endurance) * 3.0 + bonus_sta)
 	var max_arcane := maxf(30.0, 40.0 + float(magicka) * 4.0 + bonus_arc)
-	var defense := float(endurance) * 0.5 + bonus_def
-	var poise := float(endurance) * 1.0 + bonus_poise
+	var defense := float(endurance) * 0.8 + bonus_def
+	var poise := float(endurance) * 1.5 + bonus_poise
+	var max_guard_posture := maxf(50.0, 55.0 + float(endurance) * 3.0 + bonus_guard_stab + bonus_poise * 0.5)
 	var phys_dmg_mult := (1.0 + float(strength - 10) * 0.04 + bonus_dmg_mult + float(pmods.get("phys_dmg_mult", 0.0))) * upg_mult
 	var arcane_dmg_mult := (1.0 + float(magicka - 10) * 0.05 + bonus_dmg_mult + bonus_arc_dmg_mult + float(pmods.get("arcane_dmg_mult", 0.0))) * (upg_mult if is_weapon_magic_catalyst(main_id) else 1.0)
 	var arcane_cost_mult := maxf(0.45, float(pmods.get("arcane_cost_mult", 1.0)) + bonus_arc_cost_mult)
-	var stamina_regen_mult := 1.0 + bonus_sta_regen
-	var stamina_cost_mult := 1.0
 	var guard_cost_mult := float(pmods.get("guard_cost_mult", 1.0))
 	var damage_taken_mult := maxf(0.35, 1.0 - defense * 0.012)
 	var move_speed_mult := float(pmods.get("move_speed_mult", 1.0))
@@ -1082,12 +1078,13 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 	var poise_dmg_mult := float(pmods.get("poise_dmg_mult", 1.0))
 	var riposte_mult := 2.60 + float(pmods.get("riposte_mult_bonus", 0.0))
 
-	# Active Self Buff Spell (Aegis of Ash): +25% damage, -25% damage taken, +35% stamina regen!
+	# Active Self Buff Spell (Aegis of Ash): +25% damage, -25% damage taken, +40 Poise & Guard Stability!
 	if buff_active:
 		phys_dmg_mult *= 1.25
 		arcane_dmg_mult *= 1.25
 		damage_taken_mult *= 0.75
-		stamina_regen_mult += 0.35
+		poise += 40.0
+		max_guard_posture += 40.0
 
 	# PEAK ACUITY (UNBROKEN): Every attack mini-staggers enemies & attacks cannot be canceled/interrupted!
 	if acuity_active:
@@ -1095,15 +1092,13 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 
 	return {
 		"max_hp": max_hp,
-		"max_stamina": max_stamina,
 		"max_arcane": max_arcane,
 		"defense": defense,
 		"poise": poise,
+		"max_guard_posture": max_guard_posture,
 		"phys_dmg_mult": phys_dmg_mult,
 		"arcane_dmg_mult": arcane_dmg_mult,
 		"arcane_cost_mult": arcane_cost_mult,
-		"stamina_regen_mult": stamina_regen_mult,
-		"stamina_cost_mult": stamina_cost_mult,
 		"guard_cost_mult": guard_cost_mult,
 		"damage_taken_mult": damage_taken_mult,
 		"move_speed_mult": move_speed_mult,

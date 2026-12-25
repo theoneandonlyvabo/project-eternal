@@ -1,12 +1,14 @@
 extends CharacterBody3D
 
-const MANNYQUIN_SCENE: PackedScene = preload("res://assets/characters/mannyquin.glb")
+const DEFAULT_ENEMY_SCENE: PackedScene = preload("res://assets/characters/low_poly_psx_skeleton.glb")
 const MELEE_LIB: AnimationLibrary = preload("res://assets/animations/MeleeLib.res")
 const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
+const UAL2_LIB: AnimationLibrary = preload("res://assets/animations/UAL2_Standard.res")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 
-@export var entity_name: String = "Training Dummy"
+@export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
+@export var entity_name: String = "Skeleton"
 @export var is_sparring_ai: bool = false
 @export var has_vision_cone: bool = false
 @export var max_hp: float = 100.0
@@ -22,6 +24,8 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 @export var attack_range: float = 2.3
 @export var post_hit_attack_delay_ticks: int = 34 # ~1.13s @ 30 TPS cooldown AFTER hitstun ends so player can combo cleanly!
 @export var patrol_radius: float = 4.5
+@export var initial_patrol_dir: float = 1.0
+@export var initial_facing_yaw: float = 0.0
 @export var cloak_color: Color = Color(0.32, 0.12, 0.14)
 @export var armor_visible: bool = true
 @export var reward_withershards: int = 75
@@ -55,6 +59,7 @@ var _hurt_flash_ticks: int = 0
 var _hit_flash_ticks: int = 0
 var _hit_flash_mat: StandardMaterial3D = null
 var _flash_meshes: Array[MeshInstance3D] = []
+var _flash_emission_mats: Array[StandardMaterial3D] = []
 var _current_anim: StringName = &""
 var _player_ref: Node3D = null
 
@@ -82,6 +87,7 @@ var _hit_stop_ticks: int = 0
 var _saved_anim_speed: float = 1.0
 var _pushback_vel: Vector3 = Vector3.ZERO
 var _pushback_ticks: int = 0
+var _pushback_total_ticks: int = 8
 var _pending_pushback_vel: Vector3 = Vector3.ZERO
 var _pending_pushback_ticks: int = 0
 var _last_impact_pushed: bool = false
@@ -93,16 +99,21 @@ func _ready() -> void:
 	hp = max_hp
 	poise = max_poise
 	_spawn_pos = global_position
-	_spawn_yaw = rotation.y
+	_spawn_yaw = initial_facing_yaw if absf(initial_facing_yaw) > 0.0001 else rotation.y
+	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
 	_build_body()
 
 
 func is_riposte_vulnerable() -> bool:
-	return not _is_dead and _riposte_open_ticks > 0
+	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0
 
 
 func get_riposte_range() -> float:
 	return 2.65
+
+
+func get_riposte_stand_distance() -> float:
+	return 1.18
 
 
 func enter_riposte_vulnerable(banner_txt: String = "STANCE BROKEN! [R1] RIPOSTE", duration_ticks: int = 90) -> void:
@@ -115,10 +126,63 @@ func enter_riposte_vulnerable(banner_txt: String = "STANCE BROKEN! [R1] RIPOSTE"
 	if _riposte_orb:
 		_riposte_orb.visible = true
 	_set_status(banner_txt, Color(1.0, 0.90, 0.32), duration_ticks)
-	if _anim_player and _anim_player.has_animation(&"MeleeLib/Parried"):
+	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
+		_play_anim(&"UAL2/Idle_Shield_Break", 0.08, 0.72, true)
+	elif _anim_player and _anim_player.has_animation(&"MeleeLib/Parried"):
 		_play_anim(&"MeleeLib/Parried", 0.08, 0.72, true)
 	else:
 		_play_anim(&"MeleeLib/Hurt2", 0.08, 0.75, true)
+
+
+func begin_riposte_victim(attacker: Node3D) -> void:
+	if _is_dead:
+		return
+	_state = "riposte_locked"
+	_state_ticks = 60
+	_riposte_open_ticks = 0
+	_telegraph_orb.visible = false
+	if _riposte_orb:
+		_riposte_orb.visible = false
+	velocity = Vector3.ZERO
+	if attacker and _visual:
+		var to_a := attacker.global_position - global_position
+		_visual.rotation.y = atan2(to_a.x, to_a.z)
+	_set_status("CRITICAL!", Color(1.0, 0.86, 0.28), 48)
+	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
+		_play_anim(&"UAL2/Idle_Shield_Break", 0.06, 0.55, true)
+
+
+func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+	if _is_dead:
+		return
+	# Stage 1 (Impale / Drive-In): apply 30% crit damage, keep at >=1 HP until Stage 2 Finisher kills cleanly!
+	var applied := maxf(1.0, damage)
+	if hp - applied < 1.0:
+		applied = maxf(0.0, hp - 1.0)
+	if applied > 0.0:
+		hp = maxf(1.0, hp - applied)
+		_trail_hold_ticks = 14
+		_damage_accum = applied
+		_damage_hold_ticks = 52
+		_damage_alpha = 1.0
+		if _damage_label:
+			_damage_label.text = "-%d" % int(roundf(_damage_accum))
+			_damage_label.modulate = Color(1.0, 0.78, 0.32, 1.0)
+	var strike_dir := (global_position - attacker.global_position) if attacker else Vector3.FORWARD
+	strike_dir.y = 0.0
+	strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
+	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	PsxBloodBurstScript.spawn_at(vfx_parent, global_position + Vector3(0.0, 1.24, 0.0), strike_dir, 1.15)
+	var hs := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)
+	_hit_stop_ticks = maxi(_hit_stop_ticks, hs)
+	_trigger_hit_flash(4 + hs)
+	_state = "riposte_locked"
+	_state_ticks = 45
+	# Stay upright during Stage 1 impale recoil (never collapse flat before Stage 2 finisher!)
+	var impale_clip: StringName = &"MeleeLib/Hurt2" if (_anim_player and _anim_player.has_animation(&"MeleeLib/Hurt2")) else &"UAL/Hit_Chest"
+	_play_anim(impale_clip, 0.05, 0.78, true)
+	if _anim_player and _hit_stop_ticks > 0:
+		_anim_player.speed_scale = 0.0
 
 
 func on_parried_by_player(_actor: Node3D = null) -> void:
@@ -126,15 +190,25 @@ func on_parried_by_player(_actor: Node3D = null) -> void:
 	enter_riposte_vulnerable("PARRIED! [R1] RIPOSTE", 90)
 
 
-func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary, total_crit_display: float = -1.0) -> void:
 	if _is_dead:
 		return
 	_riposte_open_ticks = 0
 	poise = max_poise
 	if _riposte_orb:
 		_riposte_orb.visible = false
-	_set_status("RIPOSTE CRIT! -%d" % int(roundf(damage)), Color(1.0, 0.88, 0.30), 54)
-	take_hit(damage, attacker, impact, global_position + Vector3(0.0, 1.25, 0.0), Vector3.ZERO)
+	var show_dmg := total_crit_display if total_crit_display > 0.0 else damage
+	_set_status("RIPOSTE CRIT! -%d" % int(roundf(show_dmg)), Color(1.0, 0.88, 0.30), 54)
+	var strike_dir := (global_position - attacker.global_position) if attacker else Vector3.FORWARD
+	strike_dir.y = 0.0
+	strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
+	# Finisher blasts humanoid enemy backward cleanly even if light weapon!
+	var fin_impact := impact.duplicate()
+	fin_impact["pushes_back"] = true
+	fin_impact["pushback_velocity"] = strike_dir * 6.8
+	fin_impact["pushback_ticks"] = 9
+	fin_impact["is_riposte"] = true
+	take_hit(damage, attacker, fin_impact, global_position + Vector3(0.0, 1.22, 0.0), strike_dir)
 
 
 func is_dead() -> bool:
@@ -174,13 +248,21 @@ func _trigger_hit_flash(ticks: int = 5) -> void:
 
 
 func _sync_hit_flash() -> void:
-	var active := _hit_flash_ticks > 0 and _hit_flash_mat != null
+	var active := _hit_flash_ticks > 0
+	var alpha := 0.0
 	if active:
-		var alpha := 0.96 if (_hit_flash_ticks >= 3 or _hit_stop_ticks > 0) else clampf(float(_hit_flash_ticks) / 3.0, 0.0, 0.96)
+		alpha = 0.96 if (_hit_flash_ticks >= 3 or _hit_stop_ticks > 0) else clampf(float(_hit_flash_ticks) / 3.0, 0.0, 0.96)
+	if _hit_flash_mat != null:
 		_hit_flash_mat.albedo_color = Color(1.0, 1.0, 1.0, alpha)
 	for mi in _flash_meshes:
 		if is_instance_valid(mi):
-			mi.material_overlay = _hit_flash_mat if active else null
+			mi.material_overlay = _hit_flash_mat if (active and _hit_flash_mat != null) else null
+	for mat in _flash_emission_mats:
+		if is_instance_valid(mat):
+			mat.emission_enabled = active
+			if active:
+				mat.emission = Color(1.0, 0.98, 0.92)
+				mat.emission_energy_multiplier = 2.8 * alpha
 
 
 func is_engaged_with_player() -> bool:
@@ -320,6 +402,7 @@ func reset_for_shrine_respawn() -> void:
 	_state_ticks = 0
 	_cooldown_ticks = 0
 	_status_clear_ticks = 0
+	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
 	_hurt_flash_ticks = 0
 	_hit_flash_ticks = 0
 	_sync_hit_flash()
@@ -361,16 +444,19 @@ func _build_body() -> void:
 
 	_visual = Node3D.new()
 	_visual.name = "Visual"
+	_visual.rotation.y = _spawn_yaw
 	add_child(_visual)
 
-	var model := MANNYQUIN_SCENE.instantiate()
+	var scene_res: PackedScene = model_scene if model_scene != null else DEFAULT_ENEMY_SCENE
+	var model := scene_res.instantiate()
 	model.name = "Model"
 	_visual.add_child(model)
 
 	_flash_meshes.clear()
+	_flash_emission_mats.clear()
 	_init_hit_flash_material()
-	var skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
-	if skel:
+	var legacy_skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
+	if legacy_skel:
 		var skin_mat := StandardMaterial3D.new()
 		skin_mat.albedo_color = Color(0.55, 0.52, 0.48) if not is_sparring_ai else Color(0.66, 0.56, 0.48)
 		skin_mat.roughness = 0.90
@@ -385,34 +471,61 @@ func _build_body() -> void:
 		armor_mat.roughness = 0.68
 
 		for child_name in ["Hair", "Lashes"]:
-			var n := skel.get_node_or_null(child_name) as Node3D
+			var n := legacy_skel.get_node_or_null(child_name) as Node3D
 			if n:
 				n.visible = false
 
-		var helm := skel.get_node_or_null("Helm") as MeshInstance3D
+		var helm := legacy_skel.get_node_or_null("Helm") as MeshInstance3D
 		if helm:
 			helm.visible = armor_visible
 			helm.set_surface_override_material(0, armor_mat)
 			_flash_meshes.append(helm)
 
-		var armor := skel.get_node_or_null("Armor") as MeshInstance3D
+		var armor := legacy_skel.get_node_or_null("Armor") as MeshInstance3D
 		if armor:
 			armor.visible = armor_visible
 			armor.set_surface_override_material(0, armor_mat)
 			_flash_meshes.append(armor)
 
-		var body_mesh := skel.get_node_or_null("MannyQuinn") as MeshInstance3D
+		var body_mesh := legacy_skel.get_node_or_null("MannyQuinn") as MeshInstance3D
 		if body_mesh:
 			body_mesh.set_surface_override_material(0, skin_mat)
 			if body_mesh.get_surface_override_material_count() > 1:
 				body_mesh.set_surface_override_material(1, cloth_mat)
 			_flash_meshes.append(body_mesh)
+	else:
+		# Default rigged PSX Skeleton (or custom GLB): preserve alpha-scissored PSX texture
+		# with crisp Nearest filtering and per-instance emission hit-flash so rib cutouts stay clean.
+		for child in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := child as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			var surf_count := mi.mesh.get_surface_count()
+			var used_emission_flash := false
+			for s_idx in range(surf_count):
+				var base_mat := mi.get_active_material(s_idx)
+				if base_mat is StandardMaterial3D:
+					var inst_mat := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					inst_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					inst_mat.roughness = 0.90
+					mi.set_surface_override_material(s_idx, inst_mat)
+					if inst_mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+						_flash_emission_mats.append(inst_mat)
+						used_emission_flash = true
+			if not used_emission_flash:
+				_flash_meshes.append(mi)
 
 	_anim_player = model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if _anim_player == null:
+		_anim_player = AnimationPlayer.new()
+		_anim_player.name = "AnimationPlayer"
+		model.add_child(_anim_player)
 	if _anim_player:
 		_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		if not _anim_player.has_animation_library(&"UAL"):
 			_anim_player.add_animation_library(&"UAL", UAL_LIB)
+		if not _anim_player.has_animation_library(&"UAL2"):
+			_anim_player.add_animation_library(&"UAL2", UAL2_LIB)
 		if not _anim_player.has_animation_library(&"MeleeLib"):
 			_anim_player.add_animation_library(&"MeleeLib", MELEE_LIB)
 		_anim_player.playback_default_blend_time = 0.16
@@ -683,7 +796,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	_last_impact_pushed = bool(impact.get("pushes_back", false))
 	if _last_impact_pushed:
 		_pending_pushback_vel = impact.get("pushback_velocity", Vector3.ZERO)
-		_pending_pushback_ticks = int(impact.get("pushback_ticks", 6))
+		_pending_pushback_ticks = maxi(1, int(impact.get("pushback_ticks", 8)))
 	else:
 		_pending_pushback_vel = Vector3.ZERO
 		_pending_pushback_ticks = 0
@@ -709,13 +822,20 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			_detect_ticks = 0
 			_lose_sight_ticks = 0
 			_state = "dead"
-			velocity = _pending_pushback_vel if _last_impact_pushed else Vector3.ZERO
+			if _last_impact_pushed and _pending_pushback_ticks > 0:
+				_pushback_vel = _pending_pushback_vel
+				_pushback_ticks = _pending_pushback_ticks
+				_pushback_total_ticks = _pending_pushback_ticks
+				_pending_pushback_vel = Vector3.ZERO
+				_pending_pushback_ticks = 0
+			else:
+				velocity = Vector3.ZERO
 			_hit_stop_ticks = 0
 			if _visual:
 				_visual.position = Vector3.ZERO
 			if _vision_cone_vis:
 				_vision_cone_vis.visible = false
-			if _body_col:
+			if _body_col and _pushback_ticks <= 0:
 				_body_col.disabled = true
 			if _hp_bar_pivot:
 				_hp_bar_pivot.visible = false
@@ -749,18 +869,24 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		_state = "staggered"
 		_state_ticks = 32
 		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 14)
-		_play_anim(&"MeleeLib/Hurt2", 0.06, 0.88, true)
+		# Heavy upright stagger (1.07s == 32 ticks) that recovers smoothly onto its feet
+		var rip_clip: StringName = &"UAL2/Idle_Shield_Break" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+		_play_anim(rip_clip, 0.06, 1.0, true)
 	elif is_mini_stagger:
 		_state = "staggered"
 		_state_ticks = 28
 		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 8)
 		_set_status("MINI-STAGGER!", Color(1.0, 0.90, 0.44), 28)
-		_play_anim(&"MeleeLib/Hurt2", 0.06, 1.05, true)
+		# Heavy upright recoil (1.07s / 1.15 == 28 ticks) — zero floor collapse or abrupt cut!
+		var stag_clip: StringName = &"UAL2/Idle_Shield_Break" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+		_play_anim(stag_clip, 0.06, 1.15, true)
 	else:
 		_state = "hurt"
-		_state_ticks = 20
+		_state_ticks = 18
 		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks)
-		_play_anim(&"MeleeLib/Hurt1", 0.08, 1.15, true)
+		# Crisp upright flinch (MeleeLib/Hurt1 0.50s / 0.88 == 17 ticks) — finishes upright before idle blend!
+		var hurt_clip: StringName = &"MeleeLib/Hurt1" if (_anim_player and _anim_player.has_animation(&"MeleeLib/Hurt1")) else &"UAL/Hit_Chest"
+		_play_anim(hurt_clip, 0.06, 0.88, true)
 	if _anim_player and _hit_stop_ticks > 0:
 		_anim_player.speed_scale = 0.0
 
@@ -776,6 +902,15 @@ func _physics_process(delta: float) -> void:
 			_hurtbox_vis.visible = false
 		if _attack_hitbox_vis:
 			_attack_hitbox_vis.visible = false
+		if _pushback_ticks > 0:
+			var dt_t := float(_pushback_ticks) / float(maxi(1, _pushback_total_ticks))
+			velocity.x = _pushback_vel.x * dt_t
+			velocity.z = _pushback_vel.z * dt_t
+			velocity.y = 0.0 if is_on_floor() else velocity.y - 24.0 * delta
+			_pushback_ticks -= 1
+			move_and_slide()
+			if _pushback_ticks <= 0 and _body_col:
+				_body_col.disabled = true
 		return
 
 	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS): pause enemy animation/motion with crisp PSX vibration!
@@ -794,6 +929,7 @@ func _physics_process(delta: float) -> void:
 			if _pending_pushback_ticks > 0:
 				_pushback_vel = _pending_pushback_vel
 				_pushback_ticks = _pending_pushback_ticks
+				_pushback_total_ticks = _pending_pushback_ticks
 				_pending_pushback_vel = Vector3.ZERO
 				_pending_pushback_ticks = 0
 		_sync_health_bar(delta)
@@ -822,9 +958,27 @@ func _physics_process(delta: float) -> void:
 
 	_update_vision_and_alert()
 
+	if _state == "riposte_locked":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_state_ticks -= 1
+		if _state_ticks <= 0:
+			_state = "idle"
+			_play_anim(&"UAL/Idle", 0.18, 1.0)
+		move_and_slide()
+		_sync_health_bar(delta)
+		_update_hitbox_visuals()
+		return
+
 	if _state == "riposte_open":
-		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
-		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		if _pushback_ticks > 0:
+			var pt := float(_pushback_ticks) / float(maxi(1, _pushback_total_ticks))
+			velocity.x = _pushback_vel.x * pt
+			velocity.z = _pushback_vel.z * pt
+			_pushback_ticks -= 1
+		else:
+			velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+			velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		_riposte_open_ticks -= 1
 		if _riposte_orb:
 			var sc := 0.85 + 0.30 * sin(float(_riposte_open_ticks) * 0.45)
@@ -842,8 +996,8 @@ func _physics_process(delta: float) -> void:
 
 	if _state == "hurt" or _state == "staggered":
 		if _pushback_ticks > 0:
-			# Subtle weight-based knockback slide (damped cleanly to 0!)
-			var t := float(_pushback_ticks) / 6.0
+			# Crisp grounded knockback slide damped smoothly to 0 across _pushback_total_ticks
+			var t := float(_pushback_ticks) / float(maxi(1, _pushback_total_ticks))
 			velocity.x = _pushback_vel.x * t
 			velocity.z = _pushback_vel.z * t
 			_pushback_ticks -= 1
@@ -895,7 +1049,7 @@ func _step_sparring_ai(delta: float) -> void:
 			_state = "strike"
 			_state_ticks = 6
 			_hit_applied = false
-			_play_anim(&"UAL/Punch_Cross", 0.08, 1.25, true)
+			_play_anim(&"UAL2/Melee_Hook_Full", 0.07, 1.08, true)
 		return
 
 	if _state == "strike":
@@ -947,7 +1101,8 @@ func _step_sparring_ai(delta: float) -> void:
 			_state = "windup"
 			_state_ticks = 18
 			_set_status("TELEGRAPH!", Color(1.0, 0.45, 0.24), 20)
-			_play_anim(&"MeleeLib/Guarding", 0.12, 1.0, true)
+			var windup_clip: StringName = &"UAL2/Idle_Shield" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"MeleeLib/Guarding"
+			_play_anim(windup_clip, 0.12, 1.0, true)
 			return
 		elif dist_player > attack_range * 0.85 and dist_player <= alert_radius + 2.5:
 			var dir := to_player.normalized()

@@ -169,7 +169,7 @@ func _rebuild_stats_readout() -> void:
 	var acuity_tag := "  [color=#fae888][b][◈ ACUITY · UNBROKEN][/b][/color]" if _acuity_active else ""
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
 	var arc_pct := int(roundf(float(st["arcane_dmg_mult"]) * 100.0))
-	var regen_pct := int(roundf(float(st["stamina_regen_mult"]) * 100.0))
+	var guard_stab := int(roundf(float(st.get("max_guard_posture", 85.0))))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
 
 	stats_label.text = (
@@ -179,18 +179,18 @@ func _rebuild_stats_readout() -> void:
 		+ "Strength: [b]%d[/b]   Magicka: [b]%d[/b]\n"
 		+ "[color=#788a8c]────────────────────────────[/color]\n"
 		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
-		+ "Max Stamina: [b]%d[/b]   Stamina Regen: [b]%d%%[/b]\n"
+		+ "Guard Stability: [b]%d[/b]   Poise: [b]%.0f[/b]\n"
 		+ "Phys Power: [b]%d%%[/b]   Spell Power: [b]%d%%[/b]\n"
-		+ "Defense: [b]%.1f[/b]   Mit: [b]%d%%[/b]   Poise: [b]%.0f[/b]   Mass: [b]%.1fkg[/b]"
+		+ "Defense: [b]%.1f[/b]   Mit: [b]%d%%[/b]   Mass: [b]%.1fkg[/b]"
 	) % [
 		_inventory.get_character_level(), acuity_tag,
 		str(pdef["name"]),
 		_inventory.vitality, _inventory.endurance,
 		_inventory.strength, _inventory.magicka,
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
-		int(roundf(float(st["max_stamina"]))), regen_pct,
+		guard_stab, float(st["poise"]),
 		dmg_pct, arc_pct,
-		float(st["defense"]), mit_pct, float(st["poise"]), float(st.get("total_weight", 65.0)),
+		float(st["defense"]), mit_pct, float(st.get("total_weight", 65.0)),
 	]
 
 
@@ -377,12 +377,11 @@ func _update_detail_panel() -> void:
 			"damage": parts.append("Base DMG +%.0f" % (v * _inventory.get_weapon_damage_mult(_selected_item_id)))
 			"defense": parts.append("DEF +%.0f" % v)
 			"max_hp": parts.append("Max HP %+.0f" % v)
-			"max_stamina": parts.append("Max Stamina %+.0f" % v)
+			"guard_stability": parts.append("Guard Stability %+.0f" % v)
 			"max_arcane": parts.append("Max Arcane %+.0f" % v)
 			"poise": parts.append("Poise +%.0f" % v)
 			"damage_mult": parts.append("Attack %+.0f%%" % (v * 100.0))
 			"arcane_dmg_mult": parts.append("Spell %+.0f%%" % (v * 100.0))
-			"stamina_regen_mult": parts.append("Stamina Regen %+.0f%%" % (v * 100.0))
 			"acuity_gain_mult": parts.append("Acuity Gain %+.0f%%" % (v * 100.0))
 	if def.has("weight"):
 		parts.append("Weight %.1fkg" % float(def["weight"]))

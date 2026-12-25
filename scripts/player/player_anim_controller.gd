@@ -27,6 +27,7 @@ var _anim_player: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
 var _loco_playback: AnimationNodeStateMachinePlayback = null
 var _carry_anim_node: AnimationNodeAnimation = null
+var _guard_anim_node: AnimationNodeAnimation = null
 var _upper_anim_node: AnimationNodeAnimation = null
 var _upper_oneshot: AnimationNodeOneShot = null
 var _upper_speed: AnimationNodeTimeScale = null
@@ -122,24 +123,39 @@ func _build_dual_wield_library(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 		var a := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/LightRunning"), true, 0.0, true)
 		lib.add_animation(&"DualRun", a)
 
-	# 2. Mismatched Off-Hand Left Combo (LeftLight1 -> LeftLight2)
-	if ap.has_animation(&"MeleeLib/SlashL1"):
+	# 2. Mismatched Off-Hand Left Combo (UAL2 exact mirrored LeftSlash1 -> LeftSlash2)
+	if ap.has_animation(&"UAL2/Sword_Regular_A_Full"):
+		var ls1 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_A_Full"), false, 0.0, false)
+		lib.add_animation(&"LeftSlash1", ls1)
+	elif ap.has_animation(&"MeleeLib/SlashL1"):
 		lib.add_animation(&"LeftSlash1", ap.get_animation(&"MeleeLib/SlashL1").duplicate(true))
-	if ap.has_animation(&"MeleeLib/Slash2"):
+	if ap.has_animation(&"UAL2/Sword_Regular_B_Full"):
+		var ls2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_B_Full"), false, 0.0, false)
+		lib.add_animation(&"LeftSlash2", ls2)
+	elif ap.has_animation(&"MeleeLib/Slash2"):
 		var ls2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/Slash2"), false, 0.0, false)
 		lib.add_animation(&"LeftSlash2", ls2)
 
-	# 3. Matched Paired Powerstance Combo (PairedLight1 -> PairedLight2 [X-Slash] -> PairedLight3 [Cross] + PairedJumpLight)
-	if ap.has_animation(&"MeleeLib/Slash1"):
+	# 3. Matched Paired Powerstance Combo synthesized directly from UAL2 Sword_Regular A/B/C!
+	if ap.has_animation(&"UAL2/Sword_Regular_A_Full"):
 		# Staggered twin-blade slash: right leads, left sweeps right behind (+0.07s)
+		var p1 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_A_Full"), true, 0.07, false)
+		lib.add_animation(&"PairedLight1", p1)
+	elif ap.has_animation(&"MeleeLib/Slash1"):
 		var p1 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/Slash1"), true, 0.07, false)
 		lib.add_animation(&"PairedLight1", p1)
-	if ap.has_animation(&"MeleeLib/Slash2"):
+	if ap.has_animation(&"UAL2/Sword_Regular_B_Full"):
 		# Wide simultaneous scissor X-slash!
+		var p2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_B_Full"), true, 0.0, false)
+		lib.add_animation(&"PairedLight2", p2)
+	elif ap.has_animation(&"MeleeLib/Slash2"):
 		var p2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/Slash2"), true, 0.0, false)
 		lib.add_animation(&"PairedLight2", p2)
-	if ap.has_animation(&"MeleeLib/SlashUppercut"):
-		# Double converging uppercut finisher!
+	if ap.has_animation(&"UAL2/Sword_Regular_C"):
+		# Weighty twin overhead converging finisher!
+		var p3 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_C"), true, 0.0, false)
+		lib.add_animation(&"PairedLight3", p3)
+	elif ap.has_animation(&"MeleeLib/SlashUppercut"):
 		var p3 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/SlashUppercut"), true, 0.0, false)
 		lib.add_animation(&"PairedLight3", p3)
 	if ap.has_animation(&"MeleeLib/LightJumpAttack"):
@@ -339,10 +355,10 @@ func _build_blend_tree() -> AnimationNodeBlendTree:
 	_apply_upper_body_filter(carry_blend)
 	bt.add_node(&"WeaponCarryBlend", carry_blend, Vector2(-260, 20))
 
-	# 3. Upper-body Guard Layer (Elden Ring 0.12s arm layer over live directional footwork!)
-	var guard_anim := AnimationNodeAnimation.new()
-	guard_anim.animation = &"MeleeLib/Guarding"
-	bt.add_node(&"GuardAnim", guard_anim, Vector2(-260, 190))
+	# 3. Upper-body Guard Layer (UAL2 Sword_Block_Loop / Idle_Shield_Loop blended over live directional footwork!)
+	_guard_anim_node = AnimationNodeAnimation.new()
+	_guard_anim_node.animation = &"UAL2/Sword_Block_Loop" if _anim_player.has_animation(&"UAL2/Sword_Block_Loop") else &"MeleeLib/Guarding"
+	bt.add_node(&"GuardAnim", _guard_anim_node, Vector2(-260, 190))
 
 	var guard_blend := AnimationNodeBlend2.new()
 	_apply_upper_body_filter(guard_blend)
@@ -507,13 +523,13 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	bs_crouch.add_blend_point(c_fwd, 1.0, -1, &"c_fwd")
 	sm.add_node(&"Crouch", bs_crouch, Vector2(260, 0))
 
-	# F. Weapon-Aware Jump & Falling Loops (arms stay in sword stance while airborne!)
+	# F. Weapon-Aware Jump & Falling Loops (UAL2 NinjaJump for agile unarmed air; weapon-aware fall loops when armed!)
 	var jump_start := AnimationNodeAnimation.new()
-	jump_start.animation = &"MeleeLib/Jump" if _anim_player.has_animation(&"MeleeLib/Jump") else &"UAL/Jump_Start"
+	jump_start.animation = &"UAL2/NinjaJump_Start" if _anim_player.has_animation(&"UAL2/NinjaJump_Start") else &"UAL/Jump_Start"
 	sm.add_node(&"JumpStart", jump_start, Vector2(260, 120))
 
 	var air_loop := AnimationNodeAnimation.new()
-	air_loop.animation = &"UAL/Jump"
+	air_loop.animation = &"UAL2/NinjaJump_Idle_Loop" if _anim_player.has_animation(&"UAL2/NinjaJump_Idle_Loop") else &"UAL/Jump"
 	sm.add_node(&"AirLoop", air_loop, Vector2(460, 120))
 
 	var air_light := AnimationNodeAnimation.new()
@@ -670,7 +686,17 @@ func update_locomotion(
 	_carry_weight = move_toward(_carry_weight, carry_target, (1.0 / 0.12) * delta)
 	anim_tree.set("parameters/WeaponCarryBlend/blend_amount", _carry_weight)
 
-	# 5. Upper-body Guard overlay (0.12s Elden Ring blend over directional legs!)
+	# 5. Upper-body Guard overlay (UAL2 Sword_Block_Loop for weapons, Idle_Shield_Loop for unarmed!)
+	if _guard_anim_node:
+		var want_guard_clip: StringName
+		if has_drawn_weapon and _anim_player.has_animation(&"UAL2/Sword_Block_Loop"):
+			want_guard_clip = &"UAL2/Sword_Block_Loop"
+		elif not has_drawn_weapon and _anim_player.has_animation(&"UAL2/Idle_Shield_Loop"):
+			want_guard_clip = &"UAL2/Idle_Shield_Loop"
+		else:
+			want_guard_clip = &"MeleeLib/Guarding"
+		if _guard_anim_node.animation != want_guard_clip:
+			_guard_anim_node.animation = want_guard_clip
 	var guard_target := 1.0 if (is_guarding and is_on_floor and not is_crouching and not _full_action_active and not _upper_action_active) else 0.0
 	_guard_weight = move_toward(_guard_weight, guard_target, (1.0 / 0.12) * delta)
 	anim_tree.set("parameters/GuardBlend/blend_amount", _guard_weight)

@@ -61,7 +61,7 @@ const PATH_DB: Dictionary = {
 		"faction_tie": "Citadel of Solvar",
 		"color": Color(0.92, 0.78, 0.42),
 		"summary": "Unshakable counter-fighter. Forgiving parries, firmer guard stability, and devastating ripostes.",
-		"rule_note": "Wider Parry (+3f) · +40% Riposte Crit · -25% Guard Stamina · -8% Move Speed.",
+		"rule_note": "Wider Parry (+3f) · +40% Riposte Crit · -25% Guard Posture Loss · -8% Move Speed.",
 		"mods": {
 			"parry_enabled": true,
 			"parry_burst_replace": false,

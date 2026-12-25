@@ -22,7 +22,6 @@ signal player_respawned
 signal combat_state_changed(in_combat: bool)
 signal health_changed(current_hp: float, max_hp_val: float, delta_amount: float)
 signal arcane_changed(current_arcane: float, max_arcane_val: float, spent: bool)
-signal stamina_changed(current_stamina: float, max_stamina_val: float, exhausted: bool, spent: bool)
 signal acuity_changed(current_acuity: float, max_acuity_val: float, active: bool)
 signal lock_target_changed(target: Node3D, cam: Camera3D)
 signal banner_requested(text: String, tint: Color, duration_ticks: int)
@@ -31,31 +30,16 @@ signal boss_health_updated(cur_hp: float, max_hp_val: float, delta_amount: float
 signal boss_encounter_ended
 signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 
-@export_group("Vitals & Stamina Economy")
+@export_group("Vitals & Guard Posture")
 @export var max_hp: float = 100.0
 @export var max_arcane: float = 80.0
-@export var max_stamina: float = 100.0
+@export var max_guard_posture: float = 85.0
 @export var max_acuity: float = 100.0
 @export var arcane_passive_regen: float = 1.6
-@export var stamina_regen_rate: float = 36.0
-@export var guard_stamina_regen_mult: float = 0.28
-@export var stamina_regen_delay_ticks: int = 18
-@export var stamina_exhausted_ticks: int = 34
-@export var sprint_stamina_per_sec: float = 7.5
-@export var roll_stamina_cost: float = 22.0
-@export var jump_stamina_cost: float = 8.0
-@export var vault_stamina_cost: float = 10.0
-@export var unarmed_r1_stamina: float = 12.0
-@export var unarmed_r2_stamina: float = 20.0
-@export var broadsword_r1_stamina: float = 14.0
-@export var broadsword_r2_stamina: float = 22.0
-@export var broadsword_jump_stamina: float = 18.0
-@export var gs_r1_stamina: float = 24.0
-@export var gs_r2_stamina: float = 36.0
-@export var gs_jump_stamina: float = 26.0
-@export var guard_block_stamina_cost: float = 22.0
-@export var parry_stamina_cost: float = 12.0
-@export var parry_stamina_refund: float = 16.0
+@export var guard_posture_regen_rate: float = 26.0
+@export var guard_posture_hold_regen_mult: float = 0.28
+@export var guard_posture_regen_delay_ticks: int = 24
+@export var guard_block_posture_cost: float = 28.0
 @export var player_base_weight: float = 65.0
 
 @export_group("Acuity (Combat Adaptation)")
@@ -76,8 +60,8 @@ signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 @export var jump_velocity: float = 8.4
 @export var jump_gravity: float = 22.0
 @export var fall_gravity: float = 27.0
-@export var ground_accel: float = 12.0
-@export var ground_decel: float = 14.0
+@export var ground_accel: float = 10.5
+@export var ground_decel: float = 12.5
 @export var air_accel: float = 4.5
 @export var turn_speed: float = 10.0
 @export var dodge_hold_threshold_ticks: int = 8 # 0.267s @ 30 TPS while moving: Tap B = Roll, Hold B + Move = Sprint (Elden Ring)
@@ -138,10 +122,10 @@ signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 # Runtime vitals & derived combat stats
 var hp: float = 100.0
 var arcane: float = 80.0
-var stamina: float = 100.0
+var guard_posture: float = 85.0
 var acuity: float = 0.0
-var _stamina_regen_delay: int = 0
-var _stamina_exhausted: bool = false
+var _guard_posture_regen_delay: int = 0
+var _wakeup_cancelable_ticks: int = 0
 var _acuity_active: bool = false
 var _acuity_decay_delay: int = 0
 var _acuity_pulse_tick: int = 0
@@ -351,7 +335,7 @@ func _ready() -> void:
 	_recalculate_stats(true)
 	hp = max_hp
 	arcane = max_arcane
-	stamina = max_stamina
+	guard_posture = max_guard_posture
 	acuity = 0.0
 	_sync_all_hud()
 
@@ -394,36 +378,34 @@ func _recalculate_stats(snap_vitals_to_max: bool = false) -> void:
 	else:
 		_effective_stats = {
 			"max_hp": 100.0,
-			"max_stamina": 100.0,
 			"max_arcane": 80.0,
-			"defense": 5.0,
-			"poise": 10.0,
+			"max_guard_posture": 85.0,
+			"defense": 8.0,
+			"poise": 15.0,
 			"phys_dmg_mult": 1.0,
 			"arcane_dmg_mult": 1.0,
-			"stamina_regen_mult": 1.0,
-			"stamina_cost_mult": 1.0,
+			"guard_cost_mult": 1.0,
 			"damage_taken_mult": 1.0,
 			"move_speed_mult": 1.0,
 			"acuity_gain_mult": 1.0,
 		}
 	max_hp = float(_effective_stats.get("max_hp", 100.0))
-	max_stamina = float(_effective_stats.get("max_stamina", 100.0))
 	max_arcane = float(_effective_stats.get("max_arcane", 80.0))
+	max_guard_posture = float(_effective_stats.get("max_guard_posture", 85.0))
 	if snap_vitals_to_max:
 		hp = max_hp
-		stamina = max_stamina
 		arcane = max_arcane
+		guard_posture = max_guard_posture
 	else:
 		hp = clampf(hp, 0.0, max_hp)
-		stamina = clampf(stamina, 0.0, max_stamina)
 		arcane = clampf(arcane, 0.0, max_arcane)
+		guard_posture = clampf(guard_posture, 0.0, max_guard_posture)
 	_sync_all_hud()
 
 
 func _sync_all_hud() -> void:
 	health_changed.emit(hp, max_hp, 0.0)
 	arcane_changed.emit(arcane, max_arcane, false)
-	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
 	acuity_changed.emit(acuity, max_acuity, _acuity_active)
 	combat_state_changed.emit(_in_combat)
 	lock_target_changed.emit(_lock_target, camera)
@@ -455,18 +437,20 @@ func _play_anim(full_name: StringName, blend: float = 0.20, speed_scale: float =
 
 
 func _get_attack_aim_yaw() -> float:
-	# Always follow R3 / Camera aim destination (or Lock-On target when locked)
+	# 1. When Locked On -> track locked target
 	if _lock_target != null and is_instance_valid(_lock_target):
 		if not (_lock_target.has_method("is_dead") and bool(_lock_target.is_dead())):
 			var to_t := _lock_target.global_position - global_position
 			to_t.y = 0.0
 			if to_t.length_squared() > 0.001:
 				return atan2(to_t.x, to_t.z)
-	if camera != null:
-		var cam_fwd := -camera.global_basis.z
-		cam_fwd.y = 0.0
-		if cam_fwd.length_squared() > 0.001:
-			return atan2(cam_fwd.x, cam_fwd.z)
+	# 2. Unlocked -> follow live L3 / WASD movement input direction (NOT camera forward!)
+	var raw_move := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
+	if raw_move.length_squared() > 0.02:
+		var cam_basis := Basis(Vector3.UP, camera_yaw.rotation.y)
+		var move_dir := (cam_basis * Vector3(raw_move.x, 0.0, raw_move.y)).normalized()
+		return atan2(move_dir.x, move_dir.z)
+	# 3. Neutral stick -> preserve current character facing (never snap to camera)
 	return visual.rotation.y
 
 
@@ -964,9 +948,10 @@ func _physics_process(delta: float) -> void:
 					else:
 						_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 5.5, 3.0, 1.05 * w_spd, true, "main")
 		elif _air_peak_vy < -14.5 and not _is_rolling:
-			_action_lock_ticks = 13
+			_action_lock_ticks = 14
 			if _anim_ctrl:
-				_anim_ctrl.play_full_action(&"MeleeLib/LandHard", 1.35, 0.08, 0.20)
+				var land_clip: StringName = &"UAL2/NinjaJump_Land" if (anim_player and anim_player.has_animation(&"UAL2/NinjaJump_Land")) else &"MeleeLib/LandHard"
+				_anim_ctrl.play_full_action(land_clip, 1.45, 0.07, 0.20)
 		_air_peak_vy = 0.0
 
 	_was_on_floor = on_floor
@@ -1001,19 +986,26 @@ func _physics_process(delta: float) -> void:
 	if _dialogue_exit_cooldown_ticks <= 0 and Input.is_action_just_pressed("crouch") and on_floor and not _is_rolling and _action_lock_ticks <= 0 and _attack_tick < 0:
 		_set_crouch(not _is_crouching)
 
-	# Execute Roll on buffered B-tap (cancels attack recovery cleanly on cancel_tick and breaks out of guard block!)
+	# Cancel Soul Shrine LayToIdle wakeup cleanly as soon as the player moves or inputs any action
+	if _wakeup_cancelable_ticks > 0:
+		_wakeup_cancelable_ticks -= 1
+		if move_strength > 0.15 or _buffered_roll_ticks > 0 or _buffered_jump_ticks > 0 or not _buffered_attack_type.is_empty():
+			_wakeup_cancelable_ticks = 0
+			if _anim_ctrl:
+				_anim_ctrl.abort_full_action(0.14)
+
+	# Execute Roll on buffered B-tap (cancels attack recovery cleanly on cancel_tick and breaks out of guard block — zero stamina gating!)
 	var can_roll_cancel := _attack_tick < 0 or _attack_tick >= _attack_cancel_tick
 	if _buffered_roll_ticks > 0 and on_floor and not _is_rolling and _action_lock_ticks <= 0 and can_roll_cancel:
-		if _spend_stamina(roll_stamina_cost, true):
-			_buffered_roll_ticks = 0
-			_attack_tick = -1
-			_end_slash_trails()
-			_upper_action_ticks = 0
-			_upper_is_punch = false
-			_pending_hit_ticks = 0
-			if _anim_ctrl:
-				_anim_ctrl.abort_upper_action()
-			_start_roll(direction)
+		_buffered_roll_ticks = 0
+		_attack_tick = -1
+		_end_slash_trails()
+		_upper_action_ticks = 0
+		_upper_is_punch = false
+		_pending_hit_ticks = 0
+		if _anim_ctrl:
+			_anim_ctrl.abort_upper_action()
+		_start_roll(direction)
 
 	# Active EldenRoll motion (13 i-frames + 8 recovery @ 30 TPS)
 	if _is_rolling:
@@ -1083,10 +1075,10 @@ func _physics_process(delta: float) -> void:
 		_is_guarding = false
 		_attack_tick += 1
 
-		# Continuous windup steering toward live R3 / Camera aim destination (Elden Ring can_turn!)
+		# Continuous windup steering toward live L3 input (or Lock-On target)
 		var aim_yaw := _get_attack_aim_yaw()
 		if _attack_tick < _attack_active_start:
-			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(18.0 * delta, 0.0, 1.0))
+			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(20.0 * delta, 0.0, 1.0))
 		elif _attack_tick <= _attack_active_end:
 			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.5 * delta, 0.0, 1.0))
 
@@ -1171,7 +1163,6 @@ func _physics_process(delta: float) -> void:
 				_dodge_held = false
 				_buffered_roll_ticks = 0
 				_buffered_jump_ticks = 0
-				_spend_stamina(vault_stamina_cost, false)
 				_update_camera(delta, false)
 				_update_hitbox_visuals()
 				return
@@ -1181,20 +1172,18 @@ func _physics_process(delta: float) -> void:
 		if not _buffered_attack_type.is_empty():
 			var is_paired_j := (_buffered_attack_type == "offhand" and is_powerstancing_drawn())
 			var j_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-			var j_cost := CombatImpactCalculator.get_weapon_stamina_cost(18.0 if is_paired_j else 15.0, j_wt)
-			if _spend_stamina(j_cost, true):
-				_buffered_attack_type = ""
-				_buffered_attack_ticks = 0
-				_in_jump_attack = true
-				_jump_attack_is_paired = is_paired_j
-				visual.rotation.y = _get_attack_aim_yaw()
-				var j_clip: StringName
-				if is_paired_j and anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight"):
-					j_clip = &"DualLib/PairedJumpLight"
-				else:
-					j_clip = &"MeleeLib/HeavyJumpAttack" if InventorySystem.is_weapon_two_handed(equipped_weapon) else &"MeleeLib/LightJumpAttack"
-				if _anim_ctrl:
-					_anim_ctrl.play_full_action(j_clip, 0.50 * CombatImpactCalculator.get_weapon_swing_speed_mult(j_wt) + 0.14, 0.08, 0.16)
+			_buffered_attack_type = ""
+			_buffered_attack_ticks = 0
+			_in_jump_attack = true
+			_jump_attack_is_paired = is_paired_j
+			visual.rotation.y = _get_attack_aim_yaw()
+			var j_clip: StringName
+			if is_paired_j and anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight"):
+				j_clip = &"DualLib/PairedJumpLight"
+			else:
+				j_clip = &"MeleeLib/HeavyJumpAttack" if InventorySystem.is_weapon_two_handed(equipped_weapon) else &"MeleeLib/LightJumpAttack"
+			if _anim_ctrl:
+				_anim_ctrl.play_full_action(j_clip, 0.50 * CombatImpactCalculator.get_weapon_swing_speed_mult(j_wt) + 0.14, 0.08, 0.16)
 
 	# Face buttons & triggers (upper-body actions do NOT early-return so legs keep moving fluidly!)
 	if _dialogue_exit_cooldown_ticks <= 0 and on_floor and _handle_action_buttons():
@@ -1211,37 +1200,23 @@ func _physics_process(delta: float) -> void:
 	if _buffered_jump_ticks > 0 and on_floor:
 		_buffered_jump_ticks = 0
 		if _climb_cooldown_ticks <= 0 and move_strength > 0.35 and _try_vault_or_mantle(direction):
-			_spend_stamina(vault_stamina_cost, false)
 			_update_camera(delta, false)
 			_update_hitbox_visuals()
 			return
 		else:
 			if _is_crouching:
 				_set_crouch(false)
-			_spend_stamina(jump_stamina_cost, false)
 			velocity.y = jump_velocity
 			jumped_this_frame = true
 
 	# L1 / RMB holds Guard when NOT dual-wielding; when dual-wielding two 1H weapons, L1 executes Dual/Off-Hand attacks!
-	_is_guarding = (not is_dual_wielding_drawn()) and Input.is_action_pressed("offhand_normal") and on_floor and (not _in_combat or not _stamina_exhausted)
+	_is_guarding = (not is_dual_wielding_drawn()) and Input.is_action_pressed("offhand_normal") and on_floor
 	var is_alt_walk := Input.is_key_pressed(KEY_ALT)
 	var wants_sprint := _dodge_became_sprint and Input.is_action_pressed("sprint") and move_strength > 0.35 and not is_alt_walk and not _is_guarding
 	if wants_sprint and _is_crouching:
 		_set_crouch(false)
-	var is_sprinting := wants_sprint and (not _in_combat or (not _stamina_exhausted and stamina > 0.5))
-
-	# Stamina drains ONLY while In Combat (Elden Ring-style free exploration out of combat)
-	if is_sprinting and _in_combat:
-		var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
-		stamina = maxf(0.0, stamina - sprint_stamina_per_sec * cost_mult * delta)
-		_stamina_regen_delay = stamina_regen_delay_ticks
-		if stamina <= 0.0:
-			_stamina_exhausted = true
-			_stamina_regen_delay = stamina_exhausted_ticks
-			is_sprinting = false
-		stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, true)
-	else:
-		_tick_stamina_regen(delta)
+	var is_sprinting := wants_sprint
+	_tick_guard_posture_regen(delta)
 
 	var spd_mult := float(_effective_stats.get("move_speed_mult", 1.0))
 	var is_locked_strafe := (_lock_target != null and is_instance_valid(_lock_target) and not is_sprinting)
@@ -1276,11 +1251,11 @@ func _physics_process(delta: float) -> void:
 		horiz_vel = horiz_vel.lerp(Vector3.ZERO, clampf(decel * delta, 0.0, 1.0))
 
 	# Character facing orientation:
-	# 1. During upper-body punch/cast -> always track live R3 / Camera aim (or Lock-On target)!
+	# 1. During upper-body punch/cast -> track live L3 input (or Lock-On target)
 	# 2. While locked on & not sprinting -> face target smoothly for 8-direction footwork!
 	# 3. Free movement (or sprinting) -> face movement direction!
 	if _upper_action_ticks > 0 and _upper_is_punch:
-		visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), clampf(20.0 * delta, 0.0, 1.0))
+		visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), clampf(22.0 * delta, 0.0, 1.0))
 	elif is_locked_strafe:
 		var to_target := _lock_target.global_position - global_position
 		var lock_yaw := atan2(to_target.x, to_target.z)
@@ -1299,53 +1274,16 @@ func _physics_process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-# STAMINA ECONOMY, ARCANE POOL & ACUITY ADAPTATION (30 TPS)
+# GUARD POSTURE, ARCANE POOL & ACUITY ADAPTATION (30 TPS)
 # ---------------------------------------------------------------------------
 
-func _spend_stamina(base_cost: float, strict: bool = true) -> bool:
-	# Out of Combat: zero stamina consumption for relaxed exploration
-	if not _in_combat:
-		return true
-	var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
-	var cost := base_cost * cost_mult
-	# Elden Ring rule: ANY positive stamina (>= 1.0) lets you Roll, Attack, or Parry immediately!
-	# _stamina_exhausted ONLY prevents jitter-sprinting until stamina recovers past 20%.
-	if strict and stamina < 1.0:
-		return false
-	if not strict and stamina <= 0.0:
-		return true
-	stamina = maxf(0.0, stamina - cost)
-	if stamina <= 0.0:
-		_stamina_exhausted = true
-		_stamina_regen_delay = stamina_exhausted_ticks
-	else:
-		_stamina_regen_delay = maxi(_stamina_regen_delay, stamina_regen_delay_ticks)
-	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, true)
-	return true
-
-
-func _refund_stamina(amount: float) -> void:
-	stamina = minf(max_stamina, stamina + amount)
-	if stamina >= max_stamina * 0.25:
-		_stamina_exhausted = false
-	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
-
-
-func _tick_stamina_regen(delta: float) -> void:
-	if _stamina_regen_delay > 0:
-		_stamina_regen_delay -= 1
-		if _stamina_regen_delay == 0 and _stamina_exhausted and stamina <= 0.01:
-			# Allow regen to begin right after exhaustion delay expires
-			pass
+func _tick_guard_posture_regen(delta: float) -> void:
+	if _guard_posture_regen_delay > 0:
+		_guard_posture_regen_delay -= 1
 		return
-	if stamina < max_stamina:
-		var regen_mult := float(_effective_stats.get("stamina_regen_mult", 1.0))
-		if _is_guarding:
-			regen_mult *= guard_stamina_regen_mult
-		stamina = minf(max_stamina, stamina + stamina_regen_rate * regen_mult * delta)
-		if _stamina_exhausted and stamina >= max_stamina * 0.20:
-			_stamina_exhausted = false
-		stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
+	if guard_posture < max_guard_posture:
+		var mult := guard_posture_hold_regen_mult if _is_guarding else 1.0
+		guard_posture = minf(max_guard_posture, guard_posture + guard_posture_regen_rate * mult * delta)
 
 
 func _tick_arcane_and_acuity(delta: float) -> void:
@@ -1566,33 +1504,33 @@ func _handle_action_buttons() -> bool:
 				_buffered_attack_ticks = 0
 				return true
 
-	# L2 / F: Neutral Real-Time Parry OR Path of the Shattered Edge Crimson Burst!
+	# L2 / F: Neutral Real-Time Parry OR Path of the Shattered Edge Crimson Burst (zero stamina cost!)
 	if _buffered_parry_ticks > 0 and _upper_action_ticks <= 2 and _sheathe_anim_ticks <= 0:
 		var use_burst := bool(_effective_stats.get("parry_burst_replace", false))
 		if use_burst:
-			if _spend_stamina(20.0, true):
-				_buffered_parry_ticks = 0
-				_set_crouch(false)
-				visual.rotation.y = _get_attack_aim_yaw()
-				_action_lock_ticks = 14
-				var phys_m := float(_effective_stats.get("phys_dmg_mult", 1.0))
-				var poise_m := float(_effective_stats.get("poise_dmg_mult", 1.0))
-				SpellSystem.execute_shatter_burst(self, phys_m, poise_m)
-				banner_requested.emit("SHATTER BURST!", Color(0.98, 0.42, 0.28), 34)
-				if _anim_ctrl:
-					_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.05, 0.06, 0.14)
-				return true
+			_buffered_parry_ticks = 0
+			_set_crouch(false)
+			visual.rotation.y = _get_attack_aim_yaw()
+			_action_lock_ticks = 15
+			var phys_m := float(_effective_stats.get("phys_dmg_mult", 1.0))
+			var poise_m := float(_effective_stats.get("poise_dmg_mult", 1.0))
+			SpellSystem.execute_shatter_burst(self, phys_m, poise_m)
+			banner_requested.emit("SHATTER BURST!", Color(0.98, 0.42, 0.28), 34)
+			if _anim_ctrl:
+				var burst_clip: StringName = &"UAL2/Shield_Dash" if (anim_player and anim_player.has_animation(&"UAL2/Shield_Dash")) else &"MeleeLib/GuardParry"
+				_anim_ctrl.play_full_action(burst_clip, 1.35, 0.06, 0.16)
+			return true
 		elif bool(_effective_stats.get("parry_enabled", true)):
-			if _spend_stamina(parry_stamina_cost, true):
-				_buffered_parry_ticks = 0
-				_set_crouch(false)
-				visual.rotation.y = _get_attack_aim_yaw()
-				var bonus_win := int(_effective_stats.get("parry_window_bonus", 0))
-				_action_lock_ticks = 11
-				_parry_active_ticks = 8 + bonus_win
-				if _anim_ctrl:
-					_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.15, 0.06, 0.14)
-				return true
+			_buffered_parry_ticks = 0
+			_set_crouch(false)
+			visual.rotation.y = _get_attack_aim_yaw()
+			var bonus_win := int(_effective_stats.get("parry_window_bonus", 0))
+			_action_lock_ticks = 11
+			_parry_active_ticks = 8 + bonus_win
+			if _anim_ctrl:
+				var parry_clip: StringName = &"UAL2/Shield_OneShot" if (anim_player and anim_player.has_animation(&"UAL2/Shield_OneShot")) else &"MeleeLib/GuardParry"
+				_anim_ctrl.play_upper_action(parry_clip, 1.35, 0.05, 0.14)
+			return true
 
 	return false
 
@@ -1612,13 +1550,16 @@ func _trigger_cast_arcane() -> bool:
 	arcane_changed.emit(arcane, max_arcane, true)
 
 	_set_crouch(false)
-	_upper_action_ticks = 14
+	_upper_action_ticks = 15
 	_upper_is_punch = true
 	_upper_move_mult = 0.60
 	_pending_spell_ticks = 5
-	visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), 0.55)
+	visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), 0.70)
 	if _anim_ctrl:
-		_anim_ctrl.play_upper_action(&"UAL/Spell_Simple_Shoot", 1.35, 0.08, 0.16)
+		var stype := str(spell.get("spell_type", "projectile"))
+		var use_throw := (stype == "projectile" or stype == "area") and anim_player and anim_player.has_animation(&"UAL2/OverhandThrow")
+		var spell_clip: StringName = &"UAL2/OverhandThrow" if use_throw else &"UAL/Spell_Simple_Shoot"
+		_anim_ctrl.play_upper_action(spell_clip, 1.48 if use_throw else 1.35, 0.08, 0.16)
 	return true
 
 
@@ -1654,7 +1595,8 @@ func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
 		_upper_is_punch = false
 		_upper_move_mult = 0.54
 		if _anim_ctrl:
-			_anim_ctrl.play_upper_action(&"MeleeLib/UsePotion", 1.35, 0.10, 0.18)
+			var cons_clip: StringName = &"UAL2/Consume" if (anim_player and anim_player.has_animation(&"UAL2/Consume")) else &"MeleeLib/UsePotion"
+			_anim_ctrl.play_upper_action(cons_clip, 1.38, 0.10, 0.18)
 	return true
 
 
@@ -1712,18 +1654,16 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	_clear_combat_states()
 	_set_crouch(false)
 	velocity = Vector3.ZERO
-	_stamina_exhausted = false
-	_stamina_regen_delay = 0
+	_guard_posture_regen_delay = 0
 	var healed := max_hp - hp
 	hp = max_hp
-	stamina = max_stamina
+	guard_posture = max_guard_posture
 	arcane = max_arcane
 	if inventory:
 		inventory.refill_shrine_consumables()
 
 	health_changed.emit(hp, max_hp, healed if healed > 0.5 else 0.0)
 	arcane_changed.emit(arcane, max_arcane, false)
-	stamina_changed.emit(stamina, max_stamina, false, false)
 	var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
 	banner_requested.emit(msg, Color(0.42, 0.96, 0.70), 82)
 
@@ -1803,8 +1743,7 @@ func _perform_soul_shrine_respawn() -> void:
 	_recentering_camera = false
 	_lock_target = null
 
-	_stamina_exhausted = false
-	_stamina_regen_delay = 0
+	_guard_posture_regen_delay = 0
 	_combat_timer_ticks = 0
 	_set_combat_state(false)
 	_is_sitting_at_shrine = false
@@ -1835,6 +1774,9 @@ func _on_death_sequence_finished() -> void:
 	if player_hud and player_hud.has_method("set_hud_visible"):
 		player_hud.set_hud_visible(true)
 	_sync_all_hud()
+	if _anim_ctrl and anim_player and anim_player.has_animation(&"UAL2/LayToIdle"):
+		_anim_ctrl.play_full_action(&"UAL2/LayToIdle", 1.18, 0.06, 0.22)
+		_wakeup_cancelable_ticks = 36
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -1974,7 +1916,7 @@ func _begin_vault_or_mantle(is_vault: bool, target_pos: Vector3, apex_y: float, 
 	_is_climbing = true
 	_climb_is_vault = is_vault
 	_climb_tick = 0
-	_climb_total_ticks = 15 if is_vault else 21
+	_climb_total_ticks = 15 if is_vault else 19
 	_climb_start_pos = global_position
 	_climb_target_pos = target_pos
 	_climb_apex_y = apex_y
@@ -1983,12 +1925,13 @@ func _begin_vault_or_mantle(is_vault: bool, target_pos: Vector3, apex_y: float, 
 	if body_collider:
 		body_collider.disabled = true
 
+	var mantle_clip: StringName = &"UAL2/ClimbUp_1m" if (anim_player and anim_player.has_animation(&"UAL2/ClimbUp_1m")) else &"MeleeLib/LedgeMantle"
 	if _anim_ctrl:
-		_anim_ctrl.play_full_action(&"MeleeLib/VaultOver" if is_vault else &"MeleeLib/LedgeMantle", 1.0, 0.08, 0.16)
+		_anim_ctrl.play_full_action(&"MeleeLib/VaultOver" if is_vault else mantle_clip, 1.0 if is_vault else 1.05, 0.08, 0.16)
 	elif is_vault:
 		_play_anim(&"MeleeLib/VaultOver", 0.08, 1.0, true)
 	else:
-		_play_anim(&"MeleeLib/LedgeMantle", 0.10, 1.0, true)
+		_play_anim(mantle_clip, 0.08, 1.05, true)
 
 
 func _step_vault_or_mantle(delta: float) -> void:
@@ -2105,7 +2048,7 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 		add_acuity(9.0) # Clean i-frame dodge builds Acuity!
 		return "dodged"
 	if is_parrying():
-		_refund_stamina(parry_stamina_refund)
+		guard_posture = minf(max_guard_posture, guard_posture + 22.0)
 		add_acuity(16.0) # Clean neutral parry gives highest Acuity gain!
 		if attacker != null and is_instance_valid(attacker) and attacker.has_method("on_parried_by_player"):
 			attacker.on_parried_by_player(self)
@@ -2113,27 +2056,32 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 
 	var dmg_mult := float(_effective_stats.get("damage_taken_mult", 1.0))
 
-	# Active Guard Block (L1): absorbs damage for stamina (no Acuity gain); Guard Break wipes Acuity!
+	# Active Guard Block (L1): absorbs damage for Guard Posture (no stamina bar; heavy hits crack posture -> Guard Break!)
 	if _is_guarding and attacker != null:
 		var to_a := attacker.global_position - global_position
 		visual.rotation.y = atan2(to_a.x, to_a.z)
 		var g_mult := float(_effective_stats.get("guard_cost_mult", 1.0))
-		_spend_stamina(guard_block_stamina_cost * g_mult, false)
-		if stamina > 0.0:
+		var weight_scale := clampf(damage / 18.0, 0.78, 2.25)
+		guard_posture = maxf(0.0, guard_posture - guard_block_posture_cost * weight_scale * g_mult)
+		_guard_posture_regen_delay = guard_posture_regen_delay_ticks
+		if guard_posture > 0.0:
 			var absorb := 0.85 if InventorySystem.is_weapon_back_sheathed(equipped_weapon) else (0.78 if not equipped_weapon.is_empty() else 0.72)
 			var chip := damage * (1.0 - absorb) * dmg_mult
 			if chip >= 1.0:
 				hp = maxf(1.0, hp - chip)
 				health_changed.emit(hp, max_hp, -chip)
-			_upper_action_ticks = 8
+			_upper_action_ticks = 9
 			_upper_is_punch = false
 			_upper_move_mult = 0.45
 			if _anim_ctrl:
-				_anim_ctrl.play_upper_action(&"MeleeLib/GuardBlocked", 1.25, 0.06, 0.14)
+				var blk_clip: StringName = &"UAL2/Sword_Block" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Block")) else &"MeleeLib/GuardBlocked"
+				_anim_ctrl.play_upper_action(blk_clip, 1.35, 0.05, 0.14)
 			return "blocked"
 		else:
-			# Guard Break! Wipes Acuity!
+			# Guard Posture Shattered -> Guard Break! Wipes Acuity!
 			_is_guarding = false
+			guard_posture = max_guard_posture * 0.45
+			_guard_posture_regen_delay = guard_posture_regen_delay_ticks + 12
 			_break_acuity_on_hit()
 			var gb_dmg := damage * 0.65 * dmg_mult
 			hp = maxf(0.0, hp - gb_dmg)
@@ -2143,10 +2091,12 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 			if hp <= 0.0:
 				_begin_death_sequence()
 				return "dead"
-			_action_lock_ticks = 24
+			_action_lock_ticks = 26
 			_hurt_flash_ticks = 8
+			banner_requested.emit("GUARD BROKEN!", Color(1.0, 0.48, 0.24), 42)
 			if _anim_ctrl:
-				_anim_ctrl.play_full_action(&"MeleeLib/Hurt2", 0.95, 0.06, 0.18)
+				var gb_clip: StringName = &"UAL2/Idle_Shield_Break" if (anim_player and anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+				_anim_ctrl.play_full_action(gb_clip, 1.05, 0.05, 0.18)
 			return "guard_break"
 
 	# Unblocked direct hit:
@@ -2195,10 +2145,12 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 		_off_slash_trail.clear_immediately()
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
-	_action_lock_ticks = 9
+	_action_lock_ticks = 12
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(&"MeleeLib/Hurt1", 1.35, 0.06, 0.16)
+		# Upright standing hit-flinch (never knock flat to the ground on normal hits!)
+		var hurt_clip: StringName = &"MeleeLib/Hurt1" if (anim_player and anim_player.has_animation(&"MeleeLib/Hurt1")) else &"UAL/Hit_Chest"
+		_anim_ctrl.play_full_action(hurt_clip, 1.25, 0.05, 0.14)
 	return "hit"
 
 
@@ -2481,12 +2433,14 @@ func _try_execute_riposte() -> bool:
 
 	_set_crouch(false)
 	_combo_step = 0
-	_action_lock_ticks = 22
+	_action_lock_ticks = 24
 	_iframes_active = false
-	var rip_clip: StringName = &"MeleeLib/HeavyRelease" if InventorySystem.is_weapon_two_handed(active_wid) else &"MeleeLib/Stab1"
+	var rip_clip: StringName = &"UAL2/Sword_Heavy_Slam" if InventorySystem.is_weapon_two_handed(active_wid) else &"UAL2/Sword_Dash"
+	if anim_player == null or not anim_player.has_animation(rip_clip):
+		rip_clip = &"MeleeLib/HeavyRelease" if InventorySystem.is_weapon_two_handed(active_wid) else &"MeleeLib/Stab1"
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(rip_clip, 1.15, 0.06, 0.18)
+		_anim_ctrl.play_full_action(rip_clip, 1.24, 0.06, 0.18)
 
 	if target.has_method("receive_riposte"):
 		target.receive_riposte(crit_dmg, self, impact)
@@ -2500,7 +2454,7 @@ func _try_execute_riposte() -> bool:
 
 func _trigger_main_hand_normal() -> bool:
 	var drawn_sword := _has_drawn_sword()
-	# Guard commitment BEFORE spending stamina so spam inputs never drain stamina!
+	# Strict Soulslike attack commitment: cannot spam-cancel active swing mid-windup!
 	if drawn_sword:
 		if _attack_tick >= 0:
 			return false
@@ -2511,12 +2465,9 @@ func _trigger_main_hand_normal() -> bool:
 	if _try_execute_riposte():
 		return true
 
-	# Weight-driven stamina cost & swing speed: heavier weapon = slower weighty swing + higher stamina cost!
+	# Weight-driven Soulslike swing cadence (zero stamina cost — heavier weapons swing deliberately slower with bigger impact!)
 	var active_wid := equipped_weapon if drawn_sword else ""
 	var weapon_wt := CombatImpactCalculator.get_weapon_weight(inventory, active_wid)
-	var cost := CombatImpactCalculator.get_weapon_stamina_cost(unarmed_r1_stamina, weapon_wt)
-	if not _spend_stamina(cost, true):
-		return false
 
 	_set_crouch(false)
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
@@ -2525,84 +2476,84 @@ func _trigger_main_hand_normal() -> bool:
 	var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 14.0
 	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
-	# Always steer toward R3 / Camera destination (or Lock-On target)
+	# Steer toward live L3 input direction (or Lock-On target; neutral stick keeps current facing)
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
 
-	# A. 1H Melee & Magic 1H (4-hit Elden Ring Light1->Light2->Light3->Light4 chain!)
+	# A. 1H Melee & Magic 1H (UAL2 4-hit arcade-snappy, weighty chain: Regular_A -> Regular_B -> Regular_C -> Sword_Dash!)
 	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
 		var chaining_1h := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 4) + 1) if chaining_1h else 1
 		if active_wid == "iron_dagger":
-			var spd := 1.48 * wt_speed
+			var spd := 1.16 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"MeleeLib/Slash1", 21, 6, 12, 15, 18, base_dmg * dmg_mult, 4.5, 2.8, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 22, 5, 11, 13, 17, base_dmg * dmg_mult, 4.5, 3.0, spd, false, "main")
 			elif _combo_step == 2:
-				_start_weapon_attack(&"MeleeLib/Slash2", 21, 6, 12, 15, 18, base_dmg * 1.08 * dmg_mult, 4.5, 3.0, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 23, 6, 12, 15, 19, base_dmg * 1.08 * dmg_mult, 4.5, 3.2, spd, false, "main")
 			elif _combo_step == 3:
-				_start_weapon_attack(&"MeleeLib/Stab1", 22, 6, 13, 16, 19, base_dmg * 1.18 * dmg_mult, 5.0, 3.5, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_C", 32, 12, 21, 24, 28, base_dmg * 1.20 * dmg_mult, 5.2, 3.6, spd * 1.05, false, "main")
 			else:
-				_start_weapon_attack(&"MeleeLib/SlashUppercut", 25, 8, 15, 19, 22, base_dmg * 1.28 * dmg_mult, 5.8, 3.8, spd * 0.96, true, "main")
+				_start_weapon_attack(&"UAL2/Sword_Dash", 27, 5, 13, 19, 23, base_dmg * 1.32 * dmg_mult, 6.0, 4.6, spd * 1.04, true, "main")
 			return true
 		if active_wid == "needle_rapier":
-			var spd := 1.34 * wt_speed
+			var spd := 1.08 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"MeleeLib/Stab1", 23, 8, 14, 17, 20, base_dmg * dmg_mult, 5.0, 3.9, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Dash", 26, 5, 13, 17, 21, base_dmg * dmg_mult, 5.0, 4.4, spd * 1.06, false, "main")
 			elif _combo_step == 2:
-				_start_weapon_attack(&"MeleeLib/Slash2", 24, 8, 15, 18, 21, base_dmg * 1.06 * dmg_mult, 5.0, 3.4, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 25, 6, 13, 16, 20, base_dmg * 1.06 * dmg_mult, 5.0, 3.5, spd, false, "main")
 			elif _combo_step == 3:
-				_start_weapon_attack(&"MeleeLib/Stab1", 23, 8, 14, 17, 20, base_dmg * 1.14 * dmg_mult, 5.5, 4.2, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 12, 15, 19, base_dmg * 1.14 * dmg_mult, 5.5, 3.8, spd, false, "main")
 			else:
-				_start_weapon_attack(&"MeleeLib/Slash3", 30, 11, 19, 24, 27, base_dmg * 1.32 * dmg_mult, 6.2, 4.6, spd * 0.94, true, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_C", 34, 13, 22, 26, 30, base_dmg * 1.34 * dmg_mult, 6.2, 4.4, spd, true, "main")
 			return true
 		if active_wid == "crater_wand":
-			var spd := 1.36 * wt_speed
-			_start_weapon_attack(&"MeleeLib/Slash1", 23, 8, 15, 18, 21, base_dmg * dmg_mult, 4.5, 2.4, spd, false, "main")
+			var spd := 1.10 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 13, 15, 19, base_dmg * dmg_mult, 4.5, 2.6, spd, false, "main")
 			return true
-		# Curved Falchion / Cavalry Saber: 4-hit Elden Ring Slash1 -> Slash2 -> SlashUppercut -> Slash3!
-		var spd_sw := 1.28 * wt_speed
+		# Curved Falchion / Cavalry Saber: 4-hit UAL2 Regular_A -> Regular_B -> Regular_C -> Sword_Dash!
+		var spd_sw := 1.00 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"MeleeLib/Slash1", 26, 9, 16, 19, 22, base_dmg * dmg_mult, 5.0, 3.3, spd_sw, false, "main")
+			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 26, 6, 13, 15, 20, base_dmg * dmg_mult, 5.0, 3.4, spd_sw, false, "main")
 		elif _combo_step == 2:
-			_start_weapon_attack(&"MeleeLib/Slash2", 26, 8, 15, 19, 22, base_dmg * 1.08 * dmg_mult, 5.0, 3.5, spd_sw, false, "main")
+			_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 27, 7, 14, 17, 22, base_dmg * 1.08 * dmg_mult, 5.0, 3.6, spd_sw, false, "main")
 		elif _combo_step == 3:
-			_start_weapon_attack(&"MeleeLib/SlashUppercut", 30, 11, 19, 23, 26, base_dmg * 1.18 * dmg_mult, 5.8, 3.9, spd_sw * 0.96, false, "main")
+			_start_weapon_attack(&"UAL2/Sword_Regular_C", 35, 13, 23, 26, 31, base_dmg * 1.20 * dmg_mult, 5.8, 4.0, spd_sw * 1.04, false, "main")
 		else:
-			_start_weapon_attack(&"MeleeLib/Slash3", 34, 12, 22, 27, 30, base_dmg * 1.32 * dmg_mult, 6.5, 4.3, spd_sw * 0.95, true, "main")
+			_start_weapon_attack(&"UAL2/Sword_Dash", 30, 6, 15, 21, 25, base_dmg * 1.34 * dmg_mult, 6.5, 4.8, spd_sw, true, "main")
 		return true
 
-	# B. Heavy 2H Melee (dragonslayer, greataxe, iron_mace): slow devastating 2-hit 2H cleaves!
+	# B. Heavy 2H Colossal Melee (dragonslayer, greataxe, iron_mace): slow devastating 2-hit UAL2 Heavy_A -> Heavy_B!
 	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		var chaining := _combo_window_ticks > 0
 		_combo_step = (2 if _combo_step == 1 and chaining else 1)
-		var speed_scale := clampf(wt_speed / 0.68, 0.95, 1.24)
-		var t1 := int(roundf(58.0 / speed_scale))
-		var t2 := int(roundf(48.0 / speed_scale))
+		var speed_scale := clampf(wt_speed / 0.68, 0.95, 1.22)
+		var t1 := int(roundf(50.0 / speed_scale))
+		var t2 := int(roundf(45.0 / speed_scale))
 		if _combo_step == 1:
-			var spd := 1.26 * wt_speed
-			_start_weapon_attack(&"MeleeLib/Heavy1", t1, int(t1 * 0.43), int(t1 * 0.64), int(t1 * 0.72), int(t1 * 0.86), base_dmg * dmg_mult, 7.5, 3.6, spd, false)
+			var spd := 1.12 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", t1, int(t1 * 0.30), int(t1 * 0.52), int(t1 * 0.66), int(t1 * 0.80), base_dmg * dmg_mult, 7.5, 3.8, spd, false)
 		else:
-			var spd := 1.21 * wt_speed
-			_start_weapon_attack(&"MeleeLib/Heavy2", t2, int(t2 * 0.35), int(t2 * 0.58), int(t2 * 0.69), int(t2 * 0.85), base_dmg * 1.15 * dmg_mult, 8.0, 3.8, spd, false)
+			var spd := 1.10 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", t2, int(t2 * 0.28), int(t2 * 0.54), int(t2 * 0.68), int(t2 * 0.82), base_dmg * 1.18 * dmg_mult, 8.2, 4.0, spd, true)
 		return true
 
-	# C. Medium 2H & Magic 2H (broadsword, knight_longsword, ashen_katana, elder_staff): crisp 3-hit 2H combo!
+	# C. Medium 2H & Magic 2H (broadsword, knight_longsword, ashen_katana, elder_staff): weighty 3-hit UAL2 Heavy_A -> Heavy_B -> Heavy_C!
 	if drawn_sword and (grip == "2h" or grip == "2h_magic"):
 		var chaining_2h := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 3) + 1) if chaining_2h else 1
 		var katana_bonus := 1.12 if active_wid == "ashen_katana" else 1.0
-		var spd_base := 1.48 * wt_speed * katana_bonus
+		var spd_base := 1.05 * wt_speed * katana_bonus
 		if _combo_step == 1:
-			_start_weapon_attack(&"MeleeLib/Heavy1", 34, 14, 22, 26, 30, base_dmg * dmg_mult, 5.5, 3.2, spd_base, false)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 34, 10, 19, 23, 28, base_dmg * dmg_mult, 5.5, 3.4, spd_base, false)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"MeleeLib/Heavy2", 31, 11, 19, 23, 27, base_dmg * 1.08 * dmg_mult, 5.5, 3.4, 1.38 * wt_speed * katana_bonus, false)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 33, 9, 18, 22, 27, base_dmg * 1.10 * dmg_mult, 5.8, 3.7, spd_base * 1.02, false)
 		else:
-			_start_weapon_attack(&"MeleeLib/HeavyUppercut", 38, 15, 25, 29, 34, base_dmg * 1.30 * dmg_mult, 6.5, 3.7, 1.56 * wt_speed * katana_bonus, true)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 34, 8, 17, 23, 28, base_dmg * 1.30 * dmg_mult, 6.8, 4.1, spd_base * 0.98, true)
 		return true
 
-	# D. Fluid Upper-Body Unarmed Punch (also usable while weapon is sheathed!)
+	# D. Fluid Upper-Body Unarmed 3-hit Brawler (UAL Jab -> UAL2 Melee Hook -> UAL Cross!)
 	var chaining_punch := _combo_window_ticks > 0
-	_combo_step = (2 if _combo_step == 1 and chaining_punch else 1)
+	_combo_step = ((_combo_step % 3) + 1) if chaining_punch else 1
 	_upper_is_punch = true
 	_upper_move_mult = 0.72
 	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
@@ -2618,14 +2569,23 @@ func _trigger_main_hand_normal() -> bool:
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
 			_anim_ctrl.play_upper_action(&"UAL/Punch_Jab", 1.22, 0.08, 0.16)
-	else:
-		_upper_action_ticks = 16
+	elif _combo_step == 2:
+		_upper_action_ticks = 17
 		_pending_hit_ticks = 7
-		_pending_hit_damage = 18.0 * dmg_mult
-		_pending_hit_acuity = 5.0
+		_pending_hit_damage = 19.0 * dmg_mult
+		_pending_hit_acuity = 5.2
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
-			_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 1.16, 0.08, 0.16)
+			var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
+			_anim_ctrl.play_upper_action(hook_clip, 1.18, 0.07, 0.16)
+	else:
+		_upper_action_ticks = 17
+		_pending_hit_ticks = 7
+		_pending_hit_damage = 22.0 * dmg_mult
+		_pending_hit_acuity = 5.8
+		_pending_hit_is_heavy = true
+		if _anim_ctrl:
+			_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 1.10, 0.08, 0.16)
 	return true
 
 
@@ -2643,9 +2603,6 @@ func _trigger_main_hand_power() -> bool:
 
 	var active_wid := equipped_weapon if drawn_sword else ""
 	var weapon_wt := CombatImpactCalculator.get_weapon_weight(inventory, active_wid)
-	var cost := CombatImpactCalculator.get_weapon_stamina_cost(18.0, weapon_wt)
-	if not _spend_stamina(cost, true):
-		return false
 
 	_set_crouch(false)
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
@@ -2655,50 +2612,48 @@ func _trigger_main_hand_power() -> bool:
 	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
 
 	if drawn_sword and grip == "1h":
 		_combo_step = 0
-		var clip_1h: StringName = &"MeleeLib/Stab1" if (active_wid == "needle_rapier" or active_wid == "iron_dagger") else &"MeleeLib/SlashRelease"
-		var spd := 1.18 * wt_speed
-		_start_weapon_attack(clip_1h, 30, 11, 19, 23, 27, base_dmg * 1.50 * dmg_mult, 7.0, 4.8, spd, true, "main")
+		var spd := 0.96 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Dash", 31, 6, 15, 22, 26, base_dmg * 1.50 * dmg_mult, 7.0, 5.4, spd, true, "main")
 		return true
 
 	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		_combo_step = 0
-		var spd := 1.10 * wt_speed
-		_start_weapon_attack(&"MeleeLib/HeavyRelease", 54, 16, 27, 33, 45, base_dmg * 1.65 * dmg_mult, 10.0, 4.3, spd, true)
+		var spd := 1.16 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 58, 18, 28, 40, 48, base_dmg * 1.70 * dmg_mult, 10.5, 4.4, spd, true)
 		return true
 
 	if drawn_sword and grip == "2h":
 		_combo_step = 0
-		var spd := 1.32 * wt_speed
-		_start_weapon_attack(&"MeleeLib/HeavyRelease", 35, 11, 20, 25, 31, base_dmg * 1.55 * dmg_mult, 7.5, 4.4, spd, true)
+		var spd := 1.08 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 46, 14, 22, 32, 38, base_dmg * 1.58 * dmg_mult, 8.0, 4.5, spd, true)
 		return true
 
-	# Fluid Upper-Body Unarmed Heavy Cross
+	# Fluid Upper-Body Unarmed Heavy Hook (UAL2/Melee_Hook_Full)
 	_combo_step = 0
 	_upper_is_punch = true
 	_upper_move_mult = 0.60
 	_upper_action_ticks = 21
-	_pending_hit_ticks = 9
+	_pending_hit_ticks = 8
 	_pending_hit_damage = 28.0 * dmg_mult
-	_pending_hit_acuity = 6.0
+	_pending_hit_acuity = 6.2
 	_pending_hit_is_heavy = true
 	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
-	velocity.x = lerpf(velocity.x, aim_fwd.x * 2.8, 0.55)
-	velocity.z = lerpf(velocity.z, aim_fwd.z * 2.8, 0.55)
+	velocity.x = lerpf(velocity.x, aim_fwd.x * 3.0, 0.55)
+	velocity.z = lerpf(velocity.z, aim_fwd.z * 3.0, 0.55)
 	if _anim_ctrl:
-		_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 0.95, 0.09, 0.18)
+		var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
+		_anim_ctrl.play_upper_action(hook_clip, 0.96, 0.08, 0.18)
 	return true
 
 
 func _trigger_offhand_attack() -> bool:
-	# True Elden Ring 1H Dual Wield on L1 / RMB:
-	#   - Matched 1H class (e.g. Dual Daggers / Dual Sabers / Dual Falchions / Dual Rapiers):
-	#       3-hit Paired Powerstance Combo (PairedLight1 -> PairedLight2 [X-Slash] -> PairedLight3 [Cross]) hitting with BOTH blades!
-	#   - Mismatched 1H (e.g. Saber + Dagger, or Saber + Crater Wand):
-	#       2-hit Off-Hand Left Combo (LeftSlash1 -> LeftSlash2) using Left Blade, OR casts active Spell if off-hand is Wand!
+	# True Elden Ring 1H Dual Wield on L1 / RMB (powered by UAL2-mirrored DualLib clips, zero stamina cost!):
+	#   - Matched 1H class (Dual Daggers / Sabers / Falchions / Rapiers): 3-hit Paired Powerstance Combo hitting with BOTH blades!
+	#   - Mismatched 1H (e.g. Saber + Dagger, or Saber + Crater Wand): 2-hit Off-Hand Left Combo, OR casts active Spell if Wand!
 	if not is_dual_wielding_drawn() or _attack_tick >= 0:
 		return false
 
@@ -2716,47 +2671,41 @@ func _trigger_offhand_attack() -> bool:
 	var off_dmg_mult := dmg_mult * (off_upg / maxf(0.1, main_upg))
 
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
 
 	# A. PAIRED POWERSTANCE (matched 1H weapon class in both hands!)
 	if is_powerstancing_drawn():
 		var pair_wt := main_wt + off_wt * 0.65
-		var cost := CombatImpactCalculator.get_weapon_stamina_cost(15.0, pair_wt)
-		if not _spend_stamina(cost, true):
-			return false
 		_set_crouch(false)
 		var chaining := _combo_window_ticks > 0
 		_offhand_combo_step = ((_offhand_combo_step % 3) + 1) if chaining else 1
-		var spd := 1.24 * CombatImpactCalculator.get_weapon_swing_speed_mult(pair_wt * 0.65)
+		var spd := 1.00 * CombatImpactCalculator.get_weapon_swing_speed_mult(pair_wt * 0.65)
 		var m_base := float(main_wdef.get("stats", {}).get("damage", 20.0))
 		var o_base := float(off_wdef.get("stats", {}).get("damage", 20.0))
 		var pair_dmg := (m_base * dmg_mult + o_base * off_dmg_mult) * 0.72
 		if _offhand_combo_step == 1:
-			var c1: StringName = &"DualLib/PairedLight1" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight1")) else &"MeleeLib/Slash1"
-			_start_weapon_attack(c1, 27, 8, 17, 20, 23, pair_dmg, 6.2, 3.6, spd, false, "both")
+			var c1: StringName = &"DualLib/PairedLight1" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight1")) else &"UAL2/Sword_Regular_A_Full"
+			_start_weapon_attack(c1, 26, 6, 14, 16, 21, pair_dmg, 6.2, 3.8, spd, false, "both")
 		elif _offhand_combo_step == 2:
-			var c2: StringName = &"DualLib/PairedLight2" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight2")) else &"MeleeLib/Slash2"
-			_start_weapon_attack(c2, 28, 8, 17, 21, 24, pair_dmg * 1.12, 6.8, 4.0, spd, false, "both")
+			var c2: StringName = &"DualLib/PairedLight2" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight2")) else &"UAL2/Sword_Regular_B_Full"
+			_start_weapon_attack(c2, 27, 7, 15, 17, 22, pair_dmg * 1.12, 6.8, 4.1, spd, false, "both")
 		else:
-			var c3: StringName = &"DualLib/PairedLight3" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight3")) else &"MeleeLib/SlashUppercut"
-			_start_weapon_attack(c3, 33, 10, 21, 25, 29, pair_dmg * 1.28, 7.6, 4.4, spd * 0.96, true, "both")
+			var c3: StringName = &"DualLib/PairedLight3" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight3")) else &"UAL2/Sword_Regular_C"
+			_start_weapon_attack(c3, 35, 13, 23, 26, 30, pair_dmg * 1.30, 7.8, 4.5, spd * 1.02, true, "both")
 		return true
 
-	# B. MISMATCHED OFF-HAND 1H LEFT COMBO (LeftLight1 -> LeftLight2)
-	var cost_l := CombatImpactCalculator.get_weapon_stamina_cost(unarmed_r1_stamina, off_wt)
-	if not _spend_stamina(cost_l, true):
-		return false
+	# B. MISMATCHED OFF-HAND 1H LEFT COMBO (LeftSlash1 -> LeftSlash2)
 	_set_crouch(false)
 	var chaining_l := _combo_window_ticks > 0
 	_offhand_combo_step = (2 if (_offhand_combo_step == 1 and chaining_l) else 1)
-	var spd_l := 1.32 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
+	var spd_l := 1.04 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
 	var off_base := float(off_wdef.get("stats", {}).get("damage", 16.0))
 	if _offhand_combo_step == 1:
-		var cl1: StringName = &"DualLib/LeftSlash1" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash1")) else &"MeleeLib/SlashL1"
-		_start_weapon_attack(cl1, 24, 7, 15, 18, 21, off_base * off_dmg_mult, 4.8, 3.2, spd_l, false, "off")
+		var cl1: StringName = &"DualLib/LeftSlash1" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash1")) else &"UAL2/Sword_Regular_A_Full"
+		_start_weapon_attack(cl1, 24, 6, 13, 15, 19, off_base * off_dmg_mult, 4.8, 3.3, spd_l, false, "off")
 	else:
-		var cl2: StringName = &"DualLib/LeftSlash2" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash2")) else &"MeleeLib/SlashL1"
-		_start_weapon_attack(cl2, 25, 7, 15, 19, 22, off_base * 1.12 * off_dmg_mult, 5.2, 3.5, spd_l, false, "off")
+		var cl2: StringName = &"DualLib/LeftSlash2" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash2")) else &"UAL2/Sword_Regular_B_Full"
+		_start_weapon_attack(cl2, 25, 7, 14, 16, 21, off_base * 1.12 * off_dmg_mult, 5.2, 3.6, spd_l, false, "off")
 	return true
 
 
@@ -2986,8 +2935,8 @@ func _update_hitbox_visuals() -> void:
 				state_txt = "%s HITBOX ACTIVE (Red)" % equipped_weapon.to_upper()
 			elif _attack_hitbox_vis_ticks > 0:
 				state_txt = "ATTACK HITBOX ACTIVE (Red)"
-			_debug_hud_label.text = "[F3] Hitbox Debug ON  |  [F4] Self-Dmg -40  |  %s\nSTA: %.0f/%.0f · ACUITY: %.0f%%%s · MASS: %.1fkg" % [
-				state_txt, stamina, max_stamina, acuity, (" (UNBROKEN)" if _acuity_active else ""), get_total_weight()
+			_debug_hud_label.text = "[F3] Hitbox Debug ON  |  [F4] Self-Dmg -40  |  %s\nGUARD: %.0f/%.0f · ACUITY: %.0f%%%s · MASS: %.1fkg" % [
+				state_txt, guard_posture, max_guard_posture, acuity, (" (UNBROKEN)" if _acuity_active else ""), get_total_weight()
 			]
 
 

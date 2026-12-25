@@ -178,66 +178,6 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.18, 0.52, 0.82, 1)
 
-[node name="StaminaHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
-custom_minimum_size = Vector2(262, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.80, 0.88, 0.78, 0.94)
-theme_override_font_sizes/font_size = 12
-text = "▸ STAMINA"
-
-[node name="StaminaValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.90, 0.96, 0.88, 0.95)
-theme_override_font_sizes/font_size = 12
-text = "100 / 100"
-horizontal_alignment = 2
-
-[node name="StaminaFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
-custom_minimum_size = Vector2(262, 13)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_type_variation = &"HudBarFrame"
-
-[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = -2.0
-offset_bottom = -2.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="TrailFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.80, 0.76, 0.44, 0.88)
-
-[node name="StaminaFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.24, 0.66, 0.36, 1)
-
 [node name="AcuityHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
 custom_minimum_size = Vector2(226, 0)
 layout_mode = 2

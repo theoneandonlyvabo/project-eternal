@@ -200,7 +200,7 @@ func _refresh_all(focus_idx: int = 0) -> void:
 	if _active_tab == "level":
 		var stats_rows := [
 			{"key": "vitality", "label": "Vitality", "val": _inventory.vitality, "desc": "Raises Max HP (+2) & resilience.", "col": Color(0.94, 0.44, 0.44)},
-			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Max Stamina (+3), Defense, Poise & Carry Load.", "col": Color(0.44, 0.88, 0.56)},
+			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Defense (+0.8), Poise (+1.5), Guard Stability (+3) & Carry Load.", "col": Color(0.44, 0.88, 0.56)},
 			{"key": "strength", "label": "Strength", "val": _inventory.strength, "desc": "Raises Physical Weapon Damage (+4% per point).", "col": Color(0.96, 0.78, 0.42)},
 			{"key": "magicka", "label": "Magicka", "val": _inventory.magicka, "desc": "Raises Max Arcane (+4) & Spell Power (+5% per point).", "col": Color(0.42, 0.86, 0.98)},
 		]
@@ -266,7 +266,7 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 		+ "[color=#66787a]─────────────────────────[/color]\n"
 		+ "Path: [b]%s[/b]\n"
 		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
-		+ "Max Stamina: [b]%d[/b]   Equip Load: [b]%.1f / %.1f[/b]\n"
+		+ "Guard Stability: [b]%d[/b]   Equip Load: [b]%.1f / %.1f[/b]\n"
 		+ "Attack Power: [b]%d%%[/b]   Spell Power: [b]%d%%[/b]\n"
 		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]"
 	) % [
@@ -274,7 +274,7 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 		stat_desc,
 		str(pdef["name"]),
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
-		int(roundf(float(st["max_stamina"]))), float(st["equip_load"]), float(st["max_equip_load"]),
+		int(roundf(float(st.get("max_guard_posture", 85.0)))), float(st["equip_load"]), float(st["max_equip_load"]),
 		int(roundf(float(st["phys_dmg_mult"]) * 100.0)), int(roundf(float(st["arcane_dmg_mult"]) * 100.0)),
 		float(st["defense"]), float(st["poise"]),
 	]
