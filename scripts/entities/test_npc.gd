@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
-const MANNYQUIN_SCENE: PackedScene = preload("res://assets/characters/mannyquin.glb")
+const MALE_BODY_SCENE: PackedScene = preload("res://assets/models/player_male_body.glb")
+const CLASSIC_HUMANOID_SCENE: PackedScene = preload("res://assets/models/player_humanoid.glb")
 const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
 const UAL2_LIB: AnimationLibrary = preload("res://assets/animations/UAL2_Standard.res")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
@@ -8,6 +9,7 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 @export var npc_name: String = "Claude"
 @export var is_dedicated_npc: bool = true
 @export_enum("story", "ambient", "blacksmith", "merchant") var npc_role: String = "story"
+@export_enum("male_body", "humanoid_classic") var body_variant: String = "male_body"
 @export var interact_range: float = 2.8
 @export var tunic_color: Color = Color(0.16, 0.30, 0.28)
 @export var dialogue_tree: Dictionary = {}
@@ -47,36 +49,35 @@ func _build_npc() -> void:
 	_visual.name = "Visual"
 	add_child(_visual)
 
-	var model := MANNYQUIN_SCENE.instantiate()
+	var scene_src: PackedScene = CLASSIC_HUMANOID_SCENE if body_variant == "humanoid_classic" else MALE_BODY_SCENE
+	var model := scene_src.instantiate()
+	model.name = "Model"
 	_visual.add_child(model)
 
-	var skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
-	if skel:
-		for child_name in ["Armor", "Helm", "Hair", "Lashes"]:
-			var n := skel.get_node_or_null(child_name) as Node3D
-			if n:
-				n.visible = false
-		var body_mesh := skel.get_node_or_null("MannyQuinn") as MeshInstance3D
-		if body_mesh:
-			var skin := StandardMaterial3D.new()
-			skin.albedo_color = Color(0.74, 0.63, 0.54)
-			skin.roughness = 0.88
-			var tunic := StandardMaterial3D.new()
-			tunic.albedo_color = tunic_color
-			tunic.roughness = 0.90
-			body_mesh.set_surface_override_material(0, skin)
-			if body_mesh.get_surface_override_material_count() > 1:
-				body_mesh.set_surface_override_material(1, tunic)
+	var body_mat := StandardMaterial3D.new()
+	body_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	body_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	body_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	body_mat.roughness = 1.0
+	body_mat.metallic = 0.0
+	body_mat.albedo_color = Color(0.76, 0.62, 0.48).lerp(tunic_color, 0.42)
+	for mi_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_node as MeshInstance3D
+		mi.material_override = body_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	_anim_player = model.get_node_or_null("AnimationPlayer") as AnimationPlayer
-	if _anim_player:
-		_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
-		if not _anim_player.has_animation_library(&"UAL"):
-			_anim_player.add_animation_library(&"UAL", UAL_LIB)
-		if not _anim_player.has_animation_library(&"UAL2"):
-			_anim_player.add_animation_library(&"UAL2", UAL2_LIB)
-		_anim_player.playback_default_blend_time = 0.20
-		_play_role_idle(0.0)
+	if _anim_player == null:
+		_anim_player = AnimationPlayer.new()
+		_anim_player.name = "AnimationPlayer"
+		model.add_child(_anim_player)
+	_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	if not _anim_player.has_animation_library(&"UAL"):
+		_anim_player.add_animation_library(&"UAL", UAL_LIB)
+	if not _anim_player.has_animation_library(&"UAL2"):
+		_anim_player.add_animation_library(&"UAL2", UAL2_LIB)
+	_anim_player.playback_default_blend_time = 0.20
+	_play_role_idle(0.0)
 
 	_bubble = Label3D.new()
 	_bubble.position = Vector3(0.0, 2.25, 0.0)

@@ -25,6 +25,10 @@ tags: [moc, design]
   - Exploration movement feels relaxed and fluid like a third-person RPG (implemented in [[ARCHITECTURE]]).
   - [[Combat System]] applies the Soulslike enhancement (weapon weight, attack commitment, Guard Posture, lock-on, dodge, neutral real-time parry, 2-stage critical riposte — no stamina bar).
 
+## Level Design Rule — Active Playspace Clarity vs. Peripheral Clutter
+- **Player-Dedicated Active Areas (Clear, Comfortable, Uncluttered)**: Wherever the player is intended to actively traverse, fight, dodge, platform, or interact — main roads, combat rings, boss arenas, stairways, doorways, [[Soul Shrine]] aprons, and NPC hubs — keep the footing and sightlines **clean, readable, and unobstructed** (clear stone/dirt/flagstone paths, zero tall grass or prop snags obscuring footwork or enemy telegraphs).
+- **Non-Primary / Peripheral Areas (Densely Cluttered & Framed)**: Areas that are NOT primary player movement lanes — roadside verges, cliff ledges, ruin perimeters, courtyard margins, and outer wilderness — should be **intentionally cluttered** with dense `16×16` tall swaying grass fields, rocks/boulders, bushes, fallen logs, ruins debris, and drifting mist cards. This creates natural environmental guidance without invisible walls while making [[Witherfeld]] feel lush and overgrown at its edges (see [[VISUAL_STYLE]]).
+
 ## Development Priority
 1. Game design, world building ([[WORLD_LORE]]), and core mechanics ([[SYSTEMS]]) first.
 2. Greybox / flat low-poly prototypes in Godot ([[ARCHITECTURE]]) before Blender pipelines or pixel texturing ([[VISUAL_STYLE]]).

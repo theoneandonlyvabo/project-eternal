@@ -6,7 +6,7 @@ extends Node3D
 @export var tree_count: int = 95
 @export var bush_count: int = 165
 @export var rock_count: int = 70
-@export var grass_count: int = 44000
+@export var grass_count: int = 58000
 @export var world_seed: int = 1337
 
 const GENERATED_CONTAINER_NAME := "_GeneratedHearthshore"
@@ -668,8 +668,8 @@ func _build_rocks_and_slabs(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "Rocks"
 	parent.add_child(root)
 
-	var rock_dark := PsxTexturePalette.make_psx_material(Color(0.64, 0.68, 0.72), "cobblestone", 0.42)
-	var rock_moss := PsxTexturePalette.make_psx_material(Color(0.68, 0.76, 0.68), "clay", 0.38)
+	var rock_dark := PsxTexturePalette.make_psx_material(Color(0.72, 0.75, 0.80), "bedrock", 0.42)
+	var rock_moss := PsxTexturePalette.make_psx_material(Color(0.68, 0.76, 0.68), "bedrock", 0.38)
 
 	var boulder_mesh := SphereMesh.new()
 	boulder_mesh.radius = 1.0
@@ -716,8 +716,8 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "WoodenProps"
 	parent.add_child(root)
 
-	var wood_dark := PsxTexturePalette.make_psx_material(Color(0.76, 0.68, 0.62), "wood", 0.72)
-	var wood_weathered := PsxTexturePalette.make_psx_material(Color(0.92, 0.84, 0.74), "wood", 0.78)
+	var wood_dark := PsxTexturePalette.make_psx_material(Color(0.78, 0.70, 0.64), "wood", 0.66)
+	var wood_weathered := PsxTexturePalette.make_psx_material(Color(0.92, 0.86, 0.78), "wood_planks", 0.62)
 	var iron_band := _make_mat(Color(0.16, 0.16, 0.17), 1.0)
 
 	# 1. Fallen mossy logs across the plains
@@ -816,8 +816,8 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	# Strictly 1 vertical triangle flake per blade mapped to psx_grass_flake.png,
 	# animated at 30 TPS via psx_grass_flake.gdshader, height strictly <= player knee (0.48m),
 	# with organic tuft clumping, independent width/height/curl variation, and subtle natural tone shifts!
-	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.12)
-	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.11, 2.0))
+	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.10)
+	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.14, 2.1))
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -853,7 +853,11 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 
 		if absf(x) > half_limit or absf(z) > half_limit:
 			continue
-		if Vector2(x, z).length() < 4.2 or get_road_distance(x, z) < 2.5 or is_inside_house_plot(x, z, 0.2):
+		# Active Playspace Clarity Rule: keep spawn clearing, main road, cottage plot, and ruined
+		# plateau combat courtyard completely uncluttered; dress non-primary verges/wilderness densely!
+		if Vector2(x, z).length() < 5.5 or get_road_distance(x, z) < 3.4 or is_inside_house_plot(x, z, 1.0):
+			continue
+		if Vector2(x + 21.0, z + 21.0).length() < 7.2:
 			continue
 		if get_terrain_slope_y(x, z) < 0.78:
 			continue
@@ -864,10 +868,10 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		var roll_z := rng.randf_range(-0.14, 0.14)
 		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
-		# Natural size variation strictly capped at player knee height (0.17m .. 0.48m max!) in LOCAL blade axes
-		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_KNEE_HEIGHT)
-		var w_m := rng.randf_range(0.24, 0.62) * lerpf(0.75, 1.15, (h_m - 0.17) / 0.31)
-		var d_m := rng.randf_range(0.55, 1.55)
+		# Taller wild Elden Ring jabrik straw variation (0.34m .. 0.76m) in LOCAL blade axes!
+		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_HEIGHT)
+		var w_m := rng.randf_range(0.52, 1.12) * lerpf(0.78, 1.18, (h_m - PsxTexturePalette.MIN_GRASS_HEIGHT) / maxf(0.05, PsxTexturePalette.MAX_GRASS_HEIGHT - PsxTexturePalette.MIN_GRASS_HEIGHT))
+		var d_m := rng.randf_range(0.60, 1.50)
 		actual_min_h = minf(actual_min_h, h_m)
 		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(

@@ -2,15 +2,15 @@ shader_type spatial;
 render_mode vertex_lighting, specular_disabled, cull_back;
 
 // ETERNAFALL — Pure PSX Vertex-Weighted Nature Terrain Splat Shader (GL Compatibility)
-// Blends crisp 64x64 Nearest sampled PSX textures (grass, dirt, cobblestone) directly via
-// terrain vertex color channels (R = dirt/road, G = meadow grass, B = steep cliff stone)
-// with subtle macro twilight tint variation — zero modern PBR, zero specular, zero blur.
+// Blends chunky 32x32 Nearest sampled PSX world textures (grass, dirt, bedrock) directly via
+// terrain vertex color channels (R = dirt/road, G = meadow grass, B = steep cliff bedrock)
+// with calm low-contrast anti-shimmer values — zero modern PBR, zero specular, zero blur.
 
 uniform sampler2D tex_grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_dirt : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_stone : source_color, filter_nearest, repeat_enable;
 uniform float uv_scale = 0.36;
-uniform vec3 grass_tint : source_color = vec3(0.76, 0.84, 0.78);
+uniform vec3 grass_tint : source_color = vec3(0.76, 0.74, 0.58);
 uniform vec3 dirt_tint : source_color = vec3(0.78, 0.74, 0.68);
 uniform vec3 stone_tint : source_color = vec3(0.56, 0.62, 0.68);
 

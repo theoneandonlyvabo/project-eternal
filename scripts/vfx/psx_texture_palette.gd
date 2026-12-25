@@ -1,11 +1,11 @@
 extends RefCounted
 class_name PsxTexturePalette
 
-# ETERNAFALL — Photo-Sampled 64x64 Nearest PSX Nature & Dark-Fantasy Architecture Texture Palette
-# Loads the 7 seamless photo-sampled PSX nature textures + 1-triangle grass tuft flake from
-# res://assets/textures/nature/ (generated via tools/generate_psx_nature_textures.gd), plus
-# painterly architectural masonry patterns — always paired with pure PSX Gouraud PER_VERTEX
-# shading, zero PBR specular, and crisp TEXTURE_FILTER_NEAREST.
+# ETERNAFALL — Photo-Sampled 32x32 Nearest PSX World & Architecture Texture Palette
+# Enforces the global PSX texture budget:
+#   - World / nature / simple block textures: 32x32 Nearest (low internal contrast, zero AA shimmer)
+#   - 1-triangle grass flake: 16x16 Nearest ALPHA_SCISSOR
+#   - Detailed hero items (weapons, faces, clothing): max 64x64
 
 const NATURE_TEX_PATHS := {
 	"grass": "res://assets/textures/nature/psx_grass.png",
@@ -14,18 +14,21 @@ const NATURE_TEX_PATHS := {
 	"sand": "res://assets/textures/nature/psx_sand.png",
 	"clay": "res://assets/textures/nature/psx_clay.png",
 	"wood": "res://assets/textures/nature/psx_wood.png",
+	"wood_planks": "res://assets/textures/nature/psx_wood_planks.png",
 	"leaves": "res://assets/textures/nature/psx_leaves.png",
+	"bedrock": "res://assets/textures/nature/psx_bedrock.png",
 	"grass_flake": "res://assets/textures/nature/psx_grass_flake.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
 const TERRAIN_SPLAT_SHADER_PATH := "res://assets/shaders/psx_terrain_splat.gdshader"
 
-# Strict knee-height cap for player (player height = 1.78m -> knee = 0.48m max!)
-const MAX_GRASS_KNEE_HEIGHT := 0.48
-const MIN_GRASS_HEIGHT := 0.17
+# Tall wild Elden Ring Limgrave / Dark Fantasy Island meadow grass height range (player height = 1.78m)
+const MAX_GRASS_HEIGHT := 0.76
+const MIN_GRASS_HEIGHT := 0.34
 
 static var _cache: Dictionary = {}
+static var _grass_mats: Array[ShaderMaterial] = []
 
 
 static func make_psx_material(
@@ -48,7 +51,7 @@ static func make_psx_material(
 	return mat
 
 
-static func make_grass_flake_material(wind_strength: float = 0.11, wind_speed: float = 2.0) -> ShaderMaterial:
+static func make_grass_flake_material(wind_strength: float = 0.14, wind_speed: float = 2.1) -> ShaderMaterial:
 	var sh := load(GRASS_FLAKE_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()
 	if sh != null:
@@ -56,7 +59,19 @@ static func make_grass_flake_material(wind_strength: float = 0.11, wind_speed: f
 		mat.set_shader_parameter("flake_texture", get_texture("grass_flake"))
 		mat.set_shader_parameter("wind_strength", wind_strength)
 		mat.set_shader_parameter("wind_speed", wind_speed)
+		_grass_mats.append(mat)
+		if _grass_mats.size() > 32:
+			_grass_mats.pop_front()
 	return mat
+
+
+static func set_grass_interactor_pos(world_pos: Vector3) -> void:
+	for i in range(_grass_mats.size() - 1, -1, -1):
+		var m := _grass_mats[i]
+		if m == null or not is_instance_valid(m):
+			_grass_mats.remove_at(i)
+		else:
+			m.set_shader_parameter("player_world_pos", world_pos)
 
 
 static func make_terrain_splat_material() -> ShaderMaterial:
@@ -66,48 +81,48 @@ static func make_terrain_splat_material() -> ShaderMaterial:
 		mat.shader = sh
 		mat.set_shader_parameter("tex_grass", get_texture("grass"))
 		mat.set_shader_parameter("tex_dirt", get_texture("dirt"))
-		mat.set_shader_parameter("tex_stone", get_texture("cobblestone"))
+		mat.set_shader_parameter("tex_stone", get_texture("bedrock"))
 	return mat
 
 
-static func build_single_triangle_grass_mesh(base_width: float = 0.44, base_height: float = 0.42, tip_curl_z: float = 0.05) -> ArrayMesh:
-	# Strictly 1 vertical triangle flake per blade instance!
-	# UV = (0, 1) bottom-left, (1, 1) bottom-right, (0.5, 0) top tip -> matches psx_grass_flake.png 1:1.
-	var hw := base_width * 0.5
+static func build_single_triangle_grass_mesh(base_width: float = 1.0, base_height: float = 1.0, tip_curl_z: float = 0.10) -> ArrayMesh:
+	# Strictly 1 vertical triangle (3 vertices!) per blade instance using oversized bounding UVs:
+	#   V0=(-W, 0, 0) UV(-0.5, 1.0) | V1=(+W, 0, 0) UV(1.5, 1.0) | V2=(0, 2*H, 2*curl) UV(0.5, -1.0)
+	# Contains the ENTIRE [0..1]x[0..1] 16x16 jabrik straw card unclipped in [-W/2..+W/2] x [0..H]!
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := Vector3(0.0, 0.92, 0.39).normalized()
 
 	st.set_normal(n)
-	st.set_uv(Vector2(0.0, 1.0))
-	st.add_vertex(Vector3(-hw, 0.0, 0.0))
+	st.set_uv(Vector2(-0.5, 1.0))
+	st.add_vertex(Vector3(-base_width, 0.0, 0.0))
 
 	st.set_normal(n)
-	st.set_uv(Vector2(1.0, 1.0))
-	st.add_vertex(Vector3(hw, 0.0, 0.0))
+	st.set_uv(Vector2(1.5, 1.0))
+	st.add_vertex(Vector3(base_width, 0.0, 0.0))
 
 	st.set_normal(n)
-	st.set_uv(Vector2(0.5, 0.0))
-	st.add_vertex(Vector3(0.0, base_height, tip_curl_z))
+	st.set_uv(Vector2(0.5, -1.0))
+	st.add_vertex(Vector3(0.0, base_height * 2.0, tip_curl_z * 2.0))
 
 	return st.commit()
 
 
 static func sample_natural_grass_tone(rng: RandomNumberGenerator) -> Color:
-	# Subtle natural tone variety matching Limgrave / Stormveil / Ghibli meadows:
-	# rich olive, deep mossy pine, weathered sage, and occasional sunlit golden-ochre tips!
+	# Desaturated Elden Ring (Limgrave / Stormveil / Altus) grass tones — NOT bright green!
+	# Mixes dusty dried olive-khaki, shadowed umber-moss, storm-sage, and dry golden-wheat stalks.
 	var roll := rng.randf()
-	if roll < 0.11:
-		# Sun-kissed golden-ochre dry meadow tuft
-		return Color(rng.randf_range(1.04, 1.22), rng.randf_range(0.94, 1.08), rng.randf_range(0.62, 0.78))
-	elif roll < 0.36:
-		# Deep shadowed mossy pine tuft
-		return Color(rng.randf_range(0.72, 0.88), rng.randf_range(0.78, 0.94), rng.randf_range(0.74, 0.90))
-	elif roll < 0.72:
-		# Classic rich olive-sage meadow tone
-		return Color(rng.randf_range(0.88, 1.06), rng.randf_range(0.92, 1.10), rng.randf_range(0.78, 0.96))
-	# Cool twilight heather-green tuft
-	return Color(rng.randf_range(0.78, 0.94), rng.randf_range(0.88, 1.04), rng.randf_range(0.84, 1.02))
+	if roll < 0.24:
+		# Sun-dried Altus/Limgrave golden-wheat & ochre straw
+		return Color(rng.randf_range(1.10, 1.28), rng.randf_range(0.96, 1.10), rng.randf_range(0.68, 0.82))
+	elif roll < 0.50:
+		# Deep weathered mossy-umber shadow clump
+		return Color(rng.randf_range(0.74, 0.90), rng.randf_range(0.74, 0.88), rng.randf_range(0.68, 0.82))
+	elif roll < 0.80:
+		# Classic desaturated Limgrave dusty olive-khaki
+		return Color(rng.randf_range(0.94, 1.12), rng.randf_range(0.90, 1.06), rng.randf_range(0.74, 0.88))
+	# Cool misty Stormveil sage-grey
+	return Color(rng.randf_range(0.82, 0.96), rng.randf_range(0.86, 0.98), rng.randf_range(0.82, 0.96))
 
 
 static func get_texture(pattern: String) -> Texture2D:
@@ -155,101 +170,101 @@ static func _qcol(c: Color) -> Color:
 
 
 static func _gen_mossy_ashlar_stone() -> ImageTexture:
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in range(64):
-		var row_idx := y / 16
-		var ly := y % 16
-		var row_off := 16 if (row_idx % 2 == 1) else 0
-		for x in range(64):
-			var sx := (x + row_off) % 64
-			var col_idx := sx / 32
-			var lx := sx % 32
+	# 32x32 low-internal-contrast painterly stone masonry (world block budget, calm under Nearest + Zero AA!)
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		var row_idx := y / 8
+		var ly := y % 8
+		var row_off := 8 if (row_idx % 2 == 1) else 0
+		for x in range(32):
+			var sx := (x + row_off) % 32
+			var col_idx := sx / 16
+			var lx := sx % 16
 			var is_mortar := (ly == 0 or lx == 0)
-			var is_shadow_seam := (ly == 15 or lx == 31)
+			var is_shadow_seam := (ly == 7 or lx == 15)
 			var is_bevel_hi := (ly == 1 or lx == 1) and not is_mortar
 
-			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.10
-			var block_val := 0.86 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.14
-			var grain := (_hash(x, y, 29) - 0.5) * 0.10
+			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.05
+			var block_val := 0.80 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.07
+			var grain := (_hash(x, y, 29) - 0.5) * 0.04
 			var c := Color(
-				block_val + grain + block_warm * 0.6,
+				block_val + grain + block_warm * 0.5,
 				block_val + grain + block_warm * 0.2,
-				block_val + grain - block_warm * 0.5
+				block_val + grain - block_warm * 0.4
 			)
 			if is_mortar:
-				c = Color(0.26, 0.30, 0.34)
+				c = Color(0.58, 0.60, 0.63)
 			elif is_shadow_seam:
-				c = Color(c.r * 0.62, c.g * 0.66, c.b * 0.72)
+				c = Color(c.r * 0.86, c.g * 0.87, c.b * 0.89)
 			elif is_bevel_hi:
-				c = Color(c.r * 1.12, c.g * 1.10, c.b * 1.06)
+				c = Color(c.r * 1.04, c.g * 1.03, c.b * 1.01)
 
-			var moss_n := _hash(x / 3, y / 2, 71)
-			if (ly <= 3 or ly >= 13) and moss_n > 0.78:
-				c = c.lerp(Color(0.56, 0.72, 0.52), 0.48)
-			elif not is_mortar and _hash(x / 2, y / 2, 97) > 0.91:
-				c = Color(c.r * 0.74, c.g * 0.76, c.b * 0.80)
+			var moss_n := _hash(x / 2, y / 2, 71)
+			if (ly <= 1 or ly >= 7) and moss_n > 0.78:
+				c = c.lerp(Color(0.64, 0.70, 0.56), 0.28)
 
 			img.set_pixel(x, y, _qcol(c))
 	return ImageTexture.create_from_image(img)
 
 
 static func _gen_weathered_flagstone() -> ImageTexture:
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in range(64):
-		var ty := y / 32
-		var ly := y % 32
-		var off := 16 if (ty == 1) else 0
-		for x in range(64):
-			var sx := (x + off) % 64
-			var tx := sx / 32
-			var lx := sx % 32
-			var is_grout := (ly == 0 or lx == 0 or (ly == 16 and tx == 0))
-			var is_edge_dark := (ly == 31 or lx == 31)
+	# 32x32 low-internal-contrast weathered flagstones (world block budget, anti-shimmer!)
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		var ty := y / 16
+		var ly := y % 16
+		var off := 8 if (ty == 1) else 0
+		for x in range(32):
+			var sx := (x + off) % 32
+			var tx := sx / 16
+			var lx := sx % 16
+			var is_grout := (ly == 0 or lx == 0 or (ly == 8 and tx == 0))
+			var is_edge_dark := (ly == 15 or lx == 15)
 			var is_edge_hi := (ly == 1 or lx == 1) and not is_grout
 
-			var tile_base := 0.85 + (_hash(tx, ty, 3) - 0.5) * 0.14
-			var warm_bias := (_hash(tx, ty, 37) - 0.5) * 0.08
-			var blotch := (_hash(x / 4, y / 4, 19) - 0.5) * 0.14
-			var micro := (_hash(x, y, 47) - 0.5) * 0.08
-			var v := tile_base + blotch + micro
-			var c := Color(v + warm_bias * 0.5, v + warm_bias * 0.25, v - warm_bias * 0.35)
+			var tile_base := 0.80 + (_hash(tx, ty, 3) - 0.5) * 0.06
+			var warm_bias := (_hash(tx, ty, 37) - 0.5) * 0.04
+			var blotch := (_hash(x / 2, y / 2, 19) - 0.5) * 0.05
+			var v := tile_base + blotch
+			var c := Color(v + warm_bias * 0.5, v + warm_bias * 0.25, v - warm_bias * 0.3)
 
 			if is_grout:
 				var mossy := _hash(x / 2, y / 2, 61) > 0.45
-				c = Color(0.32, 0.44, 0.34) if mossy else Color(0.28, 0.30, 0.34)
+				c = Color(0.58, 0.63, 0.56) if mossy else Color(0.60, 0.61, 0.63)
 			elif is_edge_dark:
-				c = Color(c.r * 0.68, c.g * 0.70, c.b * 0.74)
+				c = Color(c.r * 0.88, c.g * 0.89, c.b * 0.90)
 			elif is_edge_hi:
-				c = Color(c.r * 1.10, c.g * 1.09, c.b * 1.06)
+				c = Color(c.r * 1.04, c.g * 1.03, c.b * 1.01)
 
 			img.set_pixel(x, y, _qcol(c))
 	return ImageTexture.create_from_image(img)
 
 
 static func _gen_carved_ruin_steps() -> ImageTexture:
-	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	for y in range(64):
-		var slab_y := y % 16
-		var slab_row := y / 16
-		for x in range(64):
-			var seam_x := ((x + slab_row * 20) % 32) == 0
-			var border_x := (x == 0 or x == 63)
-			var grain := (_hash(x, y / 2, 83) - 0.5) * 0.11
-			var warm := (_hash(slab_row, x / 16, 13) - 0.5) * 0.08
-			var v := 0.84 + grain
-			var c := Color(v + warm * 0.6, v + warm * 0.3, v - warm * 0.3)
+	# 32x32 low-internal-contrast ancient carved stone steps (world block budget, anti-shimmer!)
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		var slab_y := y % 8
+		var slab_row := y / 8
+		for x in range(32):
+			var seam_x := ((x + slab_row * 10) % 16) == 0
+			var border_x := (x == 0 or x == 31)
+			var grain := (_hash(x, y, 83) - 0.5) * 0.045
+			var warm := (_hash(slab_row, x / 8, 13) - 0.5) * 0.04
+			var v := 0.80 + grain
+			var c := Color(v + warm * 0.5, v + warm * 0.25, v - warm * 0.25)
 
 			if border_x or seam_x:
-				c = Color(0.28, 0.31, 0.34)
+				c = Color(0.60, 0.61, 0.63)
 			elif slab_y == 0:
-				c = Color(0.32, 0.36, 0.36)
-			elif slab_y == 1 or slab_y == 2:
-				c = Color(c.r * 1.13, c.g * 1.11, c.b * 1.05)
-			elif slab_y == 15:
-				c = Color(c.r * 0.66, c.g * 0.68, c.b * 0.72)
+				c = Color(0.62, 0.64, 0.63)
+			elif slab_y == 1:
+				c = Color(c.r * 1.05, c.g * 1.04, c.b * 1.02)
+			elif slab_y == 7:
+				c = Color(c.r * 0.87, c.g * 0.88, c.b * 0.90)
 
-			if (slab_y <= 2 or seam_x) and _hash(x / 3, y / 3, 59) > 0.82:
-				c = c.lerp(Color(0.50, 0.66, 0.46), 0.42)
+			if (slab_y <= 1 or seam_x) and _hash(x / 2, y / 2, 59) > 0.82:
+				c = c.lerp(Color(0.62, 0.68, 0.56), 0.24)
 
 			img.set_pixel(x, y, _qcol(c))
 	return ImageTexture.create_from_image(img)

@@ -11,19 +11,19 @@ class_name PsxGrassPatch
 	set(v):
 		patch_size = Vector2(maxf(0.5, v.x), maxf(0.5, v.y))
 		_rebuild()
-@export var blade_count: int = 900:
+@export var blade_count: int = 2400:
 	set(v):
-		blade_count = clampi(v, 24, 12000)
+		blade_count = clampi(v, 24, 16000)
 		_rebuild()
-@export_range(0.10, 0.48) var max_height: float = 0.46:
+@export_range(0.25, 1.10) var max_height: float = 0.76:
 	set(v):
-		max_height = clampf(v, 0.14, PsxTexturePalette.MAX_GRASS_KNEE_HEIGHT)
+		max_height = clampf(v, 0.25, 1.10)
 		_rebuild()
-@export_range(0.10, 0.38) var min_height: float = 0.17:
+@export_range(0.15, 0.65) var min_height: float = 0.34:
 	set(v):
-		min_height = clampf(v, 0.10, max_height)
+		min_height = clampf(v, 0.15, max_height)
 		_rebuild()
-@export var wind_strength: float = 0.11:
+@export var wind_strength: float = 0.14:
 	set(v):
 		wind_strength = clampf(v, 0.0, 0.35)
 		_rebuild()
@@ -51,10 +51,8 @@ func _rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = patch_seed
 
-	# Base 1-triangle flake normalized to height = 1.0m, width = 1.0m so per-instance scale directly
-	# sets exact real-world meters (strictly capped at max_height <= 0.48m knee height!).
-	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.12)
-	var mat := PsxTexturePalette.make_grass_flake_material(wind_strength, 2.0)
+	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.10)
+	var mat := PsxTexturePalette.make_grass_flake_material(wind_strength, 2.1)
 	blade_mesh.surface_set_material(0, mat)
 
 	var mm := MultiMesh.new()
@@ -102,10 +100,10 @@ func _rebuild() -> void:
 		var roll_z := rng.randf_range(-0.14, 0.14)
 		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
-		# Independent width, height (strictly <= player knee 0.48m!), and curl/depth variation in LOCAL blade axes
+		# Independent width, taller Elden Ring height (0.34..0.76m), and curl/length variation in LOCAL blade axes
 		var h_m := rng.randf_range(min_height, max_height)
-		var w_m := rng.randf_range(0.24, 0.60) * lerpf(0.75, 1.15, (h_m - min_height) / maxf(0.05, max_height - min_height))
-		var d_m := rng.randf_range(0.55, 1.55)
+		var w_m := rng.randf_range(0.46, 0.96) * lerpf(0.78, 1.16, (h_m - min_height) / maxf(0.05, max_height - min_height))
+		var d_m := rng.randf_range(0.60, 1.50)
 		actual_min_h = minf(actual_min_h, h_m)
 		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(

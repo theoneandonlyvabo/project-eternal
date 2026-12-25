@@ -6,4 +6,5 @@
 script = ExtResource("1_npc_amb")
 npc_name = "Scout"
 is_dedicated_npc = false
+body_variant = "humanoid_classic"
 tunic_color = Color(0.28, 0.26, 0.20, 1)

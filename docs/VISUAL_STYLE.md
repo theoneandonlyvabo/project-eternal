@@ -8,13 +8,13 @@ tags: [moc, visual]
 
 - **4-Way Visual Fusion (Soul vs. Craft Discipline)**:
   - **World Soul & Mood (Ghibli + *Elden Ring*)**: Painterly, melancholic, wondrous dark-medieval mythical surrealism (*Howl's Moving Castle*, *Spirited Away*, *Princess Mononoke* + *The Lands Between*) — rich painted twilight hues (deep mossy pine-indigo, slate-teal, warm candlelight amber, pale emerald spirit glow, impossible monumental landmarks on the horizon like [[Godspire]] and [[The Crater]]). **Never** sterile cold cyber-industrial metal or pitch-black generic horror!
-  - **Geometry, Texture & Combat Craft (*ULTRAKILL*)**: Native-resolution razor-sharp constrained low-poly silhouettes, crisp `Nearest` low-res pixel textures (`64×64`–`128×128`), strong 1–2 hue biome identity, and unshaded high-saturation combat readability (blood paint, slash trails, telegraphs).
+  - **Geometry, Texture & Combat Craft (*ULTRAKILL*)**: Native-resolution razor-sharp constrained low-poly silhouettes, chunky `Nearest` low-res pixel textures (**`32×32`** world/blocks, **`16×16`** foliage flakes, **max `64×64`** detailed hero assets), strong 1–2 hue biome identity, and unshaded high-saturation combat readability (blood paint, slash trails, telegraphs).
   - **Classic PS1/N64 Atmosphere & Lighting (*3xiled4ever* + *Legend 64*)**: Zero modern lighting crutches (no shadow maps, bloom, PBR specular, or volumetric raymarching); instead use **Gouraud per-vertex shading**, **fake 3D light-shaft meshes (`PsxLightShaft`)**, **layered drifting mist cards (`PsxMistCard`)**, **linear distance fog**, **PS1 blob drop shadows**, and **dramatic dark silhouettes framed against luminous painterly skies**.
 - **Renderer**: Godot 4.8 **GL Compatibility** (`gl_compatibility` — see [[ARCHITECTURE]]). No Forward+-only dependencies.
 - **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full asset art pass follow once gameplay is proven; the **Pure PSX Pipeline + Atmosphere Prefabs** run live on top of greybox & final assets alike.
 
 ## Visual Identity Pillars (6 Rules)
-1. **Native Resolution + Strictly Constrained Low-Poly + Painterly `Nearest` PSX Textures**: Like default **ULTRAKILL**, 3D renders at **native resolution** (sharp polygon edges, zero mandatory screen-blur/pixelate shader). Authentic PSX identity comes from **strict low-poly faceted geometry** paired with **painterly low-res `Nearest` pixel textures (`32×32`–`128×128`)** carrying organic fantasy wear — mossy ashlar mortar, lichen cracks, weathered flagstones, and carved stone/timber grain baked straight into albedo.
+1. **Native Resolution + Strictly Constrained Low-Poly + Painterly `Nearest` PSX Textures**: Like default **ULTRAKILL**, 3D renders at **native resolution** (sharp polygon edges, zero mandatory screen-blur/pixelate shader). Authentic PSX identity comes from **strict low-poly faceted geometry** paired with **chunky low-res `Nearest` pixel textures** (**`32×32`** for all world surfaces & simple blocks, **`16×16`** for foliage/grass flakes, **max `64×64`** reserved for detailed items like weapons, character faces, and clothing/armor) carrying calm, low-contrast organic fantasy wear baked straight into albedo.
 2. **Zero Modern Lighting — Classic PS1/N64 Lighting & Atmosphere Stack**:
    - **No real-time shadow maps** (`shadow_enabled = false` on all lights) — replaced by **classic PS1 Blob Drop Shadows** (`PsxBlobShadow`: pixelated `16×16` `Nearest` disc raycasted beneath every character, enemy, boss, and NPC).
    - **No per-pixel PBR / specular / normal maps / metallic gloss / multi-bounce GI / HDR bloom / Filmic-ACES tonemap / volumetric raymarching**.
@@ -35,27 +35,29 @@ tags: [moc, visual]
   - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, and converts all lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST` (while leaving unshaded combat/atmosphere materials untouched).
   - Houses the optional `F6` retro downscale/dither overlay (`CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`, default `NATIVE` OFF).
 - **PSX Painterly Textures, Fake Light Shafts, Mist Cards & Blob Shadows**:
-  - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): painterly `64×64` `Nearest` dark-fantasy pixel textures (`ashlar_stone` mossy masonry, `flagstone_floor` lichen-cracked slabs, `ribbed_tread` carved ancient stone/timber steps) mapped at consistent world texel density (`uv1_triplanar = true`).
+  - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): calm low-contrast `32×32` `Nearest` dark-fantasy world & architecture pixel textures (`ashlar_stone` mossy masonry, `flagstone_floor` lichen-cracked slabs, `ribbed_tread` carved ancient stone/timber steps, plus all 9 sampled world/nature tiles) mapped at consistent world texel density (`uv1_triplanar = true`).
   - `PsxLightShaft` (`scripts/vfx/psx_light_shaft.gd`, modular `scenes/modular/atmosphere/psx_light_shaft.tscn`): reusable fake 3D PS1 god-ray frustum/cone beam + 30 TPS pixel dust motes.
   - `PsxMistCard` (`scripts/vfx/psx_mist_card.gd`, modular `scenes/modular/atmosphere/psx_mist_card.tscn`): reusable layered drifting low-lying PSX mist planes.
   - `PsxBlobShadow` (`scripts/vfx/psx_blob_shadow.gd`): classic PS1 `16×16` `Nearest` raycasted ground shadow attached under Player, Enemies, Bosses, and NPCs.
   - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
-## Sampled PSX Nature Texture Library (`assets/textures/nature/`)
-All 7 seamless `64×64` `Nearest` nature textures + 1-triangle grass flake tuft are deterministically sampled from real-world reference photos via `tools/generate_psx_nature_textures.gd`, illumination-flattened, color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized with `4×4` Bayer dithering:
-- `psx_grass.png` — Limgrave/Stormveil mossy olive-sage meadow grass (`12`-color CLUT).
-- `psx_cobblestone.png` — Stormveil/Liurnia slate & ochre river cobbles with deep indigo mortar (`14`-color CLUT).
-- `psx_dirt.png` — Dark peat umber soil with ochre gravel pebbles (`14`-color CLUT).
-- `psx_sand.png` — Weathered coastal dusk-parchment wind ripples (`12`-color CLUT).
-- `psx_clay.png` — Aged troweled medieval plaster/clay (`12`-color CLUT).
-- `psx_wood.png` — Deep vertically furrowed ancient oak bark (`14`-color CLUT).
-- `psx_leaves.png` — Dense dark-shadowed veined foliage canopy (`14`-color CLUT; tints cleanly to golden autumn via `albedo_color`).
-- `psx_grass_flake.png` — `64×64` `RGBA8` `ALPHA_SCISSOR` spiky fanning grass blade tuft fitted strictly inside the 1-triangle UV silhouette (`(0,1)→(1,1)→(0.5,0)`).
+## Sampled PSX World & Nature Texture Library (`assets/textures/nature/`)
+All **9** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triangle jabrik grass flake are deterministically generated via `tools/generate_psx_nature_textures.gd`, illumination-flattened, compressed to **calm low internal contrast** (anti-shimmer under `Nearest` + Zero AA), color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized (`10` colors + subtle `4×4` Bayer dithering):
+- `psx_grass.png` (`32×32`) — Limgrave/Stormveil calm olive-khaki meadow grass.
+- `psx_cobblestone.png` (`32×32`) — Stormveil/Liurnia slate river cobbles with soft mortar.
+- `psx_dirt.png` (`32×32`) — Calm peat umber soil with gentle gravel pebbles.
+- `psx_sand.png` (`32×32`) — Weathered coastal dusk-parchment wind ripples.
+- `psx_clay.png` (`32×32`) — Aged troweled medieval plaster/clay.
+- `psx_wood.png` (`32×32`) — Calm furrowed ancient oak tree bark.
+- `psx_wood_planks.png` (`32×32`) — Warm weathered medieval vertical timber planks (cottages, doors, floors, crates).
+- `psx_leaves.png` (`32×32`) — Painterly dark-shadowed foliage canopy (tints cleanly to golden autumn via `albedo_color`).
+- `psx_bedrock.png` (`32×32`) — Fractured stratified slate-grey cliff bedrock & field boulders (terrain cliff splat).
+- `psx_grass_flake.png` (`16×16`) — Chunky `16×16` `RGBA8` `ALPHA_SCISSOR` wild jabrik straw card (`7` distinct outward-fanning `1px` straws, `5`-color calm *Elden Ring* CLUT, zero solid blob, zero orphan pixels — matches `32×32` world texel density!).
 
-## 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`)
-- **Geometry**: Strictly **1 vertical triangle per flake** (`MultiMesh` single draw call, `~44,000` flakes in [[Hearthshore]]), double-sided `SHADING_MODE_PER_VERTEX`, `SPECULAR_DISABLED`, `filter_nearest`, `ALPHA_SCISSOR`.
-- **Natural Variation & Strict Knee-Height Cap**: Player height = `1.78m` → **maximum grass height capped at `0.48m` (knee height)** (`0.17m–0.48m` height, `0.24m–0.62m` width, varied forward curl/lean, `360°` yaw, 65% natural tuft clumping + 35% scattered fill, per-instance subtle tone variation across olive, deep pine, sage, and ~10% golden-ochre dry tips).
-- **Motion**: World-space rolling wind waves quantized strictly to **30 TPS** (`floor(TIME * 30.0) / 30.0`), pinning roots (`UV.y = 1`) and swaying upper blade tips (`UV.y = 0`).
+## 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`, Ref: `ozHPii3C9AU`)
+- **Geometry (Oversized 1-Triangle Bounding Trick)**: Strictly **1 vertical triangle (`3` vertices)** per flake (`MultiMesh` single draw call, `~58,000` flakes in [[Hearthshore]], `3,200` in the TestLevel shrine meadow) with oversized bounding UVs `(-0.5,1), (1.5,1), (0.5,-1)` so the full `16×16` jabrik straw card renders **100% unclipped** without pyramid chopping!
+- **Natural Dense Variation & Tall *Elden Ring* Look**: Height `0.34m–0.76m` (knee-to-mid-thigh wild meadow stalks), width `0.46m–1.12m`, varied forward curl/lean, `360°` yaw, dense organic tuft clumping (`65%` clusters + `35%` fill), desaturated *Elden Ring* per-instance tone shifts (dusty olive-khaki, dried golden-wheat, dark umber-moss, storm-sage — zero neon green).
+- **Motion & Player Parting**: 30 TPS quantized rolling wind waves (`floor(TIME * 30.0) / 30.0`) + radial **player-parting bend** (`player_world_pos`, `1.05m` radius) so tall jabrik straws bend outward as [[Eterna]] walks/rolls through the meadow.
 
 ## Geometry & Poly Budget
 - **Shading**: Flat/faceted low-poly silhouettes; sharp readable shapes over smooth subdivision.
@@ -65,10 +67,14 @@ All 7 seamless `64×64` `Nearest` nature textures + 1-triangle grass flake tuft 
 - **Terrain**: Chunky low-poly grid (`2.0m–4.0m` cell size) with gentle rolling slopes.
 - **Foliage / Grass**: **1-triangle** blades with clean UVs (`(0,1)→(1,1)→(0.5,0)`) rendered via dense single-draw-call `MultiMesh` (~`30,000` varied-size blades per plains zone), relying on future pixel-art alpha texture for detail.
 
-## Textures & Materials (Later Phase)
-- **Resolution**: `64×64` (tiles/props), `128×128` (characters/weapons), max `256×256` (large architecture).
+## Global PSX Texture Resolution Budget (Hard Lock)
+- **Strict Max Cap (`64×64`)**: **NO texture exceeds `64×64`** across the entire game!
+  - **`16×16`**: Grass flakes, foliage cards, blood decals, blob shadows, slash trails, particles (`8×8`–`16×16`).
+  - **`32×32`**: **ALL world, terrain, nature, architecture, and simple block textures** (including `32×16` mist cards).
+  - **`64×64` (MAX)**: Reserved strictly for **detailed hero items** — weapons, character faces, clothing, and armor.
 - **Filtering**: `Nearest` only — sharp pixels, no bilinear blur.
-- **Painting**: Bake grime, edges, and ambient crevices directly into albedo textures.
+- **Anti-Shimmer Rule (Low Internal Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures MUST keep **calm, low-to-moderate internal value contrast** (`contrast ~0.60–0.78`, `sharpen = 0.0`, luminance compressed cleanly into `~0.17..0.74`) so textures never shimmer or look like "pixel vomit" when the camera moves. Put strong contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX), NOT high-frequency surface static.
+- **Painting**: Bake gentle grime, soft mortar crevices, and painterly hue shifts into albedo textures.
 
 ## Particle Rendering Spec (Minecraft / PSX Billboard Style)
 - **Geometry**: Flat **2D camera-facing billboard quads** (`QuadMesh` with `BILLBOARD_PARTICLES`) in 3D space — no blurry modern soft-smoke blobs or heavy 3D particle meshes.
@@ -80,6 +86,7 @@ All 7 seamless `64×64` `Nearest` nature textures + 1-triangle grass flake tuft 
   - **Variation**: Per-particle color tinting/ramps and clean lifetime shrink curves.
 
 ## Readability & Region Palettes (*Elden Ring* × Ghibli World Mood Anchors)
+- **Active Playspace Clarity vs. Peripheral Clutter (see [[GAME_DESIGN]])**: Keep primary player paths, combat arenas, stairways, and [[Soul Shrine]] / NPC aprons **visually clean and uncluttered** for effortless movement and telegraph readability; push dense `16×16` tall grass, boulders, shrubs, props, and mist ribbons into **non-primary peripheral margins** to naturally guide sightlines.
 - **Combat separation**: [[Combat System]] telegraphs (parry flash, unblockable cues, magic, blood paint, hit sparks) use sharp, unshaded/emissive high-contrast colors so attacks stay readable over atmospheric twilight worlds.
 - **[[Hearthshore]]** *(Limgrave + Stormveil Gatehouse mood)*: Oppressive yet wondrous gothic dark fantasy — heavy rolling dark-teal/midnight stormclouds, pale eerie moon veiled behind cloud breaks, weathered ruins & broken aqueduct arches wrapped in low-lying mist cards, **golden-amber autumn & mossy-pine trees**, knee-high swaying 1-triangle grass fields, contrasted by warm cottage window shafts, iron lamp beams, and the [[Soul Shrine]] glowing emerald spirit light.
 - **[[Greymore]] / [[Greymark]]** *(Altus Dusk + Jagged Peak mood)*: Burning copper-amber / bruised gold dusk skies behind dark jagged silhouettes, rusty autumn pines, desaturated stone, and overcast warzone ash.

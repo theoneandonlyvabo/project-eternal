@@ -383,17 +383,17 @@ func _build_nature_texture_and_grass_showcase(parent: Node3D) -> void:
 	var grass_patch := PsxGrassPatch.new()
 	grass_patch.name = "ShrineKneeHighGrass"
 	grass_patch.position = Vector3(4.2, 0.02, 1.5)
-	grass_patch.patch_size = Vector2(7.0, 7.0)
-	grass_patch.blade_count = 1400
-	grass_patch.max_height = 0.46
-	grass_patch.min_height = 0.17
-	grass_patch.clear_center_radius = 1.15
+	grass_patch.patch_size = Vector2(7.2, 7.2)
+	grass_patch.blade_count = 3200
+	grass_patch.max_height = 0.76
+	grass_patch.min_height = 0.34
+	grass_patch.clear_center_radius = 1.55
 	grass_patch.patch_seed = 777
 	nature.add_child(grass_patch)
 
-	# 2. Walkable 7-Texture PSX Nature Swatch Gallery (grass, cobblestone, dirt, sand, clay, wood, leaves)
-	var swatches := ["grass", "cobblestone", "dirt", "sand", "clay", "wood", "leaves"]
-	var start_x := -7.8
+	# 2. Walkable 9-Texture 32x32 PSX World Swatch Gallery (grass, cobblestone, dirt, sand, clay, wood, wood_planks, leaves, bedrock)
+	var swatches := ["grass", "cobblestone", "dirt", "sand", "clay", "wood", "wood_planks", "leaves", "bedrock"]
+	var start_x := -10.4
 	for i in range(swatches.size()):
 		var pat: String = swatches[i]
 		var sx := start_x + float(i) * 2.6
@@ -402,8 +402,8 @@ func _build_nature_texture_and_grass_showcase(parent: Node3D) -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(2.2, 0.04, 2.2)
 		slab.mesh = bm
-		slab.material_override = PsxTexturePalette.make_psx_material(Color.WHITE, pat, 0.55)
+		slab.material_override = PsxTexturePalette.make_psx_material(Color.WHITE, pat, 0.50)
 		slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		slab.position = Vector3(sx, 0.02, 11.8)
 		nature.add_child(slab)
-		_add_zone_sign(nature, pat.to_upper(), Vector3(sx, 0.65, 13.1), 24)
+		_add_zone_sign(nature, pat.replace("_", " ").to_upper(), Vector3(sx, 0.65, 13.1), 22)

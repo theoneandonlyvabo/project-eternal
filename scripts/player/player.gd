@@ -981,6 +981,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_process_stick_camera(delta)
+	PsxTexturePalette.set_grass_interactor_pos(global_position)
 	_update_nearest_interactable()
 	if _attack_hitbox_vis_ticks > 0:
 		_attack_hitbox_vis_ticks -= 1
