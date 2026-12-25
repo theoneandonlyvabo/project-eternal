@@ -11,9 +11,9 @@ class_name PsxGrassPatch
 	set(v):
 		patch_size = Vector2(maxf(0.5, v.x), maxf(0.5, v.y))
 		_rebuild()
-@export var blade_count: int = 6500:
+@export var blade_count: int = 2400:
 	set(v):
-		blade_count = clampi(v, 24, 24000)
+		blade_count = clampi(v, 24, 16000)
 		_rebuild()
 @export_range(0.25, 1.10) var max_height: float = 0.76:
 	set(v):
@@ -51,7 +51,7 @@ func _rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = patch_seed
 
-	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.14)
+	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.10)
 	var mat := PsxTexturePalette.make_grass_flake_material(wind_strength, 2.1)
 	blade_mesh.surface_set_material(0, mat)
 
@@ -67,11 +67,9 @@ func _rebuild() -> void:
 	var attempts := 0
 	var max_attempts := blade_count * 4
 
-	# Tight wild jabrik 3D tufts (6..10 slender razor-sharp 1-triangle blades fanning radially from each root!)
+	# Organic tuft clumping (65% clustered tufts of 3..5 blades, 35% natural scattered fill!)
 	var clump_center := Vector2.ZERO
 	var clump_left := 0
-	var clump_total := 1
-	var clump_base_yaw := 0.0
 	var actual_min_h := 99.0
 	var actual_max_h := 0.0
 
@@ -79,41 +77,33 @@ func _rebuild() -> void:
 		attempts += 1
 		var lx := 0.0
 		var lz := 0.0
-		var yaw := 0.0
-		var lean_x := 0.0
 		if clump_left > 0:
-			# Fan blades outward in a wild 360-deg jabrik crown around the tuft root!
-			var frac := float(clump_left) / float(maxi(1, clump_total))
-			var ang := clump_base_yaw + frac * TAU + rng.randf_range(-0.32, 0.32)
-			var r := rng.randf_range(0.012, 0.11)
+			var ang := rng.randf_range(0.0, TAU)
+			var r := rng.randf_range(0.03, 0.24)
 			lx = clump_center.x + cos(ang) * r
 			lz = clump_center.y + sin(ang) * r
-			yaw = ang + rng.randf_range(-0.35, 0.35)
-			lean_x = rng.randf_range(0.14, 0.46) # Wild outward splay (jabrik!)
 			clump_left -= 1
 		else:
 			lx = rng.randf_range(-hx, hx)
 			lz = rng.randf_range(-hz, hz)
-			yaw = rng.randf_range(0.0, TAU)
-			lean_x = rng.randf_range(0.08, 0.34)
-			if rng.randf() < 0.85:
+			if rng.randf() < 0.65:
 				clump_center = Vector2(lx, lz)
-				clump_total = rng.randi_range(6, 9)
-				clump_left = clump_total
-				clump_base_yaw = rng.randf_range(0.0, TAU)
+				clump_left = rng.randi_range(2, 4)
 
 		if absf(lx) > hx or absf(lz) > hz:
 			continue
 		if clear_center_radius > 0.01 and Vector2(lx, lz).length() < clear_center_radius:
 			continue
 
-		var roll_z := rng.randf_range(-0.18, 0.18)
+		var yaw := rng.randf_range(0.0, TAU)
+		var lean_x := rng.randf_range(-0.22, 0.24)
+		var roll_z := rng.randf_range(-0.14, 0.14)
 		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
-		# Slender defined 1:9 grass blades (0.048..0.098m wide x 0.34..0.76m tall — razor sharp, NOT wide pyramids!)
+		# Independent width, taller Elden Ring height (0.34..0.76m), and curl/length variation in LOCAL blade axes
 		var h_m := rng.randf_range(min_height, max_height)
-		var w_m := rng.randf_range(0.048, 0.098) * lerpf(0.82, 1.15, (h_m - min_height) / maxf(0.05, max_height - min_height))
-		var d_m := rng.randf_range(0.75, 1.65)
+		var w_m := rng.randf_range(0.46, 0.96) * lerpf(0.78, 1.16, (h_m - min_height) / maxf(0.05, max_height - min_height))
+		var d_m := rng.randf_range(0.60, 1.50)
 		actual_min_h = minf(actual_min_h, h_m)
 		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(
