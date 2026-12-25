@@ -101,13 +101,7 @@ func _physics_process(_delta: float) -> void:
 static func _get_disc_texture() -> ImageTexture:
 	if _cached_disc_tex != null:
 		return _cached_disc_tex
-	# Crisp 16x16 Nearest PSX dithered blob shadow disc (solid core + 4x4 Bayer outer ring!)
-	var bayer := [
-		0, 8, 2, 10,
-		12, 4, 14, 6,
-		3, 11, 1, 9,
-		15, 7, 13, 5,
-	]
+	# Crisp 16x16 Nearest clean stepped PS1 blob shadow disc (solid core + smooth stepped outer rim, zero dither!)
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	for y in range(16):
 		for x in range(16):
@@ -118,8 +112,8 @@ static func _get_disc_texture() -> ImageTexture:
 				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 1.0))
 			elif r <= 0.96:
 				var falloff := 1.0 - ((r - 0.62) / 0.34)
-				var thresh := (float(bayer[(y % 4) * 4 + (x % 4)]) + 0.5) / 16.0
-				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, 0.78 if falloff > thresh else 0.0))
+				var a := clampf(floor(falloff * 4.0 + 0.5) / 4.0, 0.0, 1.0)
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * 0.85))
 			else:
 				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
 	_cached_disc_tex = ImageTexture.create_from_image(img)

@@ -40,9 +40,10 @@ func _rebuild() -> void:
 	root.name = "_GateAssembly"
 	add_child(root)
 
-	var frame_mat := _mat(frame_color, 0.88)
-	var iron_mat := _mat(gate_color, 0.55, 0.45)
-	var brass_mat := _mat(Color(0.72, 0.58, 0.26), 0.40, 0.60)
+	var frame_mat := PsxTexturePalette.make_psx_material(frame_color, "ashlar_stone", 0.42)
+	var gate_mat := PsxTexturePalette.make_psx_prop_material(Color.WHITE, "gate_portcullis")
+	var iron_mat := _mat(gate_color, 1.0, 0.0)
+	var brass_mat := _mat(Color(0.72, 0.58, 0.26), 1.0, 0.0)
 
 	_static_box(root, Vector3(-2.1, 2.2, 0.0), Vector3(0.8, 4.4, 0.9), frame_mat)
 	_static_box(root, Vector3(2.1, 2.2, 0.0), Vector3(0.8, 4.4, 0.9), frame_mat)
@@ -52,7 +53,7 @@ func _rebuild() -> void:
 	gate.name = "SlidingGate"
 	gate.position = Vector3(0.0, 1.85, 0.0)
 	root.add_child(gate)
-	_mesh_box(gate, Vector3.ZERO, Vector3(3.4, 3.7, 0.36), iron_mat)
+	_mesh_box(gate, Vector3.ZERO, Vector3(3.4, 3.7, 0.36), gate_mat)
 	var gcol := CollisionShape3D.new()
 	var gbox := BoxShape3D.new()
 	gbox.size = Vector3(3.4, 3.7, 0.36)

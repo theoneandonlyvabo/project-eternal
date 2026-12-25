@@ -1,10 +1,9 @@
 extends RefCounted
 class_name PsxTexturePalette
 
-# ETERNAFALL — Photo-Sampled 32x32 Nearest PSX World & Architecture Texture Palette
-# Enforces the global PSX texture budget:
-#   - World / nature / simple block & grass flake textures: 32x32 Nearest (4x4 Bayer dithered)
-#   - Detailed hero items (weapons, faces, clothing): max 64x64
+# ETERNAFALL — Context-Driven PSX World (32x32) & Hero Prop (64x64/64x128) Texture Palette (Clean Nearest, Zero Dither)
+#   - Repeating world / terrain / architecture / grass flake textures: 32x32 Nearest
+#   - Identity-critical micro-detail props (doors, chests, gates, shrines, crates, barrels, windows): 64x64 / 64x128 Nearest
 
 const NATURE_TEX_PATHS := {
 	"grass": "res://assets/textures/nature/psx_grass.png",
@@ -19,6 +18,12 @@ const NATURE_TEX_PATHS := {
 	"roof": "res://assets/textures/nature/psx_roof.png",
 	"grass_flake": "res://assets/textures/nature/psx_grass_flake.png",
 	"door_medieval": "res://assets/textures/props/psx_door_medieval.png",
+	"chest_medieval": "res://assets/textures/props/psx_chest_medieval.png",
+	"gate_portcullis": "res://assets/textures/props/psx_gate_portcullis.png",
+	"shrine_carved": "res://assets/textures/props/psx_shrine_carved.png",
+	"crate_medieval": "res://assets/textures/props/psx_crate_medieval.png",
+	"barrel_medieval": "res://assets/textures/props/psx_barrel_medieval.png",
+	"window_medieval": "res://assets/textures/props/psx_window_medieval.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
@@ -174,14 +179,6 @@ static func _hash(x: int, y: int, seed_v: int) -> float:
 	var n := (x * 374761393 + y * 668265263 + seed_v * 1442695041) & 0x7fffffff
 	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
 	return float(n & 0xffff) / 65535.0
-
-
-const BAYER4 := [
-	0.0, 8.0, 2.0, 10.0,
-	12.0, 4.0, 14.0, 6.0,
-	3.0, 11.0, 1.0, 9.0,
-	15.0, 7.0, 13.0, 5.0,
-]
 
 
 static func _qcol(c: Color, _x: int = 0, _y: int = 0) -> Color:

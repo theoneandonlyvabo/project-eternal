@@ -54,7 +54,7 @@ func _create_materials() -> Dictionary:
 		"flower_gold": _mat(Color(0.84, 0.66, 0.22), 1.0),
 		"flower_pale": _mat(Color(0.84, 0.82, 0.76), 1.0),
 		"water": _mat(Color(0.18, 0.34, 0.36), 1.0),
-		"glass_warm": _emissive_mat(Color(1.0, 0.84, 0.48), Color(1.0, 0.72, 0.32), 1.6),
+		"glass_warm": _window_mat(),
 		"ember": _emissive_mat(Color(1.0, 0.56, 0.18), Color(1.0, 0.44, 0.10), 2.8),
 		"book_a": _mat(Color(0.48, 0.16, 0.16), 1.0),
 		"book_b": _mat(Color(0.18, 0.30, 0.22), 1.0),
@@ -570,6 +570,16 @@ func _emissive_mat(col: Color, _em: Color, _strength: float) -> StandardMaterial
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = col
+	return mat
+
+
+func _window_mat() -> StandardMaterial3D:
+	# Dedicated 64x64 Nearest leaded diamond-pane warm cottage window texture (unshaded warm glow, zero dither!)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = Color(1.0, 0.96, 0.88)
+	mat.albedo_texture = PsxTexturePalette.get_texture("window_medieval")
 	return mat
 
 

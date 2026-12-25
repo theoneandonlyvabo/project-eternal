@@ -48,10 +48,7 @@ func _rebuild() -> void:
 		var pbm := BoxMesh.new()
 		pbm.size = Vector3(0.75, 0.28, 0.75)
 		pmi.mesh = pbm
-		var pmat := StandardMaterial3D.new()
-		pmat.albedo_color = Color(0.24, 0.27, 0.29)
-		pmat.roughness = 0.92
-		pmi.material_override = pmat
+		pmi.material_override = PsxTexturePalette.make_psx_prop_material(Color(0.78, 0.82, 0.80), "shrine_carved")
 		ped.add_child(pmi)
 		var pcol := CollisionShape3D.new()
 		var pbs := BoxShape3D.new()

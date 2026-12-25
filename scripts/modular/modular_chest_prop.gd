@@ -36,11 +36,12 @@ func _build_visual() -> void:
 	root.name = "_ChestVisual"
 	add_child(root)
 
-	var wood := _mat(Color(0.32, 0.22, 0.14), 0.86)
-	var iron := _mat(Color(0.14, 0.16, 0.18), 0.55, 0.45)
-	var brass := _mat(Color(0.72, 0.58, 0.26), 0.40, 0.60)
+	var chest_body_mat := PsxTexturePalette.make_psx_prop_material(Color.WHITE, "chest_medieval")
+	var lid_wood := PsxTexturePalette.make_psx_material(Color(0.58, 0.48, 0.40), "wood_planks", 0.72)
+	var iron := _mat(Color(0.18, 0.20, 0.23), 1.0, 0.0)
+	var brass := _mat(Color(0.72, 0.58, 0.26), 1.0, 0.0)
 
-	_mesh_box(root, Vector3(0.0, 0.32, 0.0), Vector3(1.18, 0.64, 0.72), wood)
+	_mesh_box(root, Vector3(0.0, 0.32, 0.0), Vector3(1.18, 0.64, 0.72), chest_body_mat)
 	_mesh_box(root, Vector3(-0.42, 0.32, 0.0), Vector3(0.08, 0.66, 0.75), iron)
 	_mesh_box(root, Vector3(0.42, 0.32, 0.0), Vector3(0.08, 0.66, 0.75), iron)
 	_mesh_box(root, Vector3(0.0, 0.48, 0.38), Vector3(0.16, 0.18, 0.06), brass)
@@ -58,7 +59,7 @@ func _build_visual() -> void:
 	_lid_pivot.name = "LidPivot"
 	_lid_pivot.position = Vector3(0.0, 0.64, -0.36)
 	root.add_child(_lid_pivot)
-	_mesh_box(_lid_pivot, Vector3(0.0, 0.12, 0.36), Vector3(1.22, 0.24, 0.74), wood)
+	_mesh_box(_lid_pivot, Vector3(0.0, 0.12, 0.36), Vector3(1.22, 0.24, 0.74), lid_wood)
 	_mesh_box(_lid_pivot, Vector3(-0.42, 0.12, 0.36), Vector3(0.09, 0.26, 0.77), iron)
 	_mesh_box(_lid_pivot, Vector3(0.42, 0.12, 0.36), Vector3(0.09, 0.26, 0.77), iron)
 

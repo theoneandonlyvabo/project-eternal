@@ -31,7 +31,27 @@ func _ready() -> void:
 		if base_mat is StandardMaterial3D:
 			_core_mat = base_mat.duplicate() as StandardMaterial3D
 			lantern_core.material_override = _core_mat
+	_apply_carved_shrine_textures()
 	_time = fmod(absf(global_position.x * 0.37 + global_position.z * 0.53), TAU)
+
+
+func _apply_carved_shrine_textures() -> void:
+	# Apply dedicated 64x64 carved moss-rune stone & 32x32 slate roof textures to the Hokora shrine
+	var stone_mat := PsxTexturePalette.make_psx_prop_material(Color(0.90, 0.94, 0.90), "shrine_carved")
+	var dark_stone_mat := PsxTexturePalette.make_psx_prop_material(Color(0.68, 0.72, 0.70), "shrine_carved")
+	var roof_mat := PsxTexturePalette.make_psx_material(Color(0.60, 0.72, 0.66), "roof", 1.15)
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == lantern_core or mi.name.contains("LightShaft") or mi.name.contains("Mist"):
+			continue
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+			continue
+		if mi.name.contains("Roof"):
+			mi.set_surface_override_material(0, roof_mat)
+		elif mi.name.contains("Pillar") or mi.name.contains("Cap"):
+			mi.set_surface_override_material(0, stone_mat)
+		else:
+			mi.set_surface_override_material(0, dark_stone_mat)
 
 
 func get_interact_prompt() -> String:

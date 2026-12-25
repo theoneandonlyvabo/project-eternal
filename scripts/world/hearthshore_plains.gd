@@ -750,7 +750,9 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		col.shape = cs
 		log_body.add_child(col)
 
-	# 2. Broken crates & barrels beside the roadside wall & stairs (Image #1)
+	# 2. Broken crates (64x64 framed Z-brace) & barrels (64x64 iron-hooped staves) beside roadside wall & stairs
+	var crate_mat := PsxTexturePalette.make_psx_prop_material(Color.WHITE, "crate_medieval")
+	var barrel_mat := PsxTexturePalette.make_psx_prop_material(Color.WHITE, "barrel_medieval")
 	var crate_spots := [
 		Vector3(3.4, 0.0, -4.4),
 		Vector3(4.6, 0.0, -4.1),
@@ -761,7 +763,7 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		var cp: Vector3 = crate_spots[idx]
 		var cy := get_terrain_height(cp.x, cp.z)
 		if idx % 2 == 0:
-			_add_static_box(root, Vector3(cp.x, cy + 0.42, cp.z), Vector3(0.86, 0.84, 0.86), wood_weathered, Vector3(0.0, rng.randf_range(0.0, 1.2), 0.0))
+			_add_static_box(root, Vector3(cp.x, cy + 0.42, cp.z), Vector3(0.86, 0.84, 0.86), crate_mat, Vector3(0.0, rng.randf_range(0.0, 1.2), 0.0))
 		else:
 			var barrel := StaticBody3D.new()
 			barrel.position = Vector3(cp.x, cy + 0.48, cp.z)
@@ -773,7 +775,7 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 			bm.radial_segments = 7
 			var bmi := MeshInstance3D.new()
 			bmi.mesh = bm
-			bmi.material_override = wood_dark
+			bmi.material_override = barrel_mat
 			barrel.add_child(bmi)
 			var band := MeshInstance3D.new()
 			var band_m := CylinderMesh.new()

@@ -86,28 +86,19 @@ func _rebuild() -> void:
 static func _get_mist_texture() -> ImageTexture:
 	if _cached_mist_tex != null:
 		return _cached_mist_tex
-	# 32x16 Nearest seamless-X PSX dithered cloud/mist wisp band (world <=32px budget!)
-	var bayer := [
-		0, 8, 2, 10,
-		12, 4, 14, 6,
-		3, 11, 1, 9,
-		15, 7, 13, 5,
-	]
+	# 32x16 Nearest seamless-X clean banded PSX cloud/mist wisp band (zero dither!)
 	var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
 	for y in range(16):
 		var v := float(y) / 15.0 # 0 top, 1 bottom
-		# Billowing lower mist bell curve: denser in lower-mid, fading gently to 0 at top & bottom edge
 		var vert_env := sin(clampf(v, 0.0, 1.0) * PI) * lerpf(0.55, 1.0, v)
 		for x in range(32):
 			var u := float(x) / 32.0
-			# Periodic seamless-X multi-wave cloud wisps
 			var w1 := 0.5 + 0.5 * sin(u * TAU * 2.0 + v * 2.4)
 			var w2 := 0.5 + 0.5 * cos(u * TAU * 3.0 - v * 3.8 + 1.1)
 			var w3 := 0.5 + 0.5 * sin(u * TAU * 5.0 + v * 1.7 + 2.3)
 			var cloud := w1 * 0.52 + w2 * 0.32 + w3 * 0.16
 			var raw_a := clampf(vert_env * (0.28 + cloud * 0.85) - 0.16, 0.0, 1.0)
-			var d := (float(bayer[(y % 4) * 4 + (x % 4)]) / 16.0 - 0.5) * 0.11
-			var q := clampf(floor((raw_a + d) * 6.0 + 0.5) / 6.0, 0.0, 1.0)
+			var q := clampf(floor(raw_a * 8.0 + 0.5) / 8.0, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, q))
 	_cached_mist_tex = ImageTexture.create_from_image(img)
 	return _cached_mist_tex

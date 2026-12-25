@@ -184,21 +184,13 @@ func _build_shaft_mesh() -> ArrayMesh:
 static func _get_beam_gradient_texture() -> ImageTexture:
 	if _cached_beam_tex != null:
 		return _cached_beam_tex
-	# Crisp 16x32 Nearest PS1-style banded vertical fade gradient (subtle 4x4 Bayer dither transitions!)
-	var bayer := [
-		0, 8, 2, 10,
-		12, 4, 14, 6,
-		3, 11, 1, 9,
-		15, 7, 13, 5,
-	]
+	# Crisp 16x32 Nearest clean banded PS1 vertical fade gradient (zero dither!)
 	var img := Image.create(16, 32, false, Image.FORMAT_RGBA8)
 	for y in range(32):
 		var v := float(y) / 31.0 # 0 at light source, 1 at floor/tip
-		# Soft ramp right at source (v=0..0.08) so no razor cut on ceiling, smooth quadratic falloff to 0 at v=1
 		var env := clampf(v / 0.08, 0.0, 1.0) * pow(1.0 - v, 1.65)
+		var q := clampf(floor(env * 12.0 + 0.5) / 12.0, 0.0, 1.0)
 		for x in range(16):
-			var d := (float(bayer[(y % 4) * 4 + (x % 4)]) / 16.0 - 0.5) * 0.09
-			var q := clampf(floor((env + d) * 10.0 + 0.5) / 10.0, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, q))
 	_cached_beam_tex = ImageTexture.create_from_image(img)
 	return _cached_beam_tex

@@ -34,21 +34,8 @@ float fbm(vec2 p) {
 	return v;
 }
 
-float bayer4(vec2 px) {
-	int x = int(mod(px.x, 4.0));
-	int y = int(mod(px.y, 4.0));
-	int idx = y * 4 + x;
-	float m[16] = float[16](
-		0.0, 8.0, 2.0, 10.0,
-		12.0, 4.0, 14.0, 6.0,
-		3.0, 11.0, 1.0, 9.0,
-		15.0, 7.0, 13.0, 5.0
-	);
-	return (m[idx] + 0.5) / 16.0;
-}
-
 void fragment() {
-	// Quantized PSX resolution UV + 30 TPS stepped mist swirl
+	// Quantized PSX resolution UV + 30 TPS stepped mist swirl (clean color bands, zero dither!)
 	vec2 q_uv = floor(UV * vec2(320.0, 180.0)) / vec2(320.0, 180.0);
 	float t = floor(fog_time * 30.0) / 30.0;
 	vec2 swirl1 = q_uv * 3.4 + vec2(t * 0.18, -t * 0.11);
@@ -61,9 +48,8 @@ void fragment() {
 	float alpha = clamp(mix(reveal, 1.0, smoothstep(0.76, 0.96, fog_intensity)), 0.0, 1.0);
 	alpha *= smoothstep(0.0, 0.08, fog_intensity);
 
-	// Emerald-green Soul Shrine palette with subtle PSX 4x4 Bayer color banding
-	float dither = (bayer4(FRAGCOORD.xy * 0.5) - 0.5) * 0.06;
-	float band = clamp(floor((m + dither) * 6.0) / 5.0, 0.0, 1.0);
+	// Emerald-green Soul Shrine palette with clean stepped bands (no Bayer checker!)
+	float band = clamp(floor(m * 7.0 + 0.5) / 6.0, 0.0, 1.0);
 	vec3 deep_green = vec3(0.03, 0.15, 0.10);
 	vec3 mid_emerald = vec3(0.10, 0.44, 0.28);
 	vec3 bright_wisp = vec3(0.32, 0.88, 0.56);

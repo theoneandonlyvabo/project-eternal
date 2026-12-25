@@ -36,9 +36,9 @@ func _build_visual() -> void:
 	root.name = "_LeverVisual"
 	add_child(root)
 
-	var stone := _mat(Color(0.42, 0.45, 0.50), 0.88)
-	var iron := _mat(Color(0.14, 0.16, 0.18), 0.55, 0.45)
-	var brass := _mat(Color(0.72, 0.58, 0.26), 0.40, 0.60)
+	var stone := PsxTexturePalette.make_psx_material(Color(0.55, 0.58, 0.62), "ashlar_stone", 0.55)
+	var iron := _mat(Color(0.18, 0.20, 0.23), 1.0, 0.0)
+	var brass := _mat(Color(0.72, 0.58, 0.26), 1.0, 0.0)
 
 	_mesh_box(root, Vector3(0.0, 0.45, 0.0), Vector3(0.50, 0.90, 0.50), stone)
 	if get_node_or_null("LeverCollision") == null:
