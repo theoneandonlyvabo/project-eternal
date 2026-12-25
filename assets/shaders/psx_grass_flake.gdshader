@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode vertex_lighting, specular_disabled, cull_disabled;
 
 // ETERNAFALL — Pure PSX Oversized 1-Triangle Jabrik Grass Flake Shader (30 TPS Wind + Player Parting)
-// Renders a full unclipped 16x16 Nearest ALPHA_SCISSOR jabrik straw card strictly inside ONE single triangle
+// Renders a full unclipped 32x32 Nearest ALPHA_SCISSOR jabrik straw card strictly inside ONE single triangle
 // via oversized bounding UVs (-0.5,1), (1.5,1), (0.5,-1), with 30 TPS rolling wind waves and radial
 // player-parting bend when Eterna walks/rolls through tall Elden Ring meadows (ref: ozHPii3C9AU).
 

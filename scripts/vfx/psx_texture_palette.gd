@@ -3,8 +3,7 @@ class_name PsxTexturePalette
 
 # ETERNAFALL — Photo-Sampled 32x32 Nearest PSX World & Architecture Texture Palette
 # Enforces the global PSX texture budget:
-#   - World / nature / simple block textures: 32x32 Nearest (low internal contrast, zero AA shimmer)
-#   - 1-triangle grass flake: 16x16 Nearest ALPHA_SCISSOR
+#   - World / nature / simple block & grass flake textures: 32x32 Nearest (4x4 Bayer dithered)
 #   - Detailed hero items (weapons, faces, clothing): max 64x64
 
 const NATURE_TEX_PATHS := {
@@ -89,7 +88,7 @@ static func make_terrain_splat_material() -> ShaderMaterial:
 static func build_single_triangle_grass_mesh(base_width: float = 1.0, base_height: float = 1.0, tip_curl_z: float = 0.10) -> ArrayMesh:
 	# Strictly 1 vertical triangle (3 vertices!) per blade instance using oversized bounding UVs:
 	#   V0=(-W, 0, 0) UV(-0.5, 1.0) | V1=(+W, 0, 0) UV(1.5, 1.0) | V2=(0, 2*H, 2*curl) UV(0.5, -1.0)
-	# Contains the ENTIRE [0..1]x[0..1] 16x16 jabrik straw card unclipped in [-W/2..+W/2] x [0..H]!
+	# Contains the ENTIRE [0..1]x[0..1] 32x32 jabrik straw card unclipped in [-W/2..+W/2] x [0..H]!
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := Vector3(0.0, 0.92, 0.39).normalized()
@@ -169,13 +168,12 @@ const BAYER4 := [
 ]
 
 
-static func _qcol(c: Color, x: int = 0, y: int = 0) -> Color:
-	# Authentic PS1 4x4 Bayer ordered dithering onto 7-step per-channel palette!
-	var bv: float = ((float(BAYER4[(y % 4) * 4 + (x % 4)]) + 0.5) / 16.0 - 0.5) * 0.11
+static func _qcol(c: Color, _x: int = 0, _y: int = 0) -> Color:
+	# Clean quantized PS1 15-bit palette steps (no dither checker grain)
 	return Color(
-		clampf(floor((c.r + bv) * 7.0 + 0.5) / 7.0, 0.16, 0.94),
-		clampf(floor((c.g + bv) * 7.0 + 0.5) / 7.0, 0.16, 0.94),
-		clampf(floor((c.b + bv) * 7.0 + 0.5) / 7.0, 0.18, 0.94),
+		clampf(floor(c.r * 10.0 + 0.5) / 10.0, 0.16, 0.94),
+		clampf(floor(c.g * 10.0 + 0.5) / 10.0, 0.16, 0.94),
+		clampf(floor(c.b * 10.0 + 0.5) / 10.0, 0.18, 0.94),
 		1.0
 	)
 

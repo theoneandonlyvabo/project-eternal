@@ -42,7 +42,7 @@ tags: [moc, visual]
   - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
 ## Sampled PSX World & Nature Texture Library (`assets/textures/nature/`)
-All **10** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triangle jabrik grass flake are deterministically generated via `tools/generate_psx_nature_textures.gd`, illumination-flattened, tuned to **balanced moderate internal contrast** (anti-shimmer under `Nearest` + Zero AA), color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized (`12` colors + subtle `4×4` Bayer dithering):
+All **10** seamless **`32×32`** `Nearest` world textures + **`32×32`** 1-triangle jabrik grass flake are deterministically generated via `tools/generate_psx_nature_textures.gd`, illumination-flattened, tuned to **balanced moderate internal contrast** (anti-shimmer under `Nearest` + Zero AA), color-harmonized to the *Elden Ring* / Ghibli twilight palette, and quantized cleanly onto a `12`-color 15-bit RGB555 PS1 CLUT (**zero baked texture dithering**):
 - `psx_grass.png` (`32×32`) — Limgrave/Stormveil olive-khaki meadow grass.
 - `psx_cobblestone.png` (`32×32`) — Stormveil/Liurnia slate river cobbles with soft mortar.
 - `psx_dirt.png` (`32×32`) — Earthy peat umber soil with gentle gravel pebbles.
@@ -53,10 +53,10 @@ All **10** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-trian
 - `psx_leaves.png` (`32×32`) — Painterly dark-shadowed foliage canopy (tints cleanly to golden autumn via `albedo_color`).
 - `psx_bedrock.png` (`32×32`) — Fractured stratified slate-grey cliff bedrock & field boulders (terrain cliff splat).
 - `psx_roof.png` (`32×32`) — Weathered grey-ish medieval barrel slate roof tiles (`4×4` exact-period grid, `8×8px` per tile, zero ghosting, wired into `DarkFantasyHouse`).
-- `psx_grass_flake.png` (`16×16`) — Chunky `16×16` `RGBA8` `ALPHA_SCISSOR` wild jabrik straw card (`7` distinct outward-fanning `1px` straws, `5`-color *Elden Ring* CLUT, zero solid blob, zero orphan pixels — matches `32×32` world texel density!).
+- `psx_grass_flake.png` (`32×32`) — Crisp `32×32` `RGBA8` `ALPHA_SCISSOR` wild jabrik straw card (`11` outward-fanning tapering `2px→1px` straws, `6`-color clean *Elden Ring* CLUT, zero dither — sharper & more organic than Minecraft `16×16`, still strictly within the `32×32` world budget!).
 
 ## 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`, Ref: `ozHPii3C9AU`)
-- **Geometry (Oversized 1-Triangle Bounding Trick)**: Strictly **1 vertical triangle (`3` vertices)** per flake (`MultiMesh` single draw call, `~58,000` flakes in [[Hearthshore]], `3,200` in the TestLevel shrine meadow) with oversized bounding UVs `(-0.5,1), (1.5,1), (0.5,-1)` so the full `16×16` jabrik straw card renders **100% unclipped** without pyramid chopping!
+- **Geometry (Oversized 1-Triangle Bounding Trick)**: Strictly **1 vertical triangle (`3` vertices)** per flake (`MultiMesh` single draw call, `~58,000` flakes in [[Hearthshore]], `3,200` in the TestLevel shrine meadow) with oversized bounding UVs `(-0.5,1), (1.5,1), (0.5,-1)` so the full `32×32` jabrik straw card renders **100% unclipped** without pyramid chopping!
 - **Natural Dense Variation & Tall *Elden Ring* Look**: Height `0.34m–0.76m` (knee-to-mid-thigh wild meadow stalks), width `0.46m–1.12m`, varied forward curl/lean, `360°` yaw, dense organic tuft clumping (`65%` clusters + `35%` fill), desaturated *Elden Ring* per-instance tone shifts (dusty olive-khaki, dried golden-wheat, dark umber-moss, storm-sage — zero neon green).
 - **Motion & Player Parting**: 30 TPS quantized rolling wind waves (`floor(TIME * 30.0) / 30.0`) + radial **player-parting bend** (`player_world_pos`, `1.05m` radius) so tall jabrik straws bend outward as [[Eterna]] walks/rolls through the meadow.
 
@@ -70,10 +70,10 @@ All **10** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-trian
 
 ## Global PSX Texture Resolution Budget (Hard Lock)
 - **Strict Max Cap (`64×64`)**: **NO texture exceeds `64×64`** across the entire game!
-  - **`16×16`**: Grass flakes, foliage cards, blood decals, blob shadows, slash trails, particles (`8×8`–`16×16`).
-  - **`32×32`**: **ALL world, terrain, nature, architecture, and simple block textures** (including `32×16` mist cards).
+  - **`16×16`**: Blood decals, blob shadows, slash trails, particles (`8×8`–`16×16`).
+  - **`32×32`**: **ALL world, terrain, nature, grass flakes, architecture, and simple block textures** (including `32×16` mist cards).
   - **`64×64` (MAX)**: Reserved strictly for **detailed hero items** — weapons, character faces, clothing, and armor.
-- **Filtering & Mandatory PS1 Dithering**: `Nearest` only (no bilinear blur), and **every texture** (all 10 sampled `32×32` world tiles, 3 procedural `32×32` masonry tiles, `16×16` grass flake, mist/light-shaft/slash-trail cards, plus the non-terrain inner edge shadow ramp) carries authentic **`4×4` Bayer ordered dithering**.
+- **Filtering (Clean `Nearest`, Zero Baked Dither)**: `Nearest` only (no bilinear blur) with crisp 15-bit PS1 CLUT color bands and **no baked checkerboard dithering** on world/architecture/foliage textures or edge shadows (keeps surfaces clean and shimmer-free under `Nearest`).
 - **Anti-Shimmer Rule (Balanced Moderate Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures keep **balanced moderate internal contrast** (`contrast ~0.86–0.98`, gentle `sharpen ~0.04–0.09`, luminance compressed cleanly into `~0.11..0.82`) — enough tactile form for readable stones, planks, bark, and strata without pitch-black holes or blown-out spikes that shimmer like "pixel vomit" when moving. Put the strongest contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX).
 - **Painting**: Bake gentle grime, soft mortar crevices, and painterly hue shifts into albedo textures.
 

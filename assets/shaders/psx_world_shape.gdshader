@@ -68,32 +68,9 @@ void fragment() {
 	float corner_boost = clamp((e.x + e.y + e.z) - edge_max, 0.0, 1.0) * 0.42;
 	float inner_ao = clamp(edge_max + corner_boost, 0.0, 1.0);
 
-	// Subtle cool-twilight shadow hue shift + authentic PS1 4x4 Bayer ordered dithering on the depth ramp!
-	int bx = int(floor(FRAGCOORD.x)) & 3;
-	int by = int(floor(FRAGCOORD.y)) & 3;
-	int bidx = by * 4 + bx;
-	float bayer = 0.0;
-	if (bidx == 0) bayer = 0.0;
-	else if (bidx == 1) bayer = 8.0;
-	else if (bidx == 2) bayer = 2.0;
-	else if (bidx == 3) bayer = 10.0;
-	else if (bidx == 4) bayer = 12.0;
-	else if (bidx == 5) bayer = 4.0;
-	else if (bidx == 6) bayer = 14.0;
-	else if (bidx == 7) bayer = 6.0;
-	else if (bidx == 8) bayer = 3.0;
-	else if (bidx == 9) bayer = 11.0;
-	else if (bidx == 10) bayer = 1.0;
-	else if (bidx == 11) bayer = 9.0;
-	else if (bidx == 12) bayer = 15.0;
-	else if (bidx == 13) bayer = 7.0;
-	else if (bidx == 14) bayer = 13.0;
-	else bayer = 5.0;
-	float d = (bayer + 0.5) / 16.0 - 0.5;
-	float ao_dithered = clamp(floor((inner_ao + d * 0.14) * 7.0 + 0.5) / 7.0, 0.0, 1.0);
-
-	float shade = 1.0 - ao_dithered * edge_shadow_strength;
-	vec3 shadow_hue = mix(vec3(1.0), vec3(0.92, 0.94, 1.02), ao_dithered * 0.55);
+	// Clean smooth cool-twilight inner edge & corner depth shadow (zero dither grain)
+	float shade = 1.0 - inner_ao * edge_shadow_strength;
+	vec3 shadow_hue = mix(vec3(1.0), vec3(0.92, 0.94, 1.02), inner_ao * 0.55);
 	ALBEDO = base_col * shade * shadow_hue;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;

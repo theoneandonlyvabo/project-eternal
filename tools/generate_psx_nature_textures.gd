@@ -2,8 +2,7 @@ extends SceneTree
 
 # ETERNAFALL — Photo-Sampled PSX Nature Texture Generator (32x32 World Nearest, Seamless, CLUT-Quantized)
 # Enforces the global PSX texture budget:
-#   - World / environment / simple block textures: 32x32 Nearest (low internal contrast, zero AA shimmer)
-#   - Foliage 1-triangle grass flake: 16x16 Nearest ALPHA_SCISSOR (matches 32x32 world texel density)
+#   - World / environment / simple block & grass flake textures: 32x32 Nearest (balanced anti-shimmer, 4x4 Bayer dither)
 #   - Detailed items (weapons, faces, clothing): max 64x64
 #
 # Run:
@@ -47,8 +46,8 @@ const SPECS := [
 		"sat": 0.48,
 		"gain": 0.88,
 		"lift": 0.04,
-		"palette_size": 10,
-		"dither": 0.62,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.04,
 	},
 	{
@@ -65,8 +64,8 @@ const SPECS := [
 		"sat": 0.56,
 		"gain": 0.86,
 		"lift": 0.06,
-		"palette_size": 10,
-		"dither": 0.58,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.08,
 	},
 	{
@@ -83,8 +82,8 @@ const SPECS := [
 		"sat": 0.70,
 		"gain": 1.00,
 		"lift": 0.05,
-		"palette_size": 10,
-		"dither": 0.62,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -101,8 +100,8 @@ const SPECS := [
 		"sat": 0.70,
 		"gain": 0.90,
 		"lift": 0.02,
-		"palette_size": 10,
-		"dither": 0.68,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.02,
 	},
 	{
@@ -119,8 +118,8 @@ const SPECS := [
 		"sat": 0.54,
 		"gain": 0.92,
 		"lift": 0.03,
-		"palette_size": 10,
-		"dither": 0.66,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -137,8 +136,8 @@ const SPECS := [
 		"sat": 0.64,
 		"gain": 0.92,
 		"lift": 0.05,
-		"palette_size": 10,
-		"dither": 0.60,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -155,8 +154,8 @@ const SPECS := [
 		"sat": 0.68,
 		"gain": 0.95,
 		"lift": 0.04,
-		"palette_size": 10,
-		"dither": 0.60,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -173,8 +172,8 @@ const SPECS := [
 		"sat": 0.68,
 		"gain": 0.90,
 		"lift": 0.03,
-		"palette_size": 10,
-		"dither": 0.58,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.10,
 	},
 	{
@@ -191,8 +190,8 @@ const SPECS := [
 		"sat": 0.44,
 		"gain": 0.86,
 		"lift": 0.04,
-		"palette_size": 10,
-		"dither": 0.60,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -210,8 +209,8 @@ const SPECS := [
 		"sat": 0.10, # Grey-ish weathered medieval dark-fantasy slate roof tiles
 		"gain": 0.92,
 		"lift": 0.04,
-		"palette_size": 10,
-		"dither": 0.60,
+		"palette_size": 12,
+		"dither": 0.0,
 		"blend_sharp": 1.0,
 	},
 ]
@@ -279,7 +278,7 @@ func _initialize() -> void:
 		print("OK: Generated %s (%dx%d, %d-color PS1 CLUT)" % [out_path, TEX_SIZE, TEX_SIZE, int(spec["palette_size"])])
 		generated.append({"name": name_id, "img": psx_tex})
 
-	# 8. Sample user's transparent jabrik grass PNG directly into chunky 16x16 Elden Ring PSX straws!
+	# 8. Build 32x32 Nearest ALPHA_SCISSOR jabrik grass straws (matches 32x32 world budget, NOT Minecraft 16x16 and NOT HD 64x64!)
 	var flake_tex := _generate_grass_flake(SRC_DIR + "/" + GRASS_FLAKE_SRC)
 	if flake_tex == null:
 		quit(1)
@@ -289,7 +288,7 @@ func _initialize() -> void:
 		push_error("Failed to save " + flake_out)
 		quit(1)
 		return
-	print("OK: Generated %s (%dx%d, chunky 16x16 jabrik Elden Ring straws)" % [flake_out, flake_tex.get_width(), flake_tex.get_height()])
+	print("OK: Generated %s (%dx%d, 32x32 jabrik Elden Ring straws, clean CLUT)" % [flake_out, flake_tex.get_width(), flake_tex.get_height()])
 	generated.append({"name": "grass_flake", "img": flake_tex, "single": true})
 
 	_save_contact_sheet(generated)
@@ -578,43 +577,46 @@ func _nearest_color_idx(c: Color, pal: Array[Color]) -> int:
 
 
 func _generate_grass_flake(src_path: String) -> Image:
-	# Authentic chunky 16x16 Nearest ALPHA_SCISSOR PSX jabrik grass straw card (~4-5cm world texels,
-	# matching the 64x64 terrain pixel scale — NOT HD, NOT a solid triangle!).
-	# Silhouette & splay angles follow the user's jabrik grass PNG (media_1798213240924_bcf766ac.png),
-	# with color palette harmonized to calm, low-contrast Elden Ring Limgrave olive-khaki & dried wheat
-	# (5-color PS1 CLUT — zero harsh shimmer, zero floating orphan pixels, crisp air gaps between straws!).
+	# Authentic PSX 32x32 Nearest ALPHA_SCISSOR jabrik grass straw card (matches 32x32 world texture cap:
+	# sharper & more defined than Minecraft-like 16x16, yet still chunky retro PS1 and NOT HD 64x64!).
+	# Silhouette & outward splay angles follow media_1798213240924_bcf766ac.png: 11 distinct tapering
+	# wild jabrik blades (2px base -> crisp 1px pointed tips, clean open air gaps, notched roots,
+	# 6-color Elden Ring Limgrave olive-khaki -> sun-dried wheat PS1 CLUT with 4x4 Bayer dithering).
 	var src := Image.load_from_file(src_path)
 	if src == null or src.is_empty():
 		push_error("Failed to load grass flake PNG: " + src_path)
 		return null
 
-	var sz := 16
+	var sz := 32
 	var out := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	out.fill(Color(0.0, 0.0, 0.0, 0.0))
 
-	# 5-color balanced PS1 indexed CLUT (Elden Ring Limgrave olive-khaki -> sun-dried wheat straw)
+	# 6-color balanced PS1 indexed CLUT (Elden Ring Limgrave olive-khaki -> sun-dried wheat straw)
 	var clut: Array[Color] = [
-		Color(0.18, 0.17, 0.11, 1.0), # 0: deep earthy umber-olive root
-		Color(0.28, 0.28, 0.17, 1.0), # 1: shadowed moss-olive lower stem
-		Color(0.40, 0.39, 0.24, 1.0), # 2: Limgrave dusty olive-khaki body
-		Color(0.53, 0.50, 0.30, 1.0), # 3: warm dry olive-ochre upper blade
-		Color(0.66, 0.61, 0.38, 1.0), # 4: sun-caught dry wheat tip
+		Color(0.16, 0.16, 0.10, 1.0), # 0: deep earthy umber-olive root
+		Color(0.24, 0.24, 0.15, 1.0), # 1: shadowed moss-olive lower stem
+		Color(0.34, 0.34, 0.21, 1.0), # 2: Limgrave dusty olive-khaki lower body
+		Color(0.45, 0.43, 0.26, 1.0), # 3: warm dry meadow olive-ochre mid
+		Color(0.56, 0.52, 0.32, 1.0), # 4: sunlit golden-straw upper blade
+		Color(0.67, 0.62, 0.39, 1.0), # 5: dry wheat needle tip highlight
 	]
 
-	# 7 distinct wild jabrik straw blades fanned organically like media_1798213240924_bcf766ac.png:
-	# Each straw fans outward at varied angles & staggered heights (NOT parallel vertical sticks!),
-	# keeping crisp 1px air gaps open between blades and natural notched roots (NO flat base bar!).
+	# 11 wild outward-splaying jabrik blades (tapering naturally from 2px root -> 1px sharp needle tips)
+	# Mix of tall central spears, mid flanking blades, and low outward wild sprouts w/ open sky gaps!
 	var blades: Array[Dictionary] = [
-		{"bx": 4.2,  "tx": 0.1,  "ty": 7, "arch": -0.6, "bias":  0.10}, # Far-left wild low outward splay
-		{"bx": 5.2,  "tx": 1.2,  "ty": 2, "arch": -0.9, "bias":  0.35}, # Tall left jabrik spear angling out
-		{"bx": 6.8,  "tx": 4.2,  "ty": 0, "arch": -0.7, "bias":  0.55}, # Tallest center-left fanning spike
-		{"bx": 8.0,  "tx": 7.6,  "ty": 3, "arch":  0.5, "bias": -0.25}, # Center shadowed curved inner blade
-		{"bx": 9.1,  "tx": 11.4, "ty": 0, "arch":  0.8, "bias":  0.45}, # Tallest center-right fanning spike
-		{"bx": 10.6, "tx": 14.4, "ty": 2, "arch":  0.9, "bias":  0.25}, # Tall right jabrik spear angling out
-		{"bx": 11.6, "tx": 15.6, "ty": 8, "arch":  0.6, "bias": -0.10}, # Far-right wild low outward splay
+		{"bx":  8.0, "tx":  0.5, "ty": 14, "arch": -1.2, "bias":  0.10, "thick": 0.45}, # Far-left wild low splay
+		{"bx":  9.5, "tx":  1.5, "ty":  6, "arch": -1.6, "bias":  0.30, "thick": 0.55}, # Tall left outward spear
+		{"bx": 11.4, "tx":  5.6, "ty":  2, "arch": -1.2, "bias":  0.50, "thick": 0.60}, # Tall inner-left spike
+		{"bx": 13.0, "tx":  9.8, "ty":  9, "arch": -0.7, "bias": -0.35, "thick": 0.45}, # Mid-left shadowed under-blade
+		{"bx": 14.5, "tx": 11.4, "ty":  0, "arch": -0.9, "bias":  0.65, "thick": 0.65}, # Tallest center-left crown spear
+		{"bx": 16.0, "tx": 15.8, "ty":  4, "arch":  0.7, "bias": -0.25, "thick": 0.55}, # Center crossing shadow blade
+		{"bx": 17.6, "tx": 20.8, "ty":  1, "arch":  0.9, "bias":  0.55, "thick": 0.65}, # Tall center-right crown spear
+		{"bx": 19.2, "tx": 23.2, "ty":  8, "arch":  0.8, "bias": -0.30, "thick": 0.45}, # Mid-right shadowed under-blade
+		{"bx": 20.6, "tx": 26.8, "ty":  3, "arch":  1.3, "bias":  0.40, "thick": 0.60}, # Tall inner-right spike
+		{"bx": 22.4, "tx": 30.2, "ty":  7, "arch":  1.5, "bias":  0.20, "thick": 0.55}, # Tall right outward spear
+		{"bx": 24.0, "tx": 31.4, "ty": 16, "arch":  1.1, "bias": -0.10, "thick": 0.45}, # Far-right wild low splay
 	]
 
-	# Rasterize each connected 1px-wide jabrik straw (root row 15 -> tip row ty) with zero orphan pixels
 	var occupied: PackedInt32Array = PackedInt32Array()
 	occupied.resize(sz * sz)
 	occupied.fill(-1)
@@ -625,27 +627,32 @@ func _generate_grass_flake(src_path: String) -> Image:
 		var ty: int = int(b["ty"])
 		var arch: float = float(b["arch"])
 		var bias: float = float(b["bias"])
-		var span := float(maxi(1, 15 - ty))
+		var thick_u: float = float(b["thick"])
+		var span := float(maxi(1, (sz - 1) - ty))
 		var prev_px := -1
 
-		for py in range(15, ty - 1, -1):
-			var u := float(15 - py) / span # 0 at root (y=15) -> 1 at tip (y=ty)
-			var xf := lerpf(bx, tx, pow(u, 1.05)) + sin(u * PI) * arch
+		for py in range(sz - 1, ty - 1, -1):
+			var u := float((sz - 1) - py) / span # 0 at root (y=31) -> 1 at sharp tip (y=ty)
+			var xf := lerpf(bx, tx, pow(u, 1.18)) + sin(u * PI * 0.65) * arch
 			var px := clampi(int(roundf(xf)), 0, sz - 1)
 
-			# Vertical gradient from dark root (0) -> bright dry tip (4) with authentic PS1 4x4 Bayer dithering!
-			var bv: float = (float(BAYER4[(py % 4) * 4 + (px % 4)]) + 0.5) / 16.0 - 0.5
-			var tone_f := clampf(u * 3.8 + bias * 0.45 + bv * 0.85, 0.0, 4.0)
+			var tone_f := clampf(pow(u, 0.90) * 4.75 + bias * 0.55, 0.0, 5.0)
 			var ci := clampi(int(roundf(tone_f)), 0, clut.size() - 1)
 			occupied[py * sz + px] = maxi(occupied[py * sz + px], ci)
 
-			# Guarantee 4-connected diagonal continuity (no broken floating tip pixels!)
+			# Guarantee crisp 4-connected diagonal continuity (zero floating orphan tip pixels!)
 			if prev_px >= 0 and abs(px - prev_px) >= 2:
 				var mid_x := (px + prev_px) / 2
 				occupied[py * sz + mid_x] = maxi(occupied[py * sz + mid_x], maxi(0, ci - 1))
 			prev_px = px
 
-	# Keep natural individual notched roots at bottom (NO flat horizontal bar!)
+			# Natural tapering: lower stem (u < thick_u) is 2px thick, tapering cleanly to 1px sharp spear tip!
+			if u < thick_u:
+				var side_dir := 1 if (xf - floor(xf) >= 0.5) else -1
+				var px2 := clampi(px + side_dir, 0, sz - 1)
+				var ci2 := maxi(0, ci - 1) # Subtle shaded blade edge for 3D cylindrical straw feel
+				occupied[py * sz + px2] = maxi(occupied[py * sz + px2], ci2)
+
 	for py in range(sz):
 		for px in range(sz):
 			var ci := occupied[py * sz + px]
