@@ -1,21 +1,26 @@
 extends MeshInstance3D
 class_name WeaponSlashTrail
 
-# Curved PSX/Souls Weapon Slash Trail Ribbon VFX (30 TPS locked with Catmull-Rom arc subdivision).
-# Hooks directly into Skeleton3D.skeleton_updated (AFTER AnimationTree, TwoHandGripIK, and BoneAttachment3D)
-# with global_transform = Transform3D.IDENTITY so the ribbon leading edge stays dead-on the live
-# world-space blade with ZERO spawn offset and ZERO animation lag!
+# Bold, jagged retro PS1/PSX Weapon Slash Trail VFX (30 TPS locked — intentionally faceted, NOT smooth!).
+# Features:
+#   - Raw angular 30 TPS low-poly facets (no over-smoothed spline curves)
+#   - Wide dramatic crescent flare (+24% outer reach; +36% on heavy/acuity)
+#   - Nearest-neighbor 16x16 pixelated Bayer-dithered PSX slash streak texture (TEXTURE_FILTER_NEAREST)
+#   - Crisp bright double-layer leading edge strip
+#   - Hooked directly to Skeleton3D.skeleton_updated with global_transform = Transform3D.IDENTITY (0.000m lag/offset!)
 
-const MAX_SAMPLES: int = 10
-const SUBDIVISIONS_PER_SPAN: int = 4
+const MAX_SAMPLES: int = 11
+
+static var _cached_psx_trail_tex: ImageTexture = null
 
 var _imm: ImmediateMesh = null
 var _mat: StandardMaterial3D = null
 var _emitting: bool = false
 var _hit_stop_paused: bool = false
-var _trail_color: Color = Color(0.95, 0.96, 1.0, 0.84)
-var _trail_tail_color: Color = Color(0.56, 0.64, 0.76, 0.0)
-var _sample_life_ticks: int = 7
+var _trail_color: Color = Color(0.98, 0.98, 1.0, 0.94)
+var _trail_tail_color: Color = Color(0.62, 0.70, 0.84, 0.28)
+var _sample_life_ticks: int = 8
+var _flare_mult: float = 1.24
 
 var _tracked_weapon: Node3D = null
 var _tracked_skeleton: Skeleton3D = null
@@ -36,12 +41,14 @@ func _ready() -> void:
 	mesh = _imm
 
 	_mat = StandardMaterial3D.new()
+	_mat.albedo_texture = _get_psx_trail_texture()
+	_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	_mat.alpha_scissor_threshold = 0.24
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.vertex_color_use_as_albedo = true
 	_mat.no_depth_test = false
-	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	material_override = _mat
 
 
@@ -63,11 +70,12 @@ func set_hit_stop_paused(paused: bool) -> void:
 	_hit_stop_paused = paused
 
 
-func begin_swing(primary_color: Color = Color(0.95, 0.96, 1.0, 0.84), tail_color: Color = Color(0.52, 0.60, 0.72, 0.0), life_ticks: int = 7) -> void:
+func begin_swing(primary_color: Color = Color(0.98, 0.98, 1.0, 0.94), tail_color: Color = Color(0.60, 0.68, 0.82, 0.25), life_ticks: int = 8) -> void:
 	_emitting = true
-	_trail_color = primary_color
-	_trail_tail_color = tail_color
-	_sample_life_ticks = maxi(4, life_ticks)
+	_trail_color = Color(primary_color.r, primary_color.g, primary_color.b, maxf(0.90, primary_color.a))
+	_trail_tail_color = Color(tail_color.r, tail_color.g, tail_color.b, maxf(0.24, tail_color.a))
+	_sample_life_ticks = maxi(6, life_ticks + 1)
+	_flare_mult = 1.36 if life_ticks >= 8 else 1.24
 	_samples.clear()
 	if _imm:
 		_imm.clear_surfaces()
@@ -97,7 +105,6 @@ func _on_skeleton_updated() -> void:
 
 
 func _process(_delta: float) -> void:
-	# Fallback & tail fade driver (runs strictly AFTER physics + AnimationTree + Skeleton3D + BoneAttachment3D!)
 	_sample_live_blade()
 
 
@@ -114,7 +121,6 @@ func _sample_live_blade() -> void:
 
 func step_trail(base_world: Vector3, tip_world: Vector3) -> void:
 	var pf := Engine.get_physics_frames()
-	# Age existing samples strictly ONCE per 30 TPS physics tick
 	if pf != _last_aged_pf:
 		_last_aged_pf = pf
 		var kept: Array[Dictionary] = []
@@ -128,7 +134,6 @@ func step_trail(base_world: Vector3, tip_world: Vector3) -> void:
 
 	if _emitting:
 		if not _samples.is_empty() and int(_samples[_samples.size() - 1].get("pf", -1)) == pf:
-			# Same tick post-bone update: snap leading edge directly to the final live blade position!
 			_samples[_samples.size() - 1]["base"] = base_world
 			_samples[_samples.size() - 1]["tip"] = tip_world
 		else:
@@ -144,74 +149,103 @@ func step_trail(base_world: Vector3, tip_world: Vector3) -> void:
 	_rebuild_ribbon()
 
 
-func _catmull_rom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
-	var t2 := t * t
-	var t3 := t2 * t
-	return 0.5 * (
-		(2.0 * p1)
-		+ (-p0 + p2) * t
-		+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
-		+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
-	)
-
-
 func _rebuild_ribbon() -> void:
 	if _imm == null:
 		return
-	# Always enforce world-origin identity transform since vertices are written directly in world space!
 	global_transform = Transform3D.IDENTITY
 	_imm.clear_surfaces()
 	var n := _samples.size()
 	if n < 2:
 		return
 
-	var bases: Array[Vector3] = []
-	var tips: Array[Vector3] = []
-	var alphas: Array[float] = []
-
-	for i in range(n - 1):
-		var i0 := maxi(0, i - 1)
-		var i1 := i
-		var i2 := i + 1
-		var i3 := mini(n - 1, i + 2)
-
-		var b0: Vector3 = _samples[i0]["base"]
-		var b1: Vector3 = _samples[i1]["base"]
-		var b2: Vector3 = _samples[i2]["base"]
-		var b3: Vector3 = _samples[i3]["base"]
-		var t0: Vector3 = _samples[i0]["tip"]
-		var t1: Vector3 = _samples[i1]["tip"]
-		var t2: Vector3 = _samples[i2]["tip"]
-		var t3: Vector3 = _samples[i3]["tip"]
-		var a1: float = 1.0 - (float(int(_samples[i1]["age"])) / float(_sample_life_ticks))
-		var a2: float = 1.0 - (float(int(_samples[i2]["age"])) / float(_sample_life_ticks))
-
-		var steps := SUBDIVISIONS_PER_SPAN
-		var start_s := 0 if i == 0 else 1
-		for s in range(start_s, steps + 1):
-			var u := float(s) / float(steps)
-			bases.append(_catmull_rom(b0, b1, b2, b3, u))
-			tips.append(_catmull_rom(t0, t1, t2, t3, u))
-			alphas.append(clampf(lerpf(a1, a2, u), 0.0, 1.0))
-
-	var total := bases.size()
-	if total < 2:
-		return
-
+	# Deliberately raw, faceted 30 TPS PSX geometry (ZERO smooth Catmull-Rom over-subdivision!)
+	# Strip 1: Bold flared pixelated PSX slash body (alpha-scissor dithered streaks)
 	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _mat)
-	for k in range(total):
-		var along := float(k) / float(total - 1)
-		var life_a: float = alphas[k]
-		var edge_a := pow(along, 1.35) * life_a * _trail_color.a
-		var root_a := edge_a * 0.14
-		var tip_col := _trail_tail_color.lerp(_trail_color, along)
-		tip_col.a = edge_a
-		var base_col := Color(_trail_tail_color.r, _trail_tail_color.g, _trail_tail_color.b, root_a)
+	for k in range(n):
+		var along := float(k) / float(n - 1) # 0 = tail, 1 = live blade edge
+		var age_ratio := clampf(1.0 - (float(int(_samples[k]["age"])) / float(_sample_life_ticks)), 0.0, 1.0)
+		var b_raw: Vector3 = _samples[k]["base"]
+		var t_raw: Vector3 = _samples[k]["tip"]
+		var blade_vec := t_raw - b_raw
 
-		var b_pt: Vector3 = bases[k].lerp(tips[k], (1.0 - along) * 0.42)
-		var t_pt: Vector3 = tips[k]
-		_imm.surface_set_color(base_col)
-		_imm.surface_add_vertex(b_pt)
-		_imm.surface_set_color(tip_col)
-		_imm.surface_add_vertex(t_pt)
+		# Dramatic PSX crescent flare: expand outer arc by +24%..+36%, jaggedly pinch tail toward tip
+		var outer_pt := b_raw + blade_vec * lerpf(1.06, _flare_mult, along)
+		var inner_pt := b_raw.lerp(outer_pt, (1.0 - along) * 0.56)
+
+		# Stepped 3-band PSX color quantization along arc (sharp retro tone breaks!)
+		var step_along := floorf(along * 3.0 + 0.5) / 3.0
+		var col_tip := _trail_tail_color.lerp(_trail_color, step_along)
+		col_tip.a = clampf(age_ratio * lerpf(0.32, 1.0, along), 0.0, 1.0)
+		var col_base := _trail_tail_color.lerp(_trail_color, step_along * 0.65)
+		col_base.a = col_tip.a * 0.55
+
+		_imm.surface_set_color(col_base)
+		_imm.surface_set_uv(Vector2(along, 1.0))
+		_imm.surface_add_vertex(inner_pt)
+
+		_imm.surface_set_color(col_tip)
+		_imm.surface_set_uv(Vector2(along, 0.0))
+		_imm.surface_add_vertex(outer_pt)
 	_imm.surface_end()
+
+	# Strip 2: Razor-bright crisp leading edge highlight hugging the outer tip!
+	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _mat)
+	for k in range(n):
+		var along := float(k) / float(n - 1)
+		var age_ratio := clampf(1.0 - (float(int(_samples[k]["age"])) / float(_sample_life_ticks)), 0.0, 1.0)
+		var b_raw: Vector3 = _samples[k]["base"]
+		var t_raw: Vector3 = _samples[k]["tip"]
+		var blade_vec := t_raw - b_raw
+
+		var edge_outer := b_raw + blade_vec * lerpf(1.04, _flare_mult + 0.06, along)
+		var edge_inner := b_raw + blade_vec * lerpf(0.92, _flare_mult - 0.16, along)
+		var hot_col := _trail_color.lightened(0.32)
+		hot_col.a = clampf(age_ratio * lerpf(0.20, 1.0, along), 0.0, 1.0)
+
+		_imm.surface_set_color(hot_col)
+		_imm.surface_set_uv(Vector2(along, 0.22))
+		_imm.surface_add_vertex(edge_inner)
+
+		_imm.surface_set_color(hot_col)
+		_imm.surface_set_uv(Vector2(along, 0.02))
+		_imm.surface_add_vertex(edge_outer)
+	_imm.surface_end()
+
+
+static func _get_psx_trail_texture() -> ImageTexture:
+	if _cached_psx_trail_tex != null:
+		return _cached_psx_trail_tex
+	# Crisp 16x16 nearest-neighbor PSX pixel slash pattern:
+	#   - Top rows (y=0..3, v near 1.0): bold solid jagged outer blade-edge slash streak
+	#   - Mid rows (y=4..11): chunky stepped horizontal speed-lines + Bayer dither teeth
+	#   - Bottom rows (y=12..15, v near 0.0): sparse pixel sparks near hilt
+	#   - Left columns (x=0..4, u near 0.0): jagged tapered tail spikes!
+	var pattern := [
+		"....XXXXXXXXXXXX",
+		"..XXXXXXXXXXXXXX",
+		".XXXXXXXXXXXXXXX",
+		"...XXXXXXXXXXXXX",
+		".X.XX.XXXXXXXXXX",
+		"....XXXX.XXXXXXX",
+		"..XX..XXXXX.XXXX",
+		".....XXXX.XXXXXX",
+		"...X..XXX..XXXXX",
+		".......XX.XX.XXX",
+		".....X..X..XXXXX",
+		".........X..XXXX",
+		".......X...X.XX.",
+		"...........X..X.",
+		".............X..",
+		"................",
+	]
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in range(16):
+		var row: String = pattern[y]
+		for x in range(16):
+			if row[x] == "X":
+				var bright := 1.0 if y <= 3 else (0.82 if y <= 8 else 0.62)
+				img.set_pixel(x, y, Color(bright, bright, bright, 1.0))
+			else:
+				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+	_cached_psx_trail_tex = ImageTexture.create_from_image(img)
+	return _cached_psx_trail_tex

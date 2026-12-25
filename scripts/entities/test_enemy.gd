@@ -20,6 +20,7 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 @export var detect_time_ticks: int = 60   # 2.0s in vision cone -> Alerted / In Combat
 @export var deaggro_time_ticks: int = 150 # 5.0s outside radius & vision cone -> Out of Combat
 @export var attack_range: float = 2.3
+@export var post_hit_attack_delay_ticks: int = 34 # ~1.13s @ 30 TPS cooldown AFTER hitstun ends so player can combo cleanly!
 @export var patrol_radius: float = 4.5
 @export var cloak_color: Color = Color(0.32, 0.12, 0.14)
 @export var armor_visible: bool = true
@@ -746,17 +747,20 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 
 	if is_riposte_hit:
 		_state = "staggered"
-		_state_ticks = 26
-		_play_anim(&"MeleeLib/Hurt2", 0.06, 0.90, true)
+		_state_ticks = 32
+		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 14)
+		_play_anim(&"MeleeLib/Hurt2", 0.06, 0.88, true)
 	elif is_mini_stagger:
 		_state = "staggered"
-		_state_ticks = 22
+		_state_ticks = 28
+		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 8)
 		_set_status("MINI-STAGGER!", Color(1.0, 0.90, 0.44), 28)
-		_play_anim(&"MeleeLib/Hurt2", 0.06, 1.10, true)
+		_play_anim(&"MeleeLib/Hurt2", 0.06, 1.05, true)
 	else:
 		_state = "hurt"
-		_state_ticks = 14
-		_play_anim(&"MeleeLib/Hurt1", 0.08, 1.25, true)
+		_state_ticks = 20
+		_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks)
+		_play_anim(&"MeleeLib/Hurt1", 0.08, 1.15, true)
 	if _anim_player and _hit_stop_ticks > 0:
 		_anim_player.speed_scale = 0.0
 
@@ -804,7 +808,7 @@ func _physics_process(delta: float) -> void:
 		if _status_clear_ticks == 0 and _status_label:
 			_status_label.text = ""
 
-	if _cooldown_ticks > 0:
+	if _cooldown_ticks > 0 and _state != "hurt" and _state != "staggered" and _state != "riposte_open":
 		_cooldown_ticks -= 1
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
