@@ -155,18 +155,18 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	bs_unarmed.max_space = Vector2(1.2, 1.2)
 	bs_unarmed.sync = true
 	var back_clip: StringName = &"LoopLib/RetreatLoop" if _anim_player.has_animation(&"LoopLib/RetreatLoop") else &"UAL/Walk_Relaxed"
-	_add_bs2_point(bs_unarmed, Vector2(0.0, 0.0), &"UAL/Idle")
-	_add_bs2_point(bs_unarmed, Vector2(0.0, 0.55), &"UAL/Walk_Relaxed")
-	_add_bs2_point(bs_unarmed, Vector2(0.0, 1.0), &"UAL/Sprint")
-	_add_bs2_point(bs_unarmed, Vector2(0.0, -0.55), back_clip)
-	_add_bs2_point(bs_unarmed, Vector2(-0.55, 0.0), &"MeleeLib/LightStrafeLwalk")
-	_add_bs2_point(bs_unarmed, Vector2(0.55, 0.0), &"MeleeLib/LightStrafeRwalk")
-	_add_bs2_point(bs_unarmed, Vector2(-1.0, 0.0), &"MeleeLib/LightStrafeL")
-	_add_bs2_point(bs_unarmed, Vector2(1.0, 0.0), &"MeleeLib/LightStrafeR")
-	_add_bs2_point(bs_unarmed, Vector2(-0.65, 0.65), &"MeleeLib/LightStrafe45L")
-	_add_bs2_point(bs_unarmed, Vector2(0.65, 0.65), &"MeleeLib/LightStrafe45R")
-	_add_bs2_point(bs_unarmed, Vector2(-0.55, -0.55), back_clip)
-	_add_bs2_point(bs_unarmed, Vector2(0.55, -0.55), back_clip)
+	_add_bs2_point(bs_unarmed, Vector2(0.0, 0.0), &"UAL/Idle", &"u_idle")
+	_add_bs2_point(bs_unarmed, Vector2(0.0, 0.55), &"UAL/Walk_Relaxed", &"u_walk")
+	_add_bs2_point(bs_unarmed, Vector2(0.0, 1.0), &"UAL/Sprint", &"u_sprint")
+	_add_bs2_point(bs_unarmed, Vector2(0.0, -0.55), back_clip, &"u_back")
+	_add_bs2_point(bs_unarmed, Vector2(-0.55, 0.0), &"MeleeLib/LightStrafeLwalk", &"u_slw")
+	_add_bs2_point(bs_unarmed, Vector2(0.55, 0.0), &"MeleeLib/LightStrafeRwalk", &"u_srw")
+	_add_bs2_point(bs_unarmed, Vector2(-1.0, 0.0), &"MeleeLib/LightStrafeL", &"u_sl")
+	_add_bs2_point(bs_unarmed, Vector2(1.0, 0.0), &"MeleeLib/LightStrafeR", &"u_sr")
+	_add_bs2_point(bs_unarmed, Vector2(-0.65, 0.65), &"MeleeLib/LightStrafe45L", &"u_s45l")
+	_add_bs2_point(bs_unarmed, Vector2(0.65, 0.65), &"MeleeLib/LightStrafe45R", &"u_s45r")
+	_add_bs2_point(bs_unarmed, Vector2(-0.55, -0.55), back_clip, &"u_bl")
+	_add_bs2_point(bs_unarmed, Vector2(0.55, -0.55), back_clip, &"u_br")
 	sm.add_node(&"GroundUnarmed", bs_unarmed, Vector2(0, 0))
 
 	# B. GroundGS: 2D phase-synced directional BlendSpace2D for Dragonslayer 2H
@@ -174,18 +174,18 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	bs_gs.min_space = Vector2(-1.2, -1.2)
 	bs_gs.max_space = Vector2(1.2, 1.2)
 	bs_gs.sync = true
-	_add_bs2_point(bs_gs, Vector2(0.0, 0.0), &"MeleeLib/GS_Idle")
-	_add_bs2_point(bs_gs, Vector2(0.0, 0.55), &"MeleeLib/GS_Walk")
-	_add_bs2_point(bs_gs, Vector2(0.0, 1.0), &"MeleeLib/GS_Run")
-	_add_bs2_point(bs_gs, Vector2(0.0, -0.55), back_clip)
-	_add_bs2_point(bs_gs, Vector2(-0.55, 0.0), &"MeleeLib/HeavyStrafeLWalk")
-	_add_bs2_point(bs_gs, Vector2(0.55, 0.0), &"MeleeLib/HeavyStrafeRWalk")
-	_add_bs2_point(bs_gs, Vector2(-1.0, 0.0), &"MeleeLib/HeavyStrafeL")
-	_add_bs2_point(bs_gs, Vector2(1.0, 0.0), &"MeleeLib/HeavyStrafeR")
-	_add_bs2_point(bs_gs, Vector2(-0.65, 0.65), &"MeleeLib/HeavyStrafe45L")
-	_add_bs2_point(bs_gs, Vector2(0.65, 0.65), &"MeleeLib/HeavyStrafe45R")
-	_add_bs2_point(bs_gs, Vector2(-0.55, -0.55), back_clip)
-	_add_bs2_point(bs_gs, Vector2(0.55, -0.55), back_clip)
+	_add_bs2_point(bs_gs, Vector2(0.0, 0.0), &"MeleeLib/GS_Idle", &"g_idle")
+	_add_bs2_point(bs_gs, Vector2(0.0, 0.55), &"MeleeLib/GS_Walk", &"g_walk")
+	_add_bs2_point(bs_gs, Vector2(0.0, 1.0), &"MeleeLib/GS_Run", &"g_run")
+	_add_bs2_point(bs_gs, Vector2(0.0, -0.55), back_clip, &"g_back")
+	_add_bs2_point(bs_gs, Vector2(-0.55, 0.0), &"MeleeLib/HeavyStrafeLWalk", &"g_slw")
+	_add_bs2_point(bs_gs, Vector2(0.55, 0.0), &"MeleeLib/HeavyStrafeRWalk", &"g_srw")
+	_add_bs2_point(bs_gs, Vector2(-1.0, 0.0), &"MeleeLib/HeavyStrafeL", &"g_sl")
+	_add_bs2_point(bs_gs, Vector2(1.0, 0.0), &"MeleeLib/HeavyStrafeR", &"g_sr")
+	_add_bs2_point(bs_gs, Vector2(-0.65, 0.65), &"MeleeLib/HeavyStrafe45L", &"g_s45l")
+	_add_bs2_point(bs_gs, Vector2(0.65, 0.65), &"MeleeLib/HeavyStrafe45R", &"g_s45r")
+	_add_bs2_point(bs_gs, Vector2(-0.55, -0.55), back_clip, &"g_bl")
+	_add_bs2_point(bs_gs, Vector2(0.55, -0.55), back_clip, &"g_br")
 	sm.add_node(&"GroundGS", bs_gs, Vector2(0, 140))
 
 	# C. Crouch 1D BlendSpace (Idle <-> Fwd)
@@ -197,8 +197,8 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	c_idle.animation = &"UAL/Crouch_Idle"
 	var c_fwd := AnimationNodeAnimation.new()
 	c_fwd.animation = &"UAL/Crouch_Fwd"
-	bs_crouch.add_blend_point(c_idle, 0.0)
-	bs_crouch.add_blend_point(c_fwd, 1.0)
+	bs_crouch.add_blend_point(c_idle, 0.0, -1, &"c_idle")
+	bs_crouch.add_blend_point(c_fwd, 1.0, -1, &"c_fwd")
 	sm.add_node(&"Crouch", bs_crouch, Vector2(220, 0))
 
 	# D. JumpStart, AirLoop, Dead
@@ -234,10 +234,10 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	return sm
 
 
-func _add_bs2_point(bs: AnimationNodeBlendSpace2D, pos: Vector2, anim_name: StringName) -> void:
+func _add_bs2_point(bs: AnimationNodeBlendSpace2D, pos: Vector2, anim_name: StringName, pt_name: StringName) -> void:
 	var node := AnimationNodeAnimation.new()
 	node.animation = anim_name
-	bs.add_blend_point(node, pos)
+	bs.add_blend_point(node, pos, -1, pt_name)
 
 
 func _apply_upper_body_filter(node: AnimationNode) -> void:
