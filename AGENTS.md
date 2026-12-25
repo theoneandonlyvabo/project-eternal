@@ -5,3 +5,4 @@
 - Include YAML frontmatter `tags:` (e.g. `[lore]`, `[character, deity, boss]`, `[region]`, `[system]`) on every vault note.
 - Keep responses concise, precise, literal, and readable in under a minute. Act as a direct discussion partner — no yapping, no glazing/flattery, and no unnecessary filler.
 - Respect the workflow rule: greybox / flat low-poly in Godot first while building core mechanics, combat, and world layout; defer Blender pipelines and pixel texturing until gameplay is proven.
+- Auto-commit workflow: after verifying every change to the project, immediately `git add`, `git commit` with a concise descriptive message, and `git push origin main` so GitHub stays up to date automatically.

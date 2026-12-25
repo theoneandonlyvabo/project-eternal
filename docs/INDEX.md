@@ -30,10 +30,11 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
-- [[Core Gameplay Loop]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Soul Shrine]]
+- [[Core Gameplay Loop]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Soul Shrine]]
 
 ## Open Decisions
 - Finalize names for [[Core Stats]] and placeholder names ([[Drael]], [[Orion]], working region names).
-- Define exact rules of [[The Time Loop]], [[Orion]]'s ideological argument, and why [[Eterna|Older Eterna]] must be fought.
-- Define joinable factions, [[Path System]] roster, and contents/nature of [[Godspire]].
-- Tune [[Combat System]] numbers (stamina costs, poise/stagger, parry reward/punish) and checkpoint rules.
+- Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
+- Define joinable factions' remaining reward profiles (e.g. [[Greymore]]), [[Path System]] roster, and contents of [[Godspire]].
+- Tune [[Combat System]] hitboxes/stamina/poise/parry numbers and implement [[Soul Shrine]] rest & respawn logic.
+- Configure D-Pad quick-slot controls when inventory/equipment HUD is built.

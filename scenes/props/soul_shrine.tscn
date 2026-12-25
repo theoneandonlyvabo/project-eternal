@@ -1,0 +1,168 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/soul_shrine.gd" id="1_shrine_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/particles/soul_wisp_flipbook.png" id="2_wisp_tex"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_collider"]
+size = Vector3(0.82, 1.38, 0.72)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_concrete"]
+albedo_color = Color(0.42, 0.45, 0.41, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shrine_stone"]
+albedo_color = Color(0.28, 0.30, 0.28, 1)
+roughness = 0.94
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_roof"]
+albedo_color = Color(0.20, 0.27, 0.24, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_soul_green"]
+albedo_color = Color(0.45, 1, 0.68, 1)
+emission_enabled = true
+emission = Color(0.18, 0.96, 0.5, 1)
+emission_energy_multiplier = 2.8
+roughness = 0.25
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pillar"]
+material = SubResource("StandardMaterial3D_concrete")
+top_radius = 0.34
+bottom_radius = 0.42
+height = 0.48
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_cap"]
+material = SubResource("StandardMaterial3D_concrete")
+size = Vector3(0.76, 0.08, 0.68)
+
+[sub_resource type="BoxMesh" id="BoxMesh_back"]
+material = SubResource("StandardMaterial3D_shrine_stone")
+size = Vector3(0.52, 0.44, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side"]
+material = SubResource("StandardMaterial3D_shrine_stone")
+size = Vector3(0.08, 0.44, 0.42)
+
+[sub_resource type="PrismMesh" id="PrismMesh_roof"]
+material = SubResource("StandardMaterial3D_roof")
+size = Vector3(0.86, 0.36, 0.68)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lantern_core"]
+material = SubResource("StandardMaterial3D_soul_green")
+top_radius = 0.075
+bottom_radius = 0.075
+height = 0.17
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lantern_cap"]
+material = SubResource("StandardMaterial3D_shrine_stone")
+top_radius = 0.015
+bottom_radius = 0.11
+height = 0.06
+radial_segments = 4
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mote"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("2_wisp_tex")
+texture_filter = 0
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 4
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_mote"]
+material = SubResource("StandardMaterial3D_mote")
+size = Vector2(0.11, 0.11)
+
+[sub_resource type="Curve" id="Curve_mote_scale"]
+_data = [Vector2(0, 0.85), 0.0, 0.4, 0, 0, Vector2(0.45, 1.0), 0.0, 0.0, 0, 0, Vector2(1, 0.35), -1.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
+radius = 1.6
+
+[node name="SoulShrine" type="StaticBody3D"]
+script = ExtResource("1_shrine_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.69, 0)
+shape = SubResource("BoxShape3D_collider")
+
+[node name="ConcretePedestal" type="Node3D" parent="."]
+
+[node name="PillarBody" type="MeshInstance3D" parent="ConcretePedestal"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0.24, 0)
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="CapSlab" type="MeshInstance3D" parent="ConcretePedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("BoxMesh_cap")
+
+[node name="ShrineHouse" type="Node3D" parent="."]
+
+[node name="BackWall" type="MeshInstance3D" parent="ShrineHouse"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, -0.18)
+mesh = SubResource("BoxMesh_back")
+
+[node name="LeftWall" type="MeshInstance3D" parent="ShrineHouse"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.78, -0.01)
+mesh = SubResource("BoxMesh_side")
+
+[node name="RightWall" type="MeshInstance3D" parent="ShrineHouse"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.78, -0.01)
+mesh = SubResource("BoxMesh_side")
+
+[node name="Roof" type="MeshInstance3D" parent="ShrineHouse"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, -0.01)
+mesh = SubResource("PrismMesh_roof")
+
+[node name="Lantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, 0.02)
+
+[node name="LanternCap" type="MeshInstance3D" parent="Lantern"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0.115, 0)
+mesh = SubResource("CylinderMesh_lantern_cap")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Lantern"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 0, 0, 0)
+mesh = SubResource("CylinderMesh_lantern_core")
+
+[node name="SoulLight" type="OmniLight3D" parent="Lantern"]
+light_color = Color(0.24, 1, 0.56, 1)
+light_energy = 2.4
+shadow_enabled = true
+omni_range = 6.8
+omni_attenuation = 1.5
+
+[node name="SoulMotes" type="CPUParticles3D" parent="Lantern"]
+amount = 12
+lifetime = 1.6
+fixed_fps = 30
+mesh = SubResource("QuadMesh_mote")
+emission_shape = 1
+emission_sphere_radius = 0.08
+direction = Vector3(0, 1, 0)
+spread = 24.0
+gravity = Vector3(0, 0.14, 0)
+initial_velocity_min = 0.08
+initial_velocity_max = 0.2
+damping_min = 0.05
+damping_max = 0.12
+scale_amount_curve = SubResource("Curve_mote_scale")
+anim_speed_min = 1.0
+anim_speed_max = 1.0
+
+[node name="InteractArea" type="Area3D" parent="."]
+
+[node name="InteractShape" type="CollisionShape3D" parent="InteractArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.25)
+shape = SubResource("SphereShape3D_interact")

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/dark_fantasy_house.gd" id="1_house_script"]
+
+[node name="DarkFantasyHouse" type="Node3D"]
+script = ExtResource("1_house_script")

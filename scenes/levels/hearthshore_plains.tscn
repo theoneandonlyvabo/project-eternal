@@ -1,29 +1,66 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/hearthshore_plains.gd" id="1_plains_script"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="3_bench"]
 [ext_resource type="PackedScene" path="res://scenes/props/lamp_post.tscn" id="4_lamp_post"]
+[ext_resource type="PackedScene" path="res://scenes/props/soul_shrine.tscn" id="5_soul_shrine"]
+[ext_resource type="PackedScene" path="res://scenes/props/dark_fantasy_house.tscn" id="6_house"]
+[ext_resource type="Shader" path="res://assets/shaders/ominous_cloud_sky.gdshader" id="7_sky_shader"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hearthshore"]
-sky_top_color = Color(0.24, 0.42, 0.64, 1)
-sky_horizon_color = Color(0.76, 0.78, 0.72, 1)
-ground_bottom_color = Color(0.22, 0.25, 0.19, 1)
-ground_horizon_color = Color(0.62, 0.66, 0.58, 1)
-sun_angle_max = 28.0
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ominous_sky"]
+shader = ExtResource("7_sky_shader")
+shader_parameter/zenith_color = Color(0.012, 0.03, 0.058, 1)
+shader_parameter/mid_sky_color = Color(0.035, 0.095, 0.135, 1)
+shader_parameter/horizon_mist_color = Color(0.11, 0.235, 0.27, 1)
+shader_parameter/ground_color = Color(0.02, 0.042, 0.055, 1)
+shader_parameter/nebula_deep_color = Color(0.035, 0.115, 0.36, 1)
+shader_parameter/nebula_glow_color = Color(0.085, 0.42, 0.49, 1)
+shader_parameter/nebula_intensity = 0.78
+shader_parameter/star_intensity = 0.9
+shader_parameter/cloud_dark_color = Color(0.022, 0.05, 0.072, 1)
+shader_parameter/cloud_mid_color = Color(0.068, 0.158, 0.205, 1)
+shader_parameter/cloud_lit_color = Color(0.32, 0.56, 0.59, 1)
+shader_parameter/cloud_rim_color = Color(0.76, 0.91, 0.86, 1)
+shader_parameter/cloud_coverage = 0.72
+shader_parameter/cloud_scale = 1.05
+shader_parameter/cloud_speed = 0.011
+shader_parameter/moon_color = Color(0.86, 0.955, 0.875, 1)
+shader_parameter/moon_halo_color = Color(0.42, 0.74, 0.7, 1)
+shader_parameter/moon_size = 0.038
+shader_parameter/moon_energy = 2.4
+shader_parameter/lightning_strength = 0.0
+shader_parameter/lightning_dir = Vector3(0.45, 0.38, -0.8)
+shader_parameter/lightning_color = Color(0.62, 0.89, 1, 1)
 
 [sub_resource type="Sky" id="Sky_hearthshore"]
-sky_material = SubResource("ProceduralSkyMaterial_hearthshore")
+sky_material = SubResource("ShaderMaterial_ominous_sky")
 
 [sub_resource type="Environment" id="Environment_hearthshore"]
 background_mode = 2
 sky = SubResource("Sky_hearthshore")
 ambient_light_source = 3
+ambient_light_color = Color(0.14, 0.25, 0.29, 1)
+ambient_light_sky_contribution = 0.55
+ambient_light_energy = 0.56
 tonemap_mode = 2
+tonemap_exposure = 0.96
+glow_enabled = true
+glow_intensity = 0.36
+glow_bloom = 0.08
+glow_hdr_threshold = 1.05
 fog_enabled = true
-fog_light_color = Color(0.72, 0.76, 0.69, 1)
-fog_density = 0.0065
-fog_sky_affect = 0.35
+fog_light_color = Color(0.14, 0.27, 0.31, 1)
+fog_light_energy = 0.82
+fog_sun_scatter = 0.36
+fog_density = 0.0175
+fog_aerial_perspective = 0.25
+fog_sky_affect = 0.08
+fog_height = -1.2
+fog_height_density = 0.045
+adjustment_enabled = true
+adjustment_contrast = 1.07
+adjustment_saturation = 0.88
 
 [node name="HearthshorePlains" type="Node3D"]
 script = ExtResource("1_plains_script")
@@ -32,10 +69,11 @@ script = ExtResource("1_plains_script")
 environment = SubResource("Environment_hearthshore")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.819152, -0.369644, 0.44097, 0, 0.766044, 0.642788, -0.573576, -0.527942, 0.629747, 0, 20, 0)
-light_color = Color(1, 0.94, 0.84, 1)
-light_energy = 1.15
+transform = Transform3D(-0.906308, 0.191889, -0.376572, 0, 0.891007, 0.45399, 0.422618, 0.411455, -0.807526, 0, 24, 0)
+light_color = Color(0.64, 0.85, 0.89, 1)
+light_energy = 0.64
 shadow_enabled = true
+shadow_opacity = 0.86
 
 [node name="SpawnArea" type="Node3D" parent="."]
 
@@ -44,6 +82,12 @@ transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, -2
 
 [node name="LampPost" parent="SpawnArea" instance=ExtResource("4_lamp_post")]
 transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, -0.7, 0, -2.9)
+
+[node name="SoulShrine" parent="SpawnArea" instance=ExtResource("5_soul_shrine")]
+transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, 2.35, 0, -2.1)
+
+[node name="DarkFantasyHouse" parent="SpawnArea" instance=ExtResource("6_house")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16, 0, 3)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 2.2)

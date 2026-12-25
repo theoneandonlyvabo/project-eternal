@@ -7,7 +7,7 @@ Carried forward and adapted from the legacy draft to deliver deep build variety 
 
 ## 6 Equipment Slots
 - **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/set bonuses, constrained by carry weight from [[Core Stats|Endurance]].
-- **Armament (`MainHand`)**: `Sword`, `Katana`, `Dagger`, `Spear`, `Axe`, `Staff`. Physical damage scales off [[Core Stats|Strength]]; magic staves tie to [[Core Stats|Magicka]]. Each weapon class defines its own speed and moveset in [[Combat System]].
+- **Armament (`MainHand`)**: `Sword`, `Greatsword` (e.g. two-handed **Dragonslayer Greatsword** — colossal iron slab with heavy sweeping cleaves & overhead vertical slam), `Katana`, `Dagger`, `Spear`, `Axe`, `Staff`. Physical damage scales off [[Core Stats|Strength]]; magic staves tie to [[Core Stats|Magicka]]. Each weapon class defines its own speed and moveset in [[Combat System]].
 - **Relic (`OffHand`)**: Passive gameplay modifiers.
 - **Accessory**: Stat multipliers and build tradeoffs (e.g., HP vs. Damage).
 

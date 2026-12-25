@@ -7,10 +7,12 @@ Map of Content for all gameplay mechanics supporting [[GAME_DESIGN]].
 
 ## Core Modules
 - [[Core Gameplay Loop]] — Unbound exploration → investigation → combat → [[Withershards]]/Coin → missions/upgrades → liberating regions → ascension & finale.
+- [[Controls & Movement]] — Proportional analog controller & KB/M controls, weighty jump gravity, L3 sprint, B crouch / double-B roll with multi-frame blending, R3 lock-on/recenter, and upright RPG locomotion.
 - [[Core Stats]] — Locked 4-stat build foundation (`Vitality`, `Endurance`, `Strength`, `Magicka`; final names pending).
 - [[Combat System]] — Soulslike combat enhancement on top of RPG exploration movement (stamina economy, dodge, lock-on, neutral real-time parry).
 - [[Equipment & Inventory]] — 6 equipment slots (3 Armor + Armament + Relic + Accessory), Gear vs. World inventory split, consumables.
 - [[Path System]] — Faction/roleplay identity tied directly to build-altering combat rules.
 - [[Faction System]] — Lightweight favor/reputation loop granting region-specific gear, skills, stats, and trade perks without branching main plot scope.
+- [[Dialogue System]] — Two-tier RPG dialogue: dedicated face-to-face *Fallout: New Vegas* / *Skyrim* camera & branching menu (hiding 3rd-person player) for story/lived-in NPCs, plus lightweight overhead barks for minor ambient NPCs.
 - [[Withershards]] — Lore-integrated currency and leveling progression essence.
 - [[Soul Shrine]] — Bonfire-style religious checkpoints across [[Witherfeld]] (prayer shrines worshipping [[Eterna|Older Eterna]]); awakens the player on death while ordinary people forget and select figures ([[Orion]], his subordinates, [[Drael]]) remember.

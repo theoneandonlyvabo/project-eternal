@@ -1,0 +1,64 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/interact_prompt_ui.gd" id="1_prompt_script"]
+
+[node name="InteractPromptUI" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_prompt_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BottomAnchor" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_bottom = 76
+
+[node name="Centerer" type="CenterContainer" parent="Root/BottomAnchor"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PromptBox" type="PanelContainer" parent="Root/BottomAnchor/Centerer"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Content" type="HBoxContainer" parent="Root/BottomAnchor/Centerer/PromptBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 11
+alignment = 1
+
+[node name="KeyBadge" type="PanelContainer" parent="Root/BottomAnchor/Centerer/PromptBox/Content"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="KeyLabel" type="Label" parent="Root/BottomAnchor/Centerer/PromptBox/Content/KeyBadge"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionLabel" type="Label" parent="Root/BottomAnchor/Centerer/PromptBox/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.94, 0.9, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 18
+text = "Interact"
+vertical_alignment = 1

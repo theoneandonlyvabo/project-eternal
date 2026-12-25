@@ -1,0 +1,198 @@
+extends CharacterBody3D
+
+const MANNYQUIN_SCENE: PackedScene = preload("res://assets/characters/mannyquin.glb")
+const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
+const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
+
+@export var npc_name: String = "Claude"
+@export var is_dedicated_npc: bool = true
+@export var interact_range: float = 2.8
+@export var tunic_color: Color = Color(0.16, 0.30, 0.28)
+@export var dialogue_tree: Dictionary = {}
+@export var ambient_lines: PackedStringArray = PackedStringArray([
+	"Keep your guard up near the sparring ring.",
+	"Double-tap B to roll — 13 i-frames from start, 8 frames recovery.",
+	"As long as all things persist, humanity will remain."
+])
+
+var _visual: Node3D = null
+var _anim_player: AnimationPlayer = null
+var _bubble: Label3D = null
+var _hurtbox_vis: MeshInstance3D = null
+var _line_idx: int = 0
+var _bubble_ticks: int = 0
+var _in_dialogue: bool = false
+var _player_ref: Node3D = null
+
+
+func _ready() -> void:
+	add_to_group("interactable")
+	_build_npc()
+
+
+func _build_npc() -> void:
+	var col := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.78
+	col.shape = cap
+	col.position.y = 0.89
+	add_child(col)
+
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	add_child(_visual)
+
+	var model := MANNYQUIN_SCENE.instantiate()
+	_visual.add_child(model)
+
+	var skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
+	if skel:
+		for child_name in ["Armor", "Helm", "Hair", "Lashes"]:
+			var n := skel.get_node_or_null(child_name) as Node3D
+			if n:
+				n.visible = false
+		var body_mesh := skel.get_node_or_null("MannyQuinn") as MeshInstance3D
+		if body_mesh:
+			var skin := StandardMaterial3D.new()
+			skin.albedo_color = Color(0.74, 0.63, 0.54)
+			skin.roughness = 0.88
+			var tunic := StandardMaterial3D.new()
+			tunic.albedo_color = tunic_color
+			tunic.roughness = 0.90
+			body_mesh.set_surface_override_material(0, skin)
+			if body_mesh.get_surface_override_material_count() > 1:
+				body_mesh.set_surface_override_material(1, tunic)
+
+	_anim_player = model.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if _anim_player:
+		_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+		if not _anim_player.has_animation_library(&"UAL"):
+			_anim_player.add_animation_library(&"UAL", UAL_LIB)
+		_anim_player.play(&"UAL/Idle", 0.0)
+
+	_bubble = Label3D.new()
+	_bubble.position = Vector3(0.0, 2.25, 0.0)
+	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_bubble.font_size = 24
+	_bubble.outline_size = 8
+	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble.width = 480.0
+	_bubble.modulate = Color(0.92, 0.96, 0.86)
+	_bubble.text = npc_name + (" [Story]" if is_dedicated_npc else " [Ambient]")
+	add_child(_bubble)
+
+	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, Color(0.28, 0.58, 0.96, 0.20))
+	_hurtbox_vis.name = "NpcHurtboxVis"
+	_hurtbox_vis.position.y = 0.89
+	add_child(_hurtbox_vis)
+
+
+func get_interact_prompt() -> String:
+	return "Talk to " + npc_name
+
+
+func get_interact_range() -> float:
+	return interact_range
+
+
+func get_interact_position() -> Vector3:
+	return global_position + Vector3(0.0, 1.1, 0.0)
+
+
+func set_in_dialogue(active: bool) -> void:
+	_in_dialogue = active
+	if _bubble:
+		_bubble.visible = not active
+	if _hurtbox_vis:
+		_hurtbox_vis.visible = HitboxDebug.enabled and not active
+
+
+func get_dialogue_camera_pose() -> Dictionary:
+	var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+	# Position directly in front of NPC's upper chest/face; slight downward tilt frames face in upper-center
+	return {
+		"pos": global_position + fwd * 1.62 + Vector3(0.0, 1.50, 0.0),
+		"look_at": global_position + Vector3(0.0, 1.32, 0.0),
+	}
+
+
+func interact(actor: Node3D) -> void:
+	if actor:
+		var to_a := actor.global_position - global_position
+		_visual.rotation.y = atan2(to_a.x, to_a.z)
+
+	if is_dedicated_npc and actor and actor.has_method("start_dedicated_dialogue"):
+		actor.start_dedicated_dialogue(self, npc_name, _get_effective_tree())
+		return
+
+	# Ambient / minor NPC: quick floating overhead bark without camera hijack
+	if ambient_lines.size() > 0 and _bubble:
+		_bubble.text = "\"%s\"" % ambient_lines[_line_idx % ambient_lines.size()]
+		_line_idx += 1
+		_bubble_ticks = 135 # 4.5s at 30 TPS
+
+
+func _get_effective_tree() -> Dictionary:
+	if not dialogue_tree.is_empty():
+		return dialogue_tree
+	return {
+		"start": {
+			"text": "You woke near the Soul Shrine again. Most folk in Witherfeld forget when the air goes cold, yet here you stand.",
+			"choices": [
+				{"text": "What is this place?", "next": "about_place"},
+				{"text": "Tell me about the Sparring Guard over there.", "next": "about_guard"},
+				{"tag": "[Magicka 10]", "text": "I can sense the Shrine pulling at time itself.", "next": "magicka_check"},
+				{"text": "I should go.", "next": ""}
+			]
+		},
+		"about_place": {
+			"text": "Right now? Just proving grounds between Hearthshore and whatever waits beyond the mist. Every step, slope, and blade swing gets tested here first.",
+			"choices": [
+				{"text": "And the Soul Shrines?", "next": "about_shrines"},
+				{"text": "Let's talk about something else.", "next": "start"},
+				{"text": "I've heard enough. Farewell.", "next": ""}
+			]
+		},
+		"about_shrines": {
+			"text": "People pray to the old wanderer at those lanterns, hoping fate spares them. Strange thing is—the green flame only answers you.",
+			"choices": [
+				{"text": "Let's go back.", "next": "start"},
+				{"text": "I'll keep moving.", "next": ""}
+			]
+		},
+		"about_guard": {
+			"text": "Watch for the red telegraph before he swings. Double-tap roll right into it—thirteen frames of grace, eight frames of recovery. Mistime it and he'll catch you standing up.",
+			"choices": [
+				{"text": "Good to know. Anything else?", "next": "start"},
+				{"text": "I'll test him myself.", "next": ""}
+			]
+		},
+		"magicka_check": {
+			"text": "Sharp senses. The Crater left more than scars in this soil... Orion always claimed time could be bent rather than endured. Be careful whose path you listen to.",
+			"choices": [
+				{"text": "Ask about something else.", "next": "start"},
+				{"text": "I'll remember that. Goodbye.", "next": ""}
+			]
+		}
+	}
+
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= 24.0 * delta
+		move_and_slide()
+
+	if not is_dedicated_npc and _bubble_ticks > 0:
+		_bubble_ticks -= 1
+		if _bubble_ticks == 0 and _bubble:
+			_bubble.text = npc_name + " [Ambient]"
+
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_player_ref = get_tree().root.find_child("Player", true, false) as Node3D
+	if not _in_dialogue and _player_ref and global_position.distance_to(_player_ref.global_position) < 5.5:
+		var to_p := _player_ref.global_position - global_position
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_p.x, to_p.z), clampf(5.0 * delta, 0.0, 1.0))
+
+	if _hurtbox_vis:
+		_hurtbox_vis.visible = HitboxDebug.enabled and not _in_dialogue
