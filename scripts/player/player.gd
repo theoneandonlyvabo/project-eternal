@@ -220,6 +220,7 @@ var _equipped_weapon_node: Node3D = null
 var _offhand_weapon_node: Node3D = null
 var _main_slash_trail: WeaponSlashTrail = null
 var _off_slash_trail: WeaponSlashTrail = null
+var _trail_stepped_frame: int = -1
 var _is_weapon_sheathed: bool = false
 var _sheathe_anim_ticks: int = 0
 var _sheathe_swap_ticks: int = 0
@@ -870,14 +871,27 @@ func _physics_process(delta: float) -> void:
 	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS) for weighty melee impact!
 	# Buffers stay alive (never decay) during hit-stop so rolls & combos fire immediately when hit-stop ends!
 	if _hit_stop_ticks > 0:
+		if _main_slash_trail:
+			_main_slash_trail.set_hit_stop_paused(true)
+		if _off_slash_trail:
+			_off_slash_trail.set_hit_stop_paused(true)
 		_hit_stop_ticks -= 1
-		if _hit_stop_ticks == 0 and _anim_ctrl:
-			_anim_ctrl.set_hit_stop(false)
+		if _hit_stop_ticks == 0:
+			if _anim_ctrl:
+				_anim_ctrl.set_hit_stop(false)
+			if _main_slash_trail:
+				_main_slash_trail.set_hit_stop_paused(false)
+			if _off_slash_trail:
+				_off_slash_trail.set_hit_stop_paused(false)
 		_update_camera(delta, false)
 		return
 
-	# Tick down non-frozen input buffers & step live Weapon Slash Trails
-	_step_weapon_slash_trails()
+	if _main_slash_trail:
+		_main_slash_trail.set_hit_stop_paused(false)
+	if _off_slash_trail:
+		_off_slash_trail.set_hit_stop_paused(false)
+
+	# Tick down non-frozen input buffers (WeaponSlashTrail self-samples at process_physics_priority=200 post-anim!)
 	if _buffered_roll_ticks > 0:
 		_buffered_roll_ticks -= 1
 	if _buffered_jump_ticks > 0:
@@ -2341,6 +2355,8 @@ func _apply_equipped_offhand_visual(weapon_id: String) -> void:
 		_offhand_hitbox_vis.position = (_off_blade_pill_start_local + _off_blade_pill_end_local) * 0.5
 		_offhand_hitbox_vis.visible = false
 		_offhand_weapon_node.add_child(_offhand_hitbox_vis)
+	if _off_slash_trail:
+		_off_slash_trail.set_tracked_blade(_offhand_weapon_node, _off_blade_pill_start_local, _off_blade_pill_end_local, skeleton)
 
 
 func _get_slash_trail_colors(weapon_id: String) -> Array[Color]:
@@ -2371,6 +2387,10 @@ func _end_slash_trails() -> void:
 
 
 func _step_weapon_slash_trails() -> void:
+	var pf := Engine.get_physics_frames()
+	if _trail_stepped_frame == pf:
+		return
+	_trail_stepped_frame = pf
 	if _main_slash_trail != null and _equipped_weapon_node != null and is_instance_valid(_equipped_weapon_node):
 		var p := get_blade_pill_world_segment()
 		_main_slash_trail.step_trail(p["a"], p["b"])
@@ -2415,6 +2435,8 @@ func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 		_sword_hitbox_vis.position = (_blade_pill_start_local + _blade_pill_end_local) * 0.5
 		_sword_hitbox_vis.visible = false
 		_equipped_weapon_node.add_child(_sword_hitbox_vis)
+	if _main_slash_trail:
+		_main_slash_trail.set_tracked_blade(_equipped_weapon_node, _blade_pill_start_local, _blade_pill_end_local, skeleton)
 
 	weapon_sheathe_changed.emit(_is_weapon_sheathed, get_sheath_mount_type())
 
