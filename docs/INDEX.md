@@ -31,7 +31,10 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
-- [[Core Gameplay Loop]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Soul Shrine]]
+- [[Core Gameplay Loop]] · [[World Progression]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Soul Shrine]]
+
+## Active Development Focus
+- **Chapter 1 (Onboarding)**: [[Yves Isles]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
 
 ## Open Decisions
 - Finalize names for [[Core Stats]] and placeholder names ([[Drael]], [[Orion]], working region names).

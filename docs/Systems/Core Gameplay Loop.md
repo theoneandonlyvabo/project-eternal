@@ -14,7 +14,8 @@ An **unbound, player-driven RPG loop** across [[Witherfeld]] — structured arou
 6. **Liberate**: Learn each faction/region's truth and **defeat its ruling leaders** — [[Eterna]] acts as a **liberator**, never permanently serving under the gods.
 
 ## Macro Progression Spine
-1. Spawn in [[Yves Isles]] → enter [[Hearthshore]] and explore [[Witherfeld]] freely.
+*(Mapped geographically across nodes `1`–`34` in [[World Progression]]; current focus is **Chapter 1: [[Yves Isles]] (`1`–`7`)**.)*
+1. Spawn in [[Yves Isles]] (`1`–`7`) → enter [[Hearthshore]] (`8`–`15`) and explore [[Witherfeld]] freely.
 2. Learn regional factions, uncover clues, grow stronger, and defeat regional leaders/deities ([[Drael]], clashes with [[Orion]], etc.).
 3. Confront and defeat **[[Lucian]]** in the [[Citadel of Solvar]].
 4. Open the sealed gate to **[[Godspire]]** and **ascend**.
