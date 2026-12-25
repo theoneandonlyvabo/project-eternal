@@ -17,7 +17,7 @@ signal consumable_used(item_id: String)
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
-var _rage_active: bool = false
+var _acuity_active: bool = false
 var _using_gamepad: bool = false
 var _active_tab: String = "gear" # "gear" | "world"
 var _selected_item_id: String = ""
@@ -40,9 +40,9 @@ func _ready() -> void:
 		tab_world_btn.mouse_entered.connect(func(): tab_world_btn.grab_focus())
 
 
-func open_menu(inv: InventorySystem, rage_active: bool, using_gamepad: bool) -> void:
+func open_menu(inv: InventorySystem, acuity_active: bool, using_gamepad: bool) -> void:
 	_inventory = inv
-	_rage_active = rage_active
+	_acuity_active = acuity_active
 	_using_gamepad = using_gamepad
 	is_open = true
 	_open_guard_ticks = 4
@@ -164,8 +164,8 @@ func _rebuild_equipment_slots() -> void:
 func _rebuild_stats_readout() -> void:
 	if stats_label == null or _inventory == null:
 		return
-	var st := _inventory.get_effective_stats(_rage_active)
-	var rage_tag := "  [color=#ff8a36][b][▲ RAGE ENHANCED][/b][/color]" if _rage_active else ""
+	var st := _inventory.get_effective_stats(_acuity_active)
+	var acuity_tag := "  [color=#fae888][b][◈ ACUITY · UNBROKEN][/b][/color]" if _acuity_active else ""
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
 	var regen_pct := int(roundf(float(st["stamina_regen_mult"]) * 100.0))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
@@ -180,7 +180,7 @@ func _rebuild_stats_readout() -> void:
 		+ "Attack Power: [b]%d%%[/b]   Damage Mit: [b]%d%%[/b]\n"
 		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]   Mass: [b]%.1fkg[/b]"
 	) % [
-		rage_tag,
+		acuity_tag,
 		_inventory.vitality, _inventory.endurance,
 		_inventory.strength, _inventory.magicka,
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
@@ -362,7 +362,7 @@ func _update_detail_panel() -> void:
 			"poise": parts.append("Poise +%.0f" % v)
 			"damage_mult": parts.append("Attack %+.0f%%" % (v * 100.0))
 			"stamina_regen_mult": parts.append("Stamina Regen %+.0f%%" % (v * 100.0))
-			"rage_gain_mult": parts.append("Rage Gain %+.0f%%" % (v * 100.0))
+			"acuity_gain_mult": parts.append("Acuity Gain %+.0f%%" % (v * 100.0))
 	if def.has("weight"):
 		parts.append("Weight %.1f" % float(def["weight"]))
 	detail_stats.text = "   ·   ".join(parts)

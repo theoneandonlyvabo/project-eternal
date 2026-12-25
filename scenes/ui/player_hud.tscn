@@ -238,33 +238,33 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.24, 0.66, 0.36, 1)
 
-[node name="RageHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+[node name="AcuityHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
 custom_minimum_size = Vector2(226, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader"]
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.94, 0.70, 0.54, 0.94)
+theme_override_colors/font_color = Color(0.92, 0.86, 0.62, 0.94)
 theme_override_font_sizes/font_size = 12
-text = "▲ RAGE"
+text = "◈ ACUITY"
 
-[node name="RageValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader"]
+[node name="AcuityValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.80, 0.48, 0.96)
+theme_override_colors/font_color = Color(0.98, 0.92, 0.68, 0.96)
 theme_override_font_sizes/font_size = 12
 text = "0%"
 horizontal_alignment = 2
 
-[node name="RageFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+[node name="AcuityFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
 custom_minimum_size = Vector2(226, 11)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 
-[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame"]
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -277,7 +277,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="RageFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame/Inner"]
+[node name="AcuityFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame/Inner"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 0.0
@@ -285,7 +285,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.84, 0.32, 0.14, 1)
+color = Color(0.84, 0.74, 0.36, 1)
 
 [node name="StanceLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
 layout_mode = 2
@@ -613,26 +613,32 @@ theme_override_font_sizes/font_size = 15
 text = "50"
 horizontal_alignment = 2
 
-[node name="BossBarAnchor" type="CenterContainer" parent="Root/SafeMargin/HudFrame"]
+[node name="BossBarAnchor" type="Control" parent="Root/SafeMargin/HudFrame"]
 visible = false
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 4.0
-offset_bottom = 78.0
+anchor_left = 0.29
+anchor_top = 1.0
+anchor_right = 0.78
+anchor_bottom = 1.0
+offset_top = -66.0
+offset_bottom = -20.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 
-[node name="BossPanel" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor"]
-layout_mode = 2
+[node name="BossPanel" type="MarginContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"HudPanel"
 
 [node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel"]
-custom_minimum_size = Vector2(468, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="HeaderRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox"]
 layout_mode = 2
@@ -642,26 +648,26 @@ theme_override_constants/separation = 10
 [node name="BossNameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"SectionLabel"
-theme_override_colors/font_color = Color(0.95, 0.88, 0.72, 1)
+theme_override_colors/font_color = Color(0.94, 0.91, 0.84, 0.98)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/shadow_outline_size = 3
 theme_override_font_sizes/font_size = 16
-text = "SHARD GOLEM"
+text = "Shard Golem"
 
 [node name="BossDamageLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.44, 0.34, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.96, 0.86, 0.62, 0.96)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.92)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 14
 text = ""
-
-[node name="BossHPValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
-layout_mode = 2
-theme_type_variation = &"HudHeaderLabel"
-theme_override_font_sizes/font_size = 13
-text = "1000 / 1000"
 horizontal_alignment = 2
 
 [node name="BossHPFrame" type="Panel" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox"]
-custom_minimum_size = Vector2(468, 16)
+custom_minimum_size = Vector2(0, 11)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"HudBarFrame"
@@ -671,10 +677,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = -2.0
-offset_bottom = -2.0
+offset_left = 1.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = -1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -687,7 +693,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.92, 0.68, 0.24, 0.96)
+color = Color(0.88, 0.68, 0.24, 0.96)
 
 [node name="BossHPFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner"]
 layout_mode = 1
@@ -697,14 +703,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.74, 0.14, 0.18, 1)
+color = Color(0.64, 0.11, 0.12, 1)
 
 [node name="TopCenter" type="CenterContainer" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 86.0
-offset_bottom = 134.0
+offset_top = 18.0
+offset_bottom = 66.0
 grow_horizontal = 2
 mouse_filter = 2
 

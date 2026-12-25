@@ -7,10 +7,10 @@ Third-person RPG exploration movement with analog controller support and smooth 
 
 ## Physics & Movement Feel
 - **Weighty Jump Gravity**: `jump_velocity = 8.4`, ascending gravity `22.0`, falling gravity `27.0` (~`1.6m` apex, `0.72s` total air time — eliminates floaty balloon feel; `LandHard` triggers only above `-14.5` drop impact).
-- **Speeds**: Crouch `1.75 m/s`, Slow Walk (`Alt`) `1.8 m/s`, Default Relaxed Walk `3.2 m/s`, Sprint (**Hold `B` / `Shift`**) `6.0 m/s` — free Out of Combat, consumes stamina In Combat. Boosted `+12%` while **Rage Unleashed** is active.
-- **Pure *Elden Ring* Dodge / Sprint (`B` / `Shift`) & Crouch (`L3` / `C` / `Ctrl`)**:
-  - **Tap `B` / `Shift`** (`< 6` ticks / `0.20s` release, with `7`-tick roll buffer out of attack recovery): executes **`MeleeLib/EldenRoll`** (or directional lock-on rolls `Roll45L/R`, `RollBarrelL/R`) with **13 i-frames + 8 recovery frames** (`roll_speed = 7.4`; costs `22` stamina while In Combat, free Out of Combat).
-  - **Hold `B` / `Shift`** (`>= 6` ticks / `0.20s` while moving): auto-uncrouches and sprints (`6.0 m/s`).
+- **Speeds**: Crouch `1.75 m/s`, Slow Walk (`Alt`) `1.8 m/s`, Default Relaxed Walk `3.2 m/s`, Sprint (**Hold `B` / `Shift`** while moving) `6.0 m/s` — free Out of Combat, `7.5/s` stamina In Combat.
+- **Pure *Elden Ring* Dodge / Sprint (`B` / `Shift`), Crouch (`L3` / `C` / `Ctrl`) & Event-Driven Input Buffering**:
+  - **Tap `B` / `Shift`** (or release while stationary — transitions to Sprint ONLY when held `>= 8` ticks / `0.267s` with directional movement; latched in `_unhandled_input` with `14`-tick roll buffer that pauses decay during hit-stop): executes **`MeleeLib/EldenRoll`** (or directional lock-on rolls `Roll45L/R`, `RollBarrelL/R`) with **13 i-frames + 8 recovery frames** (`roll_speed = 7.4`; costs `22` stamina while In Combat, free Out of Combat, NEVER blocked by sprint exhaustion as long as `stamina >= 1.0`).
+  - **Hold `B` / `Shift`** (`>= 8` ticks / `0.267s` while moving): auto-uncrouches and sprints (`6.0 m/s`).
   - **Click `L3` / `C` / `Ctrl`**: instant **Crouch** toggle anytime on ground.
 - **Vault & Ledge Mantle Rule (Ground + Mid-Air, 30 TPS)**:
   - **On Ground**: Jump (`A`/`Space`) + active directional input toward destination (`move_strength > 0.35`, `dot >= 0.65`) gated to **~3/4 player height** (`1.05m–1.45m`, centered on `1.335m`) triggers **`MeleeLib/VaultOver`** (`15` ticks) on thin barriers or **`MeleeLib/LedgeMantle`** (`21` ticks) on solid platforms.
@@ -29,19 +29,19 @@ Third-person RPG exploration movement with analog controller support and smooth 
 | :--- | :--- | :--- | :--- |
 | **Left Stick** | `WASD` / Arrows | `move_*` | Proportional analog deflection (`0.12` radial deadzone), scaling `UAL/Walk_Relaxed` smoothly to stick magnitude. |
 | **Right Stick** | Mouse | `camera_*` | Proportional curved analog orbit (`0.12` radial deadzone). |
-| **B** | `Shift` | `sprint` | **Tap** (`< 0.20s`): **Roll** (`EldenRoll` / directional lock-on rolls, 13 i-frames + 8 recovery, 7-tick input buffer). **Hold** (`>= 0.20s` while moving): **Sprint** (`6.0 m/s`, auto-uncrouches). **Mid-Air**: ledge grab / mantle if climbable ledge is ahead. |
+| **B** | `Shift` | `sprint` | **Tap** (or stationary release): **Roll** (`EldenRoll` / directional lock-on rolls, 13 i-frames + 8 recovery, `14`-tick event-latched buffer). **Hold** (`>= 0.267s` while moving): **Sprint** (`6.0 m/s`, auto-uncrouches). **Mid-Air**: ledge grab / mantle if climbable ledge is ahead. |
 | **L3** | `C` / `Ctrl` | `crouch` | Instant **Crouch** toggle anytime on ground (`1.75 m/s`). |
 | **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group) showing a **white circular reticle** on the enemy's **chest** (`+1.32m` humanoid / `+4.05m` [[Shard Golem]] chest core), or snap camera cleanly behind character facing. While locked on, flicking **Right Stick** (`>= 0.65` deflection with `< 0.30` reset latch & `14`-tick cooldown) or **Mouse** (`>= 140px` horizontal flick + cooldown) switches smoothly to the adjacent target without twitch-switching. |
-| **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |
+| **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`, `8`-tick buffer), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |
 | **Y** | `E` | `interact` | Context-sensitive interact/pick up via bottom-center HUD popup (`InteractPromptUI`), auto-switching badge between `E` (KB/M) and `Y` (Controller). |
-| **X** | `R` | `use_item` | Use active Quick-Belt consumable (`Crimson Vial`, `Arcane Draught`, `Fury Shard`; plays `MeleeLib/UsePotion`). |
-| **R1** | `LMB` | `main_hand_normal` | Normal attack (Unarmed punch combo, Broadsword 3-hit slash chain, or Dragonslayer Greatsword `Heavy1` → `Heavy2` combo). |
-| **R2** | `Q` | `main_hand_power` | Power attack (Unarmed heavy cross, Broadsword lunging thrust `Stab1`, or Dragonslayer `HeavyRelease` overhead slam). |
+| **X** | `R` | `use_item` | Use active Quick-Belt consumable (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`; plays `MeleeLib/UsePotion`). |
+| **R1** | `LMB` | `main_hand_normal` | Normal attack (`14`-tick buffer: Unarmed punch combo, 2H Broadsword 3-hit `Heavy1`/`Heavy2`/`HeavyUppercut` chain, or 2H Dragonslayer `Heavy1`/`Heavy2` combo). |
+| **R2** | `Q` | `main_hand_power` | Power attack (`14`-tick buffer: Unarmed heavy cross, or 2H `HeavyRelease` overhead strike). |
 | **L1** | `RMB` | `offhand_normal` | Hold Guard (`MeleeLib/Guarding`; absorbs incoming damage for stamina, triggers Guard Break at 0 stamina). |
-| **L2** | `F` | `offhand_secondary` | Neutral Real-Time Parry (`MeleeLib/GuardParry`; clean parry refunds stamina + grants major Rage). |
+| **L2** | `F` | `offhand_secondary` | Neutral Real-Time Parry (`MeleeLib/GuardParry`, `8`-tick buffer; clean parry refunds stamina + grants `+16` Acuity). |
 | **D-Pad Up** | `1` | `cast_arcane` | Cast slotted Arcane spell (**Wither Bolt**, consumes Arcane). |
-| **D-Pad Right** | `2` | `cycle_weapon` | Cycle owned Main-Hand Armaments (`Unarmed` ↔ `Regular Broadsword` ↔ `Dragonslayer Greatsword`). |
-| **D-Pad Down** | `3` | `cycle_consumable` | Cycle Quick-Belt Consumables (`Crimson Vial` → `Arcane Draught` → `Fury Shard`). |
+| **D-Pad Right** | `2` / `H` | `sheathe_weapon` | **Sheathe / Unsheathe** currently equipped weapon ONLY (`> medium` grade sheathes across the **Back** via `WeaponChange_back`; `<= medium` grade sheathes on the **Left Hip** via `WeaponChange_hip`). Switch equipped weapons inside [[Equipment & Inventory]]. |
+| **D-Pad Down** | `3` | `cycle_consumable` | Cycle Quick-Belt Consumables (`Crimson Vial` → `Arcane Draught` → `Lucid Shard`). |
 | **D-Pad Left** | `4` | `cycle_relic` | Cycle owned Off-Hand Relics (`Iron Shrine Relic` ↔ `None`). |
 | **Start** | `I` | `toggle_inventory` | Open / close [[Equipment & Inventory]] overlay menu. |
 | **Select** | `F3` / `F4` | *(debug)* | `F3` / `Select`: toggle hitbox/hurtbox debug overlay. `F4`: dev self-damage (`-40 HP`) for testing [[Soul Shrine]] death/respawn loop. |

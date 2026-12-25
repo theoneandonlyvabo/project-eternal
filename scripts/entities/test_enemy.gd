@@ -76,6 +76,7 @@ var _pushback_ticks: int = 0
 var _pending_pushback_vel: Vector3 = Vector3.ZERO
 var _pending_pushback_ticks: int = 0
 var _last_impact_pushed: bool = false
+var _last_impact_mini_staggered: bool = false
 
 
 func _ready() -> void:
@@ -100,6 +101,10 @@ func get_hit_stop_ticks() -> int:
 
 func was_last_hit_pushed_back() -> bool:
 	return _last_impact_pushed
+
+
+func was_last_hit_mini_staggered() -> bool:
+	return _last_impact_mini_staggered
 
 
 func is_engaged_with_player() -> bool:
@@ -241,6 +246,7 @@ func reset_for_shrine_respawn() -> void:
 	_pending_pushback_vel = Vector3.ZERO
 	_pending_pushback_ticks = 0
 	_last_impact_pushed = false
+	_last_impact_mini_staggered = false
 	velocity = Vector3.ZERO
 	global_position = _spawn_pos
 	if _visual:
@@ -614,9 +620,17 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			if attacker and attacker.has_method("grant_currency"):
 				attacker.grant_currency(15, 0)
 
-	_state = "hurt"
-	_state_ticks = 14
-	_play_anim(&"MeleeLib/Hurt1", 0.08, 1.25, true)
+	var is_mini_stagger := bool(impact.get("mini_stagger", false))
+	_last_impact_mini_staggered = is_mini_stagger
+	if is_mini_stagger:
+		_state = "staggered"
+		_state_ticks = 22
+		_set_status("MINI-STAGGER!", Color(1.0, 0.90, 0.44), 28)
+		_play_anim(&"MeleeLib/Hurt2", 0.06, 1.10, true)
+	else:
+		_state = "hurt"
+		_state_ticks = 14
+		_play_anim(&"MeleeLib/Hurt1", 0.08, 1.25, true)
 	if _anim_player and _hit_stop_ticks > 0:
 		_anim_player.speed_scale = 0.0
 

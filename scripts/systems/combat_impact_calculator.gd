@@ -44,7 +44,7 @@ static func get_weapon_stamina_cost(base_cost: float, weapon_weight: float) -> f
 	return base_cost * (1.0 + maxf(0.0, weapon_weight) * 0.09)
 
 
-static func get_weapon_hit_stop_frames(weapon_id: String, is_heavy_or_jump: bool, rage_active: bool = false, is_killing_blow: bool = false) -> int:
+static func get_weapon_hit_stop_frames(weapon_id: String, is_heavy_or_jump: bool, acuity_active: bool = false, is_killing_blow: bool = false) -> int:
 	var frames: int = 1
 	match weapon_id:
 		"dragonslayer":
@@ -55,7 +55,7 @@ static func get_weapon_hit_stop_frames(weapon_id: String, is_heavy_or_jump: bool
 			frames = 1
 		_:
 			frames = 2 if is_heavy_or_jump else 1
-	if rage_active or is_killing_blow:
+	if acuity_active or is_killing_blow:
 		frames += 1
 	return clampi(frames, MIN_HIT_STOP_FRAMES, MAX_HIT_STOP_FRAMES)
 
@@ -66,10 +66,10 @@ static func compute_hit_impact(
 	strike_dir: Vector3,
 	weapon_id: String,
 	is_heavy_or_jump: bool = false,
-	rage_active: bool = false,
+	acuity_active: bool = false,
 	is_killing_blow: bool = false
 ) -> Dictionary:
-	var hit_stop := get_weapon_hit_stop_frames(weapon_id, is_heavy_or_jump, rage_active, is_killing_blow)
+	var hit_stop := get_weapon_hit_stop_frames(weapon_id, is_heavy_or_jump, acuity_active, is_killing_blow)
 	var delta_w := attacker_total_weight - defender_total_weight
 	var pushes_back := delta_w > 0.0
 
@@ -87,8 +87,8 @@ static func compute_hit_impact(
 		var speed := lerpf(1.60, 3.05, clampf(mass_ratio * 1.75, 0.0, 1.0))
 		if is_heavy_or_jump:
 			speed *= 1.18
-		if rage_active:
-			speed *= 1.10
+		if acuity_active:
+			speed *= 1.08
 		push_vel = flat_dir * minf(speed, 3.65)
 		push_ticks = 6
 
@@ -97,6 +97,7 @@ static func compute_hit_impact(
 		"pushes_back": pushes_back,
 		"pushback_velocity": push_vel,
 		"pushback_ticks": push_ticks,
+		"mini_stagger": acuity_active,
 		"attacker_weight": attacker_total_weight,
 		"defender_weight": defender_total_weight,
 		"weight_delta": delta_w,

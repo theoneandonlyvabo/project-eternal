@@ -4,7 +4,7 @@ extends CanvasLayer
 @onready var lock_on_reticle: LockOnReticle = $Root/LockOnReticle
 @onready var safe_margin: MarginContainer = $Root/SafeMargin
 
-# TOP-LEFT: Vitals (HP, Arcane, Stamina, Rage) + Combat Stance
+# TOP-LEFT: Vitals (HP, Arcane, Stamina, Acuity) + Combat Stance
 @onready var hp_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/HPValueLabel
 @onready var hp_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/TrailFill
 @onready var hp_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/HPFill
@@ -19,10 +19,10 @@ extends CanvasLayer
 @onready var stamina_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/TrailFill
 @onready var stamina_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/StaminaFill
 
-@onready var rage_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader/TitleLabel
-@onready var rage_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader/RageValueLabel
-@onready var rage_frame: Panel = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame
-@onready var rage_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame/Inner/RageFill
+@onready var acuity_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/TitleLabel
+@onready var acuity_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/AcuityValueLabel
+@onready var acuity_frame: Panel = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame
+@onready var acuity_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame/Inner/AcuityFill
 @onready var stance_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StanceLabel
 
 # TOP-RIGHT: Minimap
@@ -39,6 +39,7 @@ extends CanvasLayer
 @onready var slot_relic_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/AccentBar
 
 @onready var slot_weapon_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/KeyLabel
+@onready var slot_weapon_tag: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/TagLabel
 @onready var slot_weapon_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/NameLabel
 @onready var slot_weapon_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/AccentBar
 
@@ -55,11 +56,11 @@ extends CanvasLayer
 @onready var coins_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/ValueLabel
 @onready var coins_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/DeltaLabel
 
-# TOP-CENTER: Boss Health Bar + Atmospheric Event Banner
+# BOTTOM-CENTER: Elden Ring Boss Health Bar + TOP-CENTER Atmospheric Event Banner
 @onready var boss_bar_anchor: Control = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor") as Control
 @onready var boss_name_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossNameLabel") as Label
 @onready var boss_damage_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossDamageLabel") as Label
-@onready var boss_hp_value_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossHPValueLabel") as Label
+@onready var boss_hp_frame: Panel = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame") as Panel
 @onready var boss_hp_trail_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/TrailFill") as ColorRect
 @onready var boss_hp_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/BossHPFill") as ColorRect
 @onready var banner_panel: PanelContainer = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel
@@ -84,9 +85,9 @@ var _stamina_trail_ratio: float = 1.0
 var _stamina_trail_hold: int = 0
 var _stamina_exhausted: bool = false
 
-var _max_rage: float = 100.0
-var _rage: float = 0.0
-var _rage_active: bool = false
+var _max_acuity: float = 100.0
+var _acuity: float = 0.0
+var _acuity_active: bool = false
 var _pulse_tick: int = 0
 
 # Rolling deltas
@@ -115,19 +116,30 @@ var _boss_dmg_alpha: float = 0.0
 
 var _using_gamepad: bool = false
 var _in_combat: bool = false
-var _rage_frame_style: StyleBoxFlat
+var _weapon_sheathed: bool = false
+var _weapon_sheath_mount: String = "none"
+var _acuity_frame_style: StyleBoxFlat
 var _bound_player: Node = null
 
 
 func _ready() -> void:
-	# Dynamic Rage border accent override (all other frames come cleanly from project Theme!)
-	if rage_frame:
-		_rage_frame_style = StyleBoxFlat.new()
-		_rage_frame_style.bg_color = Color(0.050, 0.056, 0.066, 0.92)
-		_rage_frame_style.border_color = Color(0.76, 0.42, 0.24, 0.80)
-		_rage_frame_style.set_border_width_all(1)
-		_rage_frame_style.set_corner_radius_all(2)
-		rage_frame.add_theme_stylebox_override("panel", _rage_frame_style)
+	# Dynamic Acuity border accent override (all other frames come cleanly from project Theme!)
+	if acuity_frame:
+		_acuity_frame_style = StyleBoxFlat.new()
+		_acuity_frame_style.bg_color = Color(0.050, 0.056, 0.066, 0.92)
+		_acuity_frame_style.border_color = Color(0.74, 0.66, 0.36, 0.80)
+		_acuity_frame_style.set_border_width_all(1)
+		_acuity_frame_style.set_corner_radius_all(2)
+		acuity_frame.add_theme_stylebox_override("panel", _acuity_frame_style)
+
+	# Sleek Elden Ring tarnished iron frame for the bottom-center Boss HP bar
+	if boss_hp_frame:
+		var boss_style := StyleBoxFlat.new()
+		boss_style.bg_color = Color(0.05, 0.05, 0.06, 0.88)
+		boss_style.border_color = Color(0.56, 0.50, 0.38, 0.90)
+		boss_style.set_border_width_all(1)
+		boss_style.set_corner_radius_all(0)
+		boss_hp_frame.add_theme_stylebox_override("panel", boss_style)
 
 	if damage_label:
 		damage_label.text = ""
@@ -165,8 +177,8 @@ func bind_player(player: Node, inv: InventorySystem) -> void:
 			player.arcane_changed.connect(set_arcane)
 		if player.has_signal("stamina_changed") and not player.stamina_changed.is_connected(set_stamina):
 			player.stamina_changed.connect(set_stamina)
-		if player.has_signal("rage_changed") and not player.rage_changed.is_connected(set_rage):
-			player.rage_changed.connect(set_rage)
+		if player.has_signal("acuity_changed") and not player.acuity_changed.is_connected(set_acuity):
+			player.acuity_changed.connect(set_acuity)
 		if player.has_signal("combat_state_changed") and not player.combat_state_changed.is_connected(set_combat_state):
 			player.combat_state_changed.connect(set_combat_state)
 		if player.has_signal("lock_target_changed") and not player.lock_target_changed.is_connected(set_lock_target):
@@ -179,6 +191,8 @@ func bind_player(player: Node, inv: InventorySystem) -> void:
 			player.boss_health_updated.connect(update_boss_health)
 		if player.has_signal("boss_encounter_ended") and not player.boss_encounter_ended.is_connected(hide_boss_bar):
 			player.boss_encounter_ended.connect(hide_boss_bar)
+		if player.has_signal("weapon_sheathe_changed") and not player.weapon_sheathe_changed.is_connected(set_weapon_sheathed):
+			player.weapon_sheathe_changed.connect(set_weapon_sheathed)
 	if inv:
 		if not inv.currency_changed.is_connected(set_currencies):
 			inv.currency_changed.connect(set_currencies)
@@ -261,6 +275,16 @@ func show_banner(text: String, tint: Color = Color(0.92, 0.86, 0.64), duration_t
 	banner_panel.visible = true
 
 
+func _format_boss_title(raw_name: String) -> String:
+	var words := raw_name.strip_edges().to_lower().split(" ", false)
+	var out: PackedStringArray = []
+	for w in words:
+		if w.is_empty():
+			continue
+		out.append(w.substr(0, 1).to_upper() + w.substr(1))
+	return " ".join(out)
+
+
 func show_boss_bar(b_name: String, _subtitle: String, current_hp: float, max_hp_val: float) -> void:
 	_boss_active = true
 	_boss_max_hp = maxf(1.0, max_hp_val)
@@ -271,7 +295,7 @@ func show_boss_bar(b_name: String, _subtitle: String, current_hp: float, max_hp_
 	_boss_dmg_hold = 0
 	_boss_dmg_alpha = 0.0
 	if boss_name_label:
-		boss_name_label.text = b_name.to_upper()
+		boss_name_label.text = _format_boss_title(b_name)
 	if boss_damage_label:
 		boss_damage_label.text = ""
 		boss_damage_label.modulate.a = 0.0
@@ -293,7 +317,7 @@ func update_boss_health(current_hp: float, max_hp_val: float, delta_amount: floa
 		_boss_dmg_hold = 48
 		_boss_dmg_alpha = 1.0
 		if boss_damage_label:
-			boss_damage_label.text = "-%d" % int(roundf(_boss_dmg_accum))
+			boss_damage_label.text = "%d" % int(roundf(_boss_dmg_accum))
 			boss_damage_label.modulate.a = 1.0
 	elif ratio > _boss_trail_ratio:
 		_boss_trail_ratio = ratio
@@ -312,8 +336,6 @@ func _apply_boss_bar() -> void:
 		boss_hp_fill.anchor_right = ratio
 	if boss_hp_trail_fill:
 		boss_hp_trail_fill.anchor_right = clampf(_boss_trail_ratio, ratio, 1.0)
-	if boss_hp_value_label:
-		boss_hp_value_label.text = "%d / %d" % [int(ceilf(_boss_hp)), int(roundf(_boss_max_hp))]
 
 
 func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> void:
@@ -371,11 +393,11 @@ func set_stamina(current_stamina: float, max_stamina: float, exhausted: bool = f
 	_apply_stamina_bar()
 
 
-func set_rage(current_rage: float, max_rage: float, active: bool) -> void:
-	_max_rage = maxf(1.0, max_rage)
-	_rage = clampf(current_rage, 0.0, _max_rage)
-	_rage_active = active
-	_apply_rage_bar()
+func set_acuity(current_acuity: float, max_acuity: float, active: bool) -> void:
+	_max_acuity = maxf(1.0, max_acuity)
+	_acuity = clampf(current_acuity, 0.0, _max_acuity)
+	_acuity_active = active
+	_apply_acuity_bar()
 
 
 func set_currencies(withershards: int, coins: int, delta_shards: int = 0, delta_coins: int = 0) -> void:
@@ -399,6 +421,22 @@ func set_currencies(withershards: int, coins: int, delta_shards: int = 0, delta_
 			coins_delta_label.modulate.a = 1.0
 
 
+func set_weapon_sheathed(sheathed: bool, mount_type: String = "none") -> void:
+	_weapon_sheathed = sheathed
+	_weapon_sheath_mount = mount_type
+	_apply_weapon_sheathe_visual()
+
+
+func _apply_weapon_sheathe_visual() -> void:
+	if slot_weapon_name:
+		slot_weapon_name.modulate.a = 0.56 if _weapon_sheathed else 1.0
+	if slot_weapon_tag:
+		if _weapon_sheathed:
+			slot_weapon_tag.text = "BACK" if _weapon_sheath_mount == "back" else "HIP"
+		else:
+			slot_weapon_tag.text = "ARM"
+
+
 func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) -> void:
 	if slot_spell_name:
 		var cost := float(slot_state.get("spell_cost", 20.0))
@@ -419,6 +457,7 @@ func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) 
 		slot_weapon_name.text = str(slot_state.get("main_hand_name", "UNARMED"))
 		if slot_weapon_bar:
 			slot_weapon_bar.color = slot_state.get("main_hand_color", Color(0.76, 0.74, 0.68))
+		_apply_weapon_sheathe_visual()
 
 	if slot_item_name:
 		var cnt := int(slot_state.get("consumable_count", 0))
@@ -473,7 +512,7 @@ func _apply_all_bars() -> void:
 	_apply_hp_bar()
 	_apply_arcane_bar()
 	_apply_stamina_bar()
-	_apply_rage_bar()
+	_apply_acuity_bar()
 
 
 func _apply_hp_bar() -> void:
@@ -502,8 +541,8 @@ func _apply_stamina_bar() -> void:
 		stamina_fill.anchor_right = ratio
 		if _stamina_exhausted:
 			stamina_fill.color = Color(0.80, 0.38, 0.18, 1.0)
-		elif _rage_active:
-			stamina_fill.color = Color(0.48, 0.90, 0.46, 1.0)
+		elif _acuity_active:
+			stamina_fill.color = Color(0.42, 0.84, 0.52, 1.0)
 		else:
 			stamina_fill.color = Color(0.24, 0.66, 0.36, 1.0)
 	if stamina_trail_fill:
@@ -515,22 +554,22 @@ func _apply_stamina_bar() -> void:
 		stamina_value_label.text = "%d / %d" % [int(floorf(_stamina)), int(roundf(_max_stamina))]
 
 
-func _apply_rage_bar() -> void:
-	var ratio := clampf(_rage / maxf(1.0, _max_rage), 0.0, 1.0)
-	if rage_fill:
-		rage_fill.anchor_right = ratio
-		if _rage_active:
+func _apply_acuity_bar() -> void:
+	var ratio := clampf(_acuity / maxf(1.0, _max_acuity), 0.0, 1.0)
+	if acuity_fill:
+		acuity_fill.anchor_right = ratio
+		if _acuity_active:
 			var pulse := 0.5 + 0.5 * sin(float(_pulse_tick) * 0.42)
-			rage_fill.color = Color(0.96, 0.32, 0.14).lerp(Color(1.0, 0.80, 0.26), pulse)
+			acuity_fill.color = Color(0.88, 0.78, 0.38).lerp(Color(1.0, 0.97, 0.80), pulse)
 		else:
-			rage_fill.color = Color(0.84, 0.32, 0.14, 1.0)
-	if _rage_frame_style:
-		_rage_frame_style.border_color = Color(1.0, 0.76, 0.26, 0.98) if _rage_active else Color(0.76, 0.42, 0.24, 0.80)
-	if rage_title_label:
-		rage_title_label.text = "▲ RAGE · ENHANCED" if _rage_active else "▲ RAGE"
-		rage_title_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.32) if _rage_active else Color(0.94, 0.70, 0.54, 0.94))
-	if rage_value_label:
-		rage_value_label.text = "+35% ATK" if _rage_active else "%d%%" % int(roundf(ratio * 100.0))
+			acuity_fill.color = Color(0.84, 0.74, 0.36, 1.0)
+	if _acuity_frame_style:
+		_acuity_frame_style.border_color = Color(1.0, 0.94, 0.62, 0.98) if _acuity_active else Color(0.74, 0.66, 0.36, 0.80)
+	if acuity_title_label:
+		acuity_title_label.text = "◈ ACUITY · UNBROKEN" if _acuity_active else "◈ ACUITY"
+		acuity_title_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.64) if _acuity_active else Color(0.92, 0.86, 0.62, 0.94))
+	if acuity_value_label:
+		acuity_value_label.text = "STAGGER+" if _acuity_active else "%d%%" % int(roundf(ratio * 100.0))
 
 
 func _physics_process(delta: float) -> void:
@@ -569,8 +608,8 @@ func _physics_process(delta: float) -> void:
 		_stamina_trail_ratio = sta_r
 		_apply_stamina_bar()
 
-	if _rage_active:
-		_apply_rage_bar()
+	if _acuity_active:
+		_apply_acuity_bar()
 
 	if _delta_hold_ticks > 0:
 		_delta_hold_ticks -= 1

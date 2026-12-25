@@ -17,6 +17,14 @@ const SLOT_LABELS: Dictionary = {
 	"accessory": "Accessory",
 }
 
+const WEAPON_GRADE_RANK: Dictionary = {
+	"unarmed": 0,
+	"dagger": 1,
+	"medium": 2,
+	"heavy": 3,
+	"colossal": 4,
+}
+
 # Master item catalog aligned with docs/Systems/Equipment & Inventory.md
 const ITEM_DB: Dictionary = {
 	# --- ARMAMENTS (main_hand) ---
@@ -27,9 +35,10 @@ const ITEM_DB: Dictionary = {
 		"slot": "main_hand",
 		"category": "gear",
 		"weapon_class": "Straight Sword",
+		"weapon_grade": "medium",
 		"weight": 4.5,
 		"color": Color(0.84, 0.86, 0.88),
-		"desc": "Balanced double-edged steel straight sword. Fast 1H slash combo, lunging thrust R2, and crisp recovery.",
+		"desc": "Balanced double-edged steel medium sword. Wielded two-handed with crisp swings and hip sheath.",
 		"stats": {"damage": 24.0, "poise": 6.0, "defense": 2.0},
 	},
 	"dragonslayer": {
@@ -39,9 +48,10 @@ const ITEM_DB: Dictionary = {
 		"slot": "main_hand",
 		"category": "gear",
 		"weapon_class": "Greatsword",
+		"weapon_grade": "heavy",
 		"weight": 18.0,
 		"color": Color(0.76, 0.84, 0.94),
-		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Massive iron slab with crushing cleaves and overhead slam.",
+		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Two-handed iron slab strapped across the back.",
 		"stats": {"damage": 38.0, "poise": 18.0, "defense": 4.0},
 	},
 	# --- ARMOR (head / chest / legs) ---
@@ -87,8 +97,8 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 1.8,
 		"color": Color(0.45, 0.88, 0.78),
-		"desc": "A carved iron censer shard resonating with Soul Shrine flame. Quickens breath and fuels fury.",
-		"stats": {"stamina_regen_mult": 0.20, "rage_gain_mult": 0.18},
+		"desc": "A carved iron censer shard resonating with Soul Shrine flame. Quickens breath and sharpens combat Acuity.",
+		"stats": {"stamina_regen_mult": 0.20, "acuity_gain_mult": 0.12},
 	},
 	"ember_talisman": {
 		"id": "ember_talisman",
@@ -97,9 +107,9 @@ const ITEM_DB: Dictionary = {
 		"slot": "off_hand",
 		"category": "gear",
 		"weight": 1.4,
-		"color": Color(0.96, 0.52, 0.24),
-		"desc": "Warm dragon-bone splinter steeped in Drael's old bloodline. Accelerates Rage buildup.",
-		"stats": {"rage_gain_mult": 0.35, "damage_mult": 0.08},
+		"color": Color(0.96, 0.80, 0.42),
+		"desc": "Warm dragon-bone splinter steeped in Drael's old bloodline. Heightens Acuity buildup on clean exchanges.",
+		"stats": {"acuity_gain_mult": 0.20, "damage_mult": 0.08},
 	},
 	# --- ACCESSORIES (accessory) ---
 	"shrine_sigil": {
@@ -149,17 +159,17 @@ const ITEM_DB: Dictionary = {
 		"desc": "Pale distilled Crater-dew. Restores 40 Arcane energy. Refills to 2 at Soul Shrines.",
 		"effect": {"restore_arcane": 40.0},
 	},
-	"fury_shard": {
-		"id": "fury_shard",
-		"name": "Fury Shard",
-		"short_name": "FURY SHARD",
+	"lucid_shard": {
+		"id": "lucid_shard",
+		"name": "Lucid Shard",
+		"short_name": "LUCID SHARD",
 		"slot": "consumable",
 		"category": "world",
 		"max_stack": 5,
 		"shrine_refill": 1,
-		"color": Color(1.0, 0.56, 0.22),
-		"desc": "Volatile splinter of wrathful resonance. Grants +50 Rage immediately.",
-		"effect": {"add_rage": 50.0},
+		"color": Color(0.96, 0.86, 0.48),
+		"desc": "Clear crystal splinter that steadies combat perception. Grants +18 Acuity immediately.",
+		"effect": {"add_acuity": 18.0},
 	},
 	# --- WORLD INVENTORY: KEY ITEMS ---
 	"shrine_bell": {
@@ -231,13 +241,34 @@ func _init_starter_loadout() -> void:
 	# Starter consumables (refilled on Soul Shrine rest)
 	add_world_item("crimson_vial", 3)
 	add_world_item("arcane_draught", 2)
-	add_world_item("fury_shard", 1)
+	add_world_item("lucid_shard", 1)
 	add_world_item("shrine_bell", 1)
 	active_consumable_id = "crimson_vial"
 
 
 func get_item_def(item_id: String) -> Dictionary:
 	return ITEM_DB.get(item_id, {})
+
+
+static func get_weapon_grade(weapon_id: String) -> String:
+	if weapon_id.is_empty():
+		return "unarmed"
+	var def: Dictionary = ITEM_DB.get(weapon_id, {})
+	return str(def.get("weapon_grade", "medium"))
+
+
+static func get_weapon_grade_rank(weapon_id: String) -> int:
+	return int(WEAPON_GRADE_RANK.get(get_weapon_grade(weapon_id), 0))
+
+
+static func is_weapon_two_handed(weapon_id: String) -> bool:
+	# Every sword graded above Dagger (medium, heavy, colossal) is held with two hands!
+	return get_weapon_grade_rank(weapon_id) > int(WEAPON_GRADE_RANK["dagger"])
+
+
+static func is_weapon_back_sheathed(weapon_id: String) -> bool:
+	# Swords graded above Broadsword / Medium (heavy, colossal) sheathe across the back; <= medium at the hip!
+	return get_weapon_grade_rank(weapon_id) > int(WEAPON_GRADE_RANK["medium"])
 
 
 func add_gear(item_id: String, auto_equip_if_empty: bool = false) -> bool:
@@ -359,7 +390,7 @@ func add_coins(amount: int) -> void:
 
 func get_owned_consumables() -> Array[String]:
 	var result: Array[String] = []
-	for item_id in ["crimson_vial", "arcane_draught", "fury_shard"]:
+	for item_id in ["crimson_vial", "arcane_draught", "lucid_shard"]:
 		if world_items.has(item_id):
 			result.append(item_id)
 	for k in world_items.keys():
@@ -439,7 +470,7 @@ func get_max_equip_load() -> float:
 	return 32.0 + float(endurance) * 2.4
 
 
-func get_effective_stats(rage_active: bool = false) -> Dictionary:
+func get_effective_stats(acuity_active: bool = false) -> Dictionary:
 	var bonus_hp := 0.0
 	var bonus_sta := 0.0
 	var bonus_arc := 0.0
@@ -447,7 +478,7 @@ func get_effective_stats(rage_active: bool = false) -> Dictionary:
 	var bonus_poise := 0.0
 	var bonus_dmg_mult := 0.0
 	var bonus_sta_regen := 0.0
-	var bonus_rage_gain := 0.0
+	var bonus_acuity_gain := 0.0
 
 	for slot in SLOT_ORDER:
 		var iid := str(equipped.get(slot, ""))
@@ -461,7 +492,7 @@ func get_effective_stats(rage_active: bool = false) -> Dictionary:
 		bonus_poise += float(stats.get("poise", 0.0))
 		bonus_dmg_mult += float(stats.get("damage_mult", 0.0))
 		bonus_sta_regen += float(stats.get("stamina_regen_mult", 0.0))
-		bonus_rage_gain += float(stats.get("rage_gain_mult", 0.0))
+		bonus_acuity_gain += float(stats.get("acuity_gain_mult", 0.0))
 
 	var max_hp := maxf(40.0, 80.0 + float(vitality) * 2.0 + bonus_hp)
 	var max_stamina := maxf(40.0, 70.0 + float(endurance) * 3.0 + bonus_sta)
@@ -474,17 +505,11 @@ func get_effective_stats(rage_active: bool = false) -> Dictionary:
 	var stamina_cost_mult := 1.0
 	var damage_taken_mult := maxf(0.40, 1.0 - defense * 0.012)
 	var move_speed_mult := 1.0
-	var rage_gain_mult := 1.0 + bonus_rage_gain
+	var acuity_gain_mult := 1.0 + bonus_acuity_gain
 
-	# RAGE UNLEASHED: Full Rage bar enhances core combat stats!
-	if rage_active:
-		phys_dmg_mult *= 1.35
-		arcane_dmg_mult *= 1.35
-		stamina_regen_mult *= 1.50
-		stamina_cost_mult *= 0.75
-		damage_taken_mult *= 0.80
-		move_speed_mult *= 1.12
-		poise += 20.0
+	# PEAK ACUITY (UNBROKEN): Every attack mini-staggers enemies & attacks cannot be canceled/interrupted!
+	if acuity_active:
+		poise += 60.0
 
 	return {
 		"max_hp": max_hp,
@@ -498,11 +523,11 @@ func get_effective_stats(rage_active: bool = false) -> Dictionary:
 		"stamina_cost_mult": stamina_cost_mult,
 		"damage_taken_mult": damage_taken_mult,
 		"move_speed_mult": move_speed_mult,
-		"rage_gain_mult": rage_gain_mult,
+		"acuity_gain_mult": acuity_gain_mult,
 		"equip_load": get_equip_load(),
 		"max_equip_load": get_max_equip_load(),
 		"total_weight": CombatImpactCalculator.get_player_total_weight(self),
-		"rage_active": rage_active,
+		"acuity_active": acuity_active,
 	}
 
 

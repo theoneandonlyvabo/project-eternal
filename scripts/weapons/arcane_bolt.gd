@@ -60,10 +60,11 @@ func _physics_process(delta: float) -> void:
 			if node.has_method("take_hit"):
 				var attacker_w: float = float(shooter.get_total_weight()) if (shooter and is_instance_valid(shooter) and shooter.has_method("get_total_weight")) else 65.0
 				var defender_w: float = float(node.get_total_weight()) if node.has_method("get_total_weight") else 78.0
-				var impact := CombatImpactCalculator.compute_hit_impact(attacker_w, defender_w, direction, "arcane", false, false, false)
+				var acuity_on: bool = bool(shooter.is_acuity_active()) if (shooter and is_instance_valid(shooter) and shooter.has_method("is_acuity_active")) else false
+				var impact := CombatImpactCalculator.compute_hit_impact(attacker_w, defender_w, direction, "arcane", false, acuity_on, false)
 				node.take_hit(damage, shooter, impact, next_pos, direction)
-			if shooter and is_instance_valid(shooter) and shooter.has_method("add_rage"):
-				shooter.add_rage(12.0)
+			if shooter and is_instance_valid(shooter) and shooter.has_method("add_acuity"):
+				shooter.add_acuity(4.0)
 			queue_free()
 			return
 

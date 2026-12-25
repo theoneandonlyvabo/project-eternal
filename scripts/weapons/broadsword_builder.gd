@@ -1,10 +1,10 @@
 extends RefCounted
 
-# Builds a classic dark-fantasy low-poly PSX 1H Straight Broadsword (~110 tris).
+# Builds a classic dark-fantasy low-poly PSX Medium Broadsword (~110 tris).
 # Coordinate convention matches RightHand -> HandPivot:
-#   Origin (0, 0, 0) = Right-hand grip center
-#   -Y = lower grip & faceted pommel (-0.19 .. +0.07)
-#   +Y = double-edged straight steel blade (+0.08 .. +0.98, total length ~1.17m)
+#   Origin (0, 0, 0) = Right-hand upper grip center
+#   -Y = two-handed bastard grip & faceted pommel (-0.21 .. +0.075, left hand grips at y=-0.11)
+#   +Y = double-edged straight steel blade (+0.08 .. +0.98, total length ~1.20m)
 #   Z  = blade cutting edge width (-0.042 .. +0.042 -> 0.084m wide)
 #   X  = blade thickness (-0.012 .. +0.012 -> 0.024m spine)
 
@@ -33,24 +33,24 @@ static func build_sword_node() -> Node3D:
 	# Central ricasso rain-guard collar
 	_add_box(root, Vector3(0.0, 0.105, 0.0), Vector3(0.042, 0.026, 0.095), guard_iron)
 
-	# 3. Leather-wrapped 1H grip (y = -0.125 .. +0.075)
+	# 3. Leather-wrapped two-handed bastard-sword grip (y = -0.185 .. +0.075 -> fits both hands cleanly!)
 	var handle := MeshInstance3D.new()
 	var hm := CylinderMesh.new()
-	hm.top_radius = 0.018
+	hm.top_radius = 0.019
 	hm.bottom_radius = 0.016
-	hm.height = 0.20
+	hm.height = 0.26
 	hm.radial_segments = 8
 	hm.rings = 1
 	handle.mesh = hm
 	handle.material_override = grip_leather
-	handle.position = Vector3(0.0, -0.025, 0.0)
+	handle.position = Vector3(0.0, -0.055, 0.0)
 	root.add_child(handle)
 
-	for wy in [-0.085, -0.025, 0.035]:
+	for wy in [-0.145, -0.085, -0.025, 0.035]:
 		var ring := MeshInstance3D.new()
 		var rm := CylinderMesh.new()
-		rm.top_radius = 0.020
-		rm.bottom_radius = 0.020
+		rm.top_radius = 0.021
+		rm.bottom_radius = 0.021
 		rm.height = 0.015
 		rm.radial_segments = 8
 		rm.rings = 1
@@ -59,7 +59,7 @@ static func build_sword_node() -> Node3D:
 		ring.position = Vector3(0.0, wy, 0.0)
 		root.add_child(ring)
 
-	# 4. Faceted octagonal wheel pommel (y = -0.155)
+	# 4. Faceted octagonal wheel pommel (y = -0.212)
 	var pommel := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = 0.032
@@ -70,7 +70,7 @@ static func build_sword_node() -> Node3D:
 	pommel.mesh = pm
 	pommel.material_override = guard_iron
 	pommel.rotation.z = PI * 0.5
-	pommel.position = Vector3(0.0, -0.152, 0.0)
+	pommel.position = Vector3(0.0, -0.212, 0.0)
 	root.add_child(pommel)
 
 	return root

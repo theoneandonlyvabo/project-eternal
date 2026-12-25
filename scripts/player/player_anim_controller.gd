@@ -275,14 +275,12 @@ func _apply_upper_body_filter(node: AnimationNode) -> void:
 		node.set_filter_path(NodePath("%GeneralSkeleton:" + str(bone)), true)
 
 
-func _ground_state_for_weapon(weapon_id: String) -> StringName:
-	match weapon_id:
-		"dragonslayer":
-			return &"GroundGS"
-		"broadsword":
-			return &"GroundSword1H"
-		_:
-			return &"GroundUnarmed"
+func _ground_state_for_weapon(weapon_id: String, is_sheathed: bool = false) -> StringName:
+	if weapon_id.is_empty() or is_sheathed:
+		return &"GroundUnarmed"
+	if InventorySystem.is_weapon_two_handed(weapon_id):
+		return &"GroundGS"
+	return &"GroundSword1H"
 
 
 # ---------------------------------------------------------------------------
@@ -298,13 +296,14 @@ func update_locomotion(
 	jumped: bool,
 	is_guarding: bool,
 	weapon_id: String,
-	loco_speed_scale: float = 1.0
+	loco_speed_scale: float = 1.0,
+	is_sheathed: bool = false
 ) -> void:
 	if anim_tree == null or _loco_playback == null or _is_dead:
 		return
 
 	# 1. Choose locomotion state machine target
-	var target_state: StringName = _ground_state_for_weapon(weapon_id)
+	var target_state: StringName = _ground_state_for_weapon(weapon_id, is_sheathed)
 	if jumped:
 		target_state = &"JumpStart"
 	elif not is_on_floor:
@@ -333,13 +332,13 @@ func update_locomotion(
 	_saved_loco_speed = clampf(loco_speed_scale, 0.55, 1.45)
 	anim_tree.set("parameters/LocoSpeed/scale", 0.0 if _hit_stop_frozen else _saved_loco_speed)
 
-	# 3. Upper-body Backpedal Weapon Carry overlay ONLY while retreating (so strafing uses pure authored HeavyStrafe/LightStrafe!)
-	var has_weapon := not weapon_id.is_empty()
-	if has_weapon and _carry_anim_node:
-		var carry_clip: StringName = &"MeleeLib/HeavyIdle" if weapon_id == "dragonslayer" else &"MeleeLib/LightIdle"
+	# 3. Upper-body Backpedal Weapon Carry overlay ONLY while retreating with an unsheathed weapon!
+	var has_drawn_weapon := not weapon_id.is_empty() and not is_sheathed
+	if has_drawn_weapon and _carry_anim_node:
+		var carry_clip: StringName = &"MeleeLib/HeavyIdle" if InventorySystem.is_weapon_two_handed(weapon_id) else &"MeleeLib/LightIdle"
 		if _carry_anim_node.animation != carry_clip:
 			_carry_anim_node.animation = carry_clip
-	var backpedaling := has_weapon and is_on_floor and not is_crouching and _loco_blend_pos.y < -0.14
+	var backpedaling := has_drawn_weapon and is_on_floor and not is_crouching and _loco_blend_pos.y < -0.14
 	var carry_target := 1.0 if backpedaling else 0.0
 	_carry_weight = move_toward(_carry_weight, carry_target, (1.0 / 0.12) * delta)
 	anim_tree.set("parameters/WeaponCarryBlend/blend_amount", _carry_weight)
@@ -419,7 +418,7 @@ func play_death() -> void:
 	_loco_playback.travel(&"Dead")
 
 
-func reset_alive(weapon_id: String = "") -> void:
+func reset_alive(weapon_id: String = "", is_sheathed: bool = false) -> void:
 	if anim_tree == null or _loco_playback == null:
 		return
 	_is_dead = false
@@ -429,7 +428,7 @@ func reset_alive(weapon_id: String = "") -> void:
 	_loco_blend_pos = Vector2.ZERO
 	_guard_weight = 0.0
 	_carry_weight = 0.0
-	var target: StringName = _ground_state_for_weapon(weapon_id)
+	var target: StringName = _ground_state_for_weapon(weapon_id, is_sheathed)
 	_current_loco_state = target
 	_loco_playback.start(target)
 

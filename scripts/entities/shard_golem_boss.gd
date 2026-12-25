@@ -83,6 +83,8 @@ var _hit_applied: bool = false
 var _last_attack: String = ""
 var _attack_cycle_idx: int = 0
 var _last_impact_pushed: bool = false
+var _last_impact_mini_staggered: bool = false
+var _mini_stagger_ticks: int = 0
 
 # Jump Smash trajectory state
 var _jump_start_pos: Vector3 = Vector3.ZERO
@@ -142,6 +144,10 @@ func get_hit_stop_ticks() -> int:
 
 func was_last_hit_pushed_back() -> bool:
 	return _last_impact_pushed
+
+
+func was_last_hit_mini_staggered() -> bool:
+	return _last_impact_mini_staggered
 
 
 func get_current_state() -> String:
@@ -319,6 +325,8 @@ func reset_for_shrine_respawn() -> void:
 	_hit_applied = false
 	_last_attack = ""
 	_attack_cycle_idx = 0
+	_last_impact_mini_staggered = false
+	_mini_stagger_ticks = 0
 	velocity = Vector3.ZERO
 	global_position = _spawn_pos
 	if _visual:
@@ -361,10 +369,22 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	var hs_frames := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)
 	_hit_stop_ticks = maxi(_hit_stop_ticks, hs_frames)
 	_last_impact_pushed = bool(impact.get("pushes_back", false))
+	_last_impact_mini_staggered = bool(impact.get("mini_stagger", false))
 	_hurt_flash_ticks = 6 + hs_frames
 
 	if hp <= 0.0:
 		_die(attacker)
+		return
+
+	# Peak Acuity (UNBROKEN) mini-stagger: visibly jolts & interrupts even the colossal Shard Golem!
+	if _last_impact_mini_staggered and _state != "jump_smash":
+		_mini_stagger_ticks = 12
+		_hide_all_telegraphs()
+		_state = "chase"
+		_state_tick = 0
+		_hit_applied = false
+		_cooldown_ticks = maxi(_cooldown_ticks, 12)
+		_spawn_rock_chips(spawn_p, Vector3.UP, 8)
 
 
 func _die(killer: Node3D) -> void:
@@ -418,6 +438,25 @@ func _physics_process(delta: float) -> void:
 			_visual.position = Vector3(j, 0.0, -j * 0.6)
 		if _hit_stop_ticks == 0 and _visual:
 			_visual.position = Vector3.ZERO
+		_update_debug_vis()
+		return
+
+	# Peak Acuity Mini-Stagger recoil on colossal boss (12 ticks = 0.40s brief jolt & interrupt!)
+	if _mini_stagger_ticks > 0:
+		_mini_stagger_ticks -= 1
+		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		var u := float(_mini_stagger_ticks) / 12.0
+		_pose_limbs(
+			Vector3(0.0, -0.18 * u, -0.22 * u),
+			Vector3(-0.34 * u, 0.16 * sin(u * PI), 0.0),
+			Vector3(-0.45 * u, 0.0, 0.55 * u + 0.18),
+			Vector3(-0.35 * u, 0.0, 0.0),
+			Vector3(-0.45 * u, 0.0, -0.55 * u - 0.18),
+			Vector3(-0.35 * u, 0.0, 0.0),
+			delta, 16.0
+		)
+		move_and_slide()
 		_update_debug_vis()
 		return
 
