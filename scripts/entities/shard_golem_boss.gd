@@ -501,13 +501,13 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		strike_dir.y = 0.0
 		strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
 
-	# Spawn brutal retro PSX blood + Withershard/rock shatter explosion
+	# Spawn cohesive PSX blood-gush VFX + Withershard rock chips
 	var spawn_p := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 2.2, 0.0))
 	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	var is_rip_vfx := bool(impact.get("is_riposte", false))
-	var burst_int := clampf(1.45 + applied_dmg / 24.0 + (0.75 if is_rip_vfx else 0.0), 1.35, 2.60)
+	var burst_int := clampf(1.05 + applied_dmg / 52.0 + (0.45 if is_rip_vfx else 0.0), 1.0, 1.75)
 	PsxBloodBurstScript.spawn_at(vfx_parent, spawn_p, strike_dir, burst_int)
-	_spawn_rock_chips(spawn_p, strike_dir, 14 if is_rip_vfx else 10)
+	_spawn_rock_chips(spawn_p, strike_dir, 9 if is_rip_vfx else 6)
 
 	# Dual-side Hit-Stop (1..5f) — Golem is 650kg so NEVER pushed back unless attacker > 650kg!
 	var hs_frames := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)

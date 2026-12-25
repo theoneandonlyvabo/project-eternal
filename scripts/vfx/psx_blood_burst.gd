@@ -1,23 +1,28 @@
 extends Node3D
 class_name PsxBloodBurst
 
-# Brutal, over-the-top retro PS1/PSX-style blood explosion VFX (30 TPS locked):
-#   1. Violent high-velocity directional arterial spray jet (nearest-neighbor pixel quads)
-#   2. Thick hanging crimson blood-mist impact cloud
-#   3. Heavy shower of chunky low-poly tumbling gore droplets & stretched streaks
-#   4. Brief crimson impact flash light & slash burst
-#   5. 3..5 large overlapping 16x16 nearest-neighbor floor blood pools sprayed along hit trajectory
+# Cohesive stylized PSX/Souls Blood Impact VFX (locked 30 TPS — NOT flakey confetti):
+#   1. Directional Blood-Gush Fan VFX: 2 crossed sculpted spray-fan sheets that snap outward
+#      along the strike trajectory and dissolve via crisp PSX alpha-scissor erosion
+#   2. Velocity-Aligned Liquid Blood Streaks: compact arc of 10..16 whipping crimson jets
+#      (particle_flag_align_y = true) — reads as fluid arterial arcs, never floating flakes/cubes
+#   3. Crisp 4-tick impact wound flash + brief red contact light
+#   4. 1..2 clean nearest-neighbor 16x16 floor blood splats along the exit vector
 # Deterministic lifetime cleanup at 30 TPS.
 
-static var _cached_spray_tex: ImageTexture = null
+static var _cached_fan_tex: ImageTexture = null
+static var _cached_streak_tex: ImageTexture = null
 static var _cached_splat_tex: ImageTexture = null
 
 var _life_ticks: int = 0
-var _max_life_ticks: int = 270 # 9.0s total (brutal burst + drenched floor pools fading cleanly)
-var _splat_mats: Array[StandardMaterial3D] = []
+var _max_life_ticks: int = 210 # 7.0s (impact VFX finishes in 10 ticks = 0.33s, floor pool fades cleanly)
+var _fan_pivot: Node3D = null
+var _fan_mat: StandardMaterial3D = null
+var _flash_pivot: Node3D = null
+var _flash_mat: StandardMaterial3D = null
 var _flash_light: OmniLight3D = null
-var _slash_burst: MeshInstance3D = null
-var _slash_mat: StandardMaterial3D = null
+var _splat_mats: Array[StandardMaterial3D] = []
+var _vfx_scale: float = 1.0
 
 
 static func spawn_at(parent: Node, world_pos: Vector3, hit_dir: Vector3, intensity: float = 1.0) -> PsxBloodBurst:
@@ -26,154 +31,122 @@ static func spawn_at(parent: Node, world_pos: Vector3, hit_dir: Vector3, intensi
 	var vfx := PsxBloodBurst.new()
 	parent.add_child(vfx)
 	vfx.global_position = world_pos
-	vfx._build_burst(hit_dir, clampf(intensity, 0.85, 2.6))
+	vfx._build_burst(hit_dir, clampf(intensity, 0.75, 1.75))
 	return vfx
 
 
 func _build_burst(hit_dir: Vector3, intensity: float) -> void:
-	var spray_dir := Vector3(hit_dir.x, 0.42, hit_dir.z)
+	_vfx_scale = intensity
+	var spray_dir := Vector3(hit_dir.x, 0.28, hit_dir.z)
 	if spray_dir.length_squared() < 0.001:
-		spray_dir = Vector3(0.0, 0.48, 1.0)
+		spray_dir = Vector3(0.0, 0.32, 1.0)
 	spray_dir = spray_dir.normalized()
 
-	var spray_tex := _get_spray_texture()
+	# Build orthonormal basis aligned with spray_dir (+Y of fan points along spray_dir!)
+	var ref_up := Vector3.UP if absf(spray_dir.dot(Vector3.UP)) < 0.92 else Vector3.RIGHT
+	var side_x := ref_up.cross(spray_dir).normalized()
+	var up_z := spray_dir.cross(side_x).normalized()
+	var fan_basis := Basis(side_x, spray_dir, up_z)
 
-	# Layer 1: Violent High-Velocity Arterial Gush (blasts far out the exit wound!)
-	var gush := CPUParticles3D.new()
-	gush.name = "PsxArterialGush"
-	gush.one_shot = true
-	gush.fixed_fps = 30
-	gush.explosiveness = 0.88
-	gush.amount = int(roundf(34.0 * intensity))
-	gush.lifetime = 0.62
-	gush.randomness = 0.42
-	gush.direction = spray_dir
-	gush.spread = 38.0
-	gush.initial_velocity_min = 4.8 * intensity
-	gush.initial_velocity_max = 11.2 * intensity
-	gush.gravity = Vector3(0.0, -17.5, 0.0)
-	gush.damping_min = 0.9
-	gush.damping_max = 2.4
-	gush.scale_amount_min = 0.90
-	gush.scale_amount_max = 2.15
+	# 1. Cohesive Directional Blood-Gush Fan VFX (2 crossed sculpted spray-fan sheets with PSX alpha-scissor erosion)
+	_fan_pivot = Node3D.new()
+	_fan_pivot.name = "BloodGushVFX"
+	_fan_pivot.basis = fan_basis
+	_fan_pivot.scale = Vector3(0.30, 0.20, 0.30) * intensity
+	add_child(_fan_pivot)
 
-	var gush_grad := Gradient.new()
-	gush_grad.set_color(0, Color(1.0, 0.06, 0.07, 1.0))
-	gush_grad.add_point(0.38, Color(0.76, 0.02, 0.04, 1.0))
-	gush_grad.add_point(0.78, Color(0.36, 0.01, 0.02, 0.92))
-	gush_grad.set_color(1, Color(0.18, 0.01, 0.01, 0.0))
-	gush.color_ramp = gush_grad
+	_fan_mat = StandardMaterial3D.new()
+	_fan_mat.albedo_texture = _get_gush_fan_texture()
+	_fan_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_fan_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	_fan_mat.alpha_scissor_threshold = 0.16
+	_fan_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_fan_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_fan_mat.albedo_color = Color(0.92, 0.06, 0.07, 1.0)
 
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.24, 0.24)
-	var qmat := StandardMaterial3D.new()
-	qmat.albedo_texture = spray_tex
-	qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	qmat.alpha_scissor_threshold = 0.30
-	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qmat.vertex_color_use_as_albedo = true
-	qmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	qm.material = qmat
-	gush.mesh = qm
-	add_child(gush)
-	gush.emitting = true
+	var fan_w := 0.82 * intensity
+	var fan_h := 1.18 * intensity
+	for angle_deg in [-24.0, 56.0]:
+		var sheet := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(fan_w, fan_h)
+		sheet.mesh = qm
+		sheet.material_override = _fan_mat
+		sheet.position = Vector3(0.0, fan_h * 0.44, 0.0)
+		sheet.rotation = Vector3(0.0, deg_to_rad(float(angle_deg)), 0.0)
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fan_pivot.add_child(sheet)
 
-	# Layer 2: Thick Dramatic Crimson Mist Cloud bursting all around the wound!
-	var mist := CPUParticles3D.new()
-	mist.name = "PsxBloodMist"
-	mist.one_shot = true
-	mist.fixed_fps = 30
-	mist.explosiveness = 0.95
-	mist.amount = int(roundf(20.0 * intensity))
-	mist.lifetime = 0.56
-	mist.randomness = 0.45
-	mist.direction = (spray_dir + Vector3(0.0, 0.30, 0.0)).normalized()
-	mist.spread = 115.0
-	mist.initial_velocity_min = 1.6 * intensity
-	mist.initial_velocity_max = 5.4 * intensity
-	mist.gravity = Vector3(0.0, -5.2, 0.0)
-	mist.damping_min = 4.5
-	mist.damping_max = 7.5
-	mist.scale_amount_min = 1.10
-	mist.scale_amount_max = 2.40
+	# 2. Compact Velocity-Aligned Liquid Blood Streaks (10..16 whipping arcs — ZERO confetti squares or cubes!)
+	var streaks := CPUParticles3D.new()
+	streaks.name = "BloodLiquidStreaks"
+	streaks.one_shot = true
+	streaks.fixed_fps = 30
+	streaks.explosiveness = 0.90
+	streaks.amount = clampi(int(roundf(10.0 * intensity)), 8, 16)
+	streaks.lifetime = 0.36
+	streaks.randomness = 0.30
+	streaks.direction = (spray_dir + Vector3(0.0, 0.22, 0.0)).normalized()
+	streaks.spread = 34.0
+	streaks.initial_velocity_min = 4.6 * intensity
+	streaks.initial_velocity_max = 8.4 * intensity
+	streaks.gravity = Vector3(0.0, -19.5, 0.0)
+	streaks.damping_min = 1.4
+	streaks.damping_max = 2.8
+	streaks.particle_flag_align_y = true
+	streaks.scale_amount_min = 0.75
+	streaks.scale_amount_max = 1.35
 
-	var mist_grad := Gradient.new()
-	mist_grad.set_color(0, Color(0.88, 0.04, 0.06, 0.95))
-	mist_grad.add_point(0.55, Color(0.48, 0.01, 0.03, 0.78))
-	mist_grad.set_color(1, Color(0.16, 0.0, 0.01, 0.0))
-	mist.color_ramp = mist_grad
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.98, 0.07, 0.08, 1.0))
+	grad.add_point(0.55, Color(0.62, 0.02, 0.03, 1.0))
+	grad.set_color(1, Color(0.26, 0.01, 0.02, 0.0))
+	streaks.color_ramp = grad
 
-	var mqm := QuadMesh.new()
-	mqm.size = Vector2(0.32, 0.32)
-	var mmat := StandardMaterial3D.new()
-	mmat.albedo_texture = spray_tex
-	mmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mmat.vertex_color_use_as_albedo = true
-	mmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mqm.material = mmat
-	mist.mesh = mqm
-	add_child(mist)
-	mist.emitting = true
+	var sqm := QuadMesh.new()
+	sqm.size = Vector2(0.065, 0.36)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_texture = _get_streak_texture()
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	smat.alpha_scissor_threshold = 0.32
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.vertex_color_use_as_albedo = true
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sqm.material = smat
+	streaks.mesh = sqm
+	add_child(streaks)
+	streaks.emitting = true
 
-	# Layer 3: Heavy Shower of Chunky Low-Poly Tumbling Gore Droplets & Clots!
-	var chunks := CPUParticles3D.new()
-	chunks.name = "PsxBloodChunks"
-	chunks.one_shot = true
-	chunks.fixed_fps = 30
-	chunks.explosiveness = 0.92
-	chunks.amount = int(roundf(24.0 * intensity))
-	chunks.lifetime = 0.76
-	chunks.randomness = 0.38
-	chunks.direction = (spray_dir + Vector3(0.0, 0.55, 0.0)).normalized()
-	chunks.spread = 68.0
-	chunks.initial_velocity_min = 3.6 * intensity
-	chunks.initial_velocity_max = 9.4 * intensity
-	chunks.gravity = Vector3(0.0, -18.5, 0.0)
-	chunks.angular_velocity_min = -540.0
-	chunks.angular_velocity_max = 540.0
-	chunks.scale_amount_min = 0.75
-	chunks.scale_amount_max = 1.95
+	# 3. Sharp 4-tick Contact Slash-Core Flash + Brief Crimson Light
+	_flash_pivot = Node3D.new()
+	_flash_pivot.name = "ImpactFlashVFX"
+	_flash_pivot.basis = fan_basis
+	add_child(_flash_pivot)
 
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.062, 0.044, 0.095)
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.68, 0.02, 0.03)
-	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.material = bmat
-	chunks.mesh = bm
-	add_child(chunks)
-	chunks.emitting = true
+	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_flash_mat.albedo_color = Color(1.0, 0.24, 0.20, 0.92)
 
-	# Layer 4: Brief Over-the-Top Crimson Impact Slash Burst & Red Flash Light
-	_slash_burst = MeshInstance3D.new()
-	_slash_burst.name = "PsxImpactBurst"
-	var sm := SphereMesh.new()
-	sm.radius = 0.24 * clampf(intensity, 0.9, 1.8)
-	sm.height = 0.48 * clampf(intensity, 0.9, 1.8)
-	sm.radial_segments = 6
-	sm.rings = 3
-	_slash_burst.mesh = sm
-	_slash_mat = StandardMaterial3D.new()
-	_slash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_slash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_slash_mat.albedo_color = Color(1.0, 0.14, 0.14, 0.90)
-	_slash_burst.material_override = _slash_mat
-	_slash_burst.scale = Vector3(1.5, 0.55, 1.5)
-	_slash_burst.rotation = Vector3(randf_range(-0.6, 0.6), randf_range(0.0, TAU), randf_range(-0.6, 0.6))
-	add_child(_slash_burst)
+	for rot_z in [0.0, 90.0]:
+		var fquad := MeshInstance3D.new()
+		var fqm := QuadMesh.new()
+		fqm.size = Vector2(0.55 * intensity, 0.14 * intensity)
+		fquad.mesh = fqm
+		fquad.material_override = _flash_mat
+		fquad.rotation = Vector3(0.0, 0.0, deg_to_rad(float(rot_z) + randf_range(-20.0, 20.0)))
+		fquad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flash_pivot.add_child(fquad)
 
 	_flash_light = OmniLight3D.new()
-	_flash_light.light_color = Color(1.0, 0.12, 0.10)
-	_flash_light.light_energy = 3.2 * clampf(intensity, 0.9, 2.0)
-	_flash_light.omni_range = 3.4 * clampf(intensity, 0.9, 1.6)
+	_flash_light.light_color = Color(1.0, 0.16, 0.12)
+	_flash_light.light_energy = 2.4 * clampf(intensity, 0.85, 1.5)
+	_flash_light.omni_range = 2.6
 	add_child(_flash_light)
 
-	# Layer 5: 3..5 Heavy Overlapping Floor Blood Pools sprayed across the ground!
+	# 4. Clean 1..2 Ground Pixel Blood Pools along the exit arc
 	_spawn_floor_splats(spray_dir, intensity)
 
 
@@ -191,27 +164,26 @@ func _spawn_floor_splats(spray_dir: Vector3, intensity: float) -> void:
 		flat_dir = flat_dir.normalized()
 	var side_dir := flat_dir.cross(Vector3.UP).normalized()
 
-	var count := clampi(int(roundf(2.6 + intensity * 1.4)), 3, 5)
+	var count := 2 if intensity >= 1.25 else 1
 	for i in range(count):
-		var forward_dist := lerpf(0.25, 2.15 * clampf(intensity * 0.72, 0.85, 1.45), float(i) / float(maxi(1, count - 1))) + randf_range(-0.18, 0.25)
-		var lateral_off := randf_range(-0.65, 0.65) * (0.5 + float(i) * 0.25)
+		var forward_dist := (0.42 + float(i) * 0.72) * clampf(intensity * 0.85, 0.85, 1.30) + randf_range(-0.10, 0.16)
+		var lateral_off := randf_range(-0.28, 0.28)
 		var offset_xz := flat_dir * forward_dist + side_dir * lateral_off
 		var from_p := global_position + offset_xz + Vector3(0.0, 0.65, 0.0)
-		var to_p := global_position + offset_xz + Vector3(0.0, -3.2, 0.0)
+		var to_p := global_position + offset_xz + Vector3(0.0, -3.0, 0.0)
 		var q := PhysicsRayQueryParameters3D.create(from_p, to_p, 1)
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			continue
 		var n: Vector3 = hit["normal"]
-		if n.y < 0.72:
+		if n.y < 0.75:
 			continue
 
 		var hit_p: Vector3 = hit["position"]
 		var splat := MeshInstance3D.new()
 		splat.name = "PsxFloorSplat_%d" % i
 		var quad := QuadMesh.new()
-		var base_sz := lerpf(0.62, 1.38, clampf((intensity - 0.7) / 1.5, 0.0, 1.0))
-		var sz := base_sz * (1.12 if i == 0 else randf_range(0.58, 1.05))
+		var sz := lerpf(0.50, 0.92, clampf((intensity - 0.75) / 1.0, 0.0, 1.0)) * (1.0 if i == 0 else 0.72)
 		quad.size = Vector2(sz, sz)
 		splat.mesh = quad
 		var mat := StandardMaterial3D.new()
@@ -219,13 +191,12 @@ func _spawn_floor_splats(spray_dir: Vector3, intensity: float) -> void:
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var shade := randf_range(0.42, 0.68)
-		mat.albedo_color = Color(shade, 0.015, 0.025, 0.92)
+		mat.albedo_color = Color(0.52, 0.02, 0.03, 0.88)
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		splat.material_override = mat
 		splat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(splat)
-		splat.global_position = hit_p + Vector3(0.0, 0.014 + float(i) * 0.002, 0.0)
+		splat.global_position = hit_p + Vector3(0.0, 0.015 + float(i) * 0.002, 0.0)
 		splat.rotation = Vector3(-PI * 0.5, randf_range(0.0, TAU), 0.0)
 		_splat_mats.append(mat)
 
@@ -233,62 +204,110 @@ func _spawn_floor_splats(spray_dir: Vector3, intensity: float) -> void:
 func _physics_process(_delta: float) -> void:
 	_life_ticks += 1
 
-	# Rapid 5-tick explosive impact slash burst & red flash light decay
-	if _life_ticks <= 6:
-		var t := float(_life_ticks) / 6.0
-		if _slash_burst != null and is_instance_valid(_slash_burst) and _slash_mat != null:
-			_slash_burst.scale = Vector3(lerpf(1.4, 3.2, t), lerpf(0.6, 0.14, t), lerpf(1.4, 3.2, t))
-			_slash_mat.albedo_color.a = lerpf(0.90, 0.0, t)
+	# 1. Directional Blood-Gush Fan VFX: snap-expand ticks 1..4, then step-erode via PSX alpha-scissor ticks 5..10!
+	if _fan_pivot != null and is_instance_valid(_fan_pivot) and _fan_mat != null:
+		if _life_ticks <= 4:
+			var t := float(_life_ticks) / 4.0
+			var sx := lerpf(0.35, 1.12, t) * _vfx_scale
+			var sy := lerpf(0.24, 1.28, sqrt(t)) * _vfx_scale
+			_fan_pivot.scale = Vector3(sx, sy, sx)
+			_fan_mat.alpha_scissor_threshold = lerpf(0.14, 0.24, t)
+			_fan_mat.albedo_color = Color(0.96, 0.07, 0.08).lerp(Color(0.68, 0.02, 0.03), t * 0.65)
+		elif _life_ticks <= 10:
+			var t := float(_life_ticks - 4) / 6.0
+			var sx := lerpf(1.12, 1.32, t) * _vfx_scale
+			var sy := lerpf(1.28, 1.48, t) * _vfx_scale
+			_fan_pivot.scale = Vector3(sx, sy, sx)
+			_fan_mat.alpha_scissor_threshold = lerpf(0.24, 0.94, t)
+			_fan_mat.albedo_color = Color(0.68, 0.02, 0.03).lerp(Color(0.28, 0.01, 0.02), t)
+		else:
+			_fan_pivot.queue_free()
+			_fan_pivot = null
+
+	# 2. Razor-sharp 4-tick Contact Impact Flash & Red Light
+	if _life_ticks <= 4:
+		var ft := float(_life_ticks) / 4.0
+		if _flash_pivot != null and is_instance_valid(_flash_pivot) and _flash_mat != null:
+			_flash_pivot.scale = Vector3(lerpf(0.8, 1.85, ft), lerpf(0.8, 1.85, ft), 1.0)
+			_flash_mat.albedo_color.a = lerpf(0.92, 0.0, ft)
 		if _flash_light != null and is_instance_valid(_flash_light):
-			_flash_light.light_energy = lerpf(3.2, 0.0, t)
-	elif _slash_burst != null and is_instance_valid(_slash_burst):
-		_slash_burst.queue_free()
-		_slash_burst = null
+			_flash_light.light_energy = lerpf(2.4, 0.0, ft)
+	elif _flash_pivot != null and is_instance_valid(_flash_pivot):
+		_flash_pivot.queue_free()
+		_flash_pivot = null
 		if _flash_light != null and is_instance_valid(_flash_light):
 			_flash_light.queue_free()
 			_flash_light = null
 
-	if not _splat_mats.is_empty() and _life_ticks > 195:
-		var fade_t := clampf(float(_life_ticks - 195) / float(maxi(1, _max_life_ticks - 195)), 0.0, 1.0)
-		var a := lerpf(0.92, 0.0, fade_t)
+	# 3. Fade floor splats cleanly at end of lifetime
+	if not _splat_mats.is_empty() and _life_ticks > 150:
+		var fade_t := clampf(float(_life_ticks - 150) / float(maxi(1, _max_life_ticks - 150)), 0.0, 1.0)
+		var a := lerpf(0.88, 0.0, fade_t)
 		for m in _splat_mats:
 			if m != null:
 				m.albedo_color.a = a
+
 	if _life_ticks >= _max_life_ticks:
 		queue_free()
 
 
-static func _get_spray_texture() -> ImageTexture:
-	if _cached_spray_tex != null:
-		return _cached_spray_tex
-	# Jagged chunky 8x8 PSX pixel gore splat mask
-	var pattern := [
-		"..X.....",
-		".XXXX.X.",
-		"XXXXXXX.",
-		".XXXXXX.",
-		"XXXXXXX.",
-		".XXXX.X.",
-		"..XX..X.",
-		"....X...",
-	]
-	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	for y in range(8):
-		var row: String = pattern[y]
+static func _get_gush_fan_texture() -> ImageTexture:
+	if _cached_fan_tex != null:
+		return _cached_fan_tex
+	# Cohesive 32x32 PSX directional blood-spray fan VFX texture with graduated density
+	# so alpha_scissor_threshold animates a clean organic splash-dissolve from edges inward!
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		# v = 0 at wound origin (bottom y=31), v = 1 at outer tip (top y=0)
+		var v := 1.0 - (float(y) / 31.0)
+		for x in range(32):
+			var u := (float(x) - 15.5) / 15.5 # -1..+1 horizontally
+			var abs_u := absf(u)
+			# Sculpted sweeping arterial fan envelope (narrow neck at wound, flares smoothly outward)
+			var half_width := lerpf(0.16, 0.92, pow(v, 0.68))
+			var ang := atan2(u, maxf(0.08, v))
+			# 5 sculpted liquid rib-tendrils radiating from the wound (cohesive sheet, not dots!)
+			var ribs := 0.5 + 0.5 * cos(ang * 9.5 + v * 1.4)
+			var tip_cut := 0.62 + 0.36 * ribs
+			var edge_dist := half_width - abs_u
+			if v < 0.04 or v > tip_cut or edge_dist <= 0.0:
+				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+				continue
+			var core_density := clampf(edge_dist / maxf(0.12, half_width), 0.0, 1.0)
+			var tip_density := clampf((tip_cut - v) / 0.42, 0.0, 1.0)
+			var rib_boost := lerpf(0.58, 1.0, ribs)
+			var alpha := clampf(core_density * tip_density * rib_boost * 1.45, 0.0, 1.0)
+			# Quantize to crisp PSX 4-step shade bands
+			var shade := 1.0 if alpha > 0.72 else (0.78 if alpha > 0.44 else 0.52)
+			img.set_pixel(x, y, Color(shade, shade, shade, alpha))
+	_cached_fan_tex = ImageTexture.create_from_image(img)
+	return _cached_fan_tex
+
+
+static func _get_streak_texture() -> ImageTexture:
+	if _cached_streak_tex != null:
+		return _cached_streak_tex
+	# Sleek 8x24 tapered liquid crimson streak aligned to velocity arc!
+	var img := Image.create(8, 24, false, Image.FORMAT_RGBA8)
+	for y in range(24):
+		var v := 1.0 - (float(y) / 23.0) # 0 = tail, 1 = leading droplet tip
+		# Bulbous head near v=0.82, long sharp tail down to v=0.05
+		var w := sin(clampf(v, 0.0, 1.0) * PI) * lerpf(0.35, 1.0, v)
 		for x in range(8):
-			if row[x] == "X":
-				var shade := 1.0 if ((x + y) % 3 != 0) else 0.68
+			var u := absf((float(x) - 3.5) / 3.5)
+			if u <= w and v >= 0.06:
+				var shade := 1.0 if v > 0.55 else 0.70
 				img.set_pixel(x, y, Color(shade, shade, shade, 1.0))
 			else:
 				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
-	_cached_spray_tex = ImageTexture.create_from_image(img)
-	return _cached_spray_tex
+	_cached_streak_tex = ImageTexture.create_from_image(img)
+	return _cached_streak_tex
 
 
 static func _get_splat_texture() -> ImageTexture:
 	if _cached_splat_tex != null:
 		return _cached_splat_tex
-	# Heavy jagged 16x16 retro PSX blood pool splatter
+	# Crisp jagged 16x16 retro PSX blood pool splatter
 	var pattern := [
 		".....X..........",
 		"....XXXX...X....",

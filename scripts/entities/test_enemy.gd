@@ -669,11 +669,11 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			_detect_ticks = detect_time_ticks
 			_lose_sight_ticks = 0
 
-	# Spawn brutal PSX pixelated blood explosion + gore chunks + drenched floor pools
+	# Spawn cohesive stylized PSX blood-gush VFX + liquid streaks + floor splat
 	var blood_pos := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 1.08, 0.0))
 	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	var is_rip_vfx := bool(impact.get("is_riposte", false))
-	var blood_intensity := clampf(1.25 + damage / 22.0 + (0.75 if is_rip_vfx else 0.0) + (0.45 if hp <= 0.0 else 0.0), 1.15, 2.60)
+	var blood_intensity := clampf(0.85 + damage / 48.0 + (0.45 if is_rip_vfx else 0.0) + (0.25 if hp <= 0.0 else 0.0), 0.85, 1.70)
 	PsxBloodBurstScript.spawn_at(vfx_parent, blood_pos, strike_dir, blood_intensity)
 
 	# Dual-side Hit-Stop (1..5 frames @ 30 TPS) & Weight-Based Pushback Calculator
