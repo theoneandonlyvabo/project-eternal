@@ -14,11 +14,16 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
 - Miniature roadside shrine (~`1.38m` tall, roughly `3/4` of [[Eterna]]'s `1.78m` height) resting on a tapered mossy concrete pillar pedestal.
 - Weathered dark-timber chamber with sloped overhanging patina roof + ridge beam, housing a central hanging lantern that emits a **breathing glowing green light** and **Minecraft-style `8×8` 4-frame pixel billboard flipbook** green soul wisps (`scenes/props/soul_shrine.tscn`, following [[VISUAL_STYLE]]).
 
-## Rest, Stat Leveling, Path Communion & Death/Respawn Loop (30 TPS)
-- **Kindle, Sit & Rest (`E` / `Y`)**: Interacting with a Soul Shrine sets it as the active respawn checkpoint, restores HP/Arcane/Stamina to full, refills shrine-bound consumables (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`) in [[Equipment & Inventory]], clears combat state, resets world enemies, **visibly sits [[Eterna]] down before the shrine** (`UAL/Sitting_Enter` → `UAL/Sitting_Idle`), and opens **`SoulShrineUI`**:
-  - **Level Up ([[Withershards]])**: Spend [[Withershards]] (escalating cost `40 + (level - 1) × 25`) to upgrade [[Core Stats]] (`Vitality`, `Endurance`, `Strength`, `Magicka`) with live derived stat previews.
-  - **Walk a Path ([[Path System]])**: Swear or switch between active Paths directly at the shrine.
-  - **Stand Up (`Esc` / `B` / `Leave`)**: Closes the shrine menu and stands [[Eterna]] up smoothly (`UAL/Sitting_Exit`).
+## Rest Ritual (Emerald-Green Fog), Hub Menu & Death/Respawn Loop (30 TPS)
+- **Kindle, Sit & Emerald-Green Fog Veil (`E` / `Y`)**: Interacting with a Soul Shrine does **not** jump straight into a menu. Instead, it plays a *Dark Souls*-style atmospheric rest transition (`42` ticks @ 30 TPS):
+  1. **Sit & Fog Engulf (`ticks 0..16`)**: HUD hides while [[Eterna]] sits down before the shrine (`UAL/Sitting_Enter` → `UAL/Sitting_Idle`). A PSX-dithered **emerald-green swirling fog** (`SoulShrineUI` `GreenFogOverlay` + temporary 3D `WorldEnvironment` emerald fog) rolls in from the screen edges until the entire world disappears completely into green mist (`fog_intensity = 1.0`).
+  2. **Hidden World Reset (`ticks 16..28`)**: Behind the opaque green fog veil, the shrine is set as the active respawn checkpoint, HP/Arcane/Guard Posture restore to full, shrine-bound consumables (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`) refill in [[Equipment & Inventory]], combat state clears, and world enemies reset silently.
+  3. **Fog Clears (`ticks 28..42`)**: Once [[Eterna]] is seated, the emerald fog dissipates (`fog_intensity → 0.0`), the HUD returns, and the left-side **Soul Shrine Hub Menu** opens while keeping the seated character and shrine visible in frame.
+- **Soul Shrine Hub Menu (`SoulShrineUI`)**:
+  - **Level Up ([[Withershards]])**: Opens the ascension sub-panel to spend [[Withershards]] (escalating cost `40 + (level - 1) × 25`) on [[Core Stats]] (`Vitality`, `Endurance`, `Strength`, `Magicka`) with live derived stat previews.
+  - **Walk a Path ([[Path System]])**: Opens the Path communion sub-panel to swear or switch between active Paths directly at the shrine.
+  - **Open Inventory ([[Equipment & Inventory]])**: Opens `InventoryUI` while remaining seated at the shrine; closing `InventoryUI` returns straight back to the Soul Shrine Hub.
+  - **Resume (`Resume` / `Esc` / `B`)**: Closes the Hub menu and plays the full **stand-up animation (`UAL/Sitting_Exit`, `28` ticks)** before returning movement control.
 - **Death & Respawn Sequence (`DeathOverlayUI`)**:
   1. Player collapses cleanly onto the ground (`MeleeLib/Die1`).
   2. Screen fades to black while **`Y O U   D I E D`** fades in across a dark crimson band.

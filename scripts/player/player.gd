@@ -147,6 +147,17 @@ var _in_inventory: bool = false
 var _in_shrine_menu: bool = false
 var _in_service_menu: bool = false
 var _is_sitting_at_shrine: bool = false
+var _shrine_phase: String = "" # "" | "sitting_down" | "seated_menu" | "seated_inventory" | "standing_up"
+var _shrine_phase_ticks: int = 0
+var _shrine_was_kindled: bool = false
+var _shrine_world_env: WorldEnvironment = null
+var _shrine_saved_fog_enabled: bool = false
+var _shrine_saved_fog_color: Color = Color(0.5, 0.6, 0.7)
+var _shrine_saved_fog_density: float = 0.01
+const SHRINE_FOG_IN_TICKS: int = 16
+const SHRINE_FOG_HOLD_TICKS: int = 28
+const SHRINE_FOG_CLEAR_TICKS: int = 42
+const SHRINE_STAND_TICKS: int = 28
 var _shrine_ui: CanvasLayer = null
 var _blacksmith_ui: CanvasLayer = null
 var _shop_ui: CanvasLayer = null
@@ -246,11 +257,11 @@ var _riposte_stage2_damage: float = 0.0
 var _riposte_weapon_id: String = ""
 var _riposte_align_pos: Vector3 = Vector3.ZERO
 var _riposte_align_yaw: float = 0.0
-const RIPOSTE_IMPACT1_TICK: int = 11
-const RIPOSTE_STAGE2_ANIM_TICK: int = 16
-const RIPOSTE_IMPACT2_TICK: int = 27
-const RIPOSTE_CANCEL_TICK: int = 35
-const RIPOSTE_TOTAL_TICKS: int = 40
+const RIPOSTE_IMPACT1_TICK: int = 16
+const RIPOSTE_STAGE2_ANIM_TICK: int = 24
+const RIPOSTE_IMPACT2_TICK: int = 44
+const RIPOSTE_CANCEL_TICK: int = 56
+const RIPOSTE_TOTAL_TICKS: int = 64
 
 const COMBO_CHAIN_WINDOW_TICKS: int = 28 # ~0.93s @ 30 TPS generous window after attack ends to trigger combo!
 
@@ -329,6 +340,7 @@ func _ready() -> void:
 	_shrine_ui.name = "SoulShrineUI"
 	add_child(_shrine_ui)
 	_shrine_ui.shrine_menu_closed.connect(_on_shrine_menu_closed)
+	_shrine_ui.shrine_inventory_requested.connect(_on_shrine_inventory_requested)
 
 	_blacksmith_ui = BlacksmithUIScript.new()
 	_blacksmith_ui.name = "BlacksmithUI"
@@ -588,6 +600,13 @@ func _on_inventory_closed() -> void:
 		screen_stack.pop_screen("inventory")
 	_in_inventory = false
 	_dialogue_exit_cooldown_ticks = 4
+	if _shrine_phase == "seated_inventory" and _shrine_ui != null:
+		_shrine_phase = "seated_menu"
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		_shrine_ui.return_from_inventory()
+		if screen_stack and _shrine_ui.root_control:
+			screen_stack.push_screen("soul_shrine", _shrine_ui.root_control, _shrine_ui.get_default_focus_control())
+		return
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -630,16 +649,38 @@ func _on_service_menu_closed() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
+func _on_shrine_inventory_requested() -> void:
+	if _shrine_phase != "seated_menu" or inventory_ui == null or inventory == null:
+		return
+	if screen_stack:
+		screen_stack.pop_screen("soul_shrine")
+	if _shrine_ui:
+		_shrine_ui.hide_for_inventory()
+	_shrine_phase = "seated_inventory"
+	_in_inventory = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad)
+	if screen_stack and inventory_ui.root_control:
+		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
+
+
 func _on_shrine_menu_closed() -> void:
 	if screen_stack:
 		screen_stack.pop_screen("soul_shrine")
-	_in_shrine_menu = false
-	_is_sitting_at_shrine = false
 	_dialogue_exit_cooldown_ticks = 6
-	if _anim_ctrl:
-		_anim_ctrl.exit_sit_rest(equipped_weapon, _is_weapon_sheathed, is_dual_wielding_drawn())
 	_recalculate_stats(false)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if _is_sitting_at_shrine:
+		# Play full stand-up animation (UAL/Sitting_Exit) before returning movement control!
+		_shrine_phase = "standing_up"
+		_shrine_phase_ticks = 0
+		if _anim_ctrl:
+			_anim_ctrl.exit_sit_rest(equipped_weapon, _is_weapon_sheathed, is_dual_wielding_drawn())
+	else:
+		_shrine_phase = ""
+		_in_shrine_menu = false
+		if player_hud and player_hud.has_method("set_hud_visible"):
+			player_hud.set_hud_visible(true)
 
 
 func _on_inventory_consumable_used(item_id: String) -> void:
@@ -822,7 +863,11 @@ func _physics_process(delta: float) -> void:
 			dialogue_camera.fov = lerpf(dialogue_camera.fov, 40.0, clampf(8.0 * delta, 0.0, 1.0))
 		return
 
-	if _in_inventory or _in_shrine_menu or _in_service_menu:
+	if _in_shrine_menu:
+		_step_soul_shrine_rest(delta)
+		return
+
+	if _in_inventory or _in_service_menu:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -1665,7 +1710,10 @@ func grant_currency(shards: int, coins_amount: int, banner_text: String = "") ->
 
 
 func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
+	if _in_shrine_menu or _is_dead:
+		return
 	_active_shrine = shrine
+	_shrine_was_kindled = was_already_kindled
 	if shrine and shrine.has_method("get_respawn_pose"):
 		var pose: Dictionary = shrine.get_respawn_pose(global_position)
 		_respawn_pos = pose.get("pos", global_position)
@@ -1678,35 +1726,115 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	_clear_combat_states()
 	_set_crouch(false)
 	velocity = Vector3.ZERO
-	_guard_posture_regen_delay = 0
-	var healed := max_hp - hp
-	hp = max_hp
-	guard_posture = max_guard_posture
-	arcane = max_arcane
-	if inventory:
-		inventory.refill_shrine_consumables()
-
-	health_changed.emit(hp, max_hp, healed if healed > 0.5 else 0.0)
-	arcane_changed.emit(arcane, max_arcane, false)
-	var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
-	banner_requested.emit(msg, Color(0.42, 0.96, 0.70), 82)
-
-	# Bonfire loop: sit visibly at the Soul Shrine, restore world enemies, and open Stat Level-Up & Path menu!
 	_combat_timer_ticks = 0
 	_set_combat_state(false)
-	_reset_world_enemies()
+
+	# Dark Souls-style emerald-green fog sit-down ritual:
+	#   1. Play Sitting_Enter immediately while thick swirling green fog engulfs screen (menu stays CLOSED!)
+	#   2. Behind peak green fog (tick 22): heal vitals, refill vials & reset world enemies!
+	#   3. Once seated into Sitting_Idle (tick 42): green fog parts cleanly -> open Shrine Hub (Level Up / Path / Inventory / Resume)!
 	_is_sitting_at_shrine = true
+	_in_shrine_menu = true
+	_shrine_phase = "sitting_down"
+	_shrine_phase_ticks = 0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	if player_hud and player_hud.has_method("set_hud_visible"):
+		player_hud.set_hud_visible(false)
+	_capture_world_fog_state()
 	if _anim_ctrl:
 		_anim_ctrl.enter_sit_rest()
 
-	if _shrine_ui != null and inventory != null:
-		_in_shrine_menu = true
-		if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
-			interact_prompt_ui.hide_prompt()
-		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		_shrine_ui.open_menu(inventory, _using_gamepad)
-		if screen_stack and _shrine_ui.root_control:
-			screen_stack.push_screen("soul_shrine", _shrine_ui.root_control, _shrine_ui.get_default_focus_control())
+
+func _capture_world_fog_state() -> void:
+	_shrine_world_env = null
+	var root_scn := get_tree().current_scene if get_tree() else null
+	if root_scn:
+		_shrine_world_env = root_scn.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if _shrine_world_env and _shrine_world_env.environment:
+		var env := _shrine_world_env.environment
+		_shrine_saved_fog_enabled = env.fog_enabled
+		_shrine_saved_fog_color = env.fog_light_color
+		_shrine_saved_fog_density = env.fog_density
+
+
+func _apply_shrine_green_fog(intensity: float, delta: float) -> void:
+	if _shrine_ui and _shrine_ui.has_method("set_fog_intensity"):
+		_shrine_ui.set_fog_intensity(intensity, delta)
+	if _shrine_world_env and is_instance_valid(_shrine_world_env) and _shrine_world_env.environment:
+		var env := _shrine_world_env.environment
+		if intensity > 0.01:
+			env.fog_enabled = true
+			env.fog_light_color = _shrine_saved_fog_color.lerp(Color(0.14, 0.56, 0.36), intensity)
+			env.fog_density = lerpf(_shrine_saved_fog_density if _shrine_saved_fog_enabled else 0.0, 0.38, intensity * intensity)
+		else:
+			env.fog_enabled = _shrine_saved_fog_enabled
+			env.fog_light_color = _shrine_saved_fog_color
+			env.fog_density = _shrine_saved_fog_density
+
+
+func _step_soul_shrine_rest(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= fall_gravity * delta
+		move_and_slide()
+	if _two_hand_ik:
+		_two_hand_ik.target_weight = 0.0
+		_two_hand_ik.loco_assist_weight = 0.0
+
+	if _shrine_phase == "sitting_down":
+		_shrine_phase_ticks += 1
+		var fog_a := 0.0
+		if _shrine_phase_ticks <= SHRINE_FOG_IN_TICKS:
+			var u := clampf(float(_shrine_phase_ticks) / float(SHRINE_FOG_IN_TICKS), 0.0, 1.0)
+			fog_a = u * u * (3.0 - 2.0 * u)
+		elif _shrine_phase_ticks <= SHRINE_FOG_HOLD_TICKS:
+			fog_a = 1.0
+		else:
+			var u := clampf(float(_shrine_phase_ticks - SHRINE_FOG_HOLD_TICKS) / float(SHRINE_FOG_CLEAR_TICKS - SHRINE_FOG_HOLD_TICKS), 0.0, 1.0)
+			fog_a = 1.0 - (u * u * (3.0 - 2.0 * u))
+		_apply_shrine_green_fog(fog_a, delta)
+
+		# Perform silent world reset, full heal & vial refill right inside peak green fog (tick 22)!
+		if _shrine_phase_ticks == 22:
+			_guard_posture_regen_delay = 0
+			var healed := max_hp - hp
+			hp = max_hp
+			guard_posture = max_guard_posture
+			arcane = max_arcane
+			if inventory:
+				inventory.refill_shrine_consumables()
+			health_changed.emit(hp, max_hp, healed if healed > 0.5 else 0.0)
+			arcane_changed.emit(arcane, max_arcane, false)
+			_reset_world_enemies()
+
+		if _shrine_phase_ticks >= SHRINE_FOG_CLEAR_TICKS:
+			_apply_shrine_green_fog(0.0, delta)
+			_shrine_phase = "seated_menu"
+			var msg := "RESTED AT SOUL SHRINE" if _shrine_was_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
+			if player_hud and player_hud.has_method("set_hud_visible"):
+				player_hud.set_hud_visible(true)
+			banner_requested.emit(msg, Color(0.42, 0.96, 0.70), 82)
+			if _shrine_ui != null and inventory != null:
+				Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+				_shrine_ui.open_menu(inventory, _using_gamepad, "hub")
+				if screen_stack and _shrine_ui.root_control:
+					screen_stack.push_screen("soul_shrine", _shrine_ui.root_control, _shrine_ui.get_default_focus_control())
+
+	elif _shrine_phase == "standing_up":
+		_shrine_phase_ticks += 1
+		if _anim_ctrl:
+			_anim_ctrl.tick_full_action_only(delta)
+		if _shrine_phase_ticks >= SHRINE_STAND_TICKS:
+			_shrine_phase = ""
+			_is_sitting_at_shrine = false
+			_in_shrine_menu = false
+			_dialogue_exit_cooldown_ticks = 4
+			if player_hud and player_hud.has_method("set_hud_visible"):
+				player_hud.set_hud_visible(true)
+
+	_update_camera(delta, false)
 
 
 func _reset_world_enemies() -> void:
@@ -1724,7 +1852,10 @@ func _begin_death_sequence() -> void:
 	if _in_inventory and inventory_ui:
 		inventory_ui.close_menu()
 	if _in_shrine_menu and _shrine_ui:
+		_apply_shrine_green_fog(0.0, 0.0333)
+		_shrine_phase = ""
 		_shrine_ui.close_menu()
+		_in_shrine_menu = false
 	if _in_service_menu:
 		if _blacksmith_ui and _blacksmith_ui.is_open:
 			_blacksmith_ui.close_menu()
@@ -2482,7 +2613,7 @@ func _try_execute_riposte() -> bool:
 	visual.rotation.y = align_yaw
 	velocity = Vector3.ZERO
 
-	# Stage 1 Animation: Drive-In Impale / Gut-Cleave!
+	# Stage 1 Animation: Slow, weighty Drive-In Impale / Gut-Cleave (0.62x speed so critical impact feels heavy!)
 	var stage1_clip: StringName
 	if active_wid.is_empty():
 		stage1_clip = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Jab"
@@ -2492,7 +2623,7 @@ func _try_execute_riposte() -> bool:
 		stage1_clip = &"UAL2/Sword_Dash" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Dash")) else &"MeleeLib/Stab1"
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(stage1_clip, 1.04, 0.06, 0.14)
+		_anim_ctrl.play_full_action(stage1_clip, 0.62, 0.07, 0.16)
 	return true
 
 
@@ -2501,49 +2632,49 @@ func _step_riposte_sequence(delta: float) -> void:
 	_riposte_tick += 1
 
 	# Smoothly glide player into exact facing alignment in front of victim during Stage 1 drive-in
-	if _riposte_tick <= 8:
-		global_position = global_position.lerp(_riposte_align_pos, clampf(16.0 * delta, 0.0, 1.0))
-	visual.rotation.y = lerp_angle(visual.rotation.y, _riposte_align_yaw, clampf(20.0 * delta, 0.0, 1.0))
+	if _riposte_tick <= 12:
+		global_position = global_position.lerp(_riposte_align_pos, clampf(12.0 * delta, 0.0, 1.0))
+	visual.rotation.y = lerp_angle(visual.rotation.y, _riposte_align_yaw, clampf(16.0 * delta, 0.0, 1.0))
 	velocity = Vector3.ZERO
 
-	# Golden-amber critical slash trails during Stage 1 Drive-In (ticks 5..12) and Stage 2 Finisher (ticks 22..30)
-	if _riposte_tick == 5 or _riposte_tick == 22:
+	# Golden-amber critical slash trails during slow Stage 1 Drive-In (ticks 8..19) and Stage 2 Finisher (ticks 35..49)
+	if _riposte_tick == 8 or _riposte_tick == 35:
 		if _has_drawn_sword() and _main_slash_trail:
-			_main_slash_trail.begin_swing(Color(1.0, 0.90, 0.42, 0.96), Color(0.86, 0.44, 0.14, 0.0), 8)
-	elif _riposte_tick == 12 or _riposte_tick == 30:
+			_main_slash_trail.begin_swing(Color(1.0, 0.90, 0.42, 0.96), Color(0.86, 0.44, 0.14, 0.0), 10)
+	elif _riposte_tick == 19 or _riposte_tick == 49:
 		_end_slash_trails()
 
 	var target_valid := _riposte_target != null and is_instance_valid(_riposte_target) and not (_riposte_target.has_method("is_dead") and bool(_riposte_target.is_dead()))
 
-	# IMPACT 1 (tick 11): Impale Hit — 30% of total Riposte Crit Damage + 3f hit-stop + white flash + blood burst!
+	# IMPACT 1 (tick 16): Heavy Impale Hit — 30% of total Riposte Crit Damage + 4f hit-stop + white flash + blood burst!
 	if _riposte_tick == RIPOSTE_IMPACT1_TICK and target_valid:
 		var strike_dir := Vector3(sin(_riposte_align_yaw), 0.0, cos(_riposte_align_yaw)).normalized()
 		var def_w: float = float(_riposte_target.get_total_weight()) if _riposte_target.has_method("get_total_weight") else 78.0
 		var imp1 := CombatImpactCalculator.compute_hit_impact(get_total_weight(), def_w, strike_dir, _riposte_weapon_id, false, _acuity_active, false, 0.0, false)
-		imp1["hit_stop_frames"] = 3
+		imp1["hit_stop_frames"] = 4
 		if _riposte_target.has_method("receive_riposte_stage1"):
 			_riposte_target.receive_riposte_stage1(_riposte_stage1_damage, self, imp1)
-		_hit_stop_ticks = 3
+		_hit_stop_ticks = 4
 		if _anim_ctrl:
 			_anim_ctrl.set_hit_stop(true)
 
-	# STAGE 2 TRANSITION (tick 16): Wrench & Brutal Execution Finisher via Ping-Pong ActionXFade!
+	# STAGE 2 TRANSITION (tick 24): Deliberate slow-motion Wrench & Crushing Execution Finisher via Ping-Pong ActionXFade!
 	elif _riposte_tick == RIPOSTE_STAGE2_ANIM_TICK:
 		var stage2_clip: StringName
-		var stage2_spd: float = 1.26
+		var stage2_spd: float = 0.72
 		if _riposte_weapon_id.is_empty():
 			stage2_clip = &"UAL/Punch_Cross"
-			stage2_spd = 0.94
+			stage2_spd = 0.58
 		elif InventorySystem.is_weapon_two_handed(_riposte_weapon_id):
 			stage2_clip = &"UAL2/Sword_Heavy_Slam" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Heavy_Slam")) else &"MeleeLib/HeavyRelease"
-			stage2_spd = 1.28
+			stage2_spd = 0.68
 		else:
 			stage2_clip = &"UAL2/Sword_Regular_C" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Regular_C")) else &"MeleeLib/Slash3"
-			stage2_spd = 1.26
+			stage2_spd = 0.72
 		if _anim_ctrl:
-			_anim_ctrl.play_full_action(stage2_clip, stage2_spd, 0.08, 0.18)
+			_anim_ctrl.play_full_action(stage2_clip, stage2_spd, 0.10, 0.22)
 
-	# IMPACT 2 (tick 27): Rip-Out / Slam Detonation — remaining 70% Critical Damage + 5f hit-stop + massive blood + banner!
+	# IMPACT 2 (tick 44): Rip-Out / Slam Detonation — remaining 70% Critical Damage + 5f hit-stop + massive blood + banner!
 	elif _riposte_tick == RIPOSTE_IMPACT2_TICK and target_valid:
 		var strike_dir := Vector3(sin(_riposte_align_yaw), 0.0, cos(_riposte_align_yaw)).normalized()
 		var def_w: float = float(_riposte_target.get_total_weight()) if _riposte_target.has_method("get_total_weight") else 78.0
@@ -2554,9 +2685,9 @@ func _step_riposte_sequence(delta: float) -> void:
 		_hit_stop_ticks = 5
 		if _anim_ctrl:
 			_anim_ctrl.set_hit_stop(true)
-		banner_requested.emit("RIPOSTE CRITICAL  ·  -%d" % int(roundf(_riposte_total_damage)), Color(1.0, 0.90, 0.36), 56)
+		banner_requested.emit("RIPOSTE CRITICAL  ·  -%d" % int(roundf(_riposte_total_damage)), Color(1.0, 0.90, 0.36), 62)
 
-	# Early roll/move cancel at recovery tail (tick 35) for crisp arcade-y RPG flow!
+	# Early roll/move cancel at recovery tail (tick 56) for crisp arcade-y RPG flow!
 	var raw_m := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
 	var early_exit := _riposte_tick >= RIPOSTE_CANCEL_TICK and (raw_m.length() > 0.25 or _buffered_roll_ticks > 0 or not _buffered_attack_type.is_empty())
 	if early_exit or _riposte_tick >= RIPOSTE_TOTAL_TICKS:
@@ -3299,8 +3430,8 @@ func _update_camera(delta: float, _sprinting: bool) -> void:
 
 	camera_pitch.position.x = lerpf(camera_pitch.position.x, shoulder_offset, clampf(10.0 * delta, 0.0, 1.0))
 	# Zero sprint zoom/FOV distortion: camera zoom & FOV stay steady during walk/sprint; tighten cinematically on Riposte Critical!
-	var riposte_zoom_delta := -0.55 if _is_riposting else 0.0
-	var riposte_fov_delta := -5.5 if _is_riposting else 0.0
+	var riposte_zoom_delta := -0.68 if _is_riposting else 0.0
+	var riposte_fov_delta := -6.5 if _is_riposting else 0.0
 	var desired_zoom := maxf(min_zoom, _target_zoom + float(boss_cam["zoom_bonus"]) + riposte_zoom_delta)
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, desired_zoom, clampf(6.5 * delta if _is_riposting else 4.5 * delta, 0.0, 1.0))
 

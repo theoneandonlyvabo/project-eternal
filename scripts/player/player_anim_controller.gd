@@ -791,6 +791,19 @@ func set_hit_stop(frozen: bool) -> void:
 		anim_tree.set("parameters/UpperActionSpeed/scale", _saved_upper_speed)
 
 
+func tick_full_action_only(delta: float) -> void:
+	if anim_tree == null or _hit_stop_frozen:
+		return
+	if _action_remaining_time > 0.0:
+		_action_remaining_time = maxf(0.0, _action_remaining_time - delta)
+		if _action_remaining_time <= _action_fade_out_time:
+			_action_blend_target = 0.0
+	var rate := _action_fade_in_rate if _action_blend_target > _action_blend_weight else _action_fade_out_rate
+	_action_blend_weight = move_toward(_action_blend_weight, _action_blend_target, rate * delta)
+	anim_tree.set("parameters/ActionBlend/blend_amount", _action_blend_weight)
+	_full_action_active = _action_blend_weight > 0.04 or _action_blend_target > 0.5
+
+
 func enter_sit_rest() -> void:
 	if anim_tree == null or _loco_playback == null or _is_dead:
 		return
@@ -801,6 +814,7 @@ func enter_sit_rest() -> void:
 	anim_tree.set("parameters/ActionBlend/blend_amount", 0.0)
 	anim_tree.set("parameters/GuardBlend/blend_amount", 0.0)
 	anim_tree.set("parameters/WeaponCarryBlend/blend_amount", 0.0)
+	anim_tree.set("parameters/LocoSpeed/scale", 1.0)
 	_current_loco_state = &"SitEnter"
 	_loco_playback.travel(&"SitEnter")
 
@@ -811,7 +825,7 @@ func exit_sit_rest(weapon_id: String = "", is_sheathed: bool = false, is_dual_wi
 	var target: StringName = _ground_state_for_weapon(weapon_id, is_sheathed, is_dual_wielding)
 	_current_loco_state = target
 	_loco_playback.travel(target)
-	play_full_action(&"UAL/Sitting_Exit", 1.25, 0.08, 0.16)
+	play_full_action(&"UAL/Sitting_Exit", 1.05, 0.08, 0.18)
 
 
 func play_death() -> void:

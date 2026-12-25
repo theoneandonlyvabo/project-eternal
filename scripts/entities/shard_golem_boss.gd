@@ -725,7 +725,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		_state_tick += 1
 		_set_glow_intensity(1.0 if (_state_tick % 6 < 3) else 0.45)
-		var recoil := sin(clampf(float(_state_tick) / 14.0, 0.0, 1.0) * PI)
+		var recoil := sin(clampf(float(_state_tick) / 22.0, 0.0, 1.0) * PI)
 		_pose_limbs(
 			Vector3(0.0, -1.32, 0.30 - recoil * 0.28),
 			Vector3(0.74 - recoil * 0.25, 0.0, 0.0),
@@ -733,9 +733,9 @@ func _physics_process(delta: float) -> void:
 			Vector3(-0.55, 0.0, 0.0),
 			Vector3(-0.30 - recoil * 0.35, 0.0, -0.56 - recoil * 0.20),
 			Vector3(-0.55, 0.0, 0.0),
-			delta, 12.0
+			delta, 9.0
 		)
-		if _state_tick >= 65:
+		if _state_tick >= 105:
 			_state = "chase"
 			_state_tick = 0
 		move_and_slide()

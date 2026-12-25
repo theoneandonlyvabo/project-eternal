@@ -229,9 +229,15 @@ func _test_soul_shrine_ui_layout_and_focus() -> void:
 		await process_frame
 		await process_frame
 
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "SoulShrineUI(hub)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("SoulShrineUI has NULL focus owner on Hub open at %s" % [sz])
+
+		ui._switch_tab("level")
+		await process_frame
 		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "SoulShrineUI(level)", sz)
 		if vp.gui_get_focus_owner() == null:
-			_fail("SoulShrineUI has NULL focus owner on open at %s" % [sz])
+			_fail("SoulShrineUI lost focus on Level Up tab at %s" % [sz])
 
 		ui._switch_tab("path")
 		await process_frame
@@ -241,7 +247,7 @@ func _test_soul_shrine_ui_layout_and_focus() -> void:
 
 		vp.queue_free()
 		await process_frame
-	print("OK: SoulShrineUI (Level-Up & Path) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+	print("OK: SoulShrineUI (Hub, Level-Up & Path) layout & gamepad focus verified across 16:9, 21:9, 4:3")
 
 
 func _test_blacksmith_ui_layout_and_focus() -> void:

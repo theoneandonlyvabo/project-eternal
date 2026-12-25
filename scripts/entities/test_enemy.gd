@@ -138,7 +138,7 @@ func begin_riposte_victim(attacker: Node3D) -> void:
 	if _is_dead:
 		return
 	_state = "riposte_locked"
-	_state_ticks = 60
+	_state_ticks = 95
 	_riposte_open_ticks = 0
 	_telegraph_orb.visible = false
 	if _riposte_orb:
@@ -147,9 +147,9 @@ func begin_riposte_victim(attacker: Node3D) -> void:
 	if attacker and _visual:
 		var to_a := attacker.global_position - global_position
 		_visual.rotation.y = atan2(to_a.x, to_a.z)
-	_set_status("CRITICAL!", Color(1.0, 0.86, 0.28), 48)
+	_set_status("CRITICAL!", Color(1.0, 0.86, 0.28), 64)
 	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
-		_play_anim(&"UAL2/Idle_Shield_Break", 0.06, 0.55, true)
+		_play_anim(&"UAL2/Idle_Shield_Break", 0.06, 0.42, true)
 
 
 func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary) -> void:
@@ -173,14 +173,14 @@ func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary)
 	strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
 	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	PsxBloodBurstScript.spawn_at(vfx_parent, global_position + Vector3(0.0, 1.24, 0.0), strike_dir, 1.15)
-	var hs := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)
+	var hs := clampi(int(impact.get("hit_stop_frames", 4)), 1, 5)
 	_hit_stop_ticks = maxi(_hit_stop_ticks, hs)
 	_trigger_hit_flash(4 + hs)
 	_state = "riposte_locked"
-	_state_ticks = 45
-	# Stay upright during Stage 1 impale recoil (never collapse flat before Stage 2 finisher!)
+	_state_ticks = 75
+	# Stay upright during slow Stage 1 impale recoil (never collapse flat before Stage 2 finisher!)
 	var impale_clip: StringName = &"MeleeLib/Hurt2" if (_anim_player and _anim_player.has_animation(&"MeleeLib/Hurt2")) else &"UAL/Hit_Chest"
-	_play_anim(impale_clip, 0.05, 0.78, true)
+	_play_anim(impale_clip, 0.06, 0.48, true)
 	if _anim_player and _hit_stop_ticks > 0:
 		_anim_player.speed_scale = 0.0
 
