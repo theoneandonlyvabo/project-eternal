@@ -7,7 +7,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 
 ## Physics & Movement Feel
 - **Weighty Jump Gravity**: `jump_velocity = 8.4`, ascending gravity `22.0`, falling gravity `27.0` (~`1.6m` apex, `0.72s` total air time — eliminates floaty balloon feel; `LandHard` triggers only above `-14.5` drop impact).
-- **Speeds**: Crouch `1.75 m/s`, Slow Walk (`Alt`) `1.8 m/s`, Default Relaxed Walk `3.2 m/s` (`UAL/Walk_Relaxed`, upright spine & loose arms matching *Endless Reference* `GBkJY86tZRE`), Sprint (`L3`/`Shift`) `6.0 m/s` (`UAL/Sprint`, consumes stamina). Boosted `+12%` while **Rage Unleashed** is active.
+- **Speeds**: Crouch `1.75 m/s`, Slow Walk (`Alt`) `1.8 m/s`, Default Relaxed Walk `3.2 m/s` (`UAL/Walk_Relaxed`, upright spine & loose arms matching *Endless Reference* `GBkJY86tZRE`), Sprint (`L3`/`Shift`) `6.0 m/s` (`UAL/Sprint` — free Out of Combat, consumes stamina In Combat). Boosted `+12%` while **Rage Unleashed** is active.
 - **In-Combat vs. Out-of-Combat `B` Rule**:
   - **In Combat** (enemy aggro, `R3` lock-on, swinging/casting, blocking/parrying, taking damage, or active Rage): single-tap `B` (`C`/`Ctrl`) executes **`MeleeLib/EldenRoll`** immediately with zero delay (**13 i-frames** from tick `0` + **8 recovery frames** = 21 ticks @ 30 TPS, `roll_speed = 7.4`, costs `22` stamina).
   - **Out of Combat** (`7.0s` timeout without combat threat, or after [[Soul Shrine]] rest): single-tap `B` (`C`/`Ctrl`) toggles **Crouch** immediately with zero delay.
@@ -24,7 +24,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 | :--- | :--- | :--- | :--- |
 | **Left Stick** | `WASD` / Arrows | `move_*` | Proportional analog deflection (`0.12` radial deadzone), scaling `UAL/Walk_Relaxed` smoothly to stick magnitude. |
 | **Right Stick** | Mouse | `camera_*` | Proportional curved analog orbit (`0.12` radial deadzone). |
-| **L3** | `Shift` | `sprint` | Controller: toggle sprint while moving (auto-resets on stop/exhaustion). KB: hold sprint (`UAL/Sprint`). Drains stamina. |
+| **L3** | `Shift` | `sprint` | Controller: toggle sprint while moving (auto-resets on stop/exhaustion). KB: hold sprint (`UAL/Sprint`). Free Out of Combat; drains stamina In Combat. |
 | **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group, enters In Combat), or snap camera cleanly behind character facing. |
 | **B** | `C` / `Ctrl` | `crouch` | **In Combat**: instant `MeleeLib/EldenRoll` (**13 i-frames + 8 recovery**). **Out of Combat**: instant Crouch toggle. **Mid-Air**: ledge grab / mantle if climbable ledge is ahead. |
 | **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |

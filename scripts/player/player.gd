@@ -596,11 +596,11 @@ func _physics_process(delta: float) -> void:
 		direction = (cam_basis * Vector3(dir_2d.x, 0.0, dir_2d.y)).normalized()
 
 	# L3 (toggle sprint while moving) / Shift (hold sprint)
-	if Input.is_action_just_pressed("sprint") and move_strength > 0.25 and not _stamina_exhausted:
+	if Input.is_action_just_pressed("sprint") and move_strength > 0.25 and (not _in_combat or not _stamina_exhausted):
 		_sprint_toggled = not _sprint_toggled
 		if _sprint_toggled and _is_crouching:
 			_set_crouch(false)
-	if move_strength < 0.2 or _stamina_exhausted:
+	if move_strength < 0.2 or (_in_combat and _stamina_exhausted):
 		_sprint_toggled = false
 
 	# B (and C/Ctrl): Context-sensitive by combat state!
@@ -726,6 +726,7 @@ func _physics_process(delta: float) -> void:
 	if not on_floor and equipped_weapon == "dragonslayer" and not _in_jump_attack:
 		if Input.is_action_just_pressed("main_hand_normal") or Input.is_action_just_pressed("main_hand_power"):
 			if _spend_stamina(gs_jump_stamina, true):
+				enter_combat()
 				_in_jump_attack = true
 				_play_anim(&"MeleeLib/GS_JumpAttack", 0.08, 0.85, true)
 
@@ -752,14 +753,14 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			jumped_this_frame = true
 
-	_is_guarding = Input.is_action_pressed("offhand_normal") and on_floor and not _stamina_exhausted
+	_is_guarding = Input.is_action_pressed("offhand_normal") and on_floor and (not _in_combat or not _stamina_exhausted)
 	var is_alt_walk := Input.is_key_pressed(KEY_ALT)
 	var holding_shift := Input.is_key_pressed(KEY_SHIFT)
 	var wants_sprint := (_sprint_toggled or holding_shift) and move_strength > 0.55 and not is_alt_walk and not _is_crouching and not _is_guarding
-	var is_sprinting := wants_sprint and not _stamina_exhausted and stamina > 0.5
+	var is_sprinting := wants_sprint and (not _in_combat or (not _stamina_exhausted and stamina > 0.5))
 
-	# Stamina drain while sprinting vs. regeneration when not sprinting
-	if is_sprinting:
+	# Stamina drains ONLY while In Combat (Elden Ring-style free exploration out of combat)
+	if is_sprinting and _in_combat:
 		var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
 		stamina = maxf(0.0, stamina - sprint_stamina_per_sec * cost_mult * delta)
 		_stamina_regen_delay = stamina_regen_delay_ticks
@@ -814,6 +815,9 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 func _spend_stamina(base_cost: float, strict: bool = true) -> bool:
+	# Out of Combat: zero stamina consumption for relaxed exploration
+	if not _in_combat:
+		return true
 	var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
 	var cost := base_cost * cost_mult
 	if strict and (_stamina_exhausted or stamina < 1.0):
