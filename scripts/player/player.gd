@@ -383,6 +383,13 @@ func _ready() -> void:
 	_detect_zone_label()
 	_setup_hitbox_visuals()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	var psx_pipe := get_node_or_null("/root/PsxRenderPipeline")
+	if psx_pipe and psx_pipe.has_signal("preset_changed") and not psx_pipe.preset_changed.is_connected(_on_psx_preset_changed):
+		psx_pipe.preset_changed.connect(_on_psx_preset_changed)
+
+
+func _on_psx_preset_changed(_preset_id: String, preset_label: String) -> void:
+	banner_requested.emit("PSX RENDER  ·  " + preset_label, Color(0.92, 0.86, 0.56), 54)
 
 
 func _detect_zone_label() -> void:
@@ -1838,6 +1845,7 @@ func _step_soul_shrine_rest(delta: float) -> void:
 
 
 func _reset_world_enemies() -> void:
+	PsxBloodDecalPool.clear_all(get_tree())
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(node) and node.has_method("reset_for_shrine_respawn"):
 			node.reset_for_shrine_respawn()

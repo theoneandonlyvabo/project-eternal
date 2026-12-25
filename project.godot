@@ -16,6 +16,10 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=30
 config/icon="res://icon.svg"
 
+[autoload]
+
+PsxRenderPipeline="*res://scripts/systems/psx_render_pipeline.gd"
+
 [display]
 
 window/size/viewport_width=1280
@@ -794,4 +798,6 @@ common/physics_ticks_per_second=30
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/screen_space_aa=0
 lights_and_shadows/multi_bounce_occlusion/enabled=true

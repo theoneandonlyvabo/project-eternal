@@ -6,16 +6,25 @@ tags: [moc, visual]
 ## Locked-In Keywords
 **`constraint` · `low poly` · `psx style`**
 
-- **Reference blend**: PSX-era low-poly & high-contrast visual readability (**ULTRAKILL**) applied to a **dark-medieval yet surreal, magical, otherworldly** open-world RPG (**Skyrim / The Witcher / Fallout** grounding + **The Lands Between** & **Studio Ghibli** [*Howl's Moving Castle*, *Spirited Away*] atmosphere for [[Witherfeld]]).
+- **Reference blend**: **ULTRAKILL**-disciplined crisp PSX low-poly & extreme combat readability applied to a **dark-medieval yet surreal, magical, otherworldly** open-world RPG (**Skyrim / The Witcher / Fallout** grounding + **The Lands Between** & **Studio Ghibli** [*Howl's Moving Castle*, *Spirited Away*] atmosphere for [[Witherfeld]]).
 - **Renderer**: Godot 4.8 **GL Compatibility** (`gl_compatibility` — see [[ARCHITECTURE]]). No Forward+-only dependencies.
-- **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full PSX shader pass come after gameplay works.
+- **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full asset art pass follow once gameplay is proven; the **Crisp PSX Render Pass** runs live on top of greybox & final assets alike.
 
-## PSX Style Pipeline Constraints (Godot 4)
+## ULTRAKILL-Derived Visual Identity Pillars (6 Rules)
+1. **Bold 1–2 Hue Dominance per Region (Anti-Mud)**: Never wash regions into flat desaturated grey/brown. Each biome of [[Witherfeld]] owns 1–2 strong dominant hues paired with deep dark shadow pockets so low-poly silhouettes pop immediately.
+2. **Hard Separation: Lit/Textured World vs. Unshaded Pure-Saturation Combat**: Architecture and terrain receive lighting and dark shadows; **blood (`#D80A10`), slash trails, parry/impact starbursts, enemy telegraphs, arcane spells, and key interactables** render **unshaded** with crisp high saturation for instant `0.1s` combat readability.
+3. **Monumental Brutalist Low-Poly + Baked-Crevice `Nearest` Textures**: Keep meshes bold and geometric (chamfered arches, tall ribs, colossal silhouettes); bake grime, brick seams, and dark bevel crevices straight into `64×64`–`128×128` `Nearest` pixel textures rather than adding high poly counts or normal maps.
+4. **High-Contrast Lighting & Monumental Silhouettes Against Glowing Skies**: Let room corners and cliffs fall into deep shadow pockets, carved by colored local light sources (lamps, altars, [[Soul Shrine]] green wisps, portals), and frame major landmarks ([[Godspire]], [[Citadel of Solvar]]) as stark silhouettes against dramatic luminous skies.
+5. **Hard-Edged Pixel VFX & Persistent Battlefield Blood Paint**: Zero blurry modern smoke blobs. Use sharp `ALPHA_SCISSOR` pixel-art starbursts/streaks (`Nearest`), and **paint vivid unshaded crimson blood splats persistently onto both floors and walls** across encounters (`PsxBloodDecalPool`, capped FIFO ring buffer, washed clean behind the fog on [[Soul Shrine]] rest / death respawn).
+6. **Crisp Retro, Never Eye-Strain Mud**: Emphasize razor-sharp virtual pixel grids, `4×4` Bayer dithering aligned to the downscaled pixel grid, and clean color quantization — **NOT** blurry CRT mush or nauseating extreme vertex warp — while keeping all HUD, reticles, and menus crisp at native resolution.
+
+## PSX Style Pipeline Constraints (Godot 4.8 GL Compatibility)
 - **Frame rate & animation lock**: **30 FPS** game loop (`application/run/max_fps = 30`, `physics_ticks_per_second = 30`) and **30 FPS** keyframed animations for authentic retro cadence and lightweight performance.
-- **Downscaled 3D viewport**: Render 3D world at retro 16:9 resolution (`640×360` or `480×270`) via `SubViewportContainer` with `Nearest` filter and **MSAA/FXAA disabled**. Keep UI/HUD/dialogue crisp at native resolution on top.
-- **Color depth & dithering**: Screen-space color quantization (`15-bit` / `16–32` levels per channel) + `4×4` Bayer dithering.
-- **Vertex snapping (jitter)**: Subtle clip-space snapping (`160–240` virtual grid) or toggleable in settings — avoids eye strain during long RPG exploration.
-- **Lighting model**: Prefer `vertex_lighting`, low/no specular (`specular_disabled` or high roughness `0.85–0.95`).
+- **Crisp 3D Post-Process Pass (`PsxRenderPipeline` autoload at `CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`)**:
+  - Downscales the 3D scene buffer strictly below UI layers (`layer >= 8`) via aspect-aware nearest-center virtual pixel snapping (`640×360` default `CRISP 360p`, cyclable live with **`F6`**: `CRISP 360p` → `RETRO 270p` → `RAW 240p` → `NATIVE OFF`) with **MSAA and Screen-Space AA disabled**.
+  - Applies ULTRAKILL-style contrast/shadow-crush grading, **15-bit / configurable color quantization**, and **4×4 Bayer ordered dithering anchored to virtual PSX pixels** (`v_px`).
+  - Keeps **PlayerHUD, LockOnReticle, DialogueUI, InventoryUI, and Shrine/Shop menus 100% crisp at native resolution** without altering `Camera3D.unproject_position()` screen coordinates.
+- **Reusable PSX Spatial Surface Shader (`assets/shaders/psx_surface.gdshader`)**: `vertex_lighting`, `specular_disabled`, `filter_nearest` albedo, optional toggleable subtle clip-space vertex snapping (`vertex_snap_res = 0.0` default off for RPG comfort, or `200–240` subtle).
 - **Distance fog**: Hard/linear retro fog for open-world depth on low poly counts.
 
 ## Geometry & Poly Budget
