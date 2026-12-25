@@ -401,6 +401,7 @@ func _build_entities_zone(parent: Node3D, m: Dictionary) -> void:
 	guard.set_script(ENEMY_SCRIPT)
 	guard.set("entity_name", "Sparring Guard")
 	guard.set("is_sparring_ai", true)
+	guard.set("has_vision_cone", true)
 	guard.set("armor_visible", true)
 	guard.set("cloak_color", Color(0.42, 0.12, 0.14))
 	zone.add_child(guard)

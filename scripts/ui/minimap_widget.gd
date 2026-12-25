@@ -88,7 +88,7 @@ func _draw() -> void:
 			_draw_diamond(center + clamped, 5.2, Color(0.24, 0.96, 0.62, pulse))
 			_draw_diamond(center + clamped, 2.4, Color(0.86, 1.0, 0.92, 1.0))
 
-		# 6. Enemies ("enemies" group, alive only)
+		# 6. Enemies ("enemies" group, alive only) + Vision Cone wedges
 		for node in get_tree().get_nodes_in_group("enemies"):
 			if not (node is Node3D) or not is_instance_valid(node):
 				continue
@@ -97,8 +97,26 @@ func _draw() -> void:
 			var rel := (node as Node3D).global_position - p_pos
 			var pt := Vector2(rel.x, rel.z) * scale_px
 			if pt.length() <= radius - 5.0:
-				draw_circle(center + pt, 4.0, Color(0.94, 0.24, 0.22, 0.98))
-				draw_arc(center + pt, 4.2, 0.0, TAU, 12, Color(0.08, 0.02, 0.02, 0.92), 1.0)
+				var e_center := center + pt
+				if "has_vision_cone" in node and bool(node.get("has_vision_cone")):
+					var eyaw := float(node.get_facing_yaw()) if node.has_method("get_facing_yaw") else 0.0
+					var vrange := float(node.get("vision_range")) * scale_px
+					var vhalf := deg_to_rad(float(node.get("vision_half_angle_deg")))
+					var efwd := Vector2(sin(eyaw), cos(eyaw)).normalized()
+					var base_a := atan2(efwd.y, efwd.x)
+					var alerted := node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player())
+					var det := float(node.get_detection_ratio()) if node.has_method("get_detection_ratio") else 0.0
+					var cone_col := Color(0.96, 0.24, 0.20, 0.26) if alerted else (Color(0.98, 0.80, 0.24, 0.24) if det > 0.01 else Color(0.92, 0.88, 0.50, 0.14))
+					var clamped_r := minf(vrange, radius * 0.55)
+					var cpts := PackedVector2Array([
+						e_center,
+						e_center + Vector2(cos(base_a - vhalf), sin(base_a - vhalf)) * clamped_r,
+						e_center + Vector2(cos(base_a), sin(base_a)) * clamped_r,
+						e_center + Vector2(cos(base_a + vhalf), sin(base_a + vhalf)) * clamped_r,
+					])
+					draw_colored_polygon(cpts, cone_col)
+				draw_circle(e_center, 4.0, Color(0.94, 0.24, 0.22, 0.98))
+				draw_arc(e_center, 4.2, 0.0, TAU, 12, Color(0.08, 0.02, 0.02, 0.92), 1.0)
 
 	# 7. Player directional chevron in center
 	var fwd := Vector2(sin(_player_yaw), cos(_player_yaw)).normalized()

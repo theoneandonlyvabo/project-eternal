@@ -7,9 +7,14 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
 @export var entity_name: String = "Training Dummy"
 @export var is_sparring_ai: bool = false
+@export var has_vision_cone: bool = false
 @export var max_hp: float = 100.0
 @export var move_speed: float = 2.4
-@export var aggro_range: float = 9.5
+@export var vision_range: float = 11.5
+@export var vision_half_angle_deg: float = 52.0
+@export var alert_radius: float = 12.0
+@export var detect_time_ticks: int = 60   # 2.0s in vision cone -> Alerted / In Combat
+@export var deaggro_time_ticks: int = 150 # 5.0s outside radius & vision cone -> Out of Combat
 @export var attack_range: float = 2.3
 @export var patrol_radius: float = 4.5
 @export var cloak_color: Color = Color(0.32, 0.12, 0.14)
@@ -33,11 +38,18 @@ var _hp_trail_anchor: Node3D = null
 var _damage_label: Label3D = null
 var _status_label: Label3D = null
 var _telegraph_orb: MeshInstance3D = null
+var _vision_cone_vis: MeshInstance3D = null
+var _vision_cone_mat: StandardMaterial3D = null
 var _hurtbox_vis: MeshInstance3D = null
 var _attack_hitbox_vis: MeshInstance3D = null
 var _hurt_flash_ticks: int = 0
 var _current_anim: StringName = &""
 var _player_ref: Node3D = null
+
+# Vision cone detection & 5s de-aggro state (30 TPS)
+var _detect_ticks: int = 0
+var _is_alerted: bool = false
+var _lose_sight_ticks: int = 0
 
 # Health bar delayed trail & rolling "-XX" damage text (30 TPS)
 var _trail_ratio: float = 1.0
@@ -69,18 +81,121 @@ func is_dead() -> bool:
 
 
 func is_engaged_with_player() -> bool:
-	if _is_dead or not is_sparring_ai or _player_ref == null or not is_instance_valid(_player_ref):
+	return not _is_dead and _is_alerted
+
+
+func get_detection_ratio() -> float:
+	if _is_alerted:
+		return 1.0
+	return clampf(float(_detect_ticks) / float(maxi(1, detect_time_ticks)), 0.0, 1.0)
+
+
+func get_facing_yaw() -> float:
+	return _visual.rotation.y if _visual else rotation.y
+
+
+func _can_see_player() -> bool:
+	if _is_dead or not has_vision_cone or _player_ref == null or not is_instance_valid(_player_ref):
 		return false
-	if _state in ["windup", "strike", "recover", "hurt", "staggered"]:
-		return true
-	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
+	if "_is_dead" in _player_ref and bool(_player_ref.get("_is_dead")):
+		return false
 	var to_p := _player_ref.global_position - global_position
-	to_p.y = 0.0
-	return to_p.length() <= aggro_range and dist_home < 13.0
+	var flat := Vector3(to_p.x, 0.0, to_p.z)
+	var dist := flat.length()
+	if dist > vision_range:
+		return false
+	if dist > 0.25:
+		var fwd := Vector3(sin(get_facing_yaw()), 0.0, cos(get_facing_yaw())).normalized()
+		var cos_half := cos(deg_to_rad(vision_half_angle_deg))
+		if fwd.dot(flat / dist) < cos_half:
+			return false
+	# Line-of-sight check so walls/pillars block vision cone cleanly
+	var space := get_world_3d().direct_space_state
+	if space:
+		var from_eye := global_position + Vector3(0.0, 1.52, 0.0)
+		var player_crouched := "_is_crouching" in _player_ref and bool(_player_ref.get("_is_crouching"))
+		var to_target := _player_ref.global_position + Vector3(0.0, 0.78 if player_crouched else 1.20, 0.0)
+		var exclude: Array[RID] = [get_rid()]
+		if _player_ref is CollisionObject3D:
+			exclude.append((_player_ref as CollisionObject3D).get_rid())
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_eye, to_target, 1, exclude))
+		if not hit.is_empty():
+			return false
+	return true
+
+
+func _is_player_in_combat_radius() -> bool:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	if "_is_dead" in _player_ref and bool(_player_ref.get("_is_dead")):
+		return false
+	var flat := _player_ref.global_position - global_position
+	flat.y = 0.0
+	return flat.length() <= alert_radius
+
+
+func _update_vision_and_alert() -> void:
+	if not has_vision_cone or _is_dead:
+		_is_alerted = false
+		_detect_ticks = 0
+		_lose_sight_ticks = 0
+		return
+
+	var sees := _can_see_player()
+	if not _is_alerted:
+		if sees:
+			_detect_ticks = mini(detect_time_ticks, _detect_ticks + 1)
+			var pct := int(roundf(float(_detect_ticks) / float(maxi(1, detect_time_ticks)) * 100.0))
+			if _detect_ticks >= detect_time_ticks:
+				_is_alerted = true
+				_lose_sight_ticks = 0
+				_set_status("! DETECTED !", Color(1.0, 0.28, 0.22), 45)
+			else:
+				_set_status("? %d%%" % pct, Color(1.0, 0.84, 0.30), 6)
+		elif _detect_ticks > 0:
+			_detect_ticks = maxi(0, _detect_ticks - 2)
+			if _detect_ticks == 0 and _status_label and _status_label.text.begins_with("?"):
+				_status_label.text = ""
+	else:
+		# Stay alerted while player is inside enemy radius OR visible in vision cone.
+		# Leave both for 5.0 seconds (150 ticks) -> drop combat!
+		if sees or _is_player_in_combat_radius():
+			_lose_sight_ticks = 0
+		else:
+			_lose_sight_ticks += 1
+			var rem_sec := maxf(0.0, float(deaggro_time_ticks - _lose_sight_ticks) / 30.0)
+			if _status_clear_ticks <= 0:
+				_set_status("SEARCHING %.1fs" % rem_sec, Color(0.96, 0.72, 0.32), 4)
+			if _lose_sight_ticks >= deaggro_time_ticks:
+				_is_alerted = false
+				_detect_ticks = 0
+				_lose_sight_ticks = 0
+				_state = "idle"
+				_set_status("LOST SIGHT", Color(0.72, 0.80, 0.76), 36)
+
+	_sync_vision_cone_visual()
+
+
+func _sync_vision_cone_visual() -> void:
+	if _vision_cone_vis == null or _vision_cone_mat == null:
+		return
+	_vision_cone_vis.visible = has_vision_cone and not _is_dead
+	if not _vision_cone_vis.visible:
+		return
+	if _is_alerted:
+		_vision_cone_mat.albedo_color = Color(0.95, 0.22, 0.18, 0.18)
+	elif _detect_ticks > 0:
+		var t := get_detection_ratio()
+		_vision_cone_mat.albedo_color = Color(0.96, 0.82, 0.24, lerpf(0.16, 0.30, t))
+	else:
+		_vision_cone_mat.albedo_color = Color(0.90, 0.86, 0.48, 0.11)
 
 
 func reset_for_shrine_respawn() -> void:
 	_is_dead = false
+	_is_alerted = false
+	_detect_ticks = 0
+	_lose_sight_ticks = 0
 	hp = max_hp
 	_trail_ratio = 1.0
 	_trail_hold_ticks = 0
@@ -107,6 +222,7 @@ func reset_for_shrine_respawn() -> void:
 		_damage_label.text = ""
 	if _status_label:
 		_status_label.text = ""
+	_sync_vision_cone_visual()
 	_play_anim(&"UAL/Idle", 0.0, 1.0, true)
 
 
@@ -193,6 +309,10 @@ func _build_body() -> void:
 	_telegraph_orb.visible = false
 	_visual.add_child(_telegraph_orb)
 
+	# Ground-projected Vision Cone wedge for readable stealth / 2s detection zone
+	if has_vision_cone:
+		_build_vision_cone_mesh()
+
 	# Visual hurtbox capsule & forward attack hitbox sphere (toggled via F3 / Select)
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, HitboxDebug.COL_HURTBOX_ENEMY)
 	_hurtbox_vis.name = "EnemyHurtboxVis"
@@ -207,6 +327,36 @@ func _build_body() -> void:
 
 	# World-space 3D Health Bar + delayed gold trail + "-XX" damage text directly underneath
 	_build_health_bar()
+
+
+func _build_vision_cone_mesh() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half_rad := deg_to_rad(vision_half_angle_deg)
+	var segs := 14
+	var origin := Vector3(0.0, 0.04, 0.0)
+	for i in range(segs):
+		var a0 := lerpf(-half_rad, half_rad, float(i) / float(segs))
+		var a1 := lerpf(-half_rad, half_rad, float(i + 1) / float(segs))
+		var p0 := Vector3(sin(a0) * vision_range, 0.04, cos(a0) * vision_range)
+		var p1 := Vector3(sin(a1) * vision_range, 0.04, cos(a1) * vision_range)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(origin)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p1)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p0)
+	_vision_cone_vis = MeshInstance3D.new()
+	_vision_cone_vis.name = "VisionConeVis"
+	_vision_cone_vis.mesh = st.commit()
+	_vision_cone_mat = StandardMaterial3D.new()
+	_vision_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_vision_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_vision_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_vision_cone_mat.albedo_color = Color(0.90, 0.86, 0.48, 0.11)
+	_vision_cone_vis.material_override = _vision_cone_mat
+	_vision_cone_vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual.add_child(_vision_cone_vis)
 
 
 func _build_health_bar() -> void:
@@ -361,6 +511,11 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 	if attacker:
 		var to_atk := attacker.global_position - global_position
 		_visual.rotation.y = atan2(to_atk.x, to_atk.z)
+		# Physically striking a mob makes it immediately notice the player!
+		if has_vision_cone:
+			_is_alerted = true
+			_detect_ticks = detect_time_ticks
+			_lose_sight_ticks = 0
 
 	_telegraph_orb.visible = false
 	_hurt_flash_ticks = 6
@@ -368,8 +523,13 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 	if hp <= 0.0:
 		if is_sparring_ai:
 			_is_dead = true
+			_is_alerted = false
+			_detect_ticks = 0
+			_lose_sight_ticks = 0
 			_state = "dead"
 			velocity = Vector3.ZERO
+			if _vision_cone_vis:
+				_vision_cone_vis.visible = false
 			if _body_col:
 				_body_col.disabled = true
 			if _hp_bar_pivot:
@@ -412,6 +572,8 @@ func _physics_process(delta: float) -> void:
 
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		_player_ref = get_tree().root.find_child("Player", true, false) as Node3D
+
+	_update_vision_and_alert()
 
 	if _state == "hurt" or _state == "staggered":
 		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
@@ -508,9 +670,9 @@ func _step_sparring_ai(delta: float) -> void:
 			_play_anim(&"UAL/Idle", 0.18, 1.0)
 		return
 
-	# 2. Chase & attack when player is in sparring zone (without leash-running across the whole map)
+	# 2. Chase & attack ONLY when alerted by 2s vision cone detection (or hit)!
 	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
-	if _player_ref and dist_player <= aggro_range and dist_home < 13.0:
+	if _is_alerted and _player_ref and dist_home < 16.0:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(8.0 * delta, 0.0, 1.0))
 		if dist_player <= attack_range and _cooldown_ticks <= 0:
 			_state = "windup"
@@ -518,7 +680,7 @@ func _step_sparring_ai(delta: float) -> void:
 			_set_status("TELEGRAPH!", Color(1.0, 0.45, 0.24), 20)
 			_play_anim(&"MeleeLib/Guarding", 0.12, 1.0, true)
 			return
-		elif dist_player > attack_range * 0.85:
+		elif dist_player > attack_range * 0.85 and dist_player <= alert_radius + 2.5:
 			var dir := to_player.normalized()
 			velocity.x = dir.x * move_speed
 			velocity.z = dir.z * move_speed
@@ -529,6 +691,14 @@ func _step_sparring_ai(delta: float) -> void:
 			velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 			_play_anim(&"UAL/Idle", 0.18, 1.0)
 			return
+
+	# While suspicious (? 0..2s), pause and stare toward player so player can clearly see & evade the cone!
+	if _detect_ticks > 0 and _player_ref and dist_player <= vision_range:
+		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(3.5 * delta, 0.0, 1.0))
+		_play_anim(&"UAL/Idle", 0.18, 1.0)
+		return
 
 	# 3. Calm patrol loop around spawn anchor
 	var target_x := _spawn_pos.x + _patrol_dir * patrol_radius

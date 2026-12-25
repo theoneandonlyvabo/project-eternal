@@ -726,7 +726,6 @@ func _physics_process(delta: float) -> void:
 	if not on_floor and equipped_weapon == "dragonslayer" and not _in_jump_attack:
 		if Input.is_action_just_pressed("main_hand_normal") or Input.is_action_just_pressed("main_hand_power"):
 			if _spend_stamina(gs_jump_stamina, true):
-				enter_combat()
 				_in_jump_attack = true
 				_play_anim(&"MeleeLib/GS_JumpAttack", 0.08, 0.85, true)
 
@@ -916,24 +915,17 @@ func _set_combat_state(active: bool) -> void:
 
 
 func _update_combat_state() -> void:
-	var active_threat := false
-	if _lock_target != null and is_instance_valid(_lock_target):
-		if not (_lock_target.has_method("is_dead") and bool(_lock_target.is_dead())):
-			active_threat = true
-	if not active_threat:
-		for node in get_tree().get_nodes_in_group("enemies"):
-			if is_instance_valid(node) and node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player()):
-				active_threat = true
-				break
+	# Combat state is triggered strictly when at least one alive enemy has detected/alerted on the player
+	# (2.0s inside enemy vision cone) and exits once player escapes enemy radius/vision cone for 5.0s!
+	var any_enemy_alerted := false
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(node) and node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player()):
+			any_enemy_alerted = true
+			break
 
-	if active_threat or _rage_active:
-		_combat_timer_ticks = maxi(_combat_timer_ticks, 45)
+	if any_enemy_alerted:
 		if not _in_combat:
 			_set_combat_state(true)
-	elif _combat_timer_ticks > 0:
-		_combat_timer_ticks -= 1
-		if _combat_timer_ticks == 0:
-			_set_combat_state(false)
 	elif _in_combat:
 		_set_combat_state(false)
 
@@ -1046,7 +1038,6 @@ func _handle_action_buttons() -> bool:
 	if Input.is_action_just_pressed("offhand_secondary"):
 		if not _spend_stamina(parry_stamina_cost, true):
 			return false
-		enter_combat()
 		_b_pending_crouch = false
 		_set_crouch(false)
 		_sprint_toggled = false
@@ -1077,7 +1068,6 @@ func _trigger_cast_arcane() -> bool:
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
-	enter_combat()
 	_action_lock_ticks = 16
 	_pending_spell_ticks = 6
 	if _lock_target != null and is_instance_valid(_lock_target):
@@ -1505,7 +1495,6 @@ func heal(amount: float) -> void:
 func take_hit(damage: float, attacker: Node3D) -> String:
 	if _is_dead:
 		return "dead"
-	enter_combat()
 	if is_invincible():
 		add_rage(10.0) # Reward clean i-frame dodge with Rage!
 		return "dodged"
@@ -1614,7 +1603,6 @@ func _trigger_main_hand_normal() -> bool:
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
-	enter_combat()
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 
 	if equipped_weapon == "dragonslayer":
@@ -1650,7 +1638,6 @@ func _trigger_main_hand_power() -> bool:
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
-	enter_combat()
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 
 	if equipped_weapon == "dragonslayer":
@@ -1840,7 +1827,6 @@ func _handle_lock_on_or_recenter() -> void:
 	if candidate != null:
 		_lock_target = candidate
 		_recentering_camera = false
-		enter_combat()
 	else:
 		_recentering_camera = true
 		_recenter_target_yaw = visual.rotation.y + PI
