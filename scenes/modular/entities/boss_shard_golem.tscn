@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/shard_golem_boss.gd" id="1_boss"]
+
+[node name="BossShardGolem" type="CharacterBody3D"]
+script = ExtResource("1_boss")
+boss_name = "SHARD GOLEM"
+boss_subtitle = "COLOSSUS OF WITHERED STONE"
+boss_scale_ratio = 5.0
+max_hp = 1000.0
+body_weight = 520.0
+gear_weight = 130.0
+encounter_radius = 17.5
+reward_withershards = 500
+reward_coins = 150

@@ -613,12 +613,98 @@ theme_override_font_sizes/font_size = 15
 text = "50"
 horizontal_alignment = 2
 
+[node name="BossBarAnchor" type="CenterContainer" parent="Root/SafeMargin/HudFrame"]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 4.0
+offset_bottom = 78.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="BossPanel" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel"]
+custom_minimum_size = Vector2(468, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="BossNameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SectionLabel"
+theme_override_colors/font_color = Color(0.95, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 16
+text = "SHARD GOLEM"
+
+[node name="BossDamageLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.44, 0.34, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="BossHPValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
+layout_mode = 2
+theme_type_variation = &"HudHeaderLabel"
+theme_override_font_sizes/font_size = 13
+text = "1000 / 1000"
+horizontal_alignment = 2
+
+[node name="BossHPFrame" type="Panel" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox"]
+custom_minimum_size = Vector2(468, 16)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudBarFrame"
+
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrailFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.92, 0.68, 0.24, 0.96)
+
+[node name="BossHPFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.74, 0.14, 0.18, 1)
+
 [node name="TopCenter" type="CenterContainer" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 48.0
-offset_bottom = 96.0
+offset_top = 86.0
+offset_bottom = 134.0
 grow_horizontal = 2
 mouse_filter = 2
 

@@ -20,6 +20,7 @@ const BROADSWORD_SCENE: PackedScene = preload("res://scenes/modular/interactable
 
 const GUARD_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_sparring_guard.tscn")
 const DUMMY_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_training_dummy.tscn")
+const BOSS_SHARD_GOLEM_SCENE: PackedScene = preload("res://scenes/modular/entities/boss_shard_golem.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_story.tscn")
 const NPC_AMBIENT_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_ambient.tscn")
 
@@ -55,6 +56,7 @@ func _rebuild_gym() -> void:
 	_build_jump_and_step_zone(root)
 	_build_interactables_zone(root)
 	_build_entities_zone(root)
+	_build_boss_arena_zone(root)
 
 
 func _build_floor_and_perimeter(parent: Node3D) -> void:
@@ -255,6 +257,31 @@ func _build_entities_zone(parent: Node3D) -> void:
 	ambient_npc.name = "AmbientNPC_Scout"
 	ambient_npc.position = Vector3(-7.6, 0.1, 2.4)
 	zone.add_child(ambient_npc)
+
+
+func _build_boss_arena_zone(parent: Node3D) -> void:
+	# Dedicated open Boss Arena in North-East quadrant (far enough from spawn so player gears up first!)
+	var zone := Node3D.new()
+	zone.name = "BossArenaZone"
+	parent.add_child(zone)
+	var arena_center := Vector3(24.0, 0.0, -32.0)
+	_add_zone_sign(zone, "BOSS ARENA  ·  SHARD GOLEM (1000 HP)", arena_center + Vector3(0.0, 7.6, 8.0), 42)
+
+	# Ancient stone perimeter pillars framing the encounter circle
+	for i in range(8):
+		var a := (float(i) / 8.0) * TAU
+		if absf(sin(a)) < 0.35 and cos(a) > 0.0:
+			continue # Leave wide entrance on South side!
+		var ppos := arena_center + Vector3(sin(a) * 15.5, 0.0, cos(a) * 15.5)
+		_place_block(zone, ppos, Vector3(1.8, 5.2, 1.8), COL_WALL_DARK)
+
+	if Engine.is_editor_hint():
+		return
+
+	var boss := BOSS_SHARD_GOLEM_SCENE.instantiate()
+	boss.name = "BossShardGolem"
+	boss.position = arena_center + Vector3(0.0, 0.1, -2.5)
+	zone.add_child(boss)
 
 
 # ---------------------------------------------------------------------------

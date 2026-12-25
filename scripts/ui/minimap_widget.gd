@@ -62,7 +62,16 @@ func _draw() -> void:
 				continue
 			var rel := (node as Node3D).global_position - p_pos
 			var pt := Vector2(rel.x, rel.z) * scale_px
-			if pt.length() <= radius - 5.0:
+			var is_boss_node := node.has_method("is_boss") and bool(node.is_boss())
+			if is_boss_node:
+				var clamped_b := pt
+				if clamped_b.length() > radius - 5.0:
+					clamped_b = clamped_b.normalized() * (radius - 5.0)
+				var b_center := center + clamped_b
+				var bpulse := 0.80 + 0.20 * sin(float(_pulse_tick) * 0.22)
+				_draw_diamond(b_center, 6.2, Color(0.98, 0.22, 0.28, bpulse))
+				_draw_diamond(b_center, 3.0, Color(0.32, 0.96, 0.78, 1.0))
+			elif pt.length() <= radius - 5.0:
 				_draw_diamond(center + pt, 3.4, Color(0.92, 0.82, 0.42, 0.90))
 
 		# 4. NPCs ("npcs" group)
@@ -71,7 +80,16 @@ func _draw() -> void:
 				continue
 			var rel := (node as Node3D).global_position - p_pos
 			var pt := Vector2(rel.x, rel.z) * scale_px
-			if pt.length() <= radius - 5.0:
+			var is_boss_node := node.has_method("is_boss") and bool(node.is_boss())
+			if is_boss_node:
+				var clamped_b := pt
+				if clamped_b.length() > radius - 5.0:
+					clamped_b = clamped_b.normalized() * (radius - 5.0)
+				var b_center := center + clamped_b
+				var bpulse := 0.80 + 0.20 * sin(float(_pulse_tick) * 0.22)
+				_draw_diamond(b_center, 6.2, Color(0.98, 0.22, 0.28, bpulse))
+				_draw_diamond(b_center, 3.0, Color(0.32, 0.96, 0.78, 1.0))
+			elif pt.length() <= radius - 5.0:
 				draw_circle(center + pt, 3.6, Color(0.46, 0.78, 0.96, 0.96))
 				draw_arc(center + pt, 3.8, 0.0, TAU, 12, Color(0.05, 0.08, 0.10, 0.9), 1.0)
 
@@ -96,7 +114,16 @@ func _draw() -> void:
 				continue
 			var rel := (node as Node3D).global_position - p_pos
 			var pt := Vector2(rel.x, rel.z) * scale_px
-			if pt.length() <= radius - 5.0:
+			var is_boss_node := node.has_method("is_boss") and bool(node.is_boss())
+			if is_boss_node:
+				var clamped_b := pt
+				if clamped_b.length() > radius - 5.0:
+					clamped_b = clamped_b.normalized() * (radius - 5.0)
+				var b_center := center + clamped_b
+				var bpulse := 0.80 + 0.20 * sin(float(_pulse_tick) * 0.22)
+				_draw_diamond(b_center, 6.2, Color(0.98, 0.22, 0.28, bpulse))
+				_draw_diamond(b_center, 3.0, Color(0.32, 0.96, 0.78, 1.0))
+			elif pt.length() <= radius - 5.0:
 				var e_center := center + pt
 				if "has_vision_cone" in node and bool(node.get("has_vision_cone")):
 					var eyaw := float(node.get_facing_yaw()) if node.has_method("get_facing_yaw") else 0.0

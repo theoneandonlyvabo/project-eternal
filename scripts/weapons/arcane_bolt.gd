@@ -50,8 +50,13 @@ func _physics_process(delta: float) -> void:
 			continue
 		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
-		var enemy_torso := (node as Node3D).global_position + Vector3(0.0, 1.0, 0.0)
-		if next_pos.distance_to(enemy_torso) <= 0.72:
+		var enemy_node := node as Node3D
+		var enemy_torso: Vector3 = enemy_node.get_lock_on_position() if enemy_node.has_method("get_lock_on_position") else (enemy_node.global_position + Vector3(0.0, 1.0, 0.0))
+		var enemy_rad: float = float(enemy_node.get_hurtbox_radius()) if enemy_node.has_method("get_hurtbox_radius") else 0.42
+		var hit_dist := next_pos.distance_to(enemy_torso)
+		var horiz_dist := Vector2(next_pos.x - enemy_node.global_position.x, next_pos.z - enemy_node.global_position.z).length()
+		var within_boss_cyl := enemy_rad > 0.8 and horiz_dist <= enemy_rad + 0.35 and next_pos.y >= enemy_node.global_position.y and next_pos.y <= enemy_node.global_position.y + 5.6
+		if hit_dist <= enemy_rad + 0.35 or within_boss_cyl:
 			if node.has_method("take_hit"):
 				var attacker_w: float = float(shooter.get_total_weight()) if (shooter and is_instance_valid(shooter) and shooter.has_method("get_total_weight")) else 65.0
 				var defender_w: float = float(node.get_total_weight()) if node.has_method("get_total_weight") else 78.0

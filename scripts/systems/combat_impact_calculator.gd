@@ -18,6 +18,32 @@ static func get_player_total_weight(inventory: InventorySystem, base_body_weight
 	return base_body_weight + gear_load
 
 
+static func get_weapon_weight(inventory: InventorySystem, weapon_id: String) -> float:
+	if weapon_id.is_empty():
+		return 0.0
+	if inventory != null:
+		var def := inventory.get_item_def(weapon_id)
+		if def.has("weight"):
+			return float(def["weight"])
+	match weapon_id:
+		"broadsword":
+			return 4.5
+		"dragonslayer":
+			return 18.0
+		_:
+			return 0.0
+
+
+static func get_weapon_swing_speed_mult(weapon_weight: float) -> float:
+	# Heavier weapons swing deliberately slower for palpable weight (0kg -> 1.00x, 4.5kg -> 0.91x, 18kg -> 0.68x)
+	return clampf(1.0 - weapon_weight * 0.018, 0.60, 1.0)
+
+
+static func get_weapon_stamina_cost(base_cost: float, weapon_weight: float) -> float:
+	# Heavier weapons consume proportionally more stamina (0kg -> 1.00x, 4.5kg -> 1.41x, 18kg -> 2.62x)
+	return base_cost * (1.0 + maxf(0.0, weapon_weight) * 0.09)
+
+
 static func get_weapon_hit_stop_frames(weapon_id: String, is_heavy_or_jump: bool, rage_active: bool = false, is_killing_blow: bool = false) -> int:
 	var frames: int = 1
 	match weapon_id:

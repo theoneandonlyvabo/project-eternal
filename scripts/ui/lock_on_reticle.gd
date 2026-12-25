@@ -39,7 +39,7 @@ func _update_projection() -> void:
 	if _target.has_method("is_dead") and bool(_target.is_dead()):
 		_visible_on_screen = false
 		return
-	var torso_world := _target.global_position + Vector3(0.0, 1.06, 0.0)
+	var torso_world: Vector3 = _target.get_lock_on_position() if _target.has_method("get_lock_on_position") else (_target.global_position + Vector3(0.0, 1.06, 0.0))
 	if _camera.is_position_behind(torso_world):
 		_visible_on_screen = false
 		return

@@ -21,6 +21,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 
 ## Camera Framing (*Elden Ring*-Style)
 - Centered framing (`shoulder_offset = 0.0`), `default_zoom = 3.35m` (`2.2m–5.5m` scroll zoom), vertical `FOV = 52°` (`56°` sprint), `camera_height = 1.58m` (`1.15m` crouched), initial pitch `-7°` (see [[VISUAL_STYLE]]).
+- **Dynamic Boss Camera Zoom-Out**: During Boss Fight Mode (e.g. [[Shard Golem]]), the camera smoothly pulls back proportionally to `boss_scale_ratio` (`zoom_bonus = (ratio - 1) * 1.15`, `fov_bonus = (ratio - 1) * 2.4°`, `height_bonus = (ratio - 1) * 0.24m`; for `5x` [[Shard Golem]] → `~7.95m` zoom, `61.6°` FOV, `2.54m` height) and glides back cleanly once the encounter ends.
 
 ## Controller & Keyboard Bindings
 | Input (Controller) | Input (KB/M) | Action | Behavior |

@@ -34,7 +34,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
   - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn`.
   - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`, `weapon_broadsword_pickup.tscn`.
-  - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `npc_story.tscn`, `npc_ambient.tscn`.
+  - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `boss_shard_golem.tscn`, `npc_story.tscn`, `npc_ambient.tscn`.
 - `scenes/props/`
   - `dark_fantasy_house.tscn` — Low-poly gothic/Tudor cottage (`scripts/world/dark_fantasy_house.gd`) with front garden (wrought-iron fence, flagstone path, tiered fountain, flowers), interactable hinged front door (`scripts/world/interactable_door.gd`, `E` / `Y`), and fully furnished warm interior.
   - `soul_shrine.tscn` — Low-poly PSX *Hokora*-style [[Soul Shrine]] (`~1.38m`, ~3/4 player height, simplified chunky concrete pillar, 3-wall open niche, prism roof, 4-sided breathing green lantern & 8×8 pixel wisps in `scripts/world/soul_shrine.gd`).
@@ -43,13 +43,15 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - `scenes/ui/`, `scripts/ui/` & `resources/ui/`
   - `resources/ui/eternafall_theme.tres` — Single project-wide obsidian + tarnished brass `Theme` (distinct hover vs. gamepad focus styles, accessible contrast & typography, type variations).
   - `ui_screen_stack.gd` — Modal screen stack using Godot 4.5–4.8 `focus_behavior_recursive` / `mouse_behavior_recursive` focus trapping.
-  - `player_hud.tscn` / `player_hud.gd` + `minimap_widget.gd` + `lock_on_reticle.gd` — Event-driven 4-corner 30 TPS HUD (pure anchors + safe-area inset + ratio-anchored bars): Top-Left `VITALITY`/`ARCANE`/`STAMINA`/`RAGE` + combat stance; Bottom-Left 4-slot Equipment Cross; Bottom-Right [[Withershards]] & Coins; Top-Right live Minimap (with enemy vision cones) + Zone label; spatial white torso Lock-On reticle (`LockOnReticle`).
+  - `player_hud.tscn` / `player_hud.gd` + `minimap_widget.gd` + `lock_on_reticle.gd` — Event-driven 4-corner + Top-Center Boss Bar 30 TPS HUD (pure anchors + safe-area inset + ratio-anchored bars): Top-Left `VITALITY`/`ARCANE`/`STAMINA`/`RAGE` + combat stance; Top-Center **Boss Health Bar** (`SHARD GOLEM` name + delayed HP trail + rolling damage); Bottom-Left 4-slot Equipment Cross; Bottom-Right [[Withershards]] & Coins; Top-Right live Minimap (with enemy vision cones & pulsing boss marker) + Zone label; spatial white Lock-On reticle (`LockOnReticle`).
   - `inventory_ui.tscn` / `inventory_ui.gd` — Full gamepad/keyboard `FOCUS_ALL` [[Equipment & Inventory]] overlay with explicit `focus_neighbor_*` wiring across 6 equipment slots, Gear/World tabs, and item rows.
   - `death_overlay_ui.tscn` / `death_overlay_ui.gd` — Deterministic 30 TPS death & [[Soul Shrine]] respawn sequence (`MeleeLib/Die1` → black fade + `YOU DIED` → fade out → [[Eterna|Older Eterna]] narrator caption → checkpoint respawn).
   - `interact_prompt_ui.tscn` / `interact_prompt_ui.gd` — Theme-styled bottom-center prompt using Godot 4.7+ `offset_transform` slide animation, auto-switching `E` (KB/M) vs. `Y` (Controller).
   - `dialogue_ui.tscn` / `dialogue_ui.gd` — Theme-styled *Fallout: New Vegas* / *Skyrim* face-to-face branching dialogue UI with native `FOCUS_ALL` choice navigation (see [[Dialogue System]]).
 - `tests/`
   - `test_ui_layout.gd` — Headless multi-resolution (`1280×720`, `1706×720`, `1280×960`) UI layout, zero-overlap, gamepad focus, and modular prefab loader verification suite.
+- `scripts/entities/`
+  - `shard_golem_builder.gd` / `shard_golem_boss.gd` — First Boss [[Shard Golem]] (`~5x` player scale low-poly boulder + glowing [[Withershards]] articulated rig, `1000 HP`, `650 kg`, 4 telegraphed 30 TPS attacks: `jab`, `ground_smash` cone, crouch-duckable mid-upper `spin`, `jump_smash` leap AoE, Boss Fight Mode encounter & proportional camera zoom-out).
 - `scripts/systems/`
   - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat + total mass calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
   - `combat_impact_calculator.gd` — Deterministic 30 TPS hit-stop duration (`1–5` frames) and mass-based pushback calculator (`player_base + armor + weapon > enemy_weight` → subtle pushback; `<=` → zero pushback).

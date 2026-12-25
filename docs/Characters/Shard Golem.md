@@ -1,0 +1,22 @@
+---
+tags: [character, boss]
+---
+# Shard Golem
+
+The first major boss encountered in **ETERNAFALL** — a colossal amalgam of craggy basalt boulders fused around a glowing core of raw [[Withershards]] (see [[Combat System]] and [[ARCHITECTURE]]).
+
+## Visual Identity & Scale
+- **Silhouette**: Towering `~5x` player bulk (`~6.4m` hunched stone body, `~7.2m` including dorsal crystal spires) built from layered low-poly dark basalt slabs, overhanging knuckle-dragging boulder gauntlets, heavy three-toed legs, recessed stone brow with glowing magenta-violet eyes, and jagged luminous [[Withershards]] erupting along its chest cavity, shoulders, forearms, and knees (see [[VISUAL_STYLE]]).
+- **Toughness & Mass**: `1000 HP`, `650 kg` total mass (`520 kg` stone body + `130 kg` crystal core) — completely immovable against the player's weight-based pushback threshold in [[Combat System]].
+
+## Boss Fight Mode
+- Approaching the Shard Golem's arena (`<= 17.5m`) or striking it awakens the construct and enters **Boss Fight Mode**:
+  - Locks the player into **In Combat** and opens the **Top-Center Boss Health Bar** (`SHARD GOLEM`, `1000 / 1000` with delayed amber damage trail and rolling `-XX` readout).
+  - **Proportional Boss Camera Zoom-Out**: Camera smoothly pulls back based on `boss_scale_ratio` (`5.0x` → `+4.60m` zoom to `~7.95m`, `+9.6°` FOV, `+0.96m` anchor height) so the full boss silhouette and ground telegraphs stay clearly framed, then glides back on defeat or [[Soul Shrine]] reset.
+- **Rewards**: Defeating Shard Golem awards `500` [[Withershards]] and `150` Coins.
+
+## Moveset (4 Slow, Heavy Area Attacks @ 30 TPS)
+1. **Jab** *(Default Forward Attack)*: Pulls right boulder fist back, then drives straight forward (`6.2m` reach, `3.5m` lane, `24` dmg).
+2. **Ground Smash** *(Delayed Cone AoE)*: Holds both colossal fists high overhead (`42`-tick delayed windup), then slams the earth for a `10.6m`, `±36°` forward cone shockwave (`36` dmg).
+3. **Spin** *(Mid-to-Upper Body Sweep)*: Coils and sweeps both outstretched boulder arms `420°` around (`6.5m` radius, `28` dmg). Hits **only middle-to-upper body height (`y = 1.48m..5.30m`)** — standing players (`1.78m`) get smashed, while **crouching (`L3`/`C`, `1.24m`) ducks cleanly underneath** (see [[Controls & Movement]]).
+4. **Jump Smash** *(Forward Leap + Landing AoE)*: Coils low, locks onto the player's position, leaps in a high `4.8m` parabolic arc, and crashes down for a `5.2m` radial shockwave (`40` dmg).

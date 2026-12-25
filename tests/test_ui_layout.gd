@@ -78,12 +78,17 @@ func _test_player_hud_layout() -> void:
 			_fail("PlayerHUD Root must use MOUSE_FILTER_IGNORE")
 		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD", sz)
 
-		# Verify 4 corners NEVER overlap each other at any resolution!
+		# Verify 4 corners + Top-Center Boss Bar NEVER overlap each other at any resolution!
+		hud.show_boss_bar("SHARD GOLEM", "COLOSSUS OF WITHERED STONE", 1000.0, 1000.0)
+		await process_frame
+		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD+BossBar", sz)
+
 		var tl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopLeft").get_global_rect()
 		var tr: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopRight/VBox").get_global_rect()
 		var bl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomLeft/VBox").get_global_rect()
 		var br: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel").get_global_rect()
-		var rects := {"TopLeft": tl, "TopRight": tr, "BottomLeft": bl, "BottomRight": br}
+		var boss_r: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel").get_global_rect()
+		var rects := {"TopLeft": tl, "TopRight": tr, "BottomLeft": bl, "BottomRight": br, "BossBar": boss_r}
 		var keys := rects.keys()
 		for i in range(keys.size()):
 			for j in range(i + 1, keys.size()):
@@ -220,6 +225,7 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/interactables/weapon_broadsword_pickup.tscn",
 		"res://scenes/modular/entities/enemy_sparring_guard.tscn",
 		"res://scenes/modular/entities/enemy_training_dummy.tscn",
+		"res://scenes/modular/entities/boss_shard_golem.tscn",
 		"res://scenes/modular/entities/npc_story.tscn",
 		"res://scenes/modular/entities/npc_ambient.tscn",
 		"res://scenes/props/dark_fantasy_house.tscn",
@@ -236,5 +242,7 @@ func _test_modular_prefabs_load() -> void:
 		if inst == null:
 			_fail("Modular prefab failed to instantiate: " + p)
 		else:
+			if p.begins_with("res://scenes/modular/") and inst.get_script() == null:
+				_fail("Modular prefab script failed to load: " + p)
 			inst.free()
 	print("OK: All %d modular level/prop prefabs loaded & instantiated cleanly!" % prefabs.size())

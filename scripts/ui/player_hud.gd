@@ -55,7 +55,13 @@ extends CanvasLayer
 @onready var coins_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/ValueLabel
 @onready var coins_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/DeltaLabel
 
-# TOP-CENTER: Atmospheric Event Banner
+# TOP-CENTER: Boss Health Bar + Atmospheric Event Banner
+@onready var boss_bar_anchor: Control = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor") as Control
+@onready var boss_name_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossNameLabel") as Label
+@onready var boss_damage_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossDamageLabel") as Label
+@onready var boss_hp_value_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossHPValueLabel") as Label
+@onready var boss_hp_trail_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/TrailFill") as ColorRect
+@onready var boss_hp_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/BossHPFill") as ColorRect
 @onready var banner_panel: PanelContainer = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel
 @onready var banner_label: Label = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel/BannerLabel
 
@@ -97,6 +103,16 @@ var _coins_delta_ticks: int = 0
 var _banner_hold_ticks: int = 0
 var _banner_alpha: float = 0.0
 
+# Boss Fight Bar state (Top-Center)
+var _boss_active: bool = false
+var _boss_hp: float = 1000.0
+var _boss_max_hp: float = 1000.0
+var _boss_trail_ratio: float = 1.0
+var _boss_trail_hold: int = 0
+var _boss_dmg_accum: float = 0.0
+var _boss_dmg_hold: int = 0
+var _boss_dmg_alpha: float = 0.0
+
 var _using_gamepad: bool = false
 var _in_combat: bool = false
 var _rage_frame_style: StyleBoxFlat
@@ -123,6 +139,11 @@ func _ready() -> void:
 	if banner_panel:
 		banner_panel.modulate.a = 0.0
 		banner_panel.visible = false
+	if boss_bar_anchor:
+		boss_bar_anchor.visible = false
+	if boss_damage_label:
+		boss_damage_label.text = ""
+		boss_damage_label.modulate.a = 0.0
 
 	# Safe-area inset support on mobile/notched screens (game-ui-ux Pattern 3)
 	if OS.has_feature("mobile"):
@@ -152,6 +173,12 @@ func bind_player(player: Node, inv: InventorySystem) -> void:
 			player.lock_target_changed.connect(set_lock_target)
 		if player.has_signal("banner_requested") and not player.banner_requested.is_connected(show_banner):
 			player.banner_requested.connect(show_banner)
+		if player.has_signal("boss_encounter_started") and not player.boss_encounter_started.is_connected(show_boss_bar):
+			player.boss_encounter_started.connect(show_boss_bar)
+		if player.has_signal("boss_health_updated") and not player.boss_health_updated.is_connected(update_boss_health):
+			player.boss_health_updated.connect(update_boss_health)
+		if player.has_signal("boss_encounter_ended") and not player.boss_encounter_ended.is_connected(hide_boss_bar):
+			player.boss_encounter_ended.connect(hide_boss_bar)
 	if inv:
 		if not inv.currency_changed.is_connected(set_currencies):
 			inv.currency_changed.connect(set_currencies)
@@ -232,6 +259,61 @@ func show_banner(text: String, tint: Color = Color(0.92, 0.86, 0.64), duration_t
 	_banner_alpha = 1.0
 	banner_panel.modulate.a = 1.0
 	banner_panel.visible = true
+
+
+func show_boss_bar(b_name: String, _subtitle: String, current_hp: float, max_hp_val: float) -> void:
+	_boss_active = true
+	_boss_max_hp = maxf(1.0, max_hp_val)
+	_boss_hp = clampf(current_hp, 0.0, _boss_max_hp)
+	_boss_trail_ratio = _boss_hp / _boss_max_hp
+	_boss_trail_hold = 0
+	_boss_dmg_accum = 0.0
+	_boss_dmg_hold = 0
+	_boss_dmg_alpha = 0.0
+	if boss_name_label:
+		boss_name_label.text = b_name.to_upper()
+	if boss_damage_label:
+		boss_damage_label.text = ""
+		boss_damage_label.modulate.a = 0.0
+	if boss_bar_anchor:
+		boss_bar_anchor.visible = true
+	_apply_boss_bar()
+
+
+func update_boss_health(current_hp: float, max_hp_val: float, delta_amount: float = 0.0) -> void:
+	_boss_max_hp = maxf(1.0, max_hp_val)
+	_boss_hp = clampf(current_hp, 0.0, _boss_max_hp)
+	var ratio := _boss_hp / _boss_max_hp
+	if delta_amount < 0.0:
+		_boss_trail_hold = 14
+		if _boss_dmg_hold > 0:
+			_boss_dmg_accum += absf(delta_amount)
+		else:
+			_boss_dmg_accum = absf(delta_amount)
+		_boss_dmg_hold = 48
+		_boss_dmg_alpha = 1.0
+		if boss_damage_label:
+			boss_damage_label.text = "-%d" % int(roundf(_boss_dmg_accum))
+			boss_damage_label.modulate.a = 1.0
+	elif ratio > _boss_trail_ratio:
+		_boss_trail_ratio = ratio
+	_apply_boss_bar()
+
+
+func hide_boss_bar() -> void:
+	_boss_active = false
+	if boss_bar_anchor:
+		boss_bar_anchor.visible = false
+
+
+func _apply_boss_bar() -> void:
+	var ratio := clampf(_boss_hp / maxf(1.0, _boss_max_hp), 0.0, 1.0)
+	if boss_hp_fill:
+		boss_hp_fill.anchor_right = ratio
+	if boss_hp_trail_fill:
+		boss_hp_trail_fill.anchor_right = clampf(_boss_trail_ratio, ratio, 1.0)
+	if boss_hp_value_label:
+		boss_hp_value_label.text = "%d / %d" % [int(ceilf(_boss_hp)), int(roundf(_boss_max_hp))]
 
 
 func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> void:
@@ -519,3 +601,24 @@ func _physics_process(delta: float) -> void:
 			banner_panel.modulate.a = _banner_alpha
 			if _banner_alpha <= 0.001:
 				banner_panel.visible = false
+
+	if _boss_active:
+		var br := clampf(_boss_hp / maxf(1.0, _boss_max_hp), 0.0, 1.0)
+		if _boss_trail_ratio > br:
+			if _boss_trail_hold > 0:
+				_boss_trail_hold -= 1
+			else:
+				_boss_trail_ratio = move_toward(_boss_trail_ratio, br, 0.45 * delta)
+				_apply_boss_bar()
+		elif _boss_trail_ratio < br:
+			_boss_trail_ratio = br
+			_apply_boss_bar()
+		if _boss_dmg_hold > 0:
+			_boss_dmg_hold -= 1
+		elif _boss_dmg_alpha > 0.0:
+			_boss_dmg_alpha = move_toward(_boss_dmg_alpha, 0.0, 2.2 * delta)
+			if boss_damage_label:
+				boss_damage_label.modulate.a = _boss_dmg_alpha
+				if _boss_dmg_alpha <= 0.001:
+					boss_damage_label.text = ""
+					_boss_dmg_accum = 0.0

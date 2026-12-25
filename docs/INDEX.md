@@ -22,6 +22,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Drael]] *(Dragon Blood & Arcane)*
 - [[Orion]] *(Recurring Rival / Destruction & Time)*
 - [[Claude]] *(Curator NPC)*
+- [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Colossus)*
 
 ## Region Nodes
 - [[Yves Isles]] → [[Hearthshore]] → [[The Crater]]
