@@ -40,6 +40,7 @@ func _create_materials() -> Dictionary:
 		"timber_dark": PsxTexturePalette.make_psx_material(Color(0.54, 0.46, 0.40), "wood_planks", 0.64),
 		"wood_mid": PsxTexturePalette.make_psx_material(Color(0.88, 0.80, 0.72), "wood_planks", 0.58),
 		"wood_floor": PsxTexturePalette.make_psx_material(Color(0.82, 0.74, 0.64), "wood_planks", 0.54),
+		"door_medieval": PsxTexturePalette.make_psx_prop_material(Color.WHITE, "door_medieval"),
 		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.86, 0.88, 0.92), "roof", 0.56),
 		"iron": _mat(Color(0.14, 0.15, 0.17), 1.0, 0.0),
 		"brick": PsxTexturePalette.make_psx_material(Color(0.74, 0.52, 0.44), "clay", 0.70),
@@ -292,13 +293,10 @@ func _build_porch_and_door(parent: Node3D, m: Dictionary) -> void:
 	door_body.position = Vector3(0.66, 1.18, 0.0)
 	door_pivot.add_child(door_body)
 
-	# Solid wood door panel + warm arched upper pane + brass doorknob
-	_mesh_box(door_body, Vector3.ZERO, Vector3(1.30, 2.34, 0.10), m["wood_mid"])
-	_mesh_box(door_body, Vector3(0.0, 0.45, 0.0), Vector3(0.76, 0.85, 0.12), m["glass_warm"])
-	_mesh_box(door_body, Vector3(0.0, 0.45, 0.0), Vector3(0.06, 0.85, 0.14), m["timber_dark"])
-	_mesh_box(door_body, Vector3(0.0, 0.45, 0.0), Vector3(0.76, 0.06, 0.14), m["timber_dark"])
-	_mesh_box(door_body, Vector3(0.50, -0.05, 0.09), Vector3(0.08, 0.08, 0.08), m["brass"])
-	_mesh_box(door_body, Vector3(0.50, -0.05, -0.09), Vector3(0.08, 0.08, 0.08), m["brass"])
+	# Solid medieval oak door panel (64x128 detailed micro-component PSX texture!) + physical brass ring handle
+	_mesh_box(door_body, Vector3.ZERO, Vector3(1.30, 2.34, 0.10), m["door_medieval"])
+	_mesh_box(door_body, Vector3(0.36, -0.05, 0.08), Vector3(0.08, 0.11, 0.07), m["brass"])
+	_mesh_box(door_body, Vector3(0.36, -0.05, -0.08), Vector3(0.08, 0.11, 0.07), m["brass"])
 
 	var dcol := CollisionShape3D.new()
 	var dshape := BoxShape3D.new()

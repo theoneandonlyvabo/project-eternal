@@ -37,14 +37,19 @@ func _rebuild() -> void:
 	root.name = "_DoorAssembly"
 	add_child(root)
 
-	var wall_mat := _mat(wall_color, 0.86)
-	var wood_mat := _mat(wood_color, 0.86)
-	var brass_mat := _mat(Color(0.72, 0.58, 0.26), 0.40, 0.60)
+	var wall_mat := PsxTexturePalette.make_psx_material(wall_color, "ashlar_stone", 0.45)
+	var jamb_mat := PsxTexturePalette.make_psx_material(Color(0.55, 0.46, 0.38), "wood_planks", 0.65)
+	var door_mat := PsxTexturePalette.make_psx_prop_material(Color.WHITE, "door_medieval")
+	var brass_mat := _mat(Color(0.72, 0.58, 0.26), 1.0, 0.0)
 
 	if include_wall_frame:
 		_static_box(root, Vector3(-1.9, 1.6, 0.0), Vector3(2.4, 3.2, 0.45), wall_mat)
 		_static_box(root, Vector3(1.9, 1.6, 0.0), Vector3(2.4, 3.2, 0.45), wall_mat)
 		_static_box(root, Vector3(0.0, 2.82, 0.0), Vector3(1.5, 0.76, 0.45), wall_mat)
+		# Heavy medieval timber jamb trim framing the recessed doorway
+		_mesh_box(root, Vector3(-0.72, 1.22, 0.0), Vector3(0.12, 2.44, 0.50), jamb_mat)
+		_mesh_box(root, Vector3(0.72, 1.22, 0.0), Vector3(0.12, 2.44, 0.50), jamb_mat)
+		_mesh_box(root, Vector3(0.0, 2.44, 0.0), Vector3(1.56, 0.14, 0.50), jamb_mat)
 
 	var pivot := Node3D.new()
 	pivot.name = "DoorPivot"
@@ -56,9 +61,9 @@ func _rebuild() -> void:
 	var body := StaticBody3D.new()
 	body.position = Vector3(0.66, 1.20, 0.0)
 	pivot.add_child(body)
-	_mesh_box(body, Vector3.ZERO, Vector3(1.30, 2.38, 0.12), wood_mat)
-	_mesh_box(body, Vector3(0.48, -0.05, 0.10), Vector3(0.10, 0.10, 0.10), brass_mat)
-	_mesh_box(body, Vector3(0.48, -0.05, -0.10), Vector3(0.10, 0.10, 0.10), brass_mat)
+	_mesh_box(body, Vector3.ZERO, Vector3(1.30, 2.38, 0.12), door_mat)
+	_mesh_box(body, Vector3(0.36, -0.05, 0.09), Vector3(0.09, 0.12, 0.08), brass_mat)
+	_mesh_box(body, Vector3(0.36, -0.05, -0.09), Vector3(0.09, 0.12, 0.08), brass_mat)
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.30, 2.38, 0.14)

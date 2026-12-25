@@ -18,6 +18,7 @@ const NATURE_TEX_PATHS := {
 	"bedrock": "res://assets/textures/nature/psx_bedrock.png",
 	"roof": "res://assets/textures/nature/psx_roof.png",
 	"grass_flake": "res://assets/textures/nature/psx_grass_flake.png",
+	"door_medieval": "res://assets/textures/props/psx_door_medieval.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
@@ -48,6 +49,21 @@ static func make_psx_material(
 	mat.uv1_triplanar = true
 	mat.uv1_triplanar_sharpness = 8.0
 	mat.uv1_scale = Vector3(triplanar_scale, triplanar_scale, triplanar_scale)
+	return mat
+
+
+static func make_psx_prop_material(tint: Color, pattern: String) -> StandardMaterial3D:
+	# Dedicated 1:1 UV-mapped material for identity-critical props (e.g. 64x128 medieval doors)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = tint
+	mat.albedo_texture = get_texture(pattern)
+	mat.metallic = 0.0
+	mat.roughness = 1.0
+	mat.uv1_triplanar = false
 	return mat
 
 

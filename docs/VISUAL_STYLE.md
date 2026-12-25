@@ -68,11 +68,13 @@ All **10** seamless **`32×32`** `Nearest` world textures + **`32×32`** 1-trian
 - **Terrain**: Chunky low-poly grid (`2.0m–4.0m` cell size) with gentle rolling slopes.
 - **Foliage / Grass**: **1-triangle** blades with clean UVs (`(0,1)→(1,1)→(0.5,0)`) rendered via dense single-draw-call `MultiMesh` (~`30,000` varied-size blades per plains zone), relying on future pixel-art alpha texture for detail.
 
-## Global PSX Texture Resolution Budget (Hard Lock)
-- **Strict Max Cap (`64×64`)**: **NO texture exceeds `64×64`** across the entire game!
-  - **`16×16`**: Blood decals, blob shadows, slash trails, particles (`8×8`–`16×16`).
-  - **`32×32`**: **ALL world, terrain, nature, grass flakes, architecture, and simple block textures** (including `32×16` mist cards).
-  - **`64×64` (MAX)**: Reserved strictly for **detailed hero items** — weapons, character faces, clothing, and armor.
+## Context-Driven PSX Texture Resolution Rule ("Readability Test")
+Texture resolution is **never** chosen blindly — always ask the **Single-Patch Readability Test**:
+> *"If this object uses only ONE texture patch, can players immediately recognize what it is? If YES → keep it low-res (`32×32`). If NO → scale up resolution (`64×64` / `64×128`, max `128×128` for multi-component prop atlases) and paint the structural micro-details that define its identity."*
+
+- **`8×8`–`16×16` (Micro VFX & Decals)**: Particles, blood decals, blob shadows, slash trails.
+- **`32×32` (Repeating World & Environmental Surfaces)**: Massive repeating surfaces where one tiled patch is immediately recognizable even across an entire hillside or castle wall — `grass`, `dirt`, `sand`, `clay`, `cobblestone`, `bedrock`, `wood`, `wood_planks`, `leaves`, `roof`, `grass_flake`, and architectural masonry blocks (`ashlar_stone`, `flagstone_floor`, `ribbed_tread`).
+- **`64×64` – `64×128` (Identity-Critical Micro-Detail Props, Weapons, Faces & Clothing)**: Objects whose silhouette and identity depend on distinct real-life structural micro-components — e.g. **`psx_door_medieval.png` (`64×128`)** carrying outer frame, bottom iron kick-plate/threshold, overlapping vertical planks, horizontal cross-ledges, diagonal Z-brace with cast drop-shadows, iron hinge straps + rivets/nails, keyhole escutcheon, and brass ring handle; plus weapons, chests, shrines, furniture, character faces, and armor/clothing (`128×128` hard ceiling ONLY if a single atlas packs multiple sub-parts of a hero asset).
 - **Filtering (Clean `Nearest`, Zero Baked Dither)**: `Nearest` only (no bilinear blur) with crisp 15-bit PS1 CLUT color bands and **no baked checkerboard dithering** on world/architecture/foliage textures or edge shadows (keeps surfaces clean and shimmer-free under `Nearest`).
 - **Anti-Shimmer Rule (Balanced Moderate Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures keep **balanced moderate internal contrast** (`contrast ~0.86–0.98`, gentle `sharpen ~0.04–0.09`, luminance compressed cleanly into `~0.11..0.82`) — enough tactile form for readable stones, planks, bark, and strata without pitch-black holes or blown-out spikes that shimmer like "pixel vomit" when moving. Put the strongest contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX).
 - **Painting**: Bake gentle grime, soft mortar crevices, and painterly hue shifts into albedo textures.
