@@ -8,4 +8,6 @@ entity_name = "Dummy"
 is_sparring_ai = false
 has_vision_cone = false
 armor_visible = false
+body_weight = 78.0
+gear_weight = 0.0
 cloak_color = Color(0.26, 0.28, 0.30, 1)

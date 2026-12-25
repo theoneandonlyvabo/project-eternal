@@ -4,11 +4,14 @@ const MANNYQUIN_SCENE: PackedScene = preload("res://assets/characters/mannyquin.
 const MELEE_LIB: AnimationLibrary = preload("res://assets/animations/MeleeLib.res")
 const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
+const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 
 @export var entity_name: String = "Training Dummy"
 @export var is_sparring_ai: bool = false
 @export var has_vision_cone: bool = false
 @export var max_hp: float = 100.0
+@export var body_weight: float = 78.0
+@export var gear_weight: float = 0.0
 @export var move_speed: float = 2.4
 @export var vision_range: float = 11.5
 @export var vision_half_angle_deg: float = 52.0
@@ -66,6 +69,13 @@ var _cooldown_ticks: int = 0
 var _status_clear_ticks: int = 0
 var _patrol_dir: float = 1.0
 var _hit_applied: bool = false
+var _hit_stop_ticks: int = 0
+var _saved_anim_speed: float = 1.0
+var _pushback_vel: Vector3 = Vector3.ZERO
+var _pushback_ticks: int = 0
+var _pending_pushback_vel: Vector3 = Vector3.ZERO
+var _pending_pushback_ticks: int = 0
+var _last_impact_pushed: bool = false
 
 
 func _ready() -> void:
@@ -78,6 +88,18 @@ func _ready() -> void:
 
 func is_dead() -> bool:
 	return _is_dead
+
+
+func get_total_weight() -> float:
+	return body_weight + gear_weight
+
+
+func get_hit_stop_ticks() -> int:
+	return _hit_stop_ticks
+
+
+func was_last_hit_pushed_back() -> bool:
+	return _last_impact_pushed
 
 
 func is_engaged_with_player() -> bool:
@@ -208,9 +230,16 @@ func reset_for_shrine_respawn() -> void:
 	_cooldown_ticks = 0
 	_status_clear_ticks = 0
 	_hurt_flash_ticks = 0
+	_hit_stop_ticks = 0
+	_pushback_vel = Vector3.ZERO
+	_pushback_ticks = 0
+	_pending_pushback_vel = Vector3.ZERO
+	_pending_pushback_ticks = 0
+	_last_impact_pushed = false
 	velocity = Vector3.ZERO
 	global_position = _spawn_pos
 	if _visual:
+		_visual.position = Vector3.ZERO
 		_visual.rotation.y = _spawn_yaw
 	if _body_col:
 		_body_col.disabled = false
@@ -483,7 +512,8 @@ func _play_anim(anim_name: StringName, blend: float = 0.16, speed: float = 1.0, 
 	if force or _current_anim != anim_name:
 		_current_anim = anim_name
 		_anim_player.play(anim_name, blend)
-	_anim_player.speed_scale = speed
+	_saved_anim_speed = speed
+	_anim_player.speed_scale = 0.0 if _hit_stop_ticks > 0 else speed
 
 
 func _set_status(text: String, col: Color, clear_after_ticks: int = 36) -> void:
@@ -493,7 +523,7 @@ func _set_status(text: String, col: Color, clear_after_ticks: int = 36) -> void:
 	_status_clear_ticks = clear_after_ticks
 
 
-func take_hit(damage: float, attacker: Node3D) -> void:
+func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_point: Vector3 = Vector3.INF, hit_dir: Vector3 = Vector3.ZERO) -> void:
 	if _is_dead:
 		return
 	hp = maxf(0.0, hp - damage)
@@ -508,17 +538,49 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 		_damage_label.text = "-%d" % int(roundf(_damage_accum))
 		_damage_label.modulate = Color(1.0, 0.42, 0.34, 1.0)
 
+	var strike_dir := hit_dir
 	if attacker:
 		var to_atk := attacker.global_position - global_position
 		_visual.rotation.y = atan2(to_atk.x, to_atk.z)
+		if strike_dir.length_squared() < 0.001:
+			var away := global_position - attacker.global_position
+			away.y = 0.0
+			strike_dir = away.normalized() if away.length_squared() > 0.001 else Vector3.FORWARD
 		# Physically striking a mob makes it immediately notice the player!
 		if has_vision_cone:
 			_is_alerted = true
 			_detect_ticks = detect_time_ticks
 			_lose_sight_ticks = 0
 
+	# Spawn PSX pixelated blood particle burst + low-poly droplets + floor splat
+	var blood_pos := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 1.08, 0.0))
+	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	var blood_intensity := clampf(damage / 26.0, 0.75, 1.75)
+	PsxBloodBurstScript.spawn_at(vfx_parent, blood_pos, strike_dir, blood_intensity)
+
+	# Dual-side Hit-Stop (1..5 frames @ 30 TPS) & Weight-Based Pushback Calculator
+	var hs_frames := clampi(int(impact.get("hit_stop_frames", 2)), 1, 5)
+	_hit_stop_ticks = maxi(_hit_stop_ticks, hs_frames)
+	_last_impact_pushed = bool(impact.get("pushes_back", false))
+	if _last_impact_pushed:
+		_pending_pushback_vel = impact.get("pushback_velocity", Vector3.ZERO)
+		_pending_pushback_ticks = int(impact.get("pushback_ticks", 6))
+	else:
+		_pending_pushback_vel = Vector3.ZERO
+		_pending_pushback_ticks = 0
+		_pushback_vel = Vector3.ZERO
+		_pushback_ticks = 0
+
+	if HitboxDebug.enabled and impact.has("attacker_weight"):
+		var aw := float(impact["attacker_weight"])
+		var dw := float(impact["defender_weight"])
+		if _last_impact_pushed:
+			_set_status("PUSH %.0f>%.0fkg (%df)" % [aw, dw, hs_frames], Color(1.0, 0.76, 0.34), 34)
+		else:
+			_set_status("FIRM %.0f<=%.0fkg (%df)" % [aw, dw, hs_frames], Color(0.68, 0.82, 0.94), 34)
+
 	_telegraph_orb.visible = false
-	_hurt_flash_ticks = 6
+	_hurt_flash_ticks = 6 + hs_frames
 
 	if hp <= 0.0:
 		if is_sparring_ai:
@@ -527,7 +589,10 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 			_detect_ticks = 0
 			_lose_sight_ticks = 0
 			_state = "dead"
-			velocity = Vector3.ZERO
+			velocity = _pending_pushback_vel if _last_impact_pushed else Vector3.ZERO
+			_hit_stop_ticks = 0
+			if _visual:
+				_visual.position = Vector3.ZERO
 			if _vision_cone_vis:
 				_vision_cone_vis.visible = false
 			if _body_col:
@@ -547,6 +612,8 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 	_state = "hurt"
 	_state_ticks = 14
 	_play_anim(&"MeleeLib/Hurt1", 0.08, 1.25, true)
+	if _anim_player and _hit_stop_ticks > 0:
+		_anim_player.speed_scale = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -555,6 +622,28 @@ func _physics_process(delta: float) -> void:
 			_hurtbox_vis.visible = false
 		if _attack_hitbox_vis:
 			_attack_hitbox_vis.visible = false
+		return
+
+	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS): pause enemy animation/motion with crisp PSX vibration!
+	if _hit_stop_ticks > 0:
+		_hit_stop_ticks -= 1
+		if _anim_player:
+			_anim_player.speed_scale = 0.0
+		if _visual:
+			var j := 0.026 if (_hit_stop_ticks % 2 == 0) else -0.026
+			_visual.position = Vector3(j, 0.0, -j * 0.6)
+		if _hit_stop_ticks == 0:
+			if _visual:
+				_visual.position = Vector3.ZERO
+			if _anim_player:
+				_anim_player.speed_scale = _saved_anim_speed
+			if _pending_pushback_ticks > 0:
+				_pushback_vel = _pending_pushback_vel
+				_pushback_ticks = _pending_pushback_ticks
+				_pending_pushback_vel = Vector3.ZERO
+				_pending_pushback_ticks = 0
+		_sync_health_bar(delta)
+		_update_hitbox_visuals()
 		return
 
 	if not is_on_floor():
@@ -576,8 +665,15 @@ func _physics_process(delta: float) -> void:
 	_update_vision_and_alert()
 
 	if _state == "hurt" or _state == "staggered":
-		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
-		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		if _pushback_ticks > 0:
+			# Subtle weight-based knockback slide (damped cleanly to 0!)
+			var t := float(_pushback_ticks) / 6.0
+			velocity.x = _pushback_vel.x * t
+			velocity.z = _pushback_vel.z * t
+			_pushback_ticks -= 1
+		else:
+			velocity.x = lerpf(velocity.x, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+			velocity.z = lerpf(velocity.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 		_state_ticks -= 1
 		if _state_ticks <= 0:
 			_state = "idle"

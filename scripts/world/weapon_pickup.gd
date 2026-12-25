@@ -3,7 +3,8 @@ extends Node3D
 
 signal weapon_picked_up(weapon_id: String, actor: Node3D)
 
-const SWORD_BUILDER := preload("res://scripts/weapons/dragonslayer_builder.gd")
+const DRAGONSLAYER_BUILDER := preload("res://scripts/weapons/dragonslayer_builder.gd")
+const BROADSWORD_BUILDER := preload("res://scripts/weapons/broadsword_builder.gd")
 
 @export var weapon_id: String = "dragonslayer"
 @export var weapon_display_name: String = "Dragonslayer Greatsword"
@@ -32,15 +33,18 @@ func _build_planted_sword() -> void:
 	root.name = "_PlantedVisual"
 	add_child(root)
 
+	var is_broadsword := weapon_id == "broadsword"
+	var mound_scale := 0.68 if is_broadsword else 1.0
+
 	# Cracked impact stone mound around the blade embedded in the earth
 	var rubble_mat := StandardMaterial3D.new()
 	rubble_mat.albedo_color = Color(0.30, 0.32, 0.34)
 	rubble_mat.roughness = 0.94
 	var stones := [
-		{"p": Vector3(0.24, 0.08, 0.14), "s": Vector3(0.32, 0.16, 0.26), "r": Vector3(0.18, 0.4, -0.22)},
-		{"p": Vector3(-0.26, 0.09, 0.10), "s": Vector3(0.34, 0.18, 0.24), "r": Vector3(-0.15, 1.1, 0.25)},
-		{"p": Vector3(0.06, 0.07, -0.24), "s": Vector3(0.36, 0.15, 0.22), "r": Vector3(0.22, -0.6, 0.12)},
-		{"p": Vector3(-0.14, 0.06, -0.20), "s": Vector3(0.24, 0.12, 0.22), "r": Vector3(-0.20, 0.8, -0.14)},
+		{"p": Vector3(0.24, 0.08, 0.14) * mound_scale, "s": Vector3(0.32, 0.16, 0.26) * mound_scale, "r": Vector3(0.18, 0.4, -0.22)},
+		{"p": Vector3(-0.26, 0.09, 0.10) * mound_scale, "s": Vector3(0.34, 0.18, 0.24) * mound_scale, "r": Vector3(-0.15, 1.1, 0.25)},
+		{"p": Vector3(0.06, 0.07, -0.24) * mound_scale, "s": Vector3(0.36, 0.15, 0.22) * mound_scale, "r": Vector3(0.22, -0.6, 0.12)},
+		{"p": Vector3(-0.14, 0.06, -0.20) * mound_scale, "s": Vector3(0.24, 0.12, 0.22) * mound_scale, "r": Vector3(-0.20, 0.8, -0.14)},
 	]
 	for st in stones:
 		var mi := MeshInstance3D.new()
@@ -52,29 +56,36 @@ func _build_planted_sword() -> void:
 		mi.rotation = st["r"]
 		root.add_child(mi)
 
-	# Planted Dragonslayer Greatsword: tip buried ~0.34m into the ground, dramatic 10-deg lean!
 	_sword_holder = Node3D.new()
 	_sword_holder.name = "SwordHolder"
-	# Sword tip is at local +2.04, handle grip at 0.0, pommel at -0.44 -> flipping PI puts tip at y = -0.34!
-	_sword_holder.position = Vector3(0.0, 1.70, 0.0)
-	_sword_holder.rotation = Vector3(PI + 0.16, 0.35, 0.07)
-	root.add_child(_sword_holder)
-	_sword_holder.add_child(SWORD_BUILDER.build_sword_node())
+	if is_broadsword:
+		# Broadsword tip is at local +0.98, handle grip at 0.0 -> flipping PI puts tip buried ~0.20m into ground!
+		_sword_holder.position = Vector3(0.0, 0.78, 0.0)
+		_sword_holder.rotation = Vector3(PI + 0.12, -0.28, -0.05)
+		root.add_child(_sword_holder)
+		_sword_holder.add_child(BROADSWORD_BUILDER.build_sword_node())
+	else:
+		# Dragonslayer tip is at local +2.04, handle grip at 0.0 -> flipping PI puts tip buried ~0.34m into ground!
+		_sword_holder.position = Vector3(0.0, 1.70, 0.0)
+		_sword_holder.rotation = Vector3(PI + 0.16, 0.35, 0.07)
+		root.add_child(_sword_holder)
+		_sword_holder.add_child(DRAGONSLAYER_BUILDER.build_sword_node())
 
 	# Subtle steel-blue/amber glint light so the planted blade stands out cleanly
 	_glint_light = OmniLight3D.new()
-	_glint_light.position = Vector3(0.0, 0.85, 0.25)
-	_glint_light.light_color = Color(0.82, 0.90, 1.0)
-	_glint_light.light_energy = 0.85
-	_glint_light.omni_range = 3.8
+	_glint_light.position = Vector3(0.0, 0.58 if is_broadsword else 0.85, 0.22)
+	_glint_light.light_color = Color(0.92, 0.88, 0.76) if is_broadsword else Color(0.82, 0.90, 1.0)
+	_glint_light.light_energy = 0.75 if is_broadsword else 0.85
+	_glint_light.omni_range = 3.2 if is_broadsword else 3.8
 	root.add_child(_glint_light)
 
 	_collider = StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(0.45, 1.8, 0.45)
+	var col_h := 1.05 if is_broadsword else 1.80
+	box.size = Vector3(0.32 if is_broadsword else 0.45, col_h, 0.32 if is_broadsword else 0.45)
 	col.shape = box
-	col.position.y = 0.9
+	col.position.y = col_h * 0.5
 	_collider.add_child(col)
 	root.add_child(_collider)
 
@@ -92,7 +103,7 @@ func get_interact_range() -> float:
 
 
 func get_interact_position() -> Vector3:
-	return global_position + Vector3(0.0, 1.0, 0.0)
+	return global_position + Vector3(0.0, 0.85 if weapon_id == "broadsword" else 1.0, 0.0)
 
 
 func interact(actor: Node3D) -> void:

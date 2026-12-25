@@ -306,7 +306,7 @@ sprint={
 "resource_local_to_scene": false,
 "resource_name": "",
 "device": -1,
-"button_index": 7,
+"button_index": 1,
 "pressure": 0.0,
 "pressed": true,
 "script": null
@@ -352,7 +352,7 @@ crouch={
 "resource_local_to_scene": false,
 "resource_name": "",
 "device": -1,
-"button_index": 1,
+"button_index": 7,
 "pressure": 0.0,
 "pressed": true,
 "script": null

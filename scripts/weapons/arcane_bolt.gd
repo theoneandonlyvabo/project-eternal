@@ -53,7 +53,10 @@ func _physics_process(delta: float) -> void:
 		var enemy_torso := (node as Node3D).global_position + Vector3(0.0, 1.0, 0.0)
 		if next_pos.distance_to(enemy_torso) <= 0.72:
 			if node.has_method("take_hit"):
-				node.take_hit(damage, shooter)
+				var attacker_w: float = float(shooter.get_total_weight()) if (shooter and is_instance_valid(shooter) and shooter.has_method("get_total_weight")) else 65.0
+				var defender_w: float = float(node.get_total_weight()) if node.has_method("get_total_weight") else 78.0
+				var impact := CombatImpactCalculator.compute_hit_impact(attacker_w, defender_w, direction, "arcane", false, false, false)
+				node.take_hit(damage, shooter, impact, next_pos, direction)
 			if shooter and is_instance_valid(shooter) and shooter.has_method("add_rage"):
 				shooter.add_rage(12.0)
 			queue_free()

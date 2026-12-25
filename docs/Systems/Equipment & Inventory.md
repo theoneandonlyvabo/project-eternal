@@ -7,8 +7,8 @@ Carried forward and adapted from the legacy draft to deliver deep build variety 
 
 ## 6 Equipment Slots
 Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryUI` (`I` / `Start`) plus live quick-slots (`1–4` / D-Pad):
-- **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Stamina/Arcane/Poise bonuses, constrained by carry weight from [[Core Stats|Endurance]].
-- **Armament (`MainHand`)**: `Sword`, `Greatsword` (e.g. two-handed **Dragonslayer Greatsword** — colossal iron slab with heavy sweeping cleaves & overhead vertical slam), `Katana`, `Dagger`, `Spear`, `Axe`, `Staff`. Physical damage scales off [[Core Stats|Strength]]; magic staves tie to [[Core Stats|Magicka]]. Each weapon class defines its own speed and moveset in [[Combat System]].
+- **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Stamina/Arcane/Poise bonuses and contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`) used by the [[Combat System]] weight-based pushback calculator, constrained by carry weight from [[Core Stats|Endurance]].
+- **Armament (`MainHand`)**: `Straight Sword` (e.g. **Regular Broadsword**, `4.5 kg`, crisp 3-hit 1H slash combo & thrust `R2`), `Greatsword` (e.g. **Dragonslayer Greatsword**, `18.0 kg`, colossal iron slab with `Heavy*` overhead crush & horizontal cleave), `Katana`, `Dagger`, `Spear`, `Axe`, `Staff`. Physical damage scales off [[Core Stats|Strength]]; magic staves tie to [[Core Stats|Magicka]]. Each weapon class defines its own speed, hit-stop, mass, and moveset in [[Combat System]].
 - **Relic (`OffHand`)**: Passive gameplay modifiers (e.g. **Iron Shrine Relic** for Stamina Regen + Rage Gain).
 - **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Stamina).
 

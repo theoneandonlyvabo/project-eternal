@@ -217,6 +217,7 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/interactables/treasure_chest.tscn",
 		"res://scenes/modular/interactables/item_pickup_pedestal.tscn",
 		"res://scenes/modular/interactables/weapon_dragonslayer_pickup.tscn",
+		"res://scenes/modular/interactables/weapon_broadsword_pickup.tscn",
 		"res://scenes/modular/entities/enemy_sparring_guard.tscn",
 		"res://scenes/modular/entities/enemy_training_dummy.tscn",
 		"res://scenes/modular/entities/npc_story.tscn",
@@ -236,4 +237,4 @@ func _test_modular_prefabs_load() -> void:
 			_fail("Modular prefab failed to instantiate: " + p)
 		else:
 			inst.free()
-	print("OK: All 19 modular level/prop prefabs loaded & instantiated cleanly!")
+	print("OK: All %d modular level/prop prefabs loaded & instantiated cleanly!" % prefabs.size())

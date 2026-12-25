@@ -178,7 +178,7 @@ func _rebuild_stats_readout() -> void:
 		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
 		+ "Max Stamina: [b]%d[/b]   Stamina Regen: [b]%d%%[/b]\n"
 		+ "Attack Power: [b]%d%%[/b]   Damage Mit: [b]%d%%[/b]\n"
-		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]"
+		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]   Mass: [b]%.1fkg[/b]"
 	) % [
 		rage_tag,
 		_inventory.vitality, _inventory.endurance,
@@ -186,7 +186,7 @@ func _rebuild_stats_readout() -> void:
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
 		int(roundf(float(st["max_stamina"]))), regen_pct,
 		dmg_pct, mit_pct,
-		float(st["defense"]), float(st["poise"]),
+		float(st["defense"]), float(st["poise"]), float(st.get("total_weight", 65.0)),
 	]
 
 

@@ -33,7 +33,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - `scenes/modular/` & `scripts/modular/` — Drag-and-drop `@tool` modular level-building prefabs (assemble any new level cleanly in editor):
   - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
   - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn`.
-  - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`.
+  - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`, `weapon_broadsword_pickup.tscn`.
   - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `npc_story.tscn`, `npc_ambient.tscn`.
 - `scenes/props/`
   - `dark_fantasy_house.tscn` — Low-poly gothic/Tudor cottage (`scripts/world/dark_fantasy_house.gd`) with front garden (wrought-iron fence, flagstone path, tiered fountain, flowers), interactable hinged front door (`scripts/world/interactable_door.gd`, `E` / `Y`), and fully furnished warm interior.
@@ -51,12 +51,15 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - `tests/`
   - `test_ui_layout.gd` — Headless multi-resolution (`1280×720`, `1706×720`, `1280×960`) UI layout, zero-overlap, gamepad focus, and modular prefab loader verification suite.
 - `scripts/systems/`
-  - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
+  - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat + total mass calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
+  - `combat_impact_calculator.gd` — Deterministic 30 TPS hit-stop duration (`1–5` frames) and mass-based pushback calculator (`player_base + armor + weapon > enemy_weight` → subtle pushback; `<=` → zero pushback).
+- `scripts/vfx/`
+  - `psx_blood_burst.gd` — Retro PS1/PSX nearest-neighbor 8×8 pixel crimson spray, low-poly blood chunks, and 16×16 pixel floor blood splatter quad.
 - `scripts/player/`
-  - `player.gd` — 30 TPS movement, directional lock-on strafe & rolls, In-Combat vs. Out-of-Combat `B` (Roll vs. Crouch), ground + mid-air vault/ledge mantle, Stamina economy, Arcane pool + casting, Rage bar stat enhancement, live R3 camera aim tracking, [[Soul Shrine]] rest & death/respawn loop.
-  - `player_anim_controller.gd` — Multi-layer Godot 4.8 `AnimationTree` (`BlendTree` + phase-synced 2D directional `BlendSpace2D` + upper-body bone-filtered Carry/Guard/Action layers + full-body cross-fade + micro hit-stop, modeled on *Elden Ring* `Scarlet` & `ELDEN-RING-Combat-Rewrite`).
+  - `player.gd` — 30 TPS movement, pure *Elden Ring* `B` (tap Roll / hold Sprint) & `L3` Crouch, directional lock-on strafe & rolls, ground + mid-air vault/ledge mantle, Stamina economy (In Combat only), Arcane pool + casting, Rage bar stat enhancement, Broadsword & Greatsword movesets, live R3 camera aim tracking, dual-side hit-stop, [[Soul Shrine]] rest & death/respawn loop.
+  - `player_anim_controller.gd` — Multi-layer Godot 4.8 `AnimationTree` (`BlendTree` + phase-synced 2D directional `BlendSpace2D` `GroundUnarmed`/`GroundSword1H`/`GroundGS` + upper-body bone-filtered Backpedal Carry/Guard/Action layers + full-body cross-fade + hard hit-stop freeze, modeled on *Elden Ring* `Scarlet` & `ELDEN-RING-Combat-Rewrite`).
 - `scripts/weapons/` & `scripts/world/`
-  - `dragonslayer_builder.gd` / `weapon_pickup.gd` — Low-poly two-tone **Dragonslayer Greatsword** slab builder (`~2.48m` colossal iron blade with beveled steel edges, semicircular iron guard, cloth-wrapped 2H grip) planted in the ground as an interactable pickup and socketed onto `RightHandSocket/HandPivot` with baked 30 TPS two-handed dual-arm IK clips (`MeleeLib/GS_*`).
+  - `broadsword_builder.gd` / `dragonslayer_builder.gd` / `weapon_pickup.gd` — Low-poly PSX **Regular Broadsword** (`~1.17m` 1H straight sword, `MeleeLib/Light*`/`Slash*`/`Stab1`) and **Dragonslayer Greatsword** (`~2.48m` colossal slab, cohesive `MeleeLib/Heavy*` Souls-like suite with clean shoulder clearance) planted as modular interactable pickups and socketed onto `RightHandSocket/HandPivot`.
   - `arcane_bolt.gd` — 30 TPS unshaded glowing PSX **Wither Bolt** arcane projectile spawned by `cast_arcane` (`1` / `D-Pad Up`).
 - `scripts/world/`
   - `hearthshore_plains.gd` — `@tool` deterministic low-poly plains generator (flat-shaded `ArrayMesh` + trimesh collision, `MultiMesh` grass, low-poly trees, rocks).

@@ -365,12 +365,12 @@ func _refresh_key_hints() -> void:
 func _apply_combat_state() -> void:
 	if stance_label == null:
 		return
-	var btn := "B" if _using_gamepad else "C / Ctrl"
+	var roll_hint := "[B] Roll/Sprint · [L3] Crouch" if _using_gamepad else "[Shift] Roll/Sprint · [C] Crouch"
 	if _in_combat:
-		stance_label.text = "⚔ IN COMBAT  ·  [%s] ROLL" % btn
+		stance_label.text = "⚔ IN COMBAT  ·  %s" % roll_hint
 		stance_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.34, 0.98))
 	else:
-		stance_label.text = "◎ EXPLORING  ·  [%s] CROUCH" % btn
+		stance_label.text = "◎ EXPLORING  ·  %s" % roll_hint
 		stance_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.78, 0.88))
 
 

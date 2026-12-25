@@ -16,6 +16,7 @@ const SLIDING_GATE_SCENE: PackedScene = preload("res://scenes/modular/doors/door
 const CHEST_SCENE: PackedScene = preload("res://scenes/modular/interactables/treasure_chest.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/modular/interactables/item_pickup_pedestal.tscn")
 const DRAGONSLAYER_SCENE: PackedScene = preload("res://scenes/modular/interactables/weapon_dragonslayer_pickup.tscn")
+const BROADSWORD_SCENE: PackedScene = preload("res://scenes/modular/interactables/weapon_broadsword_pickup.tscn")
 
 const GUARD_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_sparring_guard.tscn")
 const DUMMY_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_training_dummy.tscn")
@@ -214,8 +215,12 @@ func _build_interactables_zone(parent: Node3D) -> void:
 	_place_pickup(zone, Vector3(9.9, 0.0, -9.5), "Coin Pouch (+75)", "", 1, 0, 75, Color(0.98, 0.82, 0.30), 180)
 	_place_pickup(zone, Vector3(12.6, 0.0, -9.5), "Ashen Iron Greaves", "iron_greaves", 1, 0, 0, Color(0.76, 0.78, 0.84), 0)
 
+	var broadsword := BROADSWORD_SCENE.instantiate()
+	broadsword.position = Vector3(3.0, 0.0, -3.5)
+	zone.add_child(broadsword)
+
 	var greatsword := DRAGONSLAYER_SCENE.instantiate()
-	greatsword.position = Vector3(5.2, 0.0, -3.5)
+	greatsword.position = Vector3(5.4, 0.0, -3.5)
 	zone.add_child(greatsword)
 
 

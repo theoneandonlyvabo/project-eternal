@@ -20,6 +20,18 @@ const SLOT_LABELS: Dictionary = {
 # Master item catalog aligned with docs/Systems/Equipment & Inventory.md
 const ITEM_DB: Dictionary = {
 	# --- ARMAMENTS (main_hand) ---
+	"broadsword": {
+		"id": "broadsword",
+		"name": "Regular Broadsword",
+		"short_name": "BROADSWORD",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Straight Sword",
+		"weight": 4.5,
+		"color": Color(0.84, 0.86, 0.88),
+		"desc": "Balanced double-edged steel straight sword. Fast 1H slash combo, lunging thrust R2, and crisp recovery.",
+		"stats": {"damage": 24.0, "poise": 6.0, "defense": 2.0},
+	},
 	"dragonslayer": {
 		"id": "dragonslayer",
 		"name": "Dragonslayer Greatsword",
@@ -29,7 +41,7 @@ const ITEM_DB: Dictionary = {
 		"weapon_class": "Greatsword",
 		"weight": 18.0,
 		"color": Color(0.76, 0.84, 0.94),
-		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Massive iron slab with crushing 2H cleaves and overhead slam.",
+		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Massive iron slab with crushing cleaves and overhead slam.",
 		"stats": {"damage": 38.0, "poise": 18.0, "defense": 4.0},
 	},
 	# --- ARMOR (head / chest / legs) ---
@@ -489,6 +501,7 @@ func get_effective_stats(rage_active: bool = false) -> Dictionary:
 		"rage_gain_mult": rage_gain_mult,
 		"equip_load": get_equip_load(),
 		"max_equip_load": get_max_equip_load(),
+		"total_weight": CombatImpactCalculator.get_player_total_weight(self),
 		"rage_active": rage_active,
 	}
 
