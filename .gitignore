@@ -4,5 +4,7 @@
 
 # OS & Obsidian workspace ignores
 .DS_Store
+__pycache__/
+*.pyc
 docs/.obsidian/workspace.json
 docs/.obsidian/workspace-mobile.json
