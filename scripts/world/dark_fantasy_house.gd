@@ -141,6 +141,19 @@ func _build_window_frame(parent: Node3D, pos: Vector3, rot: Vector3, w: float, h
 	_mesh_box(wf, Vector3(0.0, 0.0, 0.0), Vector3(0.07, h - 0.12, 0.14), m["timber_dark"])
 	_mesh_box(wf, Vector3(0.0, 0.12, 0.0), Vector3(w - 0.12, 0.07, 0.14), m["timber_dark"])
 	_mesh_box(wf, Vector3(0.0, -0.28, 0.0), Vector3(w - 0.12, 0.07, 0.14), m["timber_dark"])
+	# Authentic PS1 Fake Window Light-Shaft pouring warm amber glow outward into twilight (3xiled4ever + Howl's warmth!)
+	var beam := PsxLightShaft.new()
+	beam.name = "WindowLightShaft"
+	beam.shaft_shape = "frustum"
+	beam.light_color = Color(1.0, 0.78, 0.42, 1.0)
+	beam.beam_alpha = 0.16
+	beam.length = 2.6
+	beam.top_size = Vector2(w - 0.18, h - 0.22)
+	beam.bottom_size = Vector2(w * 1.45, h * 1.30)
+	beam.spawn_dust_motes = false
+	beam.position = Vector3(0.0, 0.0, 0.10)
+	beam.rotation = Vector3(-1.12, 0.0, 0.0) # Angles outward (+Z) and softly downward
+	wf.add_child(beam)
 
 
 # ---------------------------------------------------------------------------

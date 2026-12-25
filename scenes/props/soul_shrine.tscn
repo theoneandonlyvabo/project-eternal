@@ -1,7 +1,9 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/soul_shrine.gd" id="1_shrine_script"]
 [ext_resource type="Texture2D" path="res://assets/textures/particles/soul_wisp_flipbook.png" id="2_wisp_tex"]
+[ext_resource type="PackedScene" path="res://scenes/modular/atmosphere/psx_light_shaft.tscn" id="3_shaft"]
+[ext_resource type="PackedScene" path="res://scenes/modular/atmosphere/psx_mist_card.tscn" id="4_mist"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_collider"]
 size = Vector3(0.82, 1.38, 0.72)
@@ -169,3 +171,23 @@ anim_speed_max = 1.0
 [node name="InteractShape" type="CollisionShape3D" parent="InteractArea"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.25)
 shape = SubResource("SphereShape3D_interact")
+
+[node name="SpiritBeam" parent="." instance=ExtResource("3_shaft")]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0.82, 0.02)
+shaft_shape = "cone"
+light_color = Color(0.32, 0.98, 0.64, 1)
+beam_alpha = 0.16
+length = 2.65
+top_size = Vector2(0.24, 0.24)
+bottom_size = Vector2(1.25, 1.25)
+radial_segments = 6
+spawn_dust_motes = false
+
+[node name="ShrineMist" parent="." instance=ExtResource("4_mist")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mist_color = Color(0.34, 0.86, 0.62, 1)
+mist_alpha = 0.18
+card_size = Vector2(3.6, 1.15)
+layer_count = 2
+drift_speed = 0.022
+additive_glow = true

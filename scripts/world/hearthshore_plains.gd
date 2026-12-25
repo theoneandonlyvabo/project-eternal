@@ -294,14 +294,12 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 	ruins.name = "Ruins"
 	parent.add_child(ruins)
 
-	var stone_light := _make_mat(Color(0.40, 0.39, 0.35), 0.93)
-	var stone_dark := _make_mat(Color(0.28, 0.28, 0.26), 0.95)
-	var stone_moss := _make_mat(Color(0.30, 0.33, 0.26), 0.94)
+	var stone_light := PsxTexturePalette.make_psx_material(Color(0.46, 0.45, 0.42), "ashlar_stone", 0.34)
+	var stone_dark := PsxTexturePalette.make_psx_material(Color(0.28, 0.30, 0.34), "ashlar_stone", 0.34)
+	var stone_moss := PsxTexturePalette.make_psx_material(Color(0.32, 0.38, 0.32), "ashlar_stone", 0.36)
 	var ember_mat := StandardMaterial3D.new()
-	ember_mat.albedo_color = Color(1.0, 0.56, 0.22)
-	ember_mat.emission_enabled = true
-	ember_mat.emission = Color(1.0, 0.48, 0.14)
-	ember_mat.emission_energy_multiplier = 2.6
+	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember_mat.albedo_color = Color(1.0, 0.62, 0.22)
 
 	# 1. Monumental Broken Aqueduct Arches looming across the northern mist (Images #2 & #3)
 	var aq_z := -54.0
@@ -323,6 +321,30 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 		if idx % 2 == 0:
 			_add_static_box(arch_root, Vector3(-3.0, pillar_h + 2.7, 0.0), Vector3(3.4, 1.3, 2.4), stone_moss)
 			_add_static_box(arch_root, Vector3(2.2, pillar_h + 2.5, 0.0), Vector3(2.6, 1.0, 2.4), stone_moss)
+			# Moonlit fake light shaft pouring diagonally through monumental northern arches (Legend 64 + Elden Ring!)
+			var arch_beam := PsxLightShaft.new()
+			arch_beam.name = "AqueductMoonShaft_%d" % idx
+			arch_beam.shaft_shape = "frustum"
+			arch_beam.light_color = Color(0.62, 0.86, 0.92, 1.0)
+			arch_beam.beam_alpha = 0.13
+			arch_beam.length = 16.0
+			arch_beam.top_size = Vector2(4.2, 2.2)
+			arch_beam.bottom_size = Vector2(7.8, 4.4)
+			arch_beam.spawn_dust_motes = false
+			arch_beam.position = Vector3(0.0, pillar_h - 0.6, 0.4)
+			arch_beam.rotation = Vector3(-0.32, 0.0, 0.18)
+			arch_root.add_child(arch_beam)
+
+		# Layered drifting twilight mist cards hugging the monumental aqueduct base!
+		var aq_mist := PsxMistCard.new()
+		aq_mist.name = "AqueductMist_%d" % idx
+		aq_mist.mist_color = Color(0.42, 0.66, 0.72, 1.0)
+		aq_mist.mist_alpha = 0.22
+		aq_mist.card_size = Vector2(16.0, 5.2)
+		aq_mist.layer_count = 2
+		aq_mist.drift_speed = 0.012
+		aq_mist.position = Vector3(0.0, 0.8, 1.5)
+		arch_root.add_child(aq_mist)
 
 	# 2. Leaning & Crumbling Watchtowers in the misty hills (Image #1)
 	var towers := [
@@ -415,6 +437,30 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 	var ring_root := Node3D.new()
 	ring_root.position = Vector3(ring_center.x, ring_y, ring_center.y)
 	ruins.add_child(ring_root)
+
+	# Ethereal twilight mist & pale moonbeam crowning the ancient circular plateau courtyard
+	var ring_mist := PsxMistCard.new()
+	ring_mist.name = "PlateauCourtyardMist"
+	ring_mist.mist_color = Color(0.48, 0.72, 0.78, 1.0)
+	ring_mist.mist_alpha = 0.20
+	ring_mist.card_size = Vector2(14.5, 3.6)
+	ring_mist.layer_count = 3
+	ring_mist.drift_speed = 0.014
+	ring_root.add_child(ring_mist)
+
+	var ring_beam := PsxLightShaft.new()
+	ring_beam.name = "PlateauMoonBeam"
+	ring_beam.shaft_shape = "cone"
+	ring_beam.light_color = Color(0.72, 0.92, 0.94, 1.0)
+	ring_beam.beam_alpha = 0.14
+	ring_beam.length = 14.5
+	ring_beam.top_size = Vector2(2.6, 2.6)
+	ring_beam.bottom_size = Vector2(6.8, 6.8)
+	ring_beam.radial_segments = 6
+	ring_beam.mote_count = 12
+	ring_beam.position = Vector3(-1.2, 13.0, -0.8)
+	ring_beam.rotation = Vector3(-0.24, 0.0, -0.18)
+	ring_root.add_child(ring_beam)
 
 	var pillar_count := 9
 	var ring_r := 7.6

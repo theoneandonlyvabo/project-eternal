@@ -1,4 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/modular/atmosphere/psx_light_shaft.tscn" id="1_shaft"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
 shading_mode = 2
@@ -74,3 +76,15 @@ light_energy = 2.6
 shadow_enabled = false
 omni_range = 13.0
 omni_attenuation = 1.4
+
+[node name="LanternBeam" parent="." instance=ExtResource("1_shaft")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 2.86, 0)
+shaft_shape = "cone"
+light_color = Color(1, 0.82, 0.48, 1)
+beam_alpha = 0.2
+length = 2.95
+top_size = Vector2(0.24, 0.24)
+bottom_size = Vector2(1.85, 1.85)
+radial_segments = 6
+spawn_dust_motes = true
+mote_count = 6

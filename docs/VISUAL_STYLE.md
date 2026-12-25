@@ -4,34 +4,40 @@ tags: [moc, visual]
 # VISUAL_STYLE
 
 ## Locked-In Keywords
-**`constraint` · `low poly` · `psx style`**
+**`constraint` · `low poly` · `psx style` · `mythical dark-fantasy surrealism`**
 
-- **Reference blend**: **ULTRAKILL**-disciplined crisp PSX low-poly & extreme combat readability applied to a **dark-medieval yet surreal, magical, otherworldly** open-world RPG (**Skyrim / The Witcher / Fallout** grounding + **The Lands Between** & **Studio Ghibli** [*Howl's Moving Castle*, *Spirited Away*] atmosphere for [[Witherfeld]]).
+- **4-Way Visual Fusion (Soul vs. Craft Discipline)**:
+  - **World Soul & Mood (Ghibli + *Elden Ring*)**: Painterly, melancholic, wondrous dark-medieval mythical surrealism (*Howl's Moving Castle*, *Spirited Away*, *Princess Mononoke* + *The Lands Between*) — rich painted twilight hues (deep mossy pine-indigo, slate-teal, warm candlelight amber, pale emerald spirit glow, impossible monumental landmarks on the horizon like [[Godspire]] and [[The Crater]]). **Never** sterile cold cyber-industrial metal or pitch-black generic horror!
+  - **Geometry, Texture & Combat Craft (*ULTRAKILL*)**: Native-resolution razor-sharp constrained low-poly silhouettes, crisp `Nearest` low-res pixel textures (`64×64`–`128×128`), strong 1–2 hue biome identity, and unshaded high-saturation combat readability (blood paint, slash trails, telegraphs).
+  - **Classic PS1/N64 Atmosphere & Lighting (*3xiled4ever* + *Legend 64*)**: Zero modern lighting crutches (no shadow maps, bloom, PBR specular, or volumetric raymarching); instead use **Gouraud per-vertex shading**, **fake 3D light-shaft meshes (`PsxLightShaft`)**, **layered drifting mist cards (`PsxMistCard`)**, **linear distance fog**, **PS1 blob drop shadows**, and **dramatic dark silhouettes framed against luminous painterly skies**.
 - **Renderer**: Godot 4.8 **GL Compatibility** (`gl_compatibility` — see [[ARCHITECTURE]]). No Forward+-only dependencies.
-- **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full asset art pass follow once gameplay is proven; the **Crisp PSX Render Pass** runs live on top of greybox & final assets alike.
+- **Workflow rule**: Greybox / flat low-poly first while locking [[GAME_DESIGN]] and [[SYSTEMS]]. Pixel texturing & full asset art pass follow once gameplay is proven; the **Pure PSX Pipeline + Atmosphere Prefabs** run live on top of greybox & final assets alike.
 
-## ULTRAKILL-Derived Visual Identity Pillars (6 Rules)
-1. **Native Resolution + Strictly Constrained Low-Poly + Crisp `Nearest` PSX Textures**: Like default **ULTRAKILL**, 3D renders at **native resolution** (sharp polygon edges, zero mandatory screen-blur/pixelate shader). Authentic PSX identity comes from **strict low-poly faceted geometry** paired with **low-res `Nearest` pixel textures (`32×32`–`128×128`)** with mortar, grime, and dark corner crevices baked straight into albedo.
-2. **Zero Modern Lighting (Ditch PBR, Shadow Maps, Bloom & Filmic Tonemap)**:
+## Visual Identity Pillars (6 Rules)
+1. **Native Resolution + Strictly Constrained Low-Poly + Painterly `Nearest` PSX Textures**: Like default **ULTRAKILL**, 3D renders at **native resolution** (sharp polygon edges, zero mandatory screen-blur/pixelate shader). Authentic PSX identity comes from **strict low-poly faceted geometry** paired with **painterly low-res `Nearest` pixel textures (`32×32`–`128×128`)** carrying organic fantasy wear — mossy ashlar mortar, lichen cracks, weathered flagstones, and carved stone/timber grain baked straight into albedo.
+2. **Zero Modern Lighting — Classic PS1/N64 Lighting & Atmosphere Stack**:
    - **No real-time shadow maps** (`shadow_enabled = false` on all lights) — replaced by **classic PS1 Blob Drop Shadows** (`PsxBlobShadow`: pixelated `16×16` `Nearest` disc raycasted beneath every character, enemy, boss, and NPC).
-   - **No per-pixel PBR / specular / normal maps / metallic gloss / multi-bounce GI / HDR bloom / Filmic-ACES tonemap**.
-   - **Pure PSX Lighting Stack**:
+   - **No per-pixel PBR / specular / normal maps / metallic gloss / multi-bounce GI / HDR bloom / Filmic-ACES tonemap / volumetric raymarching**.
+   - **Pure PSX Lighting & Atmosphere Stack**:
      1. **Gouraud Per-Vertex Shading** (`SHADING_MODE_PER_VERTEX`, `DIFFUSE_LAMBERT`, `SPECULAR_DISABLED`, `TEXTURE_FILTER_NEAREST`).
-     2. **Raw `LINEAR` Tonemap (`tonemap_mode = 0`) & Flat Constant PSX Ambient (`AMBIENT_SOURCE_COLOR`)** — preserves punchy unwashed hues and deep black shadow pockets.
-     3. **Hard Linear Distance Depth Fog (`FOG_MODE_DEPTH`)** — authentic PS1 depth cueing without modern aerial-perspective or sun-scatter washout.
-     4. **Unshadowed Vertex Point Lights + Flat Unshaded Emissives** (lamps, [[Soul Shrine]] green core, torches, magic, windows).
-3. **Bold 1–2 Hue Dominance per Region (Anti-Mud)**: Never wash regions into flat desaturated grey/brown. Each biome of [[Witherfeld]] owns 1–2 strong dominant hues paired with deep dark shadow pockets so low-poly silhouettes pop immediately.
-4. **Hard Separation: Gouraud Lit World vs. Unshaded Pure-Saturation Combat**: Architecture and terrain use Gouraud per-vertex shading and dark crevices; **blood (`#D80A10`), slash trails, parry/impact starbursts, enemy telegraphs, arcane spells, and key interactables** render **unshaded** with crisp high saturation for instant `0.1s` combat readability.
+     2. **Raw `LINEAR` Tonemap (`tonemap_mode = 0`) & Painted Twilight Ambient (`AMBIENT_SOURCE_COLOR`)** — shadows hold rich painted twilight hues (deep indigo/teal/umber, never muddy grey) so silhouettes carve cleanly against luminous skies.
+     3. **Fake 3D Light-Shaft Meshes (`PsxLightShaft`)** (*3xiled4ever* PS1 light technique): extruded low-poly cone/frustum beams with linear alpha gradient (`SHADING_MODE_UNSHADED`, additive) + 30 TPS pixel dust motes for cottage windows, iron lamp posts, [[Soul Shrine]] emerald spirit beams, and moonlit ruins.
+     4. **Layered Low-Lying Mist Cards (`PsxMistCard`)** (*Legend 64* / *Spirited Away* / *Liurnia* technique): translucent PSX-dithered mist ribbons drifting at 30 TPS around cliff bases, ruined aqueducts, shrines, and valleys on top of **Linear Distance Depth Fog (`FOG_MODE_DEPTH`)**.
+     5. **Unshadowed Vertex Point Lights + Warm/Ethereal Unshaded Emissives** (warm cottage windows, iron lanterns, [[Soul Shrine]] emerald core, distant sky-wounds).
+3. **Mythical Surreal Biome Palettes (Bold 1–2 Hue Dominance, Anti-Mud)**: Each region of [[Witherfeld]] owns an unmistakable painterly color mood & dramatic landmark silhouette (see Region Palettes below) so low-poly shapes feel poetic and grand rather than desaturated mud.
+4. **Hard Separation: Gouraud Mythical World vs. Unshaded Pure-Saturation Combat**: Architecture and nature stay painterly & atmospheric; **blood (`#D80A10`), slash trails, parry/impact starbursts, enemy telegraphs, arcane spells, and key interactables** render **unshaded** with crisp high saturation for instant `0.1s` combat readability.
 5. **Hard-Edged Pixel VFX & Persistent Battlefield Blood Paint**: Zero blurry modern smoke blobs. Use sharp `ALPHA_SCISSOR` pixel-art starbursts/streaks (`Nearest`), and **paint vivid unshaded crimson blood splats persistently onto both floors and walls** across encounters (`PsxBloodDecalPool`, capped FIFO ring buffer, washed clean behind the fog on [[Soul Shrine]] rest / death respawn).
 6. **Optional Retro Downscale Toggle (Like ULTRAKILL Settings)**: Screen-space downscale + `4×4` Bayer dithering + 15-bit color quantization stays **OFF (`NATIVE`) by default** and is freely cyclable live with **`F6`** (`NATIVE` → `CRISP 360p` → `RETRO 270p` → `RAW 240p`), always keeping HUD/menus native crisp.
 
 ## PSX Style Pipeline Implementation (Godot 4.8 GL Compatibility)
 - **Frame rate & animation lock**: **30 FPS** game loop (`application/run/max_fps = 30`, `physics_ticks_per_second = 30`) and **30 FPS** keyframed animations for authentic retro cadence and lightweight performance.
 - **Global Pure-PSX Enforcer (`PsxRenderPipeline` autoload, `scripts/systems/psx_render_pipeline.gd`)**:
-  - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, and converts all lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST` (while leaving unshaded combat/VFX materials untouched).
+  - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, and converts all lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST` (while leaving unshaded combat/atmosphere materials untouched).
   - Houses the optional `F6` retro downscale/dither overlay (`CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`, default `NATIVE` OFF).
-- **PSX Textures & Blob Shadows**:
-  - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): crisp `64×64` `Nearest` baked-crevice stone, flagstone, and ribbed tread textures mapped at consistent world texel density (`uv1_triplanar = true`) onto modular architecture and test level geometry.
+- **PSX Painterly Textures, Fake Light Shafts, Mist Cards & Blob Shadows**:
+  - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): painterly `64×64` `Nearest` dark-fantasy pixel textures (`ashlar_stone` mossy masonry, `flagstone_floor` lichen-cracked slabs, `ribbed_tread` carved ancient stone/timber steps) mapped at consistent world texel density (`uv1_triplanar = true`).
+  - `PsxLightShaft` (`scripts/vfx/psx_light_shaft.gd`, modular `scenes/modular/atmosphere/psx_light_shaft.tscn`): reusable fake 3D PS1 god-ray frustum/cone beam + 30 TPS pixel dust motes.
+  - `PsxMistCard` (`scripts/vfx/psx_mist_card.gd`, modular `scenes/modular/atmosphere/psx_mist_card.tscn`): reusable layered drifting low-lying PSX mist planes.
   - `PsxBlobShadow` (`scripts/vfx/psx_blob_shadow.gd`): classic PS1 `16×16` `Nearest` raycasted ground shadow attached under Player, Enemies, Bosses, and NPCs.
   - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
