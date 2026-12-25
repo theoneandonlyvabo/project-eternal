@@ -14,7 +14,9 @@ Third-person RPG exploration movement with analog controller support and smooth 
 - **Vault & Ledge Mantle Rule (Ground + Mid-Air, 30 TPS)**:
   - **On Ground**: Jump (`A`/`Space`) + active directional input toward destination (`move_strength > 0.35`, `dot >= 0.65`) gated to **~3/4 player height** (`1.05m–1.45m`, centered on `1.335m`) triggers **`MeleeLib/VaultOver`** (`15` ticks) on thin barriers or **`MeleeLib/LedgeMantle`** (`21` ticks) on solid platforms.
   - **Mid-Air Ledge Grab**: Pressing `B` (`C`/`Ctrl`) or `A`/`Space` while airborne near any climbable ledge ahead (`0.35m–1.65m` above current mid-air feet, `dot >= 0.45`, headroom clear) allows grabbing and mantling/vaulting cleanly onto the ledge.
-- **Multi-Frame Blending**: `0.20s` crossfade across locomotion states, `0.14s` into `EldenRoll`, `0.24s` exiting `EldenRoll` back into walk/sprint/idle.
+- **Directional Lock-On Footwork & Multi-Layer Blending** (`scripts/player/player_anim_controller.gd`, inspired by *Elden Ring* `rig.rs` & `Scarlet`):
+  - While locked onto a target (and not sprinting), character faces the target and projects movement velocity into character-local 2D coordinates driving phase-synced 8-direction footwork (`Walk`, `Strafe45L/R`, `StrafeL/R`, `RetreatLoop`) with directional strafe speeds (`1.0x` forward, `0.88x` side, `0.78x` backpedal) and directional lock-on rolls (`Roll45L/R`, `RollBarrelL/R`, `EldenRoll`).
+  - Upper-body bone-filtered layers (`Spine..Hands`) keep 2H Greatsword grip locked during strafing, blend Guard smoothly (`0.12s`), and allow fluid walk-to-punch / flask / spell transitions without halting movement.
 
 ## Camera Framing (*Elden Ring*-Style)
 - Centered framing (`shoulder_offset = 0.0`), `default_zoom = 3.35m` (`2.2m–5.5m` scroll zoom), vertical `FOV = 52°` (`56°` sprint), `camera_height = 1.58m` (`1.15m` crouched), initial pitch `-7°` (see [[VISUAL_STYLE]]).

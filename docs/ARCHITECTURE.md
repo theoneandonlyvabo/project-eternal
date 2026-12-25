@@ -53,7 +53,8 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - `scripts/systems/`
   - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
 - `scripts/player/`
-  - `player.gd` — 30 TPS movement, In-Combat vs. Out-of-Combat `B` (Roll vs. Crouch), ground + mid-air vault/ledge mantle, Stamina economy, Arcane pool + casting, Rage bar stat enhancement, [[Soul Shrine]] rest & death/respawn loop, and camera/animation controller.
+  - `player.gd` — 30 TPS movement, directional lock-on strafe & rolls, In-Combat vs. Out-of-Combat `B` (Roll vs. Crouch), ground + mid-air vault/ledge mantle, Stamina economy, Arcane pool + casting, Rage bar stat enhancement, live R3 camera aim tracking, [[Soul Shrine]] rest & death/respawn loop.
+  - `player_anim_controller.gd` — Multi-layer Godot 4.8 `AnimationTree` (`BlendTree` + phase-synced 2D directional `BlendSpace2D` + upper-body bone-filtered Carry/Guard/Action layers + full-body cross-fade + micro hit-stop, modeled on *Elden Ring* `Scarlet` & `ELDEN-RING-Combat-Rewrite`).
 - `scripts/weapons/` & `scripts/world/`
   - `dragonslayer_builder.gd` / `weapon_pickup.gd` — Low-poly two-tone **Dragonslayer Greatsword** slab builder (`~2.48m` colossal iron blade with beveled steel edges, semicircular iron guard, cloth-wrapped 2H grip) planted in the ground as an interactable pickup and socketed onto `RightHandSocket/HandPivot` with baked 30 TPS two-handed dual-arm IK clips (`MeleeLib/GS_*`).
   - `arcane_bolt.gd` — 30 TPS unshaded glowing PSX **Wither Bolt** arcane projectile spawned by `cast_arcane` (`1` / `D-Pad Up`).

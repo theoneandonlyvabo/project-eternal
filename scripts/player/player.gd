@@ -4,6 +4,7 @@ const GAME_TPS: int = 30
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const DragonslayerBuilder := preload("res://scripts/weapons/dragonslayer_builder.gd")
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
+const PlayerAnimCtrlScript := preload("res://scripts/player/player_anim_controller.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -157,6 +158,10 @@ var _b_pending_ticks: int = 0
 var _just_exited_roll: bool = false
 
 var _action_lock_ticks: int = 0
+var _upper_action_ticks: int = 0
+var _upper_is_punch: bool = false
+var _upper_move_mult: float = 0.68
+var _hit_stop_ticks: int = 0
 var _parry_active_ticks: int = 0
 var _pending_hit_ticks: int = 0
 var _pending_hit_damage: float = 0.0
@@ -167,6 +172,7 @@ var _hurt_flash_ticks: int = 0
 var _combo_step: int = 0
 var _was_on_floor: bool = true
 var _air_peak_vy: float = 0.0
+var _anim_ctrl: PlayerAnimController = null
 
 # Equipped Weapon & Two-Handed Active Sweep State (30 TPS)
 var equipped_weapon: String = "" # "" = unarmed, "dragonslayer" = 2H Dragonslayer Greatsword
@@ -176,6 +182,8 @@ var _attack_total_ticks: int = 0
 var _attack_active_start: int = 0
 var _attack_active_end: int = 0
 var _attack_cancel_tick: int = 999
+var _attack_move_cancel_tick: int = 999
+var _attack_anim_speed: float = 1.0
 var _attack_damage: float = 0.0
 var _attack_rage_gain: float = 18.0
 var _attack_lunge_speed: float = 0.0
@@ -224,7 +232,10 @@ func _ready() -> void:
 	if anim_player:
 		anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		anim_player.playback_default_blend_time = 0.20
-		_play_anim(&"UAL/Idle", 0.0)
+		_anim_ctrl = PlayerAnimCtrlScript.new()
+		_anim_ctrl.name = "AnimController"
+		add_child(_anim_ctrl)
+		_anim_ctrl.setup(model_root, anim_player)
 
 	# Wire InventorySystem signals & event-driven PlayerHUD subscription (game-ui-ux Pattern 5)
 	if inventory:
@@ -321,12 +332,31 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 
 
 func _play_anim(full_name: StringName, blend: float = 0.20, speed_scale: float = 1.0, force_restart: bool = false) -> void:
+	if _anim_ctrl:
+		_anim_ctrl.play_full_action(full_name, speed_scale, clampf(blend, 0.05, 0.22), 0.18)
+		return
 	if anim_player == null or not anim_player.has_animation(full_name):
 		return
 	if force_restart or _current_anim != full_name:
 		_current_anim = full_name
 		anim_player.play(full_name, blend)
 	anim_player.speed_scale = speed_scale
+
+
+func _get_attack_aim_yaw() -> float:
+	# Always follow R3 / Camera aim destination (or Lock-On target when locked)
+	if _lock_target != null and is_instance_valid(_lock_target):
+		if not (_lock_target.has_method("is_dead") and bool(_lock_target.is_dead())):
+			var to_t := _lock_target.global_position - global_position
+			to_t.y = 0.0
+			if to_t.length_squared() > 0.001:
+				return atan2(to_t.x, to_t.z)
+	if camera != null:
+		var cam_fwd := -camera.global_basis.z
+		cam_fwd.y = 0.0
+		if cam_fwd.length_squared() > 0.001:
+			return atan2(cam_fwd.x, cam_fwd.z)
+	return visual.rotation.y
 
 
 func _input(event: InputEvent) -> void:
@@ -455,10 +485,17 @@ func _clear_combat_states() -> void:
 	_sprint_toggled = false
 	_is_guarding = false
 	_action_lock_ticks = 0
+	_upper_action_ticks = 0
+	_upper_is_punch = false
+	_hit_stop_ticks = 0
 	_attack_tick = -1
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
 	_in_jump_attack = false
+	if _anim_ctrl:
+		_anim_ctrl.set_hit_stop(false)
+		_anim_ctrl.abort_upper_action()
+		_anim_ctrl.abort_full_action()
 	_set_lock_target(null)
 
 
@@ -562,6 +599,16 @@ func _physics_process(delta: float) -> void:
 	_tick_arcane_and_rage(delta)
 	_update_minimap_feed()
 
+	# Micro Hit-Stop (Elden Ring weapon impact freeze for crisp melee weight)
+	if _hit_stop_ticks > 0:
+		_hit_stop_ticks -= 1
+		if _hit_stop_ticks == 0 and _anim_ctrl:
+			_anim_ctrl.set_hit_stop(false)
+			if _anim_ctrl.anim_tree:
+				_anim_ctrl.anim_tree.set("parameters/FullActionSpeed/scale", _attack_anim_speed)
+		_update_camera(delta, false)
+		return
+
 	# Active Vault / Ledge Mantle deterministic 30 TPS traversal
 	if _is_climbing:
 		_step_vault_or_mantle(delta)
@@ -584,10 +631,11 @@ func _physics_process(delta: float) -> void:
 	elif not _was_on_floor:
 		if _in_jump_attack:
 			_in_jump_attack = false
-			_start_weapon_attack(&"MeleeLib/GS_JumpAttack", 18, 2, 10, 15, 52.0, 26.0, 2.5, 1.0)
+			_start_weapon_attack(&"MeleeLib/GS_JumpAttack", 18, 2, 10, 14, 15, 52.0, 26.0, 2.5, 1.0)
 		elif _air_peak_vy < -14.5 and not _is_rolling:
 			_action_lock_ticks = 13
-			_play_anim(&"MeleeLib/LandHard", 0.10, 1.35, true)
+			if _anim_ctrl:
+				_anim_ctrl.play_full_action(&"MeleeLib/LandHard", 1.35, 0.08, 0.20)
 		_air_peak_vy = 0.0
 
 	_was_on_floor = on_floor
@@ -624,6 +672,11 @@ func _physics_process(delta: float) -> void:
 		if _in_combat:
 			if _spend_stamina(roll_stamina_cost, true):
 				_attack_tick = -1
+				_upper_action_ticks = 0
+				_upper_is_punch = false
+				_pending_hit_ticks = 0
+				if _anim_ctrl:
+					_anim_ctrl.abort_upper_action()
 				_start_roll(direction)
 		else:
 			_set_crouch(not _is_crouching)
@@ -659,6 +712,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = _roll_dir.x * roll_speed * speed_factor
 			velocity.z = _roll_dir.z * roll_speed * speed_factor
 			move_and_slide()
+			_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
 			_update_camera(delta, false)
 			_update_hitbox_visuals()
 			return
@@ -668,6 +722,11 @@ func _physics_process(delta: float) -> void:
 		_parry_active_ticks -= 1
 	if _combo_window_ticks > 0:
 		_combo_window_ticks -= 1
+	if _upper_action_ticks > 0:
+		_upper_action_ticks -= 1
+		if _upper_action_ticks == 0:
+			_upper_is_punch = false
+			_combo_window_ticks = maxi(_combo_window_ticks, 12)
 	if _pending_hit_ticks > 0:
 		_pending_hit_ticks -= 1
 		if _pending_hit_ticks == 0:
@@ -677,10 +736,18 @@ func _physics_process(delta: float) -> void:
 		if _pending_spell_ticks == 0:
 			_spawn_arcane_bolt()
 
-	# Active greatsword sweep / combo
+	# Active full-body Dragonslayer 2H sweep / combo (momentum carry + live R3 aim tracking + cancel_move!)
 	if _attack_tick >= 0:
 		_is_guarding = false
 		_attack_tick += 1
+
+		# Continuous windup steering toward live R3 / Camera aim destination (Elden Ring can_turn!)
+		var aim_yaw := _get_attack_aim_yaw()
+		if _attack_tick < _attack_active_start:
+			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(18.0 * delta, 0.0, 1.0))
+		elif _attack_tick <= _attack_active_end:
+			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.5 * delta, 0.0, 1.0))
+
 		if _attack_tick >= _attack_cancel_tick and on_floor:
 			if Input.is_action_just_pressed("main_hand_normal") and (Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 				if _trigger_main_hand_normal():
@@ -695,25 +762,37 @@ func _physics_process(delta: float) -> void:
 					_update_hitbox_visuals()
 					return
 
-		if _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end:
-			_check_blade_sweep_hits(_attack_damage, _attack_rage_gain)
-
-		var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
-		if _attack_tick >= _attack_active_start - 4 and _attack_tick <= _attack_active_end:
-			velocity.x = lerpf(velocity.x, fwd.x * _attack_lunge_speed, clampf(14.0 * delta, 0.0, 1.0))
-			velocity.z = lerpf(velocity.z, fwd.z * _attack_lunge_speed, clampf(14.0 * delta, 0.0, 1.0))
-		else:
-			velocity.x = lerpf(velocity.x, 0.0, clampf(11.0 * delta, 0.0, 1.0))
-			velocity.z = lerpf(velocity.z, 0.0, clampf(11.0 * delta, 0.0, 1.0))
-
-		if _attack_tick >= _attack_total_ticks:
+		# Elden Ring early move-cancel out of recovery follow-through into smooth walk/run blend!
+		if _attack_tick >= _attack_move_cancel_tick and on_floor and move_strength > 0.30:
 			_attack_tick = -1
 			_combo_window_ticks = 14
+			if _anim_ctrl:
+				_anim_ctrl.abort_full_action()
 		else:
-			move_and_slide()
-			_update_camera(delta, false)
-			_update_hitbox_visuals()
-			return
+			if _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end:
+				_check_blade_sweep_hits(_attack_damage, _attack_rage_gain)
+
+			# Carry entry momentum into heavy forward step-in lunge rather than stopping abruptly
+			var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+			if _attack_tick < _attack_active_start - 3:
+				velocity.x = lerpf(velocity.x, fwd.x * maxf(1.4, _attack_lunge_speed * 0.48), clampf(6.5 * delta, 0.0, 1.0))
+				velocity.z = lerpf(velocity.z, fwd.z * maxf(1.4, _attack_lunge_speed * 0.48), clampf(6.5 * delta, 0.0, 1.0))
+			elif _attack_tick <= _attack_active_end:
+				velocity.x = lerpf(velocity.x, fwd.x * _attack_lunge_speed, clampf(13.0 * delta, 0.0, 1.0))
+				velocity.z = lerpf(velocity.z, fwd.z * _attack_lunge_speed, clampf(13.0 * delta, 0.0, 1.0))
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, clampf(9.5 * delta, 0.0, 1.0))
+				velocity.z = lerpf(velocity.z, 0.0, clampf(9.5 * delta, 0.0, 1.0))
+
+			if _attack_tick >= _attack_total_ticks:
+				_attack_tick = -1
+				_combo_window_ticks = 14
+			else:
+				move_and_slide()
+				_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
+				_update_camera(delta, false)
+				_update_hitbox_visuals()
+				return
 
 	if _action_lock_ticks > 0:
 		_is_guarding = false
@@ -721,6 +800,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 		move_and_slide()
+		_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
 		_update_camera(delta, false)
 		_update_hitbox_visuals()
 		return
@@ -740,14 +820,19 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("main_hand_normal") or Input.is_action_just_pressed("main_hand_power"):
 			if _spend_stamina(gs_jump_stamina, true):
 				_in_jump_attack = true
-				_play_anim(&"MeleeLib/GS_JumpAttack", 0.08, 0.85, true)
+				visual.rotation.y = _get_attack_aim_yaw()
+				if _anim_ctrl:
+					_anim_ctrl.play_full_action(&"MeleeLib/GS_JumpAttack", 0.85, 0.08, 0.16)
 
-	# Face buttons & triggers
+	# Face buttons & triggers (upper-body actions do NOT early-return so legs keep moving fluidly!)
 	if _dialogue_exit_cooldown_ticks <= 0 and on_floor and _handle_action_buttons():
-		move_and_slide()
-		_update_camera(delta, false)
-		_update_hitbox_visuals()
-		return
+		# Only early-return if a full-body greatsword swing or hard lock started
+		if _attack_tick >= 0 or _action_lock_ticks > 0:
+			move_and_slide()
+			_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
+			_update_camera(delta, false)
+			_update_hitbox_visuals()
+			return
 
 	# A / Space: Vault / Ledge Mantle (3/4 height) or normal Jump
 	var jumped_this_frame := false
@@ -786,13 +871,25 @@ func _physics_process(delta: float) -> void:
 		_tick_stamina_regen(delta)
 
 	var spd_mult := float(_effective_stats.get("move_speed_mult", 1.0))
+	var is_locked_strafe := (_lock_target != null and is_instance_valid(_lock_target) and not is_sprinting)
 	var max_move_speed := walk_speed * spd_mult
 	if _is_crouching:
 		max_move_speed = crouch_speed * spd_mult
+	elif _upper_action_ticks > 0:
+		# Fluid walk-through momentum while punching, drinking potion, or casting spell!
+		max_move_speed = walk_speed * spd_mult * _upper_move_mult
 	elif _is_guarding or is_alt_walk:
 		max_move_speed = slow_walk_speed
 	elif is_sprinting:
 		max_move_speed = sprint_speed * spd_mult
+	elif is_locked_strafe and move_strength > 0.0:
+		# Elden Ring directional lock-on strafe speeds (forward 1.0x, side 0.88x, backpedal 0.78x)
+		var char_fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+		var along := direction.dot(char_fwd)
+		if along < -0.5:
+			max_move_speed *= 0.78
+		elif along < 0.5:
+			max_move_speed *= 0.88
 
 	var curved_strength := pow(move_strength, 1.15)
 	var desired_speed := max_move_speed * curved_strength
@@ -801,23 +898,30 @@ func _physics_process(delta: float) -> void:
 	if move_strength > 0.0:
 		var accel := ground_accel if on_floor else air_accel
 		horiz_vel = horiz_vel.lerp(direction * desired_speed, clampf(accel * delta, 0.0, 1.0))
-		if _lock_target != null and is_instance_valid(_lock_target):
-			var to_target := _lock_target.global_position - global_position
-			var lock_yaw := atan2(to_target.x, to_target.z)
-			visual.rotation.y = lerp_angle(visual.rotation.y, lock_yaw, clampf(turn_speed * delta, 0.0, 1.0))
-		else:
-			var target_yaw := atan2(direction.x, direction.z)
-			visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 	else:
 		var decel := ground_decel if on_floor else air_accel * 0.4
 		horiz_vel = horiz_vel.lerp(Vector3.ZERO, clampf(decel * delta, 0.0, 1.0))
+
+	# Character facing orientation:
+	# 1. During upper-body punch/cast -> always track live R3 / Camera aim (or Lock-On target)!
+	# 2. While locked on & not sprinting -> face target smoothly for 8-direction footwork!
+	# 3. Free movement (or sprinting) -> face movement direction!
+	if _upper_action_ticks > 0 and _upper_is_punch:
+		visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), clampf(20.0 * delta, 0.0, 1.0))
+	elif is_locked_strafe:
+		var to_target := _lock_target.global_position - global_position
+		var lock_yaw := atan2(to_target.x, to_target.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, lock_yaw, clampf(14.0 * delta, 0.0, 1.0))
+	elif move_strength > 0.0:
+		var target_yaw := atan2(direction.x, direction.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
 	velocity.x = horiz_vel.x
 	velocity.z = horiz_vel.z
 
 	move_and_slide()
 	_update_camera(delta, is_sprinting and horiz_vel.length() > walk_speed * 1.15)
-	_update_animation(horiz_vel.length(), is_sprinting, _is_guarding, jumped_this_frame)
+	_update_locomotion_blend(delta, horiz_vel, is_sprinting, _is_guarding, jumped_this_frame)
 	_update_hitbox_visuals()
 
 
@@ -1022,31 +1126,33 @@ func _handle_action_buttons() -> bool:
 			return _apply_consumable_by_id(inventory.active_consumable_id, true)
 		return false
 
-	# R1 / LMB: Main Hand Attack (Two-Handed Dragonslayer Cleave Combo OR Unarmed Fist Combo)
-	if Input.is_action_just_pressed("main_hand_normal") and (Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+	# R1 / LMB: Main Hand Attack (Two-Handed Dragonslayer Cleave Combo OR Fluid Upper-Body Unarmed Punch!)
+	if Input.is_action_just_pressed("main_hand_normal") and (_upper_action_ticks <= 5) and (Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
 		return _trigger_main_hand_normal()
 
 	# R2 / Q: Main Hand Power Attack
-	if Input.is_action_just_pressed("main_hand_power"):
+	if Input.is_action_just_pressed("main_hand_power") and (_upper_action_ticks <= 4):
 		return _trigger_main_hand_power()
 
-	# L2 / F: Offhand Secondary / Parry (costs stamina; clean parry refunds stamina + grants big Rage!)
-	if Input.is_action_just_pressed("offhand_secondary"):
+	# L2 / F: Offhand Secondary / Parry (tracks R3 aim, upper-body blend)
+	if Input.is_action_just_pressed("offhand_secondary") and _upper_action_ticks <= 2:
 		if not _spend_stamina(parry_stamina_cost, true):
 			return false
 		_b_pending_crouch = false
 		_set_crouch(false)
 		_sprint_toggled = false
-		_action_lock_ticks = 13
+		visual.rotation.y = _get_attack_aim_yaw()
+		_action_lock_ticks = 11
 		_parry_active_ticks = 8
-		_play_anim(&"MeleeLib/GuardParry", 0.10, 1.15, true)
+		if _anim_ctrl:
+			_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.15, 0.06, 0.14)
 		return true
 
 	return false
 
 
 func _trigger_cast_arcane() -> bool:
-	if inventory == null:
+	if inventory == null or _upper_action_ticks > 2:
 		return false
 	var spell := inventory.get_active_spell()
 	if spell.is_empty():
@@ -1061,12 +1167,13 @@ func _trigger_cast_arcane() -> bool:
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
-	_action_lock_ticks = 16
-	_pending_spell_ticks = 6
-	if _lock_target != null and is_instance_valid(_lock_target):
-		var to_t := _lock_target.global_position - global_position
-		visual.rotation.y = atan2(to_t.x, to_t.z)
-	_play_anim(&"UAL/Spell_Simple_Shoot", 0.10, 1.35, true)
+	_upper_action_ticks = 14
+	_upper_is_punch = true
+	_upper_move_mult = 0.60
+	_pending_spell_ticks = 5
+	visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), 0.55)
+	if _anim_ctrl:
+		_anim_ctrl.play_upper_action(&"UAL/Spell_Simple_Shoot", 1.35, 0.08, 0.16)
 	return true
 
 
@@ -1110,8 +1217,12 @@ func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
 		_b_pending_crouch = false
 		_set_crouch(false)
 		_sprint_toggled = false
-		_action_lock_ticks = 20
-		_play_anim(&"MeleeLib/UsePotion", 0.12, 1.35, true)
+		# Elden Ring-style slow-walk while drinking flask!
+		_upper_action_ticks = 18
+		_upper_is_punch = false
+		_upper_move_mult = 0.54
+		if _anim_ctrl:
+			_anim_ctrl.play_upper_action(&"MeleeLib/UsePotion", 1.35, 0.10, 0.18)
 	return true
 
 
@@ -1184,8 +1295,11 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	_combat_timer_ticks = 0
 	_set_combat_state(false)
 	_reset_world_enemies()
-	_action_lock_ticks = 14
-	_play_anim(&"UAL/Interact", 0.12, 1.2, true)
+	_upper_action_ticks = 14
+	_upper_is_punch = false
+	_upper_move_mult = 0.25
+	if _anim_ctrl:
+		_anim_ctrl.play_upper_action(&"UAL/Interact", 1.2, 0.10, 0.16)
 
 
 func _reset_world_enemies() -> void:
@@ -1213,7 +1327,10 @@ func _begin_death_sequence() -> void:
 		player_hud.set_hud_visible(false)
 
 	# Player visibly collapses onto the ground (MeleeLib/Die1, loop=0)
-	_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
+	if _anim_ctrl:
+		_anim_ctrl.play_death()
+	else:
+		_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
 	player_died.emit()
 
 	if death_overlay_ui and death_overlay_ui.has_method("start_death_sequence"):
@@ -1247,7 +1364,9 @@ func _perform_soul_shrine_respawn() -> void:
 	_recalculate_stats(true)
 	_reset_world_enemies()
 
-	if equipped_weapon == "dragonslayer":
+	if _anim_ctrl:
+		_anim_ctrl.reset_alive(equipped_weapon == "dragonslayer")
+	elif equipped_weapon == "dragonslayer":
 		_play_anim(&"MeleeLib/GS_Idle", 0.0, 1.0, true)
 	else:
 		_play_anim(&"UAL/Idle", 0.0, 1.0, true)
@@ -1407,7 +1526,9 @@ func _begin_vault_or_mantle(is_vault: bool, target_pos: Vector3, apex_y: float, 
 	if body_collider:
 		body_collider.disabled = true
 
-	if is_vault:
+	if _anim_ctrl:
+		_anim_ctrl.play_full_action(&"MeleeLib/VaultOver" if is_vault else &"MeleeLib/LedgeMantle", 1.0, 0.08, 0.16)
+	elif is_vault:
 		_play_anim(&"MeleeLib/VaultOver", 0.08, 1.0, true)
 	else:
 		_play_anim(&"MeleeLib/LedgeMantle", 0.10, 1.0, true)
@@ -1501,8 +1622,11 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 				hp = maxf(1.0, hp - chip)
 				health_changed.emit(hp, max_hp, -chip)
 			add_rage(8.0)
-			_action_lock_ticks = 9
-			_play_anim(&"MeleeLib/GuardBlocked", 0.06, 1.25, true)
+			_upper_action_ticks = 8
+			_upper_is_punch = false
+			_upper_move_mult = 0.45
+			if _anim_ctrl:
+				_anim_ctrl.play_upper_action(&"MeleeLib/GuardBlocked", 1.25, 0.06, 0.14)
 			return "blocked"
 		else:
 			# Guard Break!
@@ -1516,13 +1640,16 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 				return "dead"
 			_action_lock_ticks = 24
 			_hurt_flash_ticks = 8
-			_play_anim(&"MeleeLib/Hurt2", 0.06, 0.95, true)
+			if _anim_ctrl:
+				_anim_ctrl.play_full_action(&"MeleeLib/Hurt2", 0.95, 0.06, 0.18)
 			return "guard_break"
 
 	# Unblocked direct hit
 	var final_damage := maxf(1.0, damage * dmg_mult)
 	_is_rolling = false
 	_attack_tick = -1
+	_upper_action_ticks = 0
+	_upper_is_punch = false
 	_in_jump_attack = false
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
@@ -1540,7 +1667,9 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 		return "dead"
 
 	_action_lock_ticks = 9
-	_play_anim(&"MeleeLib/Hurt1", 0.08, 1.35, true)
+	if _anim_ctrl:
+		_anim_ctrl.abort_upper_action()
+		_anim_ctrl.play_full_action(&"MeleeLib/Hurt1", 1.35, 0.06, 0.16)
 	return "hit"
 
 
@@ -1571,9 +1700,7 @@ func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 			_sword_hitbox_vis.position = Vector3(0.0, 1.18, 0.0)
 			_sword_hitbox_vis.visible = false
 			hand_pivot.add_child(_sword_hitbox_vis)
-		_play_anim(&"MeleeLib/GS_Idle", 0.18, 1.0, true)
-	elif not _is_dead:
-		_play_anim(&"UAL/Idle", 0.16, 1.0)
+	# AnimationTree LocoSM automatically crossfades between GroundUnarmed <-> GroundGS on next tick!
 
 
 func _trigger_main_hand_normal() -> bool:
@@ -1586,28 +1713,44 @@ func _trigger_main_hand_normal() -> bool:
 	_sprint_toggled = false
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 
+	# Always steer toward R3 / Camera destination (or Lock-On target)
+	var aim_yaw := _get_attack_aim_yaw()
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+
 	if equipped_weapon == "dragonslayer":
 		var chaining := _attack_tick >= 0 or _combo_window_ticks > 0
 		_combo_step = (2 if _combo_step == 1 and chaining else 1)
 		if _combo_step == 1:
-			_start_weapon_attack(&"MeleeLib/GS_Heavy1", 40, 14, 22, 27, 38.0 * dmg_mult, 18.0, 3.6, 1.05)
+			_start_weapon_attack(&"MeleeLib/GS_Heavy1", 40, 14, 22, 26, 30, 38.0 * dmg_mult, 18.0, 3.6, 1.05)
 		else:
-			_start_weapon_attack(&"MeleeLib/GS_Heavy2", 34, 11, 19, 25, 44.0 * dmg_mult, 20.0, 3.8, 1.06)
+			_start_weapon_attack(&"MeleeLib/GS_Heavy2", 34, 11, 19, 24, 27, 44.0 * dmg_mult, 20.0, 3.8, 1.06)
 		return true
 
-	_combo_step = (_combo_step + 1) % 2
+	# Fluid Upper-Body Unarmed Punch: legs keep walking/strafing with ZERO braking!
+	var chaining_punch := _upper_action_ticks > 0 or _combo_window_ticks > 0
+	_combo_step = (2 if _combo_step == 1 and chaining_punch else 1)
+	_upper_is_punch = true
+	_upper_move_mult = 0.72
+	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
+	# Add subtle forward step-in momentum when punching from standstill/slow walk
+	if Vector2(velocity.x, velocity.z).length() < 1.8:
+		velocity.x = lerpf(velocity.x, aim_fwd.x * 2.2, 0.55)
+		velocity.z = lerpf(velocity.z, aim_fwd.z * 2.2, 0.55)
+
 	if _combo_step == 1:
-		_action_lock_ticks = 13
+		_upper_action_ticks = 12
 		_pending_hit_ticks = 5
 		_pending_hit_damage = 14.0 * dmg_mult
 		_pending_hit_rage = 12.0
-		_play_anim(&"UAL/Punch_Jab", 0.10, 1.45, true)
+		if _anim_ctrl:
+			_anim_ctrl.play_upper_action(&"UAL/Punch_Jab", 1.45, 0.07, 0.15)
 	else:
-		_action_lock_ticks = 16
+		_upper_action_ticks = 14
 		_pending_hit_ticks = 6
 		_pending_hit_damage = 18.0 * dmg_mult
 		_pending_hit_rage = 14.0
-		_play_anim(&"UAL/Punch_Cross", 0.10, 1.40, true)
+		if _anim_ctrl:
+			_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 1.40, 0.07, 0.16)
 	return true
 
 
@@ -1621,30 +1764,45 @@ func _trigger_main_hand_power() -> bool:
 	_sprint_toggled = false
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 
+	var aim_yaw := _get_attack_aim_yaw()
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
+
 	if equipped_weapon == "dragonslayer":
 		_combo_step = 0
-		_start_weapon_attack(&"MeleeLib/GS_HeavySlam", 46, 18, 25, 36, 65.0 * dmg_mult, 28.0, 4.2, 1.0)
+		_start_weapon_attack(&"MeleeLib/GS_HeavySlam", 46, 18, 25, 34, 37, 65.0 * dmg_mult, 28.0, 4.2, 1.0)
 		return true
 
-	_action_lock_ticks = 20
+	# Fluid Upper-Body Unarmed Heavy Cross
+	_combo_step = 0
+	_upper_is_punch = true
+	_upper_move_mult = 0.60
+	_upper_action_ticks = 18
 	_pending_hit_ticks = 8
 	_pending_hit_damage = 28.0 * dmg_mult
 	_pending_hit_rage = 20.0
-	_play_anim(&"UAL/Punch_Cross", 0.12, 1.10, true)
+	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
+	velocity.x = lerpf(velocity.x, aim_fwd.x * 2.8, 0.55)
+	velocity.z = lerpf(velocity.z, aim_fwd.z * 2.8, 0.55)
+	if _anim_ctrl:
+		_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 1.12, 0.09, 0.18)
 	return true
 
 
-func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, dmg: float, rage_gain: float, lunge: float, anim_spd: float) -> void:
+func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, move_cancel_tick: int, dmg: float, rage_gain: float, lunge: float, anim_spd: float) -> void:
 	_attack_tick = 0
 	_attack_total_ticks = total_ticks
 	_attack_active_start = act_start
 	_attack_active_end = act_end
 	_attack_cancel_tick = cancel_tick
+	_attack_move_cancel_tick = move_cancel_tick
+	_attack_anim_speed = anim_spd
 	_attack_damage = dmg
 	_attack_rage_gain = rage_gain
 	_attack_lunge_speed = lunge
 	_attack_hit_targets.clear()
-	_play_anim(anim_name, 0.12, anim_spd, true)
+	if _anim_ctrl:
+		_anim_ctrl.abort_upper_action()
+		_anim_ctrl.play_full_action(anim_name, anim_spd, 0.12, 0.20)
 
 
 func _check_blade_sweep_hits(damage: float, rage_gain: float) -> void:
@@ -1652,6 +1810,7 @@ func _check_blade_sweep_hits(damage: float, rage_gain: float) -> void:
 	if hand_pivot:
 		blade_center = hand_pivot.to_global(Vector3(0.0, 1.18, 0.0))
 	var sweep_radius := 1.05
+	var landed := false
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
 			continue
@@ -1665,6 +1824,12 @@ func _check_blade_sweep_hits(damage: float, rage_gain: float) -> void:
 			_attack_hit_targets.append(iid)
 			node.take_hit(damage, self)
 			add_rage(rage_gain)
+			landed = true
+	if landed and _hit_stop_ticks <= 0:
+		# Elden Ring 2-tick micro hit-stop (~67ms @ 30 TPS) on heavy colossal blade impact!
+		_hit_stop_ticks = 2
+		if _anim_ctrl:
+			_anim_ctrl.set_hit_stop(true)
 
 
 func _apply_melee_hit(damage: float, rage_gain: float) -> void:
@@ -1788,14 +1953,43 @@ func _start_roll(input_direction: Vector3) -> void:
 	_roll_tick = -1
 	_iframes_active = roll_iframes_ticks > 0
 	_just_exited_roll = false
+
+	var roll_clip: StringName = &"MeleeLib/EldenRoll"
 	if input_direction != Vector3.ZERO:
-		_roll_dir = input_direction
-		visual.rotation.y = atan2(_roll_dir.x, _roll_dir.z)
+		_roll_dir = input_direction.normalized()
+		if _lock_target != null and is_instance_valid(_lock_target):
+			# Elden Ring directional lock-on roll clips (Roll45L/R, RollBarrelL/R, EldenRoll)!
+			var to_t := _lock_target.global_position - global_position
+			to_t.y = 0.0
+			var tfwd := to_t.normalized() if to_t.length_squared() > 0.01 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
+			var tright := tfwd.cross(Vector3.UP).normalized()
+			var along := _roll_dir.dot(tfwd)
+			var across := _roll_dir.dot(tright)
+			if along > 0.35 and across < -0.35:
+				roll_clip = &"MeleeLib/Roll45L"
+				visual.rotation.y = atan2(tfwd.x, tfwd.z)
+			elif along > 0.35 and across > 0.35:
+				roll_clip = &"MeleeLib/Roll45R"
+				visual.rotation.y = atan2(tfwd.x, tfwd.z)
+			elif absf(along) <= 0.35 and across < 0.0:
+				roll_clip = &"MeleeLib/RollBarrelL"
+				visual.rotation.y = atan2(tfwd.x, tfwd.z)
+			elif absf(along) <= 0.35 and across > 0.0:
+				roll_clip = &"MeleeLib/RollBarrelR"
+				visual.rotation.y = atan2(tfwd.x, tfwd.z)
+			else:
+				visual.rotation.y = atan2(_roll_dir.x, _roll_dir.z)
+		else:
+			visual.rotation.y = atan2(_roll_dir.x, _roll_dir.z)
 	else:
 		_roll_dir = Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+
 	var total_roll_ticks := maxi(1, roll_iframes_ticks + roll_recovery_ticks)
 	var roll_anim_speed := 25.0 / float(total_roll_ticks)
-	_play_anim(&"MeleeLib/EldenRoll", 0.14, roll_anim_speed, true)
+	if _anim_ctrl:
+		_anim_ctrl.play_full_action(roll_clip, roll_anim_speed, 0.10, 0.22)
+	else:
+		_play_anim(roll_clip, 0.14, roll_anim_speed, true)
 	roll_started.emit()
 
 
@@ -1944,46 +2138,39 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, clampf(6.0 * delta, 0.0, 1.0))
 
 
-func _update_animation(horiz_speed: float, is_sprinting: bool, is_guarding: bool, jumped: bool) -> void:
-	var loco_blend := 0.24 if _just_exited_roll else 0.20
-	_just_exited_roll = false
-
-	if jumped:
-		_play_anim(&"UAL/Jump_Start", 0.08, 1.4, true)
+func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bool, is_guarding: bool, jumped: bool) -> void:
+	if _anim_ctrl == null:
 		return
+	var speed := horiz_vel.length()
+	var char_fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+	var char_right := char_fwd.cross(Vector3.UP).normalized()
 
-	if not is_on_floor():
-		if velocity.y > 1.5 and _current_anim == &"UAL/Jump_Start":
-			return
-		_play_anim(&"UAL/Jump", 0.16, 1.0)
-		return
+	# Project world horizontal velocity into character-local 2D blend coordinates:
+	#   forward_y:  0 = Idle, +0.55 = Walk, +1.0 = Sprint, -0.55 = Backpedal/Retreat
+	#   strafe_x:   -0.55..-1.0 = Strafe Left, +0.55..+1.0 = Strafe Right
+	var local_fwd := 0.0
+	var local_strafe := 0.0
+	var loco_scale := 1.0
+	if speed >= 0.15:
+		var fwd_vel := horiz_vel.dot(char_fwd)
+		var right_vel := horiz_vel.dot(char_right)
+		if is_sprinting and fwd_vel > walk_speed * 1.05:
+			local_fwd = clampf(0.55 + ((fwd_vel - walk_speed) / maxf(0.5, sprint_speed - walk_speed)) * 0.45, 0.55, 1.0)
+			local_strafe = clampf((right_vel / maxf(0.5, sprint_speed)) * 0.55, -0.5, 0.5)
+			loco_scale = clampf(speed / sprint_speed, 0.85, 1.15)
+		else:
+			local_fwd = clampf((fwd_vel / maxf(0.5, walk_speed)) * 0.55, -0.75, 0.75)
+			local_strafe = clampf((right_vel / maxf(0.5, walk_speed)) * 0.60, -1.0, 1.0)
+			loco_scale = clampf(speed / maxf(0.5, crouch_speed if _is_crouching else 2.5), 0.65, 1.32)
 
-	if _is_crouching:
-		if horiz_speed < 0.20:
-			_play_anim(&"UAL/Crouch_Idle", loco_blend, 1.0)
-		else:
-			var c_scale := clampf(horiz_speed / crouch_speed, 0.65, 1.35)
-			_play_anim(&"UAL/Crouch_Fwd", loco_blend, c_scale)
-		return
-
-	if is_guarding and horiz_speed < 0.35:
-		_play_anim(&"MeleeLib/Guarding", 0.16, 1.0)
-		return
-
-	if horiz_speed < 0.20:
-		if equipped_weapon == "dragonslayer":
-			_play_anim(&"MeleeLib/GS_Idle", loco_blend, 1.0)
-		else:
-			_play_anim(&"UAL/Idle", loco_blend, 1.0)
-	elif is_sprinting and horiz_speed > walk_speed * 1.15:
-		var scale := clampf(horiz_speed / sprint_speed, 0.85, 1.15)
-		if equipped_weapon == "dragonslayer":
-			_play_anim(&"MeleeLib/GS_Run", loco_blend, scale)
-		else:
-			_play_anim(&"UAL/Sprint", loco_blend, scale)
-	else:
-		var scale := clampf(horiz_speed / 2.35, 0.55, 1.42)
-		if equipped_weapon == "dragonslayer":
-			_play_anim(&"MeleeLib/GS_Walk", loco_blend, clampf(scale * 0.90, 0.55, 1.25))
-		else:
-			_play_anim(&"UAL/Walk_Relaxed", loco_blend, scale)
+	_anim_ctrl.update_locomotion(
+		delta,
+		local_strafe,
+		local_fwd,
+		_is_crouching,
+		is_on_floor(),
+		jumped,
+		is_guarding,
+		equipped_weapon == "dragonslayer",
+		loco_scale
+	)
