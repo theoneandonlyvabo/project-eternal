@@ -1262,8 +1262,8 @@ func _spawn_arcane_bolt() -> void:
 	var spawn_p := global_position + fwd * 0.85 + Vector3(0.0, 1.25, 0.0)
 	var aim_dir := fwd
 	if _lock_target != null and is_instance_valid(_lock_target):
-		var target_torso: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.0, 0.0))
-		aim_dir = (target_torso - spawn_p).normalized()
+		var target_chest: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.32, 0.0))
+		aim_dir = (target_chest - spawn_p).normalized()
 
 	bolt.set("direction", aim_dir)
 	bolt.set("damage", dmg)
@@ -2237,7 +2237,7 @@ func _set_lock_target(target: Node3D) -> void:
 func _switch_lock_on_target(dir_sign: float) -> bool:
 	if _lock_target == null or not is_instance_valid(_lock_target) or camera == null:
 		return false
-	var cur_pos: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.06, 0.0))
+	var cur_pos: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.32, 0.0))
 	var cur_screen := camera.unproject_position(cur_pos)
 	var best: Node3D = null
 	var best_score := INF
@@ -2248,7 +2248,7 @@ func _switch_lock_on_target(dir_sign: float) -> bool:
 		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var en := node as Node3D
-		var world_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else (en.global_position + Vector3(0.0, 1.06, 0.0))
+		var world_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else (en.global_position + Vector3(0.0, 1.32, 0.0))
 		var max_r := 26.0 if (en.has_method("is_boss") and bool(en.is_boss())) else lock_on_range
 		var dist := global_position.distance_to(world_p)
 		if dist > max_r or camera.is_position_behind(world_p):
@@ -2336,10 +2336,11 @@ func get_boss_camera_modifiers() -> Dictionary:
 		return {"zoom_bonus": 0.0, "fov_bonus": 0.0, "height_bonus": 0.0}
 	var ratio: float = float(_active_boss.get_boss_scale_ratio()) if _active_boss.has_method("get_boss_scale_ratio") else 2.5
 	var excess := maxf(0.0, ratio - 1.0)
+	# Frame giant boss so its head sits right near the top edge of the screen (~4.45m zoom, 54 deg FOV for 5x boss)
 	return {
-		"zoom_bonus": clampf(excess * 1.15, 0.0, 6.2),
-		"fov_bonus": clampf(excess * 2.4, 0.0, 12.0),
-		"height_bonus": clampf(excess * 0.24, 0.0, 1.20),
+		"zoom_bonus": clampf(excess * 0.28, 0.0, 2.2),
+		"fov_bonus": clampf(excess * 0.50, 0.0, 5.0),
+		"height_bonus": clampf(excess * 0.04, 0.0, 0.40),
 	}
 
 
@@ -2362,7 +2363,7 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 			var to_target := aim_p - camera_yaw.global_position
 			var desired_yaw := atan2(-to_target.x, -to_target.z)
 			camera_yaw.rotation.y = lerp_angle(camera_yaw.rotation.y, desired_yaw, clampf(10.0 * delta, 0.0, 1.0))
-			var desired_pitch := deg_to_rad(-6.0) if (_lock_target.has_method("is_boss") and bool(_lock_target.is_boss())) else deg_to_rad(-12.0)
+			var desired_pitch := deg_to_rad(-2.0) if (_lock_target.has_method("is_boss") and bool(_lock_target.is_boss())) else deg_to_rad(-11.0)
 			camera_pitch.rotation.x = lerpf(camera_pitch.rotation.x, desired_pitch, clampf(8.0 * delta, 0.0, 1.0))
 	elif _recentering_camera:
 		camera_yaw.rotation.y = lerp_angle(camera_yaw.rotation.y, _recenter_target_yaw, clampf(14.0 * delta, 0.0, 1.0))

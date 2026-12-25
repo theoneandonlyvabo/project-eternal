@@ -116,6 +116,11 @@ func get_facing_yaw() -> float:
 	return _visual.rotation.y if _visual else rotation.y
 
 
+func get_lock_on_position() -> Vector3:
+	# Upper chest / sternum on 1.78m humanoid
+	return global_position + Vector3(0.0, 1.32, 0.0)
+
+
 func _can_see_player() -> bool:
 	if _is_dead or not has_vision_cone or _player_ref == null or not is_instance_valid(_player_ref):
 		return false

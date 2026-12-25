@@ -12,7 +12,7 @@ The first major boss encountered in **ETERNAFALL** — a colossal amalgam of cra
 ## Boss Fight Mode
 - Approaching the Shard Golem's arena (`<= 17.5m`) or striking it awakens the construct and enters **Boss Fight Mode**:
   - Locks the player into **In Combat** and opens the **Top-Center Boss Health Bar** (`SHARD GOLEM`, `1000 / 1000` with delayed amber damage trail and rolling `-XX` readout).
-  - **Proportional Boss Camera Zoom-Out**: Camera smoothly pulls back based on `boss_scale_ratio` (`5.0x` → `+4.60m` zoom to `~7.95m`, `+9.6°` FOV, `+0.96m` anchor height) so the full boss silhouette and ground telegraphs stay clearly framed, then glides back on defeat or [[Soul Shrine]] reset.
+  - **Proportional Boss Camera Zoom-Out**: Camera pulls back just enough to frame the boss's head flush near the top edge of the viewport based on `boss_scale_ratio` (`5.0x` → `+1.12m` zoom to `~4.47m`, `+2.0°` FOV to `54°`, `+0.16m` anchor height, placing Shard Golem's head at `~6–8%` from top of screen at melee range) and glides back cleanly on defeat or [[Soul Shrine]] reset. Lock-on targets Shard Golem's **chest Withershard core** (`y = +4.05m`).
 - **Rewards**: Defeating Shard Golem awards `500` [[Withershards]] and `150` Coins.
 
 ## Moveset (4 Slow, Heavy Area Attacks @ 30 TPS)

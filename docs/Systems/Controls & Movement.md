@@ -21,7 +21,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 
 ## Camera Framing (*Elden Ring*-Style)
 - Centered framing (`shoulder_offset = 0.0`), `default_zoom = 3.35m` (`2.2m–5.5m` scroll zoom), vertical `FOV = 52°` (`56°` sprint), `camera_height = 1.58m` (`1.15m` crouched), initial pitch `-7°` (see [[VISUAL_STYLE]]).
-- **Dynamic Boss Camera Zoom-Out**: During Boss Fight Mode (e.g. [[Shard Golem]]), the camera smoothly pulls back proportionally to `boss_scale_ratio` (`zoom_bonus = (ratio - 1) * 1.15`, `fov_bonus = (ratio - 1) * 2.4°`, `height_bonus = (ratio - 1) * 0.24m`; for `5x` [[Shard Golem]] → `~7.95m` zoom, `61.6°` FOV, `2.54m` height) and glides back cleanly once the encounter ends.
+- **Dynamic Boss Camera Zoom-Out**: During Boss Fight Mode (e.g. [[Shard Golem]]), the camera pulls back proportionally to `boss_scale_ratio` (`zoom_bonus = (ratio - 1) * 0.28`, `fov_bonus = (ratio - 1) * 0.50°`, `height_bonus = (ratio - 1) * 0.04m`; for `5x` [[Shard Golem]] → `~4.47m` zoom, `54°` FOV, `1.74m` height — framing the boss's head flush near the top of the screen at melee range) and glides back cleanly once the encounter ends.
 
 ## Controller & Keyboard Bindings
 | Input (Controller) | Input (KB/M) | Action | Behavior |
@@ -30,7 +30,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 | **Right Stick** | Mouse | `camera_*` | Proportional curved analog orbit (`0.12` radial deadzone). |
 | **B** | `Shift` | `sprint` | **Tap** (`< 0.20s`): **Roll** (`EldenRoll` / directional lock-on rolls, 13 i-frames + 8 recovery, 7-tick input buffer). **Hold** (`>= 0.20s` while moving): **Sprint** (`6.0 m/s`, auto-uncrouches). **Mid-Air**: ledge grab / mantle if climbable ledge is ahead. |
 | **L3** | `C` / `Ctrl` | `crouch` | Instant **Crouch** toggle anytime on ground (`1.75 m/s`). |
-| **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group) showing a **white circular reticle** on the enemy's torso, or snap camera cleanly behind character facing. While locked on, flicking **Right Stick** (`>= 0.65` deflection with `< 0.30` reset latch & `14`-tick cooldown) or **Mouse** (`>= 140px` horizontal flick + cooldown) switches smoothly to the adjacent target without twitch-switching. |
+| **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group) showing a **white circular reticle** on the enemy's **chest** (`+1.32m` humanoid / `+4.05m` [[Shard Golem]] chest core), or snap camera cleanly behind character facing. While locked on, flicking **Right Stick** (`>= 0.65` deflection with `< 0.30` reset latch & `14`-tick cooldown) or **Mouse** (`>= 140px` horizontal flick + cooldown) switches smoothly to the adjacent target without twitch-switching. |
 | **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |
 | **Y** | `E` | `interact` | Context-sensitive interact/pick up via bottom-center HUD popup (`InteractPromptUI`), auto-switching badge between `E` (KB/M) and `Y` (Controller). |
 | **X** | `R` | `use_item` | Use active Quick-Belt consumable (`Crimson Vial`, `Arcane Draught`, `Fury Shard`; plays `MeleeLib/UsePotion`). |

@@ -128,7 +128,8 @@ func get_hurtbox_radius() -> float:
 
 
 func get_lock_on_position() -> Vector3:
-	return global_position + Vector3(0.0, 3.25, 0.0)
+	# Center of Shard Golem's glowing chest Withershard core (pelvis 2.05 + torso 0.55 + chest 1.45 = 4.05m)
+	return global_position + Vector3(0.0, 4.05, 0.0)
 
 
 func get_facing_yaw() -> float:
