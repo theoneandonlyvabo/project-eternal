@@ -36,164 +36,164 @@ const SPECS := [
 	{
 		"name": "grass",
 		"file": "media_1798211463390_e8374c74.jpg",
-		"crop": Rect2(0.04, 0.60, 0.30, 0.30), # Calm low-contrast Elden Ring olive-khaki meadow (zero Nearest shimmer!)
-		"flatten": 0.68,
-		"pre_smooth": 0.62,
-		"contrast": 0.62,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.28, 0.28, 0.21),
-		"mid_tint": Color(0.76, 0.74, 0.56),
-		"hi_tint": Color(0.84, 0.79, 0.59),
-		"sat": 0.42,
-		"gain": 0.86,
-		"lift": 0.06,
-		"palette_size": 10,
-		"dither": 0.18,
-		"blend_sharp": 1.02,
-	},
-	{
-		"name": "cobblestone",
-		"file": "media_1798211481593_9780c607.jpg",
-		"crop": Rect2(0.08, 0.08, 0.56, 0.56), # Calm painterly Stormveil river cobbles (soft mortar, zero harsh shimmer!)
-		"flatten": 0.62,
-		"pre_smooth": 0.52,
-		"contrast": 0.62,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.30, 0.33, 0.38),
-		"mid_tint": Color(0.84, 0.85, 0.84),
-		"hi_tint": Color(0.90, 0.88, 0.84),
-		"sat": 0.52,
-		"gain": 0.84,
-		"lift": 0.09,
-		"palette_size": 10,
-		"dither": 0.18,
-		"blend_sharp": 1.06,
-	},
-	{
-		"name": "dirt",
-		"file": "media_1798211635723_587c26a2.jpg",
-		"crop": Rect2(0.18, 0.18, 0.60, 0.60), # Soft earthy umber & gentle ochre pebbles (zero noisy shimmer)
-		"flatten": 0.66,
-		"pre_smooth": 0.58,
-		"contrast": 0.64,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.28, 0.24, 0.22),
-		"mid_tint": Color(0.86, 0.79, 0.70),
-		"hi_tint": Color(0.92, 0.84, 0.74),
-		"sat": 0.64,
-		"gain": 0.98,
-		"lift": 0.08,
-		"palette_size": 10,
-		"dither": 0.18,
-		"blend_sharp": 1.04,
-	},
-	{
-		"name": "sand",
-		"file": "media_1798211661405_3cd5551d.jpg",
-		"crop": Rect2(0.03, 0.03, 0.40, 0.40), # Gentle dusk-parchment sand ripples
-		"flatten": 0.54,
-		"pre_smooth": 0.46,
-		"contrast": 0.76,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.45, 0.41, 0.36),
-		"mid_tint": Color(0.90, 0.86, 0.77),
-		"hi_tint": Color(0.94, 0.90, 0.81),
-		"sat": 0.66,
+		"crop": Rect2(0.04, 0.60, 0.30, 0.30), # Balanced Elden Ring olive-khaki meadow (readable, zero shimmer!)
+		"flatten": 0.64,
+		"pre_smooth": 0.44,
+		"contrast": 0.88,
+		"sharpen": 0.05,
+		"shadow_tint": Color(0.22, 0.23, 0.16),
+		"mid_tint": Color(0.76, 0.74, 0.55),
+		"hi_tint": Color(0.86, 0.81, 0.60),
+		"sat": 0.48,
 		"gain": 0.88,
-		"lift": 0.03,
-		"palette_size": 10,
-		"dither": 0.24,
-		"blend_sharp": 1.00,
-	},
-	{
-		"name": "clay",
-		"file": "media_1798211680882_a059b2d2.jpg",
-		"crop": Rect2(0.06, 0.24, 0.84, 0.56), # Calm weathered medieval plaster/clay
-		"flatten": 0.70,
-		"pre_smooth": 0.50,
-		"contrast": 0.78,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.40, 0.41, 0.42),
-		"mid_tint": Color(0.87, 0.86, 0.83),
-		"hi_tint": Color(0.92, 0.90, 0.86),
-		"sat": 0.50,
-		"gain": 0.90,
 		"lift": 0.04,
-		"palette_size": 10,
+		"palette_size": 12,
 		"dither": 0.22,
 		"blend_sharp": 1.04,
 	},
 	{
+		"name": "cobblestone",
+		"file": "media_1798211481593_9780c607.jpg",
+		"crop": Rect2(0.08, 0.08, 0.56, 0.56), # Balanced Stormveil river cobbles (crisp pebbles, soft slate mortar)
+		"flatten": 0.58,
+		"pre_smooth": 0.36,
+		"contrast": 0.88,
+		"sharpen": 0.09,
+		"shadow_tint": Color(0.22, 0.25, 0.31),
+		"mid_tint": Color(0.85, 0.86, 0.85),
+		"hi_tint": Color(0.92, 0.90, 0.85),
+		"sat": 0.56,
+		"gain": 0.86,
+		"lift": 0.06,
+		"palette_size": 12,
+		"dither": 0.20,
+		"blend_sharp": 1.08,
+	},
+	{
+		"name": "dirt",
+		"file": "media_1798211635723_587c26a2.jpg",
+		"crop": Rect2(0.18, 0.18, 0.60, 0.60), # Balanced earthy umber soil & ochre gravel
+		"flatten": 0.62,
+		"pre_smooth": 0.42,
+		"contrast": 0.88,
+		"sharpen": 0.06,
+		"shadow_tint": Color(0.22, 0.18, 0.16),
+		"mid_tint": Color(0.88, 0.80, 0.70),
+		"hi_tint": Color(0.95, 0.86, 0.75),
+		"sat": 0.70,
+		"gain": 1.00,
+		"lift": 0.05,
+		"palette_size": 12,
+		"dither": 0.20,
+		"blend_sharp": 1.06,
+	},
+	{
+		"name": "sand",
+		"file": "media_1798211661405_3cd5551d.jpg",
+		"crop": Rect2(0.03, 0.03, 0.40, 0.40), # Balanced dusk-parchment sand ripples
+		"flatten": 0.50,
+		"pre_smooth": 0.34,
+		"contrast": 0.96,
+		"sharpen": 0.04,
+		"shadow_tint": Color(0.38, 0.34, 0.29),
+		"mid_tint": Color(0.91, 0.86, 0.76),
+		"hi_tint": Color(0.96, 0.92, 0.82),
+		"sat": 0.70,
+		"gain": 0.90,
+		"lift": 0.02,
+		"palette_size": 12,
+		"dither": 0.26,
+		"blend_sharp": 1.02,
+	},
+	{
+		"name": "clay",
+		"file": "media_1798211680882_a059b2d2.jpg",
+		"crop": Rect2(0.06, 0.24, 0.84, 0.56), # Balanced weathered medieval plaster/clay
+		"flatten": 0.66,
+		"pre_smooth": 0.36,
+		"contrast": 0.98,
+		"sharpen": 0.06,
+		"shadow_tint": Color(0.32, 0.33, 0.35),
+		"mid_tint": Color(0.88, 0.87, 0.83),
+		"hi_tint": Color(0.94, 0.92, 0.87),
+		"sat": 0.54,
+		"gain": 0.92,
+		"lift": 0.03,
+		"palette_size": 12,
+		"dither": 0.24,
+		"blend_sharp": 1.06,
+	},
+	{
 		"name": "wood",
 		"file": "media_1798211703976_63a393eb.jpg",
-		"crop": Rect2(0.18, 0.06, 0.58, 0.86), # Smooth painterly oak bark (calm furrows, anti-shimmer!)
-		"flatten": 0.66,
-		"pre_smooth": 0.60,
-		"contrast": 0.60,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.28, 0.23, 0.21),
-		"mid_tint": Color(0.85, 0.78, 0.70),
-		"hi_tint": Color(0.90, 0.83, 0.75),
-		"sat": 0.58,
-		"gain": 0.90,
-		"lift": 0.08,
-		"palette_size": 10,
-		"dither": 0.16,
-		"blend_sharp": 1.04,
+		"crop": Rect2(0.18, 0.06, 0.58, 0.86), # Balanced furrowed ancient oak bark
+		"flatten": 0.62,
+		"pre_smooth": 0.42,
+		"contrast": 0.86,
+		"sharpen": 0.07,
+		"shadow_tint": Color(0.21, 0.16, 0.14),
+		"mid_tint": Color(0.86, 0.78, 0.69),
+		"hi_tint": Color(0.93, 0.85, 0.75),
+		"sat": 0.64,
+		"gain": 0.92,
+		"lift": 0.05,
+		"palette_size": 12,
+		"dither": 0.18,
+		"blend_sharp": 1.06,
 	},
 	{
 		"name": "leaves",
 		"file": "media_1798211726326_c2cce586.jpg",
-		"crop": Rect2(0.14, 0.04, 0.66, 0.92), # Painterly muted dark-fantasy foliage (soft shadowed gaps!)
-		"flatten": 0.64,
-		"pre_smooth": 0.42,
-		"contrast": 0.66,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.18, 0.24, 0.17),
-		"mid_tint": Color(0.76, 0.84, 0.64),
-		"hi_tint": Color(0.85, 0.89, 0.65),
-		"sat": 0.64,
-		"gain": 0.94,
-		"lift": 0.06,
-		"palette_size": 10,
-		"dither": 0.18,
-		"blend_sharp": 1.04,
+		"crop": Rect2(0.14, 0.04, 0.66, 0.92), # Balanced dark-fantasy veined foliage canopy
+		"flatten": 0.60,
+		"pre_smooth": 0.30,
+		"contrast": 0.90,
+		"sharpen": 0.08,
+		"shadow_tint": Color(0.14, 0.20, 0.14),
+		"mid_tint": Color(0.76, 0.85, 0.64),
+		"hi_tint": Color(0.87, 0.91, 0.66),
+		"sat": 0.68,
+		"gain": 0.95,
+		"lift": 0.04,
+		"palette_size": 12,
+		"dither": 0.20,
+		"blend_sharp": 1.06,
 	},
 	{
 		"name": "wood_planks",
 		"file": "media_1798213803556_88af0590.jpg",
-		"crop": Rect2(0.08, 0.22, 0.82, 0.56), # Warm weathered medieval vertical timber planks w/ butt joints (32x32 calm!)
-		"flatten": 0.56,
-		"pre_smooth": 0.28,
-		"contrast": 0.72,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.28, 0.17, 0.11),
-		"mid_tint": Color(0.92, 0.74, 0.54),
-		"hi_tint": Color(0.96, 0.80, 0.60),
-		"sat": 0.64,
-		"gain": 0.88,
-		"lift": 0.05,
-		"palette_size": 10,
-		"dither": 0.16,
-		"blend_sharp": 1.08,
+		"crop": Rect2(0.08, 0.22, 0.82, 0.56), # Balanced weathered vertical timber planks w/ clear plank seams
+		"flatten": 0.52,
+		"pre_smooth": 0.22,
+		"contrast": 0.92,
+		"sharpen": 0.09,
+		"shadow_tint": Color(0.22, 0.13, 0.08),
+		"mid_tint": Color(0.93, 0.74, 0.53),
+		"hi_tint": Color(0.98, 0.82, 0.60),
+		"sat": 0.68,
+		"gain": 0.90,
+		"lift": 0.03,
+		"palette_size": 12,
+		"dither": 0.18,
+		"blend_sharp": 1.10,
 	},
 	{
 		"name": "bedrock",
 		"file": "media_1798213851650_3859423d.jpg",
-		"crop": Rect2(0.08, 0.08, 0.62, 0.84), # Fractured stratified dark-fantasy cliff bedrock (32x32 calm!)
-		"flatten": 0.64,
-		"pre_smooth": 0.44,
-		"contrast": 0.64,
-		"sharpen": 0.0,
-		"shadow_tint": Color(0.24, 0.27, 0.32),
-		"mid_tint": Color(0.80, 0.83, 0.86),
-		"hi_tint": Color(0.88, 0.89, 0.90),
-		"sat": 0.40,
-		"gain": 0.84,
-		"lift": 0.06,
-		"palette_size": 10,
-		"dither": 0.18,
-		"blend_sharp": 1.04,
+		"crop": Rect2(0.08, 0.08, 0.62, 0.84), # Balanced fractured stratified cliff bedrock (readable strata, zero shimmer)
+		"flatten": 0.60,
+		"pre_smooth": 0.32,
+		"contrast": 0.88,
+		"sharpen": 0.09,
+		"shadow_tint": Color(0.18, 0.21, 0.26),
+		"mid_tint": Color(0.81, 0.84, 0.87),
+		"hi_tint": Color(0.90, 0.91, 0.92),
+		"sat": 0.44,
+		"gain": 0.86,
+		"lift": 0.04,
+		"palette_size": 12,
+		"dither": 0.20,
+		"blend_sharp": 1.06,
 	},
 ]
 
@@ -425,18 +425,17 @@ func _apply_mood_grade(img: Image, spec: Dictionary) -> Image:
 			var dark_w := pow(1.0 - luma, 2.2) * 0.42
 			graded = graded.lerp(shadow_tint, dark_w)
 			var tint_mix := mid_tint.lerp(hi_tint, clampf(luma * 1.25, 0.0, 1.0))
-			# Soft anti-shimmer luminance compression (preserves warm/cool hue chroma while eliminating
-			# pitch-black holes & harsh white spikes that shimmer under TEXTURE_FILTER_NEAREST + No AA!)
+			# Balanced anti-shimmer luminance window [0.11..0.82]: crisp tactile form without pitch-black shimmer holes!
 			var gr := clampf(graded.r * tint_mix.r, 0.0, 1.0)
 			var gg := clampf(graded.g * tint_mix.g, 0.0, 1.0)
 			var gb := clampf(graded.b * tint_mix.b, 0.0, 1.0)
 			var cur_l := gr * 0.299 + gg * 0.587 + gb * 0.114
-			var tgt_l := lerpf(0.17, 0.74, clampf(cur_l, 0.0, 1.0))
+			var tgt_l := lerpf(0.11, 0.82, clampf(cur_l, 0.0, 1.0))
 			var sc := tgt_l / maxf(cur_l, 0.02)
 			graded = Color(
-				clampf(gr * sc, 0.0, 0.80),
-				clampf(gg * sc, 0.0, 0.80),
-				clampf(gb * sc, 0.0, 0.80),
+				clampf(gr * sc, 0.0, 0.86),
+				clampf(gg * sc, 0.0, 0.86),
+				clampf(gb * sc, 0.0, 0.86),
 				1.0
 			)
 			out.set_pixel(x, y, graded)
@@ -547,14 +546,13 @@ func _generate_grass_flake(src_path: String) -> Image:
 	var out := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	out.fill(Color(0.0, 0.0, 0.0, 0.0))
 
-	# 5-color calm PS1 indexed CLUT (Elden Ring Limgrave olive-khaki -> sun-dried wheat straw)
-	# Strictly monotonic calm luminance (0.20..0.53) so dense overlapping meadows never shimmer!
+	# 5-color balanced PS1 indexed CLUT (Elden Ring Limgrave olive-khaki -> sun-dried wheat straw)
 	var clut: Array[Color] = [
-		Color(0.22, 0.21, 0.14, 1.0), # 0: deep earthy umber-olive root
-		Color(0.30, 0.30, 0.19, 1.0), # 1: shadowed moss-olive lower stem
-		Color(0.39, 0.39, 0.25, 1.0), # 2: Limgrave dusty olive-khaki body
-		Color(0.49, 0.46, 0.29, 1.0), # 3: warm dry olive-ochre upper blade
-		Color(0.58, 0.54, 0.35, 1.0), # 4: sun-caught dry wheat tip
+		Color(0.18, 0.17, 0.11, 1.0), # 0: deep earthy umber-olive root
+		Color(0.28, 0.28, 0.17, 1.0), # 1: shadowed moss-olive lower stem
+		Color(0.40, 0.39, 0.24, 1.0), # 2: Limgrave dusty olive-khaki body
+		Color(0.53, 0.50, 0.30, 1.0), # 3: warm dry olive-ochre upper blade
+		Color(0.66, 0.61, 0.38, 1.0), # 4: sun-caught dry wheat tip
 	]
 
 	# 7 distinct wild jabrik straw blades fanned organically like media_1798213240924_bcf766ac.png:

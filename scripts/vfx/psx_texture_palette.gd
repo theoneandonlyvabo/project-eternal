@@ -184,20 +184,20 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 			var is_shadow_seam := (ly == 7 or lx == 15)
 			var is_bevel_hi := (ly == 1 or lx == 1) and not is_mortar
 
-			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.05
-			var block_val := 0.80 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.07
-			var grain := (_hash(x, y, 29) - 0.5) * 0.04
+			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.07
+			var block_val := 0.80 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.11
+			var grain := (_hash(x, y, 29) - 0.5) * 0.06
 			var c := Color(
 				block_val + grain + block_warm * 0.5,
 				block_val + grain + block_warm * 0.2,
 				block_val + grain - block_warm * 0.4
 			)
 			if is_mortar:
-				c = Color(0.58, 0.60, 0.63)
+				c = Color(0.46, 0.49, 0.53)
 			elif is_shadow_seam:
-				c = Color(c.r * 0.86, c.g * 0.87, c.b * 0.89)
+				c = Color(c.r * 0.78, c.g * 0.80, c.b * 0.83)
 			elif is_bevel_hi:
-				c = Color(c.r * 1.04, c.g * 1.03, c.b * 1.01)
+				c = Color(c.r * 1.08, c.g * 1.06, c.b * 1.03)
 
 			var moss_n := _hash(x / 2, y / 2, 71)
 			if (ly <= 1 or ly >= 7) and moss_n > 0.78:
@@ -222,19 +222,19 @@ static func _gen_weathered_flagstone() -> ImageTexture:
 			var is_edge_dark := (ly == 15 or lx == 15)
 			var is_edge_hi := (ly == 1 or lx == 1) and not is_grout
 
-			var tile_base := 0.80 + (_hash(tx, ty, 3) - 0.5) * 0.06
-			var warm_bias := (_hash(tx, ty, 37) - 0.5) * 0.04
-			var blotch := (_hash(x / 2, y / 2, 19) - 0.5) * 0.05
+			var tile_base := 0.80 + (_hash(tx, ty, 3) - 0.5) * 0.10
+			var warm_bias := (_hash(tx, ty, 37) - 0.5) * 0.06
+			var blotch := (_hash(x / 2, y / 2, 19) - 0.5) * 0.07
 			var v := tile_base + blotch
 			var c := Color(v + warm_bias * 0.5, v + warm_bias * 0.25, v - warm_bias * 0.3)
 
 			if is_grout:
 				var mossy := _hash(x / 2, y / 2, 61) > 0.45
-				c = Color(0.58, 0.63, 0.56) if mossy else Color(0.60, 0.61, 0.63)
+				c = Color(0.46, 0.53, 0.44) if mossy else Color(0.48, 0.50, 0.53)
 			elif is_edge_dark:
-				c = Color(c.r * 0.88, c.g * 0.89, c.b * 0.90)
+				c = Color(c.r * 0.80, c.g * 0.82, c.b * 0.84)
 			elif is_edge_hi:
-				c = Color(c.r * 1.04, c.g * 1.03, c.b * 1.01)
+				c = Color(c.r * 1.07, c.g * 1.06, c.b * 1.03)
 
 			img.set_pixel(x, y, _qcol(c))
 	return ImageTexture.create_from_image(img)
@@ -249,19 +249,19 @@ static func _gen_carved_ruin_steps() -> ImageTexture:
 		for x in range(32):
 			var seam_x := ((x + slab_row * 10) % 16) == 0
 			var border_x := (x == 0 or x == 31)
-			var grain := (_hash(x, y, 83) - 0.5) * 0.045
-			var warm := (_hash(slab_row, x / 8, 13) - 0.5) * 0.04
+			var grain := (_hash(x, y, 83) - 0.5) * 0.065
+			var warm := (_hash(slab_row, x / 8, 13) - 0.5) * 0.055
 			var v := 0.80 + grain
 			var c := Color(v + warm * 0.5, v + warm * 0.25, v - warm * 0.25)
 
 			if border_x or seam_x:
-				c = Color(0.60, 0.61, 0.63)
+				c = Color(0.48, 0.50, 0.53)
 			elif slab_y == 0:
-				c = Color(0.62, 0.64, 0.63)
+				c = Color(0.50, 0.53, 0.52)
 			elif slab_y == 1:
-				c = Color(c.r * 1.05, c.g * 1.04, c.b * 1.02)
+				c = Color(c.r * 1.08, c.g * 1.07, c.b * 1.04)
 			elif slab_y == 7:
-				c = Color(c.r * 0.87, c.g * 0.88, c.b * 0.90)
+				c = Color(c.r * 0.80, c.g * 0.82, c.b * 0.84)
 
 			if (slab_y <= 1 or seam_x) and _hash(x / 2, y / 2, 59) > 0.82:
 				c = c.lerp(Color(0.62, 0.68, 0.56), 0.24)

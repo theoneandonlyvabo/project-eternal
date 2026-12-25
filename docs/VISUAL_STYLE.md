@@ -73,7 +73,7 @@ All **9** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triang
   - **`32×32`**: **ALL world, terrain, nature, architecture, and simple block textures** (including `32×16` mist cards).
   - **`64×64` (MAX)**: Reserved strictly for **detailed hero items** — weapons, character faces, clothing, and armor.
 - **Filtering**: `Nearest` only — sharp pixels, no bilinear blur.
-- **Anti-Shimmer Rule (Low Internal Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures MUST keep **calm, low-to-moderate internal value contrast** (`contrast ~0.60–0.78`, `sharpen = 0.0`, luminance compressed cleanly into `~0.17..0.74`) so textures never shimmer or look like "pixel vomit" when the camera moves. Put strong contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX), NOT high-frequency surface static.
+- **Anti-Shimmer Rule (Balanced Moderate Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures keep **balanced moderate internal contrast** (`contrast ~0.86–0.98`, gentle `sharpen ~0.04–0.09`, luminance compressed cleanly into `~0.11..0.82`) — enough tactile form for readable stones, planks, bark, and strata without pitch-black holes or blown-out spikes that shimmer like "pixel vomit" when moving. Put the strongest contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX).
 - **Painting**: Bake gentle grime, soft mortar crevices, and painterly hue shifts into albedo textures.
 
 ## Particle Rendering Spec (Minecraft / PSX Billboard Style)
