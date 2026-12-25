@@ -20,9 +20,9 @@ Third-person RPG exploration movement with analog controller support and smooth 
   - Upper-body bone-filtered layers (`Spine..Hands`) maintain weapon carry during backpedal (`HeavyIdle` / `LightIdle`), blend Guard smoothly (`0.12s`), and allow fluid walk-to-punch / flask / spell transitions without halting movement.
 
 ## Camera Framing (*Elden Ring*-Style)
-- Centered resting framing (`shoulder_offset = 0.0`), `default_zoom = 3.35m` (`2.2m–5.5m` scroll zoom), steady vertical `FOV = 52°` (**zero sprint zoom/FOV distortion**), `camera_height = 1.58m` (`1.15m` crouched), initial pitch `-7°` (see [[VISUAL_STYLE]]).
+- Centered resting framing (`shoulder_offset = 0.0`), `default_zoom = 3.35m` (`2.2m–5.5m` scroll zoom), steady vertical `FOV = 52°` (**zero sprint zoom/FOV distortion**), `camera_height = 1.34m` (lower neck / upper chest / shoulder line; `0.94m` crouched), initial pitch `-7°` (see [[VISUAL_STYLE]]).
 - **Organic Model Sway / Soft Follow Leash**: Soft damped horizontal camera follow (`camera_follow_speed = 5.2`) bounded by a tight screen-space leash (`±0.45m` lateral, `±0.52m` depth) lets the player model naturally shift slightly left/right and forward/back inside the frame during movement, strafing, and sprinting without zooming the camera, then gently settles back on stop.
-- **Dynamic Boss Camera Zoom-Out**: During Boss Fight Mode (e.g. [[Shard Golem]]), the camera pulls back proportionally to `boss_scale_ratio` (`zoom_bonus = (ratio - 1) * 0.28`, `fov_bonus = (ratio - 1) * 0.50°`, `height_bonus = (ratio - 1) * 0.04m`; for `5x` [[Shard Golem]] → `~4.47m` zoom, `54°` FOV, `1.74m` height — framing the boss's head flush near the top of the screen at melee range) and glides back cleanly once the encounter ends.
+- **Dynamic Boss Camera Zoom-Out**: During Boss Fight Mode (e.g. [[Shard Golem]]), the camera pulls back proportionally to `boss_scale_ratio` (`zoom_bonus = (ratio - 1) * 0.28`, `fov_bonus = (ratio - 1) * 0.50°`, `height_bonus = (ratio - 1) * 0.04m`; for `5x` [[Shard Golem]] → `~4.47m` zoom, `54°` FOV, `1.50m` height — framing the boss's head flush near the top of the screen at melee range) and glides back cleanly once the encounter ends.
 
 ## Controller & Keyboard Bindings
 | Input (Controller) | Input (KB/M) | Action | Behavior |

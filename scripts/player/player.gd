@@ -84,8 +84,8 @@ signal boss_encounter_ended
 @export var stick_look_yaw_speed: float = 2.8
 @export var stick_look_pitch_speed: float = 2.1
 @export var stick_deadzone: float = 0.12
-@export var camera_height: float = 1.58
-@export var crouch_camera_height: float = 1.15
+@export var camera_height: float = 1.34
+@export var crouch_camera_height: float = 0.94
 @export var shoulder_offset: float = 0.0
 @export var camera_follow_speed: float = 5.2
 @export var camera_vertical_follow_speed: float = 10.0
@@ -144,7 +144,7 @@ var _active_shrine: Node3D = null
 
 var _target_zoom: float = 3.35
 var _current_anim: StringName = &""
-var _current_cam_height: float = 1.58
+var _current_cam_height: float = 1.34
 var _using_gamepad: bool = false
 var _current_interactable: Node3D = null
 var _in_dialogue: bool = false
