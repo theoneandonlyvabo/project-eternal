@@ -32,7 +32,7 @@ tags: [moc, visual]
 ## PSX Style Pipeline Implementation (Godot 4.8 GL Compatibility)
 - **Frame rate & animation lock**: **30 FPS** game loop (`application/run/max_fps = 30`, `physics_ticks_per_second = 30`) and **30 FPS** keyframed animations for authentic retro cadence and lightweight performance.
 - **Global Pure-PSX Enforcer (`PsxRenderPipeline` autoload, `scripts/systems/psx_render_pipeline.gd`)**:
-  - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, and converts all lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST` (while leaving unshaded combat/atmosphere materials untouched).
+  - Automatically enforces pure PSX rendering on every loaded scene and spawned node: disables MSAA/Screen-Space AA, disables all real-time `Light3D` shadow maps, forces `TONE_MAPPER_LINEAR` / `glow_enabled = false` / `AMBIENT_SOURCE_COLOR` on `WorldEnvironment`, converts lit `StandardMaterial3D`s to `SHADING_MODE_PER_VERTEX` + `SPECULAR_DISABLED` + `TEXTURE_FILTER_NEAREST`, and applies **Automatic Non-Terrain Inner Edge & Corner Depth Shadow** (`assets/shaders/psx_world_shape.gdshader`, `edge_shadow_strength = 0.38`, adaptive border `<= 0.44m`) to every opaque lit non-terrain 3D shape (blocks, walls, ramps, stairs, houses, roofs, pillars, ruins, boulders, props — excluding terrain, floor grids, grass, skinned characters, and unshaded VFX) so every low-poly silhouette reads with authentic PS1 baked architectural depth without modern SSAO.
   - Houses the optional `F6` retro downscale/dither overlay (`CanvasLayer` `layer = 1`, `assets/shaders/psx_post_process.gdshader`, default `NATIVE` OFF).
 - **PSX Painterly Textures, Fake Light Shafts, Mist Cards & Blob Shadows**:
   - `PsxTexturePalette` (`scripts/vfx/psx_texture_palette.gd`): calm low-contrast `32×32` `Nearest` dark-fantasy world & architecture pixel textures (`ashlar_stone` mossy masonry, `flagstone_floor` lichen-cracked slabs, `ribbed_tread` carved ancient stone/timber steps, plus all 9 sampled world/nature tiles) mapped at consistent world texel density (`uv1_triplanar = true`).
@@ -42,17 +42,18 @@ tags: [moc, visual]
   - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
 ## Sampled PSX World & Nature Texture Library (`assets/textures/nature/`)
-All **9** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triangle jabrik grass flake are deterministically generated via `tools/generate_psx_nature_textures.gd`, illumination-flattened, compressed to **calm low internal contrast** (anti-shimmer under `Nearest` + Zero AA), color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized (`10` colors + subtle `4×4` Bayer dithering):
-- `psx_grass.png` (`32×32`) — Limgrave/Stormveil calm olive-khaki meadow grass.
+All **10** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triangle jabrik grass flake are deterministically generated via `tools/generate_psx_nature_textures.gd`, illumination-flattened, tuned to **balanced moderate internal contrast** (anti-shimmer under `Nearest` + Zero AA), color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized (`12` colors + subtle `4×4` Bayer dithering):
+- `psx_grass.png` (`32×32`) — Limgrave/Stormveil olive-khaki meadow grass.
 - `psx_cobblestone.png` (`32×32`) — Stormveil/Liurnia slate river cobbles with soft mortar.
-- `psx_dirt.png` (`32×32`) — Calm peat umber soil with gentle gravel pebbles.
+- `psx_dirt.png` (`32×32`) — Earthy peat umber soil with gentle gravel pebbles.
 - `psx_sand.png` (`32×32`) — Weathered coastal dusk-parchment wind ripples.
 - `psx_clay.png` (`32×32`) — Aged troweled medieval plaster/clay.
-- `psx_wood.png` (`32×32`) — Calm furrowed ancient oak tree bark.
+- `psx_wood.png` (`32×32`) — Furrowed ancient oak tree bark.
 - `psx_wood_planks.png` (`32×32`) — Warm weathered medieval vertical timber planks (cottages, doors, floors, crates).
 - `psx_leaves.png` (`32×32`) — Painterly dark-shadowed foliage canopy (tints cleanly to golden autumn via `albedo_color`).
 - `psx_bedrock.png` (`32×32`) — Fractured stratified slate-grey cliff bedrock & field boulders (terrain cliff splat).
-- `psx_grass_flake.png` (`16×16`) — Chunky `16×16` `RGBA8` `ALPHA_SCISSOR` wild jabrik straw card (`7` distinct outward-fanning `1px` straws, `5`-color calm *Elden Ring* CLUT, zero solid blob, zero orphan pixels — matches `32×32` world texel density!).
+- `psx_roof.png` (`32×32`) — Weathered grey-ish medieval barrel slate roof tiles (`4×4` exact-period grid, `8×8px` per tile, zero ghosting, wired into `DarkFantasyHouse`).
+- `psx_grass_flake.png` (`16×16`) — Chunky `16×16` `RGBA8` `ALPHA_SCISSOR` wild jabrik straw card (`7` distinct outward-fanning `1px` straws, `5`-color *Elden Ring* CLUT, zero solid blob, zero orphan pixels — matches `32×32` world texel density!).
 
 ## 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`, Ref: `ozHPii3C9AU`)
 - **Geometry (Oversized 1-Triangle Bounding Trick)**: Strictly **1 vertical triangle (`3` vertices)** per flake (`MultiMesh` single draw call, `~58,000` flakes in [[Hearthshore]], `3,200` in the TestLevel shrine meadow) with oversized bounding UVs `(-0.5,1), (1.5,1), (0.5,-1)` so the full `16×16` jabrik straw card renders **100% unclipped** without pyramid chopping!
@@ -72,7 +73,7 @@ All **9** seamless **`32×32`** `Nearest` world textures + **`16×16`** 1-triang
   - **`16×16`**: Grass flakes, foliage cards, blood decals, blob shadows, slash trails, particles (`8×8`–`16×16`).
   - **`32×32`**: **ALL world, terrain, nature, architecture, and simple block textures** (including `32×16` mist cards).
   - **`64×64` (MAX)**: Reserved strictly for **detailed hero items** — weapons, character faces, clothing, and armor.
-- **Filtering**: `Nearest` only — sharp pixels, no bilinear blur.
+- **Filtering & Mandatory PS1 Dithering**: `Nearest` only (no bilinear blur), and **every texture** (all 10 sampled `32×32` world tiles, 3 procedural `32×32` masonry tiles, `16×16` grass flake, mist/light-shaft/slash-trail cards, plus the non-terrain inner edge shadow ramp) carries authentic **`4×4` Bayer ordered dithering**.
 - **Anti-Shimmer Rule (Balanced Moderate Texture Contrast)**: Because PSX renders with `TEXTURE_FILTER_NEAREST` and zero anti-aliasing, surface textures keep **balanced moderate internal contrast** (`contrast ~0.86–0.98`, gentle `sharpen ~0.04–0.09`, luminance compressed cleanly into `~0.11..0.82`) — enough tactile form for readable stones, planks, bark, and strata without pitch-black holes or blown-out spikes that shimmer like "pixel vomit" when moving. Put the strongest contrast in **macro composition** (silhouettes vs. sky, Gouraud lighting, mist cards, and unshaded combat VFX).
 - **Painting**: Bake gentle grime, soft mortar crevices, and painterly hue shifts into albedo textures.
 

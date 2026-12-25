@@ -15,6 +15,9 @@ extends CanvasLayer
 signal preset_changed(preset_id: String, preset_label: String)
 
 const PSX_POST_SHADER_PATH := "res://assets/shaders/psx_post_process.gdshader"
+const PSX_WORLD_SHAPE_SHADER_PATH := "res://assets/shaders/psx_world_shape.gdshader"
+const EDGE_SHADOW_STRENGTH := 0.38
+const EDGE_SHADOW_WIDTH := 0.44
 
 const PRESETS: Array[Dictionary] = [
 	{
@@ -65,12 +68,14 @@ const PRESETS: Array[Dictionary] = [
 
 var _overlay: ColorRect = null
 var _mat: ShaderMaterial = null
+var _world_shape_shader: Shader = null
 var _preset_index: int = 0
 var _converted_nodes: int = 0
 
 
 func _ready() -> void:
 	layer = 1
+	_world_shape_shader = load(PSX_WORLD_SHAPE_SHADER_PATH) as Shader
 	_enforce_crisp_viewport_aa()
 	_build_overlay()
 	apply_preset_index(0, false) # Default: NATIVE · PURE PSX (no forced screen-blur filter!)
@@ -125,17 +130,26 @@ func enforce_pure_psx_on_node(node: Node) -> void:
 	elif node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var apply_edge := _should_apply_edge_shadow(mi)
 		if mi.material_override is StandardMaterial3D:
-			_enforce_psx_material(mi.material_override as StandardMaterial3D)
-		if mi.mesh != null:
+			var smat := mi.material_override as StandardMaterial3D
+			_enforce_psx_material(smat)
+			if apply_edge and _can_convert_to_edge_shader(smat):
+				mi.material_override = _make_edge_shadow_material(smat, mi)
+		elif mi.mesh != null:
 			var sc := mi.mesh.get_surface_count()
 			for i in range(sc):
 				var ov := mi.get_surface_override_material(i)
 				if ov is StandardMaterial3D:
 					_enforce_psx_material(ov as StandardMaterial3D)
-				var sm := mi.mesh.surface_get_material(i)
-				if sm is StandardMaterial3D:
-					_enforce_psx_material(sm as StandardMaterial3D)
+					if apply_edge and _can_convert_to_edge_shader(ov as StandardMaterial3D):
+						mi.set_surface_override_material(i, _make_edge_shadow_material(ov as StandardMaterial3D, mi))
+				else:
+					var sm := mi.mesh.surface_get_material(i)
+					if sm is StandardMaterial3D:
+						_enforce_psx_material(sm as StandardMaterial3D)
+						if apply_edge and _can_convert_to_edge_shader(sm as StandardMaterial3D):
+							mi.set_surface_override_material(i, _make_edge_shadow_material(sm as StandardMaterial3D, mi))
 		_converted_nodes += 1
 	elif node is CSGPrimitive3D:
 		var csg := node as CSGPrimitive3D
@@ -178,6 +192,75 @@ func _enforce_psx_material(mat: StandardMaterial3D) -> void:
 	mat.normal_enabled = false
 	mat.clearcoat_enabled = false
 	mat.rim_enabled = false
+
+
+func _should_apply_edge_shadow(mi: MeshInstance3D) -> bool:
+	if _world_shape_shader == null or mi == null or mi.mesh == null:
+		return false
+	# Skip skinned characters/enemies/NPCs (keep clean Gouraud skinning)
+	if mi.skin != null or mi.get_parent() is Skeleton3D:
+		return false
+	# Skip terrain, flat decal grids/swatches, and debug hitbox/hurtbox overlays
+	var n: String = mi.name
+	if n == "TerrainMesh" or n == "FloorGrid" or n == "ShrineMeadowBase" or n.begins_with("Swatch_"):
+		return false
+	if n.contains("Terrain") or n.contains("Hitbox") or n.contains("Hurtbox") or n.contains("VisionCone"):
+		return false
+	# Skip flat plane/quad meshes (decals, blob shadows, mist ribbons, UI bars)
+	if mi.mesh is PlaneMesh or mi.mesh is QuadMesh:
+		return false
+	var aabb := mi.mesh.get_aabb()
+	if aabb.size.x < 0.01 or aabb.size.y < 0.01 or aabb.size.z < 0.01:
+		return false
+	return true
+
+
+func _can_convert_to_edge_shader(mat: StandardMaterial3D) -> bool:
+	if mat == null:
+		return false
+	if mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return false
+	if mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return false
+	if mat.cull_mode != BaseMaterial3D.CULL_BACK:
+		return false
+	return true
+
+
+func _make_edge_shadow_material(src: StandardMaterial3D, mi: MeshInstance3D) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = _world_shape_shader
+	sm.set_shader_parameter("albedo_color", src.albedo_color)
+	if src.albedo_texture != null:
+		sm.set_shader_parameter("use_texture", true)
+		sm.set_shader_parameter("albedo_texture", src.albedo_texture)
+		sm.set_shader_parameter("use_triplanar", src.uv1_triplanar)
+		sm.set_shader_parameter("uv_scale", src.uv1_scale)
+	else:
+		sm.set_shader_parameter("use_texture", false)
+	var aabb := mi.mesh.get_aabb()
+	sm.set_shader_parameter("aabb_min", aabb.position)
+	sm.set_shader_parameter("aabb_size", aabb.size)
+	var gs := mi.global_basis.get_scale().abs() if mi.is_inside_tree() else mi.scale.abs()
+	sm.set_shader_parameter("mesh_scale", Vector3(maxf(gs.x, 0.01), maxf(gs.y, 0.01), maxf(gs.z, 0.01)))
+	sm.set_shader_parameter("edge_shadow_strength", EDGE_SHADOW_STRENGTH)
+	sm.set_shader_parameter("edge_shadow_width", EDGE_SHADOW_WIDTH)
+	return sm
+
+
+func has_edge_shadow_shader(mi: MeshInstance3D) -> bool:
+	if mi == null:
+		return false
+	if mi.material_override is ShaderMaterial:
+		var sm := mi.material_override as ShaderMaterial
+		if sm.shader == _world_shape_shader:
+			return true
+	if mi.mesh != null:
+		for i in range(mi.mesh.get_surface_count()):
+			var ov := mi.get_surface_override_material(i)
+			if ov is ShaderMaterial and (ov as ShaderMaterial).shader == _world_shape_shader:
+				return true
+	return false
 
 
 func _build_overlay() -> void:

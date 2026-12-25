@@ -17,6 +17,7 @@ const NATURE_TEX_PATHS := {
 	"wood_planks": "res://assets/textures/nature/psx_wood_planks.png",
 	"leaves": "res://assets/textures/nature/psx_leaves.png",
 	"bedrock": "res://assets/textures/nature/psx_bedrock.png",
+	"roof": "res://assets/textures/nature/psx_roof.png",
 	"grass_flake": "res://assets/textures/nature/psx_grass_flake.png",
 }
 
@@ -160,11 +161,21 @@ static func _hash(x: int, y: int, seed_v: int) -> float:
 	return float(n & 0xffff) / 65535.0
 
 
-static func _qcol(c: Color) -> Color:
+const BAYER4 := [
+	0.0, 8.0, 2.0, 10.0,
+	12.0, 4.0, 14.0, 6.0,
+	3.0, 11.0, 1.0, 9.0,
+	15.0, 7.0, 13.0, 5.0,
+]
+
+
+static func _qcol(c: Color, x: int = 0, y: int = 0) -> Color:
+	# Authentic PS1 4x4 Bayer ordered dithering onto 7-step per-channel palette!
+	var bv: float = ((float(BAYER4[(y % 4) * 4 + (x % 4)]) + 0.5) / 16.0 - 0.5) * 0.11
 	return Color(
-		clampf(floor(c.r * 7.0 + 0.5) / 7.0, 0.18, 1.0),
-		clampf(floor(c.g * 7.0 + 0.5) / 7.0, 0.18, 1.0),
-		clampf(floor(c.b * 7.0 + 0.5) / 7.0, 0.20, 1.0),
+		clampf(floor((c.r + bv) * 7.0 + 0.5) / 7.0, 0.16, 0.94),
+		clampf(floor((c.g + bv) * 7.0 + 0.5) / 7.0, 0.16, 0.94),
+		clampf(floor((c.b + bv) * 7.0 + 0.5) / 7.0, 0.18, 0.94),
 		1.0
 	)
 
@@ -203,7 +214,7 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 			if (ly <= 1 or ly >= 7) and moss_n > 0.78:
 				c = c.lerp(Color(0.64, 0.70, 0.56), 0.28)
 
-			img.set_pixel(x, y, _qcol(c))
+			img.set_pixel(x, y, _qcol(c, x, y))
 	return ImageTexture.create_from_image(img)
 
 
@@ -236,7 +247,7 @@ static func _gen_weathered_flagstone() -> ImageTexture:
 			elif is_edge_hi:
 				c = Color(c.r * 1.07, c.g * 1.06, c.b * 1.03)
 
-			img.set_pixel(x, y, _qcol(c))
+			img.set_pixel(x, y, _qcol(c, x, y))
 	return ImageTexture.create_from_image(img)
 
 
@@ -266,5 +277,5 @@ static func _gen_carved_ruin_steps() -> ImageTexture:
 			if (slab_y <= 1 or seam_x) and _hash(x / 2, y / 2, 59) > 0.82:
 				c = c.lerp(Color(0.62, 0.68, 0.56), 0.24)
 
-			img.set_pixel(x, y, _qcol(c))
+			img.set_pixel(x, y, _qcol(c, x, y))
 	return ImageTexture.create_from_image(img)

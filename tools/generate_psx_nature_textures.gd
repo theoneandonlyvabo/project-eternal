@@ -47,8 +47,8 @@ const SPECS := [
 		"sat": 0.48,
 		"gain": 0.88,
 		"lift": 0.04,
-		"palette_size": 12,
-		"dither": 0.22,
+		"palette_size": 10,
+		"dither": 0.62,
 		"blend_sharp": 1.04,
 	},
 	{
@@ -65,8 +65,8 @@ const SPECS := [
 		"sat": 0.56,
 		"gain": 0.86,
 		"lift": 0.06,
-		"palette_size": 12,
-		"dither": 0.20,
+		"palette_size": 10,
+		"dither": 0.58,
 		"blend_sharp": 1.08,
 	},
 	{
@@ -83,8 +83,8 @@ const SPECS := [
 		"sat": 0.70,
 		"gain": 1.00,
 		"lift": 0.05,
-		"palette_size": 12,
-		"dither": 0.20,
+		"palette_size": 10,
+		"dither": 0.62,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -101,8 +101,8 @@ const SPECS := [
 		"sat": 0.70,
 		"gain": 0.90,
 		"lift": 0.02,
-		"palette_size": 12,
-		"dither": 0.26,
+		"palette_size": 10,
+		"dither": 0.68,
 		"blend_sharp": 1.02,
 	},
 	{
@@ -119,8 +119,8 @@ const SPECS := [
 		"sat": 0.54,
 		"gain": 0.92,
 		"lift": 0.03,
-		"palette_size": 12,
-		"dither": 0.24,
+		"palette_size": 10,
+		"dither": 0.66,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -137,8 +137,8 @@ const SPECS := [
 		"sat": 0.64,
 		"gain": 0.92,
 		"lift": 0.05,
-		"palette_size": 12,
-		"dither": 0.18,
+		"palette_size": 10,
+		"dither": 0.60,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -155,8 +155,8 @@ const SPECS := [
 		"sat": 0.68,
 		"gain": 0.95,
 		"lift": 0.04,
-		"palette_size": 12,
-		"dither": 0.20,
+		"palette_size": 10,
+		"dither": 0.60,
 		"blend_sharp": 1.06,
 	},
 	{
@@ -173,8 +173,8 @@ const SPECS := [
 		"sat": 0.68,
 		"gain": 0.90,
 		"lift": 0.03,
-		"palette_size": 12,
-		"dither": 0.18,
+		"palette_size": 10,
+		"dither": 0.58,
 		"blend_sharp": 1.10,
 	},
 	{
@@ -191,9 +191,28 @@ const SPECS := [
 		"sat": 0.44,
 		"gain": 0.86,
 		"lift": 0.04,
-		"palette_size": 12,
-		"dither": 0.20,
+		"palette_size": 10,
+		"dither": 0.60,
 		"blend_sharp": 1.06,
+	},
+	{
+		"name": "roof",
+		"file": "media_1798215289433_525b56c1.jpg",
+		"crop": Rect2(0.1570, 0.0921, 0.5542, 0.6191), # Exact 4x4 barrel-tile period (8x8px per tile in 32x32, zero ghosting!)
+		"exact_grid": true,
+		"flatten": 0.52,
+		"pre_smooth": 0.14,
+		"contrast": 0.90,
+		"sharpen": 0.08,
+		"shadow_tint": Color(0.19, 0.21, 0.25),
+		"mid_tint": Color(0.74, 0.76, 0.79),
+		"hi_tint": Color(0.86, 0.88, 0.90),
+		"sat": 0.10, # Grey-ish weathered medieval dark-fantasy slate roof tiles
+		"gain": 0.92,
+		"lift": 0.04,
+		"palette_size": 10,
+		"dither": 0.60,
+		"blend_sharp": 1.0,
 	},
 ]
 
@@ -213,17 +232,21 @@ func _initialize() -> void:
 			return
 		src.convert(Image.FORMAT_RGBA8)
 
-		# 1. Extract clean square crop avoiding watermarks & vignette
+		# 1. Extract clean crop avoiding watermarks & vignette (exact-grid mode keeps non-square exact tile periods!)
 		var r: Rect2 = spec["crop"]
 		var sw := src.get_width()
 		var sh := src.get_height()
 		var rx := int(roundf(r.position.x * float(sw)))
 		var ry := int(roundf(r.position.y * float(sh)))
-		var rw := int(roundf(r.size.x * float(sw)))
-		var rh := int(roundf(r.size.y * float(sh)))
-		var side := mini(rw, rh)
-		side = mini(side, mini(sw - rx, sh - ry))
-		var cropped := src.get_region(Rect2i(rx, ry, side, side))
+		var rw := mini(sw - rx, int(roundf(r.size.x * float(sw))))
+		var rh := mini(sh - ry, int(roundf(r.size.y * float(sh))))
+		var is_exact_grid := bool(spec.get("exact_grid", false))
+		var cropped: Image
+		if is_exact_grid:
+			cropped = src.get_region(Rect2i(rx, ry, rw, rh))
+		else:
+			var side := mini(rw, rh)
+			cropped = src.get_region(Rect2i(rx, ry, side, side))
 
 		# 2. Downscale cleanly to 128x128 working resolution first
 		cropped.resize(128, 128, Image.INTERPOLATE_LANCZOS)
@@ -231,8 +254,8 @@ func _initialize() -> void:
 		# 2B. Flatten low-frequency lighting hotspots (eliminates repeating bright/dark spots when tiled!)
 		var flattened := _flatten_illumination(cropped, float(spec.get("flatten", 0.40)))
 
-		# 3. Make 100% seamless tileable via diamond-weighted half-shift cross-blending!
-		var seamless_128 := _make_seamless_tile(flattened, float(spec.get("blend_sharp", 1.25)))
+		# 3. Make 100% seamless tileable (exact-period roof grids skip half-shift so tiles never ghost!)
+		var seamless_128: Image = _make_edge_seamless(flattened, 4) if is_exact_grid else _make_seamless_tile(flattened, float(spec.get("blend_sharp", 1.25)))
 
 		# 4. Downscale to authentic PSX 32x32 world resolution (+ gentle painterly pre-smooth)
 		seamless_128.resize(TEX_SIZE, TEX_SIZE, Image.INTERPOLATE_LANCZOS)
@@ -324,6 +347,29 @@ func _apply_periodic_smooth(img: Image, amount: float) -> Image:
 			var r := img.get_pixel((x + 1) % w, y)
 			var avg := Color((n.r + s.r + l.r + r.r) * 0.25, (n.g + s.g + l.g + r.g) * 0.25, (n.b + s.b + l.b + r.b) * 0.25)
 			out.set_pixel(x, y, c.lerp(avg, amount))
+	return out
+
+
+func _make_edge_seamless(src: Image, margin: int = 4) -> Image:
+	# Gently reconciles opposite edges on exact-period architectural grids (roof tiles) without ghosting!
+	var w := src.get_width()
+	var h := src.get_height()
+	var tmp := src.duplicate() as Image
+	for y in range(h):
+		for m in range(margin):
+			var t := 0.5 * (1.0 - float(m) / float(margin))
+			var cl := src.get_pixel(m, y)
+			var cr := src.get_pixel(w - 1 - m, y)
+			tmp.set_pixel(m, y, cl.lerp(cr, t))
+			tmp.set_pixel(w - 1 - m, y, cr.lerp(cl, t))
+	var out := tmp.duplicate() as Image
+	for x in range(w):
+		for m in range(margin):
+			var t := 0.5 * (1.0 - float(m) / float(margin))
+			var ct := tmp.get_pixel(x, m)
+			var cb := tmp.get_pixel(x, h - 1 - m)
+			out.set_pixel(x, m, ct.lerp(cb, t))
+			out.set_pixel(x, h - 1 - m, cb.lerp(ct, t))
 	return out
 
 
@@ -497,8 +543,8 @@ func _quantize_ps1_bayer(img: Image, k_colors: int, dither_strength: float) -> I
 			1.0
 		)
 
-	# Estimate average inter-palette step for well-scaled 4x4 Bayer dithering
-	var spread := (1.0 / float(maxi(4, k_colors))) * dither_strength * 0.85
+	# Visible yet balanced PS1 4x4 Bayer ordered dithering across adjacent CLUT entries!
+	var spread := (1.0 / float(maxi(4, k_colors))) * dither_strength * 1.15
 	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in range(h):
 		for x in range(w):
@@ -587,8 +633,9 @@ func _generate_grass_flake(src_path: String) -> Image:
 			var xf := lerpf(bx, tx, pow(u, 1.05)) + sin(u * PI) * arch
 			var px := clampi(int(roundf(xf)), 0, sz - 1)
 
-			# Vertical gradient from dark root (0) -> bright dry tip (4) + subtle per-blade tone variation
-			var tone_f := clampf(u * 3.8 + bias * 0.45, 0.0, 4.0)
+			# Vertical gradient from dark root (0) -> bright dry tip (4) with authentic PS1 4x4 Bayer dithering!
+			var bv: float = (float(BAYER4[(py % 4) * 4 + (px % 4)]) + 0.5) / 16.0 - 0.5
+			var tone_f := clampf(u * 3.8 + bias * 0.45 + bv * 0.85, 0.0, 4.0)
 			var ci := clampi(int(roundf(tone_f)), 0, clut.size() - 1)
 			occupied[py * sz + px] = maxi(occupied[py * sz + px], ci)
 
@@ -612,8 +659,8 @@ func _save_contact_sheet(items: Array[Dictionary]) -> void:
 	# Build crisp 2x2 tiled preview for all 9 32x32 world tiles & 16x magnified preview for 16x16 grass_flake!
 	var cell := 256
 	var pad := 16
-	var cols := 5
-	var rows := 2
+	var cols := 4
+	var rows := 3
 	var sheet_w := cols * cell + (cols + 1) * pad
 	var sheet_h := rows * cell + (rows + 1) * pad
 	var sheet := Image.create(sheet_w, sheet_h, false, Image.FORMAT_RGBA8)

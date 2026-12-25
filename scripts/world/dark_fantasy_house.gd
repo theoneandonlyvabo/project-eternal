@@ -40,7 +40,7 @@ func _create_materials() -> Dictionary:
 		"timber_dark": PsxTexturePalette.make_psx_material(Color(0.54, 0.46, 0.40), "wood_planks", 0.64),
 		"wood_mid": PsxTexturePalette.make_psx_material(Color(0.88, 0.80, 0.72), "wood_planks", 0.58),
 		"wood_floor": PsxTexturePalette.make_psx_material(Color(0.82, 0.74, 0.64), "wood_planks", 0.54),
-		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.40, 0.44, 0.48), "ashlar_stone", 0.58),
+		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.86, 0.88, 0.92), "roof", 0.56),
 		"iron": _mat(Color(0.14, 0.15, 0.17), 1.0, 0.0),
 		"brick": PsxTexturePalette.make_psx_material(Color(0.74, 0.52, 0.44), "clay", 0.70),
 		"rug": _mat(Color(0.46, 0.14, 0.14), 1.0),
