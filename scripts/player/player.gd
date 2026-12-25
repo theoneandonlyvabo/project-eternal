@@ -87,7 +87,10 @@ signal boss_encounter_ended
 @export var camera_height: float = 1.58
 @export var crouch_camera_height: float = 1.15
 @export var shoulder_offset: float = 0.0
-@export var camera_follow_speed: float = 14.0
+@export var camera_follow_speed: float = 5.2
+@export var camera_vertical_follow_speed: float = 10.0
+@export var max_camera_lateral_sway: float = 0.45 # Organic left/right model sway in screen space
+@export var max_camera_depth_sway: float = 0.52   # Organic forward/back model drift when moving/sprinting
 @export var min_pitch_deg: float = -58.0
 @export var max_pitch_deg: float = 42.0
 @export var default_pitch_deg: float = -7.0
@@ -96,7 +99,6 @@ signal boss_encounter_ended
 @export var max_zoom: float = 5.5
 @export var zoom_step: float = 0.35
 @export var base_fov: float = 52.0
-@export var sprint_fov: float = 56.0
 @export var lock_on_range: float = 18.0
 @export var lock_switch_stick_threshold: float = 0.65
 @export var lock_switch_stick_reset: float = 0.30
@@ -2344,14 +2346,35 @@ func get_boss_camera_modifiers() -> Dictionary:
 	}
 
 
-func _update_camera(delta: float, sprinting: bool) -> void:
+func _update_camera(delta: float, _sprinting: bool) -> void:
 	var boss_cam := get_boss_camera_modifiers()
 	var desired_height := (crouch_camera_height if _is_crouching else camera_height) + float(boss_cam["height_bonus"])
 	_current_cam_height = lerpf(_current_cam_height, desired_height, clampf(6.5 * delta, 0.0, 1.0))
 
+	# Organic soft-damped camera anchor follow so the player model sways naturally left/right & forward/back
+	# within a tight screen-space leash instead of staying rigidly pinned to dead-center!
 	var target_pos := _get_camera_anchor()
-	var follow_t := clampf(camera_follow_speed * delta, 0.0, 1.0)
-	camera_yaw.global_position = camera_yaw.global_position.lerp(target_pos, follow_t)
+	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	var hz := camera_follow_speed if horiz_speed > 0.25 else (camera_follow_speed * 0.78)
+	var follow_xz := clampf(hz * delta, 0.0, 1.0)
+	var follow_y := clampf(camera_vertical_follow_speed * delta, 0.0, 1.0)
+
+	var next_cam_pos := Vector3(
+		lerpf(camera_yaw.global_position.x, target_pos.x, follow_xz),
+		lerpf(camera_yaw.global_position.y, target_pos.y, follow_y),
+		lerpf(camera_yaw.global_position.z, target_pos.z, follow_xz)
+	)
+
+	# Clamp horizontal player offset relative to camera orientation so sway stays subtle & bounded
+	var cam_fwd := -Vector3(sin(camera_yaw.rotation.y), 0.0, cos(camera_yaw.rotation.y)).normalized()
+	var cam_right := Vector3(cos(camera_yaw.rotation.y), 0.0, -sin(camera_yaw.rotation.y)).normalized()
+	var offset_xz := Vector3(target_pos.x - next_cam_pos.x, 0.0, target_pos.z - next_cam_pos.z)
+	var lat := clampf(offset_xz.dot(cam_right), -max_camera_lateral_sway, max_camera_lateral_sway)
+	var dep := clampf(offset_xz.dot(cam_fwd), -max_camera_depth_sway, max_camera_depth_sway)
+	var clamped_offset := cam_right * lat + cam_fwd * dep
+	next_cam_pos.x = target_pos.x - clamped_offset.x
+	next_cam_pos.z = target_pos.z - clamped_offset.z
+	camera_yaw.global_position = next_cam_pos
 
 	if _lock_target != null:
 		var target_dead := _lock_target.has_method("is_dead") and bool(_lock_target.is_dead())
@@ -2372,10 +2395,11 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 			_recentering_camera = false
 
 	camera_pitch.position.x = lerpf(camera_pitch.position.x, shoulder_offset, clampf(10.0 * delta, 0.0, 1.0))
+	# Zero sprint zoom/FOV distortion: camera zoom & FOV stay steady during walk/sprint (only shift for boss framing!)
 	var desired_zoom := _target_zoom + float(boss_cam["zoom_bonus"])
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, desired_zoom, clampf(4.5 * delta, 0.0, 1.0))
 
-	var target_fov := (sprint_fov if sprinting else base_fov) + float(boss_cam["fov_bonus"])
+	var target_fov := base_fov + float(boss_cam["fov_bonus"])
 	camera.fov = lerpf(camera.fov, target_fov, clampf(4.5 * delta, 0.0, 1.0))
 
 
