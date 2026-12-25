@@ -41,6 +41,22 @@ tags: [moc, visual]
   - `PsxBlobShadow` (`scripts/vfx/psx_blob_shadow.gd`): classic PS1 `16×16` `Nearest` raycasted ground shadow attached under Player, Enemies, Bosses, and NPCs.
   - `assets/shaders/psx_surface.gdshader`: reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` spatial shader with optional subtle clip-space vertex snap (`vertex_snap_res = 0.0` default off).
 
+## Sampled PSX Nature Texture Library (`assets/textures/nature/`)
+All 7 seamless `64×64` `Nearest` nature textures + 1-triangle grass flake tuft are deterministically sampled from real-world reference photos via `tools/generate_psx_nature_textures.gd`, illumination-flattened, color-harmonized to the *Elden Ring* / Ghibli twilight palette, and 15-bit RGB555 CLUT-quantized with `4×4` Bayer dithering:
+- `psx_grass.png` — Limgrave/Stormveil mossy olive-sage meadow grass (`12`-color CLUT).
+- `psx_cobblestone.png` — Stormveil/Liurnia slate & ochre river cobbles with deep indigo mortar (`14`-color CLUT).
+- `psx_dirt.png` — Dark peat umber soil with ochre gravel pebbles (`14`-color CLUT).
+- `psx_sand.png` — Weathered coastal dusk-parchment wind ripples (`12`-color CLUT).
+- `psx_clay.png` — Aged troweled medieval plaster/clay (`12`-color CLUT).
+- `psx_wood.png` — Deep vertically furrowed ancient oak bark (`14`-color CLUT).
+- `psx_leaves.png` — Dense dark-shadowed veined foliage canopy (`14`-color CLUT; tints cleanly to golden autumn via `albedo_color`).
+- `psx_grass_flake.png` — `64×64` `RGBA8` `ALPHA_SCISSOR` spiky fanning grass blade tuft fitted strictly inside the 1-triangle UV silhouette (`(0,1)→(1,1)→(0.5,0)`).
+
+## 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`)
+- **Geometry**: Strictly **1 vertical triangle per flake** (`MultiMesh` single draw call, `~44,000` flakes in [[Hearthshore]]), double-sided `SHADING_MODE_PER_VERTEX`, `SPECULAR_DISABLED`, `filter_nearest`, `ALPHA_SCISSOR`.
+- **Natural Variation & Strict Knee-Height Cap**: Player height = `1.78m` → **maximum grass height capped at `0.48m` (knee height)** (`0.17m–0.48m` height, `0.24m–0.62m` width, varied forward curl/lean, `360°` yaw, 65% natural tuft clumping + 35% scattered fill, per-instance subtle tone variation across olive, deep pine, sage, and ~10% golden-ochre dry tips).
+- **Motion**: World-space rolling wind waves quantized strictly to **30 TPS** (`floor(TIME * 30.0) / 30.0`), pinning roots (`UV.y = 1`) and swaying upper blade tips (`UV.y = 0`).
+
 ## Geometry & Poly Budget
 - **Shading**: Flat/faceted low-poly silhouettes; sharp readable shapes over smooth subdivision.
 - **Small props** (bench, lamp post, crates, weapons): `12–120` tris.
@@ -63,13 +79,13 @@ tags: [moc, visual]
   - **Lighting Split**: Physical particles (smoke, dirt, debris) receive local world lighting; magical and [[Combat System]] telegraph particles stay unshaded/emissive for instant readability.
   - **Variation**: Per-particle color tinting/ramps and clean lifetime shrink curves.
 
-## Readability & Region Palettes
-- **Combat separation**: [[Combat System]] telegraphs (parry flash, unblockable cues, magic, hit sparks) use sharp, unshaded/emissive high-contrast colors so attacks stay readable at low resolution.
-- **[[Hearthshore]]**: Oppressive gothic dark fantasy — heavy rolling dark-teal/midnight stormclouds (`ominous_cloud_sky.gdshader`), pale eerie moon veiled behind cloud breaks, deep indigo/cyan nebula & faint stars peeking through upper rifts, occasional distant sheet-lightning flickers, dense cold teal-slate horizon & low-lying ground fog, dark-pine/moss trees and dense 1-triangle grass, weathered ruins (broken aqueduct arches, leaning towers, stepped ruin courtyard), readable dirt/flagstone roads vs. dark wet-slate unwalkable cliffs, contrasted by warm cottage/lamp lights and the [[Soul Shrine]] glowing green lantern.
-- **[[Greymore]] / [[Greymark]]**: Rusty earth, desaturated stone, overcast warzone ash.
-- **[[Citadel of Solvar]]**: Spotless pure white, cult-like radiance, stark gold highlights, cold shadows ([[Lucian]]).
-- **[[Dreadcoast]]**: Cold slate blue/navy, thick coastal fog, sharp rim light ([[Drael]] / [[Dragons]]).
-- **[[The Crater]]**: Charcoal/obsidian terrain, high-contrast ominous surreal sky.
+## Readability & Region Palettes (*Elden Ring* × Ghibli World Mood Anchors)
+- **Combat separation**: [[Combat System]] telegraphs (parry flash, unblockable cues, magic, blood paint, hit sparks) use sharp, unshaded/emissive high-contrast colors so attacks stay readable over atmospheric twilight worlds.
+- **[[Hearthshore]]** *(Limgrave + Stormveil Gatehouse mood)*: Oppressive yet wondrous gothic dark fantasy — heavy rolling dark-teal/midnight stormclouds, pale eerie moon veiled behind cloud breaks, weathered ruins & broken aqueduct arches wrapped in low-lying mist cards, **golden-amber autumn & mossy-pine trees**, knee-high swaying 1-triangle grass fields, contrasted by warm cottage window shafts, iron lamp beams, and the [[Soul Shrine]] glowing emerald spirit light.
+- **[[Greymore]] / [[Greymark]]** *(Altus Dusk + Jagged Peak mood)*: Burning copper-amber / bruised gold dusk skies behind dark jagged silhouettes, rusty autumn pines, desaturated stone, and overcast warzone ash.
+- **[[Citadel of Solvar]]**: Spotless weathered clay/marble white, cult-like radiance, stark gold highlights, cold shadows ([[Lucian]]).
+- **[[Dreadcoast]]** *(Liurnia twilight lake mist mood)*: Dreamlike indigo-violet twilight sky, thick pale lavender-blue mist flooding lowlands, jagged dark slate cliffs rising like islands, cold coastal wind, sharp rim light ([[Drael]] / [[Dragons]]).
+- **[[The Crater]] / [[Godspire]]** *(Jagged Peak + Erdtree colossal horizon scale)*: Pitch-black jagged monoliths and colossal ruined arches piercing blazing golden-ochre or bruised storm skies so distant landmarks dominate the skyline.
 
 ## Camera & Scale
 - **Perspective**: Centered third-person *Elden Ring*-style framing (`default_zoom = 3.35m`, vertical `FOV = 52°`, `camera_height = 1.58m`, `shoulder_offset = 0.0`, smooth follow, scroll zoom `2.2m–5.5m` — see [[ARCHITECTURE]]).

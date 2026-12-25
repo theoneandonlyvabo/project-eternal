@@ -6,7 +6,7 @@ extends Node3D
 @export var tree_count: int = 95
 @export var bush_count: int = 165
 @export var rock_count: int = 70
-@export var grass_count: int = 30000
+@export var grass_count: int = 44000
 @export var world_seed: int = 1337
 
 const GENERATED_CONTAINER_NAME := "_GeneratedHearthshore"
@@ -200,10 +200,7 @@ func _build_terrain(parent: Node3D) -> void:
 			_add_flat_triangle(st, p00, p11, p01)
 
 	var mesh := st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.94
-	mesh.surface_set_material(0, mat)
+	mesh.surface_set_material(0, PsxTexturePalette.make_terrain_splat_material())
 
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
@@ -212,6 +209,7 @@ func _build_terrain(parent: Node3D) -> void:
 	var mesh_inst := MeshInstance3D.new()
 	mesh_inst.name = "TerrainMesh"
 	mesh_inst.mesh = mesh
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mesh_inst)
 
 	var col_shape := CollisionShape3D.new()
@@ -232,30 +230,17 @@ func _add_flat_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> 
 
 
 func _sample_terrain_color(pos: Vector3, normal: Vector3) -> Color:
+	# Encodes vertex splat weights for psx_terrain_splat.gdshader:
+	#   R = worn dirt road & spawn earth (psx_dirt)
+	#   G = mossy Limgrave meadow grass (psx_grass)
+	#   B = steep dark slate cliff stone (psx_cobblestone)
 	var dist_spawn := Vector2(pos.x, pos.z).length()
-	var moss_dark := Color(0.14, 0.21, 0.16)
-	var olive_mid := Color(0.19, 0.27, 0.21)
-	var heather_dry := Color(0.24, 0.28, 0.22)
-	var road_dirt := Color(0.25, 0.25, 0.23)
-	var cliff_slate := Color(0.15, 0.18, 0.20)
-
-	var patch := (sin(pos.x * 0.09) * cos(pos.z * 0.11) + 1.0) * 0.5
-	var col := moss_dark.lerp(olive_mid, patch)
-
-	# Damp highland tint on elevated terraces
-	var height_t := clampf((pos.y - 1.2) / 5.5, 0.0, 1.0)
-	col = col.lerp(heather_dry, height_t * 0.45)
-
-	# Clear walkable worn-earth road + spawn clearing
 	var road_t := 1.0 - smoothstep(1.8, 4.4, get_road_distance(pos.x, pos.z))
 	var spawn_t := 1.0 - smoothstep(3.2, 7.2, dist_spawn)
-	col = col.lerp(road_dirt, clampf(maxf(road_t, spawn_t * 0.75), 0.0, 1.0))
-
-	# Unwalkable steep cliffs -> stark dark wet slate stone (visually distinct!)
-	var steep_t := smoothstep(0.08, 0.28, 1.0 - normal.y)
-	col = col.lerp(cliff_slate, steep_t * 0.92)
-
-	return col
+	var dirt_w := clampf(maxf(road_t, spawn_t * 0.72), 0.0, 1.0)
+	var cliff_w := clampf(smoothstep(0.08, 0.28, 1.0 - normal.y) * 0.95, 0.0, 1.0)
+	var grass_w := clampf(1.0 - maxf(dirt_w, cliff_w), 0.05, 1.0)
+	return Color(dirt_w, grass_w, cliff_w, 1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -267,7 +252,7 @@ func _build_road_flagstones(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "RoadFlagstones"
 	parent.add_child(root)
 
-	var stone_mat := _make_mat(Color(0.42, 0.40, 0.34), 0.92)
+	var stone_mat := PsxTexturePalette.make_psx_material(Color(0.86, 0.84, 0.78), "cobblestone", 0.55)
 	var slab_mesh := BoxMesh.new()
 	slab_mesh.size = Vector3(1.4, 0.14, 1.1)
 
@@ -507,11 +492,12 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	trees_root.name = "Trees"
 	parent.add_child(trees_root)
 
-	var trunk_mat := _make_mat(Color(0.16, 0.14, 0.13), 0.94)
-	var gold_a := _make_mat(Color(0.26, 0.28, 0.20), 0.90)
-	var gold_b := _make_mat(Color(0.22, 0.25, 0.19), 0.90)
-	var olive_a := _make_mat(Color(0.11, 0.19, 0.15), 0.92)
-	var olive_b := _make_mat(Color(0.15, 0.24, 0.18), 0.92)
+	var trunk_mat := PsxTexturePalette.make_psx_material(Color(0.84, 0.78, 0.72), "wood", 0.75)
+	# Warm Limgrave / Altus golden-amber autumn canopies + deep Stormveil mossy pine canopies!
+	var gold_a := PsxTexturePalette.make_psx_material(Color(1.08, 0.78, 0.34), "leaves", 0.55)
+	var gold_b := PsxTexturePalette.make_psx_material(Color(0.96, 0.66, 0.28), "leaves", 0.55)
+	var olive_a := PsxTexturePalette.make_psx_material(Color(0.68, 0.84, 0.74), "leaves", 0.55)
+	var olive_b := PsxTexturePalette.make_psx_material(Color(0.82, 0.92, 0.76), "leaves", 0.55)
 
 	var half_limit := terrain_size * 0.45
 	var placed := 0
@@ -629,9 +615,9 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "Bushes"
 	parent.add_child(root)
 
-	var bush_dark := _make_mat(Color(0.11, 0.18, 0.14), 0.92)
-	var bush_mid := _make_mat(Color(0.16, 0.24, 0.18), 0.90)
-	var bush_gold := _make_mat(Color(0.24, 0.27, 0.19), 0.90)
+	var bush_dark := PsxTexturePalette.make_psx_material(Color(0.62, 0.78, 0.68), "leaves", 0.75)
+	var bush_mid := PsxTexturePalette.make_psx_material(Color(0.80, 0.90, 0.72), "leaves", 0.75)
+	var bush_gold := PsxTexturePalette.make_psx_material(Color(1.02, 0.76, 0.34), "leaves", 0.75)
 
 	var puff_mesh := SphereMesh.new()
 	puff_mesh.radius = 0.65
@@ -682,8 +668,8 @@ func _build_rocks_and_slabs(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "Rocks"
 	parent.add_child(root)
 
-	var rock_dark := _make_mat(Color(0.28, 0.28, 0.27), 0.94)
-	var rock_moss := _make_mat(Color(0.32, 0.34, 0.29), 0.92)
+	var rock_dark := PsxTexturePalette.make_psx_material(Color(0.64, 0.68, 0.72), "cobblestone", 0.42)
+	var rock_moss := PsxTexturePalette.make_psx_material(Color(0.68, 0.76, 0.68), "clay", 0.38)
 
 	var boulder_mesh := SphereMesh.new()
 	boulder_mesh.radius = 1.0
@@ -730,9 +716,9 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "WoodenProps"
 	parent.add_child(root)
 
-	var wood_dark := _make_mat(Color(0.28, 0.19, 0.12), 0.92)
-	var wood_weathered := _make_mat(Color(0.36, 0.26, 0.17), 0.90)
-	var iron_band := _make_mat(Color(0.16, 0.16, 0.17), 0.65)
+	var wood_dark := PsxTexturePalette.make_psx_material(Color(0.76, 0.68, 0.62), "wood", 0.72)
+	var wood_weathered := PsxTexturePalette.make_psx_material(Color(0.92, 0.84, 0.74), "wood", 0.78)
+	var iron_band := _make_mat(Color(0.16, 0.16, 0.17), 1.0)
 
 	# 1. Fallen mossy logs across the plains
 	var log_spots := [
@@ -823,38 +809,15 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 
 
 # ---------------------------------------------------------------------------
-# DENSE 1-TRIANGLE GRASS FIELD (Texture-ready UVs, varied scale, single draw call)
+# DENSE SWAYING 1-TRIANGLE KNEE-HIGH GRASS FIELD (Sampled PSX Flake, Single Draw Call)
 # ---------------------------------------------------------------------------
 
 func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-
-	# Single low-poly triangle blade with clean UVs ready for pixel grass texture later
-	var base_l := Vector3(-0.18, 0.0, 0.0)
-	var base_r := Vector3(0.18, 0.0, 0.0)
-	var tip := Vector3(0.0, 0.52, 0.08)
-	var n := Vector3(0.0, 1.0, 0.0)
-
-	st.set_normal(n)
-	st.set_uv(Vector2(0.0, 1.0))
-	st.add_vertex(base_l)
-
-	st.set_normal(n)
-	st.set_uv(Vector2(1.0, 1.0))
-	st.add_vertex(base_r)
-
-	st.set_normal(n)
-	st.set_uv(Vector2(0.5, 0.0))
-	st.add_vertex(tip)
-
-	var blade_mesh := st.commit()
-	var grass_mat := StandardMaterial3D.new()
-	grass_mat.albedo_color = Color(0.22, 0.32, 0.23)
-	grass_mat.vertex_color_use_as_albedo = true
-	grass_mat.roughness = 0.90
-	grass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	blade_mesh.surface_set_material(0, grass_mat)
+	# Strictly 1 vertical triangle flake per blade mapped to psx_grass_flake.png,
+	# animated at 30 TPS via psx_grass_flake.gdshader, height strictly <= player knee (0.48m),
+	# with organic tuft clumping, independent width/height/curl variation, and subtle natural tone shifts!
+	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.12)
+	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.11, 2.0))
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -865,36 +828,53 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var half_limit := terrain_size * 0.46
 	var placed := 0
 	var attempts := 0
-	var max_attempts := grass_count * 3
+	var max_attempts := grass_count * 4
+	var clump_center := Vector2.ZERO
+	var clump_left := 0
+	var actual_min_h := 99.0
+	var actual_max_h := 0.0
 
 	while placed < grass_count and attempts < max_attempts:
 		attempts += 1
-		var x := rng.randf_range(-half_limit, half_limit)
-		var z := rng.randf_range(-half_limit, half_limit)
-		if Vector2(x, z).length() < 4.2 or get_road_distance(x, z) < 2.6 or is_inside_house_plot(x, z, 0.2):
+		var x := 0.0
+		var z := 0.0
+		if clump_left > 0:
+			var ang := rng.randf_range(0.0, TAU)
+			var r := rng.randf_range(0.04, 0.34)
+			x = clump_center.x + cos(ang) * r
+			z = clump_center.y + sin(ang) * r
+			clump_left -= 1
+		else:
+			x = rng.randf_range(-half_limit, half_limit)
+			z = rng.randf_range(-half_limit, half_limit)
+			if rng.randf() < 0.65:
+				clump_center = Vector2(x, z)
+				clump_left = rng.randi_range(2, 4)
+
+		if absf(x) > half_limit or absf(z) > half_limit:
+			continue
+		if Vector2(x, z).length() < 4.2 or get_road_distance(x, z) < 2.5 or is_inside_house_plot(x, z, 0.2):
 			continue
 		if get_terrain_slope_y(x, z) < 0.78:
 			continue
 
 		var y := get_terrain_height(x, z)
 		var yaw := rng.randf_range(0.0, TAU)
-		var lean := rng.randf_range(-0.18, 0.24)
-		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+		var lean_x := rng.randf_range(-0.22, 0.24)
+		var roll_z := rng.randf_range(-0.14, 0.14)
+		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
-		# Strong size variation (short dense undergrowth + tall wild blades)
-		var w_scale := rng.randf_range(0.55, 1.65)
-		var h_scale := rng.randf_range(0.45, 1.95)
+		# Natural size variation strictly capped at player knee height (0.17m .. 0.48m max!) in LOCAL blade axes
+		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_KNEE_HEIGHT)
+		var w_m := rng.randf_range(0.24, 0.62) * lerpf(0.75, 1.15, (h_m - 0.17) / 0.31)
+		var d_m := rng.randf_range(0.55, 1.55)
+		actual_min_h = minf(actual_min_h, h_m)
+		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(
 			placed,
-			Transform3D(rot.scaled(Vector3(w_scale, h_scale, w_scale)), Vector3(x, y - 0.04, z))
+			Transform3D(rot.scaled_local(Vector3(w_m, h_m, d_m)), Vector3(x, y - 0.03, z))
 		)
-
-		var tint := Color(
-			rng.randf_range(0.76, 1.22),
-			rng.randf_range(0.82, 1.16),
-			rng.randf_range(0.68, 0.98)
-		)
-		mm.set_instance_color(placed, tint)
+		mm.set_instance_color(placed, PsxTexturePalette.sample_natural_grass_tone(rng))
 		placed += 1
 
 	mm.visible_instance_count = placed
@@ -902,6 +882,8 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	mmi.name = "GrassField"
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.set_meta("min_blade_height", actual_min_h)
+	mmi.set_meta("max_blade_height", actual_max_h)
 	parent.add_child(mmi)
 
 

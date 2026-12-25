@@ -317,6 +317,7 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/architecture/modular_crouch_tunnel.tscn",
 		"res://scenes/modular/atmosphere/psx_light_shaft.tscn",
 		"res://scenes/modular/atmosphere/psx_mist_card.tscn",
+		"res://scenes/modular/nature/psx_grass_patch.tscn",
 		"res://scenes/modular/doors/door_hinged_wooden.tscn",
 		"res://scenes/modular/doors/door_sliding_gate.tscn",
 		"res://scenes/modular/doors/lever_switch.tscn",

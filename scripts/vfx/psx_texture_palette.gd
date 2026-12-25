@@ -1,10 +1,29 @@
 extends RefCounted
 class_name PsxTexturePalette
 
-# Painterly Ghibli / Elden Ring Dark-Fantasy 64x64 Nearest PSX Pixel Textures
-# Organic weathered masonry, mossy lichen cracks, and carved ancient stone/timber steps —
-# preserving ULTRAKILL's crisp low-poly & Nearest texel discipline while keeping
-# ETERNAFALL's mythical, melancholic dark-fantasy soul (zero sterile sci-fi grates).
+# ETERNAFALL — Photo-Sampled 64x64 Nearest PSX Nature & Dark-Fantasy Architecture Texture Palette
+# Loads the 7 seamless photo-sampled PSX nature textures + 1-triangle grass tuft flake from
+# res://assets/textures/nature/ (generated via tools/generate_psx_nature_textures.gd), plus
+# painterly architectural masonry patterns — always paired with pure PSX Gouraud PER_VERTEX
+# shading, zero PBR specular, and crisp TEXTURE_FILTER_NEAREST.
+
+const NATURE_TEX_PATHS := {
+	"grass": "res://assets/textures/nature/psx_grass.png",
+	"cobblestone": "res://assets/textures/nature/psx_cobblestone.png",
+	"dirt": "res://assets/textures/nature/psx_dirt.png",
+	"sand": "res://assets/textures/nature/psx_sand.png",
+	"clay": "res://assets/textures/nature/psx_clay.png",
+	"wood": "res://assets/textures/nature/psx_wood.png",
+	"leaves": "res://assets/textures/nature/psx_leaves.png",
+	"grass_flake": "res://assets/textures/nature/psx_grass_flake.png",
+}
+
+const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
+const TERRAIN_SPLAT_SHADER_PATH := "res://assets/shaders/psx_terrain_splat.gdshader"
+
+# Strict knee-height cap for player (player height = 1.78m -> knee = 0.48m max!)
+const MAX_GRASS_KNEE_HEIGHT := 0.48
+const MIN_GRASS_HEIGHT := 0.17
 
 static var _cache: Dictionary = {}
 
@@ -29,10 +48,86 @@ static func make_psx_material(
 	return mat
 
 
-static func get_texture(pattern: String) -> ImageTexture:
+static func make_grass_flake_material(wind_strength: float = 0.11, wind_speed: float = 2.0) -> ShaderMaterial:
+	var sh := load(GRASS_FLAKE_SHADER_PATH) as Shader
+	var mat := ShaderMaterial.new()
+	if sh != null:
+		mat.shader = sh
+		mat.set_shader_parameter("flake_texture", get_texture("grass_flake"))
+		mat.set_shader_parameter("wind_strength", wind_strength)
+		mat.set_shader_parameter("wind_speed", wind_speed)
+	return mat
+
+
+static func make_terrain_splat_material() -> ShaderMaterial:
+	var sh := load(TERRAIN_SPLAT_SHADER_PATH) as Shader
+	var mat := ShaderMaterial.new()
+	if sh != null:
+		mat.shader = sh
+		mat.set_shader_parameter("tex_grass", get_texture("grass"))
+		mat.set_shader_parameter("tex_dirt", get_texture("dirt"))
+		mat.set_shader_parameter("tex_stone", get_texture("cobblestone"))
+	return mat
+
+
+static func build_single_triangle_grass_mesh(base_width: float = 0.44, base_height: float = 0.42, tip_curl_z: float = 0.05) -> ArrayMesh:
+	# Strictly 1 vertical triangle flake per blade instance!
+	# UV = (0, 1) bottom-left, (1, 1) bottom-right, (0.5, 0) top tip -> matches psx_grass_flake.png 1:1.
+	var hw := base_width * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := Vector3(0.0, 0.92, 0.39).normalized()
+
+	st.set_normal(n)
+	st.set_uv(Vector2(0.0, 1.0))
+	st.add_vertex(Vector3(-hw, 0.0, 0.0))
+
+	st.set_normal(n)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(Vector3(hw, 0.0, 0.0))
+
+	st.set_normal(n)
+	st.set_uv(Vector2(0.5, 0.0))
+	st.add_vertex(Vector3(0.0, base_height, tip_curl_z))
+
+	return st.commit()
+
+
+static func sample_natural_grass_tone(rng: RandomNumberGenerator) -> Color:
+	# Subtle natural tone variety matching Limgrave / Stormveil / Ghibli meadows:
+	# rich olive, deep mossy pine, weathered sage, and occasional sunlit golden-ochre tips!
+	var roll := rng.randf()
+	if roll < 0.11:
+		# Sun-kissed golden-ochre dry meadow tuft
+		return Color(rng.randf_range(1.04, 1.22), rng.randf_range(0.94, 1.08), rng.randf_range(0.62, 0.78))
+	elif roll < 0.36:
+		# Deep shadowed mossy pine tuft
+		return Color(rng.randf_range(0.72, 0.88), rng.randf_range(0.78, 0.94), rng.randf_range(0.74, 0.90))
+	elif roll < 0.72:
+		# Classic rich olive-sage meadow tone
+		return Color(rng.randf_range(0.88, 1.06), rng.randf_range(0.92, 1.10), rng.randf_range(0.78, 0.96))
+	# Cool twilight heather-green tuft
+	return Color(rng.randf_range(0.78, 0.94), rng.randf_range(0.88, 1.04), rng.randf_range(0.84, 1.02))
+
+
+static func get_texture(pattern: String) -> Texture2D:
 	if _cache.has(pattern):
-		return _cache[pattern] as ImageTexture
-	var tex: ImageTexture = null
+		return _cache[pattern] as Texture2D
+
+	if NATURE_TEX_PATHS.has(pattern):
+		var p: String = str(NATURE_TEX_PATHS[pattern])
+		var loaded: Texture2D = null
+		if ResourceLoader.exists(p):
+			loaded = load(p) as Texture2D
+		if loaded == null:
+			var img := Image.load_from_file(ProjectSettings.globalize_path(p))
+			if img != null and not img.is_empty():
+				loaded = ImageTexture.create_from_image(img)
+		if loaded != null:
+			_cache[pattern] = loaded
+			return loaded
+
+	var tex: Texture2D = null
 	match pattern:
 		"flagstone_floor":
 			tex = _gen_weathered_flagstone()
@@ -51,7 +146,6 @@ static func _hash(x: int, y: int, seed_v: int) -> float:
 
 
 static func _qcol(c: Color) -> Color:
-	# Crisp 7-step painterly PSX color quantization preserving subtle warm/cool hue shifts!
 	return Color(
 		clampf(floor(c.r * 7.0 + 0.5) / 7.0, 0.18, 1.0),
 		clampf(floor(c.g * 7.0 + 0.5) / 7.0, 0.18, 1.0),
@@ -61,7 +155,6 @@ static func _qcol(c: Color) -> Color:
 
 
 static func _gen_mossy_ashlar_stone() -> ImageTexture:
-	# 64x64 ancient medieval castle/ruin masonry with painted indigo-umber mortar, warm bevels & subtle moss flecks
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	for y in range(64):
 		var row_idx := y / 16
@@ -75,7 +168,6 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 			var is_shadow_seam := (ly == 15 or lx == 31)
 			var is_bevel_hi := (ly == 1 or lx == 1) and not is_mortar
 
-			# Subtle warm vs cool painted stone block variation (Ghibli watercolor-in-pixel feel)
 			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.10
 			var block_val := 0.86 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.14
 			var grain := (_hash(x, y, 29) - 0.5) * 0.10
@@ -85,14 +177,12 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 				block_val + grain - block_warm * 0.5
 			)
 			if is_mortar:
-				# Deep twilight-mossy mortar crevice (never sterile flat black)
 				c = Color(0.26, 0.30, 0.34)
 			elif is_shadow_seam:
 				c = Color(c.r * 0.62, c.g * 0.66, c.b * 0.72)
 			elif is_bevel_hi:
 				c = Color(c.r * 1.12, c.g * 1.10, c.b * 1.06)
 
-			# Organic hanging moss/lichen tufts clinging near top/bottom seams of ancient stones
 			var moss_n := _hash(x / 3, y / 2, 71)
 			if (ly <= 3 or ly >= 13) and moss_n > 0.78:
 				c = c.lerp(Color(0.56, 0.72, 0.52), 0.48)
@@ -104,7 +194,6 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 
 
 static func _gen_weathered_flagstone() -> ImageTexture:
-	# 64x64 ancient courtyard flagstones (Limgrave / Spirited Away bathhouse path) with mossy grout seams
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	for y in range(64):
 		var ty := y / 32
@@ -126,7 +215,6 @@ static func _gen_weathered_flagstone() -> ImageTexture:
 			var c := Color(v + warm_bias * 0.5, v + warm_bias * 0.25, v - warm_bias * 0.35)
 
 			if is_grout:
-				# Mossy earth cracks between ancient slabs
 				var mossy := _hash(x / 2, y / 2, 61) > 0.45
 				c = Color(0.32, 0.44, 0.34) if mossy else Color(0.28, 0.30, 0.34)
 			elif is_edge_dark:
@@ -139,7 +227,6 @@ static func _gen_weathered_flagstone() -> ImageTexture:
 
 
 static func _gen_carved_ruin_steps() -> ImageTexture:
-	# 64x64 chiselled ancient ruin steps & weathered stone-timber walkway treads (warm fantasy, zero sci-fi grates)
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	for y in range(64):
 		var slab_y := y % 16

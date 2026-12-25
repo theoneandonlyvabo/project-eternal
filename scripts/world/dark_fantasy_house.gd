@@ -34,31 +34,31 @@ func _rebuild_house() -> void:
 
 func _create_materials() -> Dictionary:
 	return {
-		"stone_base": _mat(Color(0.24, 0.24, 0.23), 0.94),
-		"stone_light": _mat(Color(0.36, 0.35, 0.32), 0.92),
-		"plaster": _mat(Color(0.62, 0.59, 0.52), 0.92),
-		"timber_dark": _mat(Color(0.14, 0.11, 0.09), 0.88),
-		"wood_mid": _mat(Color(0.28, 0.19, 0.13), 0.86),
-		"wood_floor": _mat(Color(0.23, 0.16, 0.11), 0.88),
-		"roof_slate": _mat(Color(0.16, 0.17, 0.18), 0.86),
-		"iron": _mat(Color(0.11, 0.12, 0.13), 0.55, 0.45),
-		"brick": _mat(Color(0.30, 0.21, 0.18), 0.94),
-		"rug": _mat(Color(0.42, 0.14, 0.14), 0.95),
-		"blanket": _mat(Color(0.22, 0.26, 0.30), 0.92),
-		"pillow": _mat(Color(0.76, 0.72, 0.64), 0.90),
-		"brass": _mat(Color(0.68, 0.56, 0.28), 0.42, 0.65),
-		"foliage_dark": _mat(Color(0.17, 0.26, 0.13), 0.90),
-		"foliage_mid": _mat(Color(0.24, 0.34, 0.16), 0.88),
-		"flower_red": _mat(Color(0.62, 0.16, 0.18), 0.80),
-		"flower_gold": _mat(Color(0.78, 0.62, 0.20), 0.80),
-		"flower_pale": _mat(Color(0.80, 0.78, 0.72), 0.82),
-		"water": _mat(Color(0.16, 0.30, 0.30), 0.20, 0.10),
-		"glass_warm": _emissive_mat(Color(1.0, 0.82, 0.48), Color(1.0, 0.72, 0.32), 1.6),
-		"ember": _emissive_mat(Color(1.0, 0.52, 0.18), Color(1.0, 0.44, 0.10), 2.8),
-		"book_a": _mat(Color(0.48, 0.16, 0.16), 0.85),
-		"book_b": _mat(Color(0.18, 0.30, 0.22), 0.85),
-		"book_c": _mat(Color(0.22, 0.24, 0.38), 0.85),
-		"book_page": _mat(Color(0.84, 0.80, 0.69), 0.90),
+		"stone_base": PsxTexturePalette.make_psx_material(Color(0.70, 0.72, 0.74), "cobblestone", 0.55),
+		"stone_light": PsxTexturePalette.make_psx_material(Color(0.86, 0.85, 0.80), "ashlar_stone", 0.50),
+		"plaster": PsxTexturePalette.make_psx_material(Color(0.92, 0.88, 0.80), "clay", 0.45),
+		"timber_dark": PsxTexturePalette.make_psx_material(Color(0.50, 0.42, 0.36), "wood", 0.78),
+		"wood_mid": PsxTexturePalette.make_psx_material(Color(0.84, 0.72, 0.60), "wood", 0.72),
+		"wood_floor": PsxTexturePalette.make_psx_material(Color(0.76, 0.66, 0.54), "wood", 0.64),
+		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.40, 0.44, 0.48), "ashlar_stone", 0.58),
+		"iron": _mat(Color(0.14, 0.15, 0.17), 1.0, 0.0),
+		"brick": PsxTexturePalette.make_psx_material(Color(0.74, 0.52, 0.44), "clay", 0.70),
+		"rug": _mat(Color(0.46, 0.14, 0.14), 1.0),
+		"blanket": _mat(Color(0.24, 0.28, 0.34), 1.0),
+		"pillow": _mat(Color(0.78, 0.74, 0.66), 1.0),
+		"brass": _mat(Color(0.72, 0.58, 0.28), 1.0, 0.0),
+		"foliage_dark": PsxTexturePalette.make_psx_material(Color(0.68, 0.84, 0.66), "leaves", 0.85),
+		"foliage_mid": PsxTexturePalette.make_psx_material(Color(0.86, 0.96, 0.72), "leaves", 0.85),
+		"flower_red": _mat(Color(0.68, 0.18, 0.20), 1.0),
+		"flower_gold": _mat(Color(0.84, 0.66, 0.22), 1.0),
+		"flower_pale": _mat(Color(0.84, 0.82, 0.76), 1.0),
+		"water": _mat(Color(0.18, 0.34, 0.36), 1.0),
+		"glass_warm": _emissive_mat(Color(1.0, 0.84, 0.48), Color(1.0, 0.72, 0.32), 1.6),
+		"ember": _emissive_mat(Color(1.0, 0.56, 0.18), Color(1.0, 0.44, 0.10), 2.8),
+		"book_a": _mat(Color(0.48, 0.16, 0.16), 1.0),
+		"book_b": _mat(Color(0.18, 0.30, 0.22), 1.0),
+		"book_c": _mat(Color(0.22, 0.24, 0.38), 1.0),
+		"book_page": _mat(Color(0.84, 0.80, 0.69), 1.0),
 	}
 
 
@@ -568,13 +568,10 @@ func _mat(col: Color, rough: float, metal: float = 0.0) -> StandardMaterial3D:
 	return mat
 
 
-func _emissive_mat(col: Color, em: Color, strength: float) -> StandardMaterial3D:
+func _emissive_mat(col: Color, _em: Color, _strength: float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = em
-	mat.emission_energy_multiplier = strength
-	mat.roughness = 0.25
 	return mat
 
 

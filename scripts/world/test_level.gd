@@ -59,6 +59,7 @@ func _rebuild_gym() -> void:
 	_build_interactables_zone(root)
 	_build_entities_zone(root)
 	_build_boss_arena_zone(root)
+	_build_nature_texture_and_grass_showcase(root)
 
 
 func _build_floor_and_perimeter(parent: Node3D) -> void:
@@ -361,3 +362,48 @@ func _add_zone_sign(parent: Node3D, text: String, pos: Vector3, font_sz: int) ->
 	lbl.outline_size = 8
 	lbl.modulate = Color(0.88, 0.94, 0.92)
 	parent.add_child(lbl)
+
+
+func _build_nature_texture_and_grass_showcase(parent: Node3D) -> void:
+	var nature := Node3D.new()
+	nature.name = "NatureShowcase"
+	parent.add_child(nature)
+
+	# 1. Lush swaying knee-high (<= 0.48m) 1-triangle PSX grass meadow hugging the Soul Shrine!
+	var shrine_mat := MeshInstance3D.new()
+	shrine_mat.name = "ShrineMeadowBase"
+	var qm := BoxMesh.new()
+	qm.size = Vector3(7.4, 0.02, 7.4)
+	shrine_mat.mesh = qm
+	shrine_mat.material_override = PsxTexturePalette.make_psx_material(Color.WHITE, "grass", 0.45)
+	shrine_mat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shrine_mat.position = Vector3(4.2, 0.012, 1.5)
+	nature.add_child(shrine_mat)
+
+	var grass_patch := PsxGrassPatch.new()
+	grass_patch.name = "ShrineKneeHighGrass"
+	grass_patch.position = Vector3(4.2, 0.02, 1.5)
+	grass_patch.patch_size = Vector2(7.0, 7.0)
+	grass_patch.blade_count = 1400
+	grass_patch.max_height = 0.46
+	grass_patch.min_height = 0.17
+	grass_patch.clear_center_radius = 1.15
+	grass_patch.patch_seed = 777
+	nature.add_child(grass_patch)
+
+	# 2. Walkable 7-Texture PSX Nature Swatch Gallery (grass, cobblestone, dirt, sand, clay, wood, leaves)
+	var swatches := ["grass", "cobblestone", "dirt", "sand", "clay", "wood", "leaves"]
+	var start_x := -7.8
+	for i in range(swatches.size()):
+		var pat: String = swatches[i]
+		var sx := start_x + float(i) * 2.6
+		var slab := MeshInstance3D.new()
+		slab.name = "Swatch_" + pat
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.2, 0.04, 2.2)
+		slab.mesh = bm
+		slab.material_override = PsxTexturePalette.make_psx_material(Color.WHITE, pat, 0.55)
+		slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		slab.position = Vector3(sx, 0.02, 11.8)
+		nature.add_child(slab)
+		_add_zone_sign(nature, pat.to_upper(), Vector3(sx, 0.65, 13.1), 24)

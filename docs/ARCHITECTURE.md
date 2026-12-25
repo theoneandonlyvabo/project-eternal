@@ -36,6 +36,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - `scenes/modular/` & `scripts/modular/` — Drag-and-drop `@tool` modular level-building prefabs (assemble any new level cleanly in editor):
   - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
   - `atmosphere/` — `psx_light_shaft.tscn` (fake PS1 god-ray cone/window frustum + 30 TPS dust motes), `psx_mist_card.tscn` (layered drifting low-lying PSX mist ribbons).
+  - `nature/` — `psx_grass_patch.tscn` (dense swaying 1-triangle knee-high `<= 0.48m` PSX grass `MultiMesh` patch).
   - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn`.
   - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`, `weapon_broadsword_pickup.tscn`.
   - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `boss_shard_golem.tscn`, `npc_story.tscn`, `npc_ambient.tscn`, `npc_blacksmith.tscn` (`Bram`), `npc_merchant.tscn` (`Vael`).
@@ -63,9 +64,10 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `path_system.gd` — 4 combat-altering [[Path System|Paths]] (`Unbound`, `Shattered Edge`, `Iron Sentinel`, `Crater Conduit`) swappable at any [[Soul Shrine]].
   - `inventory_system.gd` — 6-slot equipment, full 12-weapon arsenal across 4 grip categories (`1h`, `2h`, `1h_magic`, `2h_magic`), `+0..+10` Blacksmith weapon upgrades (`+14%`/tier), `value` economy (`1` for quest items), 5-spell catalog (`SPELL_DB`), [[Core Stats]] leveling, [[Path System]] modifiers, Acuity & Aegis buff stats, dual currency ([[Withershards]] + Coins), shrine refills, and quick-slot cycling.
   - `combat_impact_calculator.gd` — Deterministic 30 TPS hit-stop (`1–5f`), Riposte/Poise damage, Peak Acuity mini-stagger, weight-driven Soulslike swing speed scaling, and mass-based pushback calculator.
-- `scripts/vfx/` & `assets/shaders/`
-  - `assets/shaders/psx_post_process.gdshader` & `assets/shaders/psx_surface.gdshader` — Optional `F6` PSX downscale + Bayer dither post shader, and reusable `vertex_lighting` / `specular_disabled` / `filter_nearest` / optional subtle vertex-snap spatial material shader.
-  - `psx_texture_palette.gd` — Painterly Ghibli/*Elden Ring* `64×64` `Nearest` dark-fantasy pixel textures (`ashlar_stone` mossy masonry, `flagstone_floor` weathered lichen slabs, `ribbed_tread` carved ruin steps) mapped at consistent world texel density (`uv1_triplanar = true`, Gouraud per-vertex, zero specular) onto modular architecture, ruins & level geometry.
+- `scripts/vfx/` & `assets/shaders/` & `assets/textures/nature/`
+  - `assets/textures/nature/` — 7 seamless `64×64` `Nearest` photo-sampled PS1 CLUT nature textures (`psx_grass`, `psx_cobblestone`, `psx_dirt`, `psx_sand`, `psx_clay`, `psx_wood`, `psx_leaves`) + `psx_grass_flake.png` (`RGBA8` `ALPHA_SCISSOR` 1-triangle tuft), reproducibly built via `tools/generate_psx_nature_textures.gd`.
+  - `assets/shaders/` — `psx_post_process.gdshader` (optional `F6` downscale/dither), `psx_surface.gdshader`, `psx_terrain_splat.gdshader` (vertex-weighted Nearest grass/dirt/stone splat), `psx_grass_flake.gdshader` (30 TPS wind-swaying 1-triangle grass).
+  - `psx_texture_palette.gd` & `psx_grass_patch.gd` — Loads all 7+1 sampled nature textures, builds single-triangle knee-high (`0.17m–0.48m`) swaying grass `MultiMesh` fields with organic clumping & subtle tone variation.
   - `psx_light_shaft.gd` & `psx_mist_card.gd` — Classic PS1/N64 fake 3D volumetric light-shaft meshes (`cone` & `frustum`, linear alpha gradient, optional 30 TPS pixel dust motes) and layered drifting twilight mist ribbons attached to `LampPost`, `SoulShrine`, `DarkFantasyHouse`, and `HearthshorePlains`.
   - `psx_blob_shadow.gd` — Classic PS1 `16×16` `Nearest` pixelated raycasted ground blob shadow replacing modern real-time shadow maps under Player, Enemies, Bosses, and NPCs.
   - `psx_blood_decal_pool.gd` — Scene-scoped FIFO ring-buffer pool (`MAX_SPLATS = 140`) painting persistent **ULTRAKILL-style unshaded vivid crimson blood splats onto BOTH floors AND vertical walls** (`4` jagged `16×16` `Nearest` `ALPHA_SCISSOR` variants), washed clean behind the fog/curtain on [[Soul Shrine]] rest or death respawn.
