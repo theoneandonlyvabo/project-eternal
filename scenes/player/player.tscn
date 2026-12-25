@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player_script"]
 [ext_resource type="PackedScene" path="res://assets/models/player_humanoid.glb" id="2_humanoid"]
@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt_ui.tscn" id="5_interact_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_ui.tscn" id="6_dialogue_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/player_hud.tscn" id="7_player_hud"]
+[ext_resource type="Script" path="res://scripts/systems/inventory_system.gd" id="8_inventory_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="9_inventory_ui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_overlay_ui.tscn" id="10_death_overlay"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.36
@@ -19,6 +22,9 @@ radius = 0.22
 floor_max_angle = 0.872665
 floor_snap_length = 0.35
 script = ExtResource("1_player_script")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("8_inventory_script")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0)
@@ -44,6 +50,13 @@ libraries = {
 }
 autoplay = &"UAL/Idle"
 
+[node name="RageLight" type="OmniLight3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+visible = false
+light_color = Color(1, 0.42, 0.16, 1)
+light_energy = 2.2
+omni_range = 4.6
+
 [node name="CameraYaw" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
 
@@ -68,5 +81,9 @@ fov = 42.0
 [node name="DialogueUI" parent="." instance=ExtResource("6_dialogue_ui")]
 
 [node name="PlayerHUD" parent="." instance=ExtResource("7_player_hud")]
+
+[node name="InventoryUI" parent="." instance=ExtResource("9_inventory_ui")]
+
+[node name="DeathOverlayUI" parent="." instance=ExtResource("10_death_overlay")]
 
 [editable path="Visual/Model"]

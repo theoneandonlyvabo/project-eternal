@@ -11,7 +11,7 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 @export var dialogue_tree: Dictionary = {}
 @export var ambient_lines: PackedStringArray = PackedStringArray([
 	"Keep your guard up near the sparring ring.",
-	"Double-tap B to roll — 13 i-frames from start, 8 frames recovery.",
+	"In combat, B rolls instantly (13 i-frames, 8 recovery). Out of combat, B toggles crouch.",
 	"As long as all things persist, humanity will remain."
 ])
 
@@ -27,6 +27,7 @@ var _player_ref: Node3D = null
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("npcs")
 	_build_npc()
 
 
@@ -162,7 +163,7 @@ func _get_effective_tree() -> Dictionary:
 			]
 		},
 		"about_guard": {
-			"text": "Watch for the red telegraph before he swings. Double-tap roll right into it—thirteen frames of grace, eight frames of recovery. Mistime it and he'll catch you standing up.",
+			"text": "Watch for the red telegraph before he swings. Once you're in combat, B rolls cleanly right into it—thirteen frames of grace, eight frames of recovery. Mistime it and he'll catch you standing up.",
 			"choices": [
 				{"text": "Good to know. Anything else?", "next": "start"},
 				{"text": "I'll test him myself.", "next": ""}

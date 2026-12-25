@@ -1,0 +1,166 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/inventory_ui.gd" id="1_inv_ui_script"]
+
+[node name="InventoryUI" type="CanvasLayer"]
+layer = 16
+script = ExtResource("1_inv_ui_script")
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.020, 0.025, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WindowPanel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(860, 540)
+layout_mode = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="Root/Center/WindowPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.84, 0.60, 1)
+theme_override_font_sizes/font_size = 20
+text = "EQUIPMENT & INVENTORY"
+
+[node name="CurrencyLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.90, 0.86, 0.95)
+theme_override_font_sizes/font_size = 14
+text = "◆ 0 Withershards    ● 50 Coins"
+horizontal_alignment = 2
+
+[node name="Columns" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="LeftPanel" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EquipHeader" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.78, 0.56, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "EQUIPPED SLOTS (CLICK TO UNEQUIP)"
+
+[node name="EquipList" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="StatsBox" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatsLabel" type="RichTextLabel" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox"]
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme_override_colors/default_color = Color(0.86, 0.88, 0.84, 0.95)
+theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/bold_font_size = 13
+text = ""
+
+[node name="RightPanel" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="RightVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabRow" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GearTabBtn" type="Button" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "GEAR INVENTORY"
+
+[node name="WorldTabBtn" type="Button" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "WORLD & CONSUMABLES"
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ItemList" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="DetailBox" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
+custom_minimum_size = Vector2(0, 108)
+layout_mode = 2
+
+[node name="DetailVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailTitle" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.88, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "Select an item"
+
+[node name="DetailDesc" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.80, 0.84, 0.82, 0.90)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+text = ""
+
+[node name="DetailStats" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.90, 0.76, 0.96)
+theme_override_font_sizes/font_size = 12
+text = ""
+
+[node name="HintLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.72, 0.70, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "[Click] Equip / Unequip / Use   ·   [I / Esc] Close"
+horizontal_alignment = 1

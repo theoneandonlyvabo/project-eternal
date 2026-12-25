@@ -55,6 +55,8 @@ func _create_materials() -> Dictionary:
 		"shard_glow": _emissive_mat(Color(0.35, 0.95, 0.82), Color(0.22, 0.88, 0.72), 2.4),
 		"vial_glow": _emissive_mat(Color(0.95, 0.28, 0.28), Color(0.90, 0.18, 0.18), 2.2),
 		"blade_glow": _emissive_mat(Color(0.78, 0.86, 0.96), Color(0.45, 0.65, 0.92), 1.8),
+		"coin_glow": _emissive_mat(Color(0.98, 0.82, 0.30), Color(0.92, 0.72, 0.18), 2.1),
+		"armor_glow": _emissive_mat(Color(0.76, 0.78, 0.84), Color(0.56, 0.64, 0.78), 1.6),
 	}
 
 
@@ -322,10 +324,12 @@ func _build_interactables_zone(parent: Node3D, m: Dictionary) -> void:
 	glow.omni_range = 4.5
 	chest.add_child(glow)
 
-	# D. Three glowing ground/pedestal Pickups (respawn after 6s = 180 ticks so reusable in testing!)
-	_build_pickup(zone, Vector3(1.8, 0.0, -9.5), "Wither Shard", m["shard_glow"], 180)
-	_build_pickup(zone, Vector3(4.5, 0.0, -9.5), "Crimson Vial", m["vial_glow"], 180)
-	_build_pickup(zone, Vector3(7.2, 0.0, -9.5), "Iron Relic", m["blade_glow"], 180)
+	# D. Ground/pedestal Pickups wired directly into InventorySystem & dual currency
+	_build_pickup(zone, Vector3(1.8, 0.0, -9.5), "Wither Shard (+50)", m["shard_glow"], 180, "", 1, 50, 0)
+	_build_pickup(zone, Vector3(4.5, 0.0, -9.5), "Crimson Vial", m["vial_glow"], 180, "crimson_vial", 1, 0, 0)
+	_build_pickup(zone, Vector3(7.2, 0.0, -9.5), "Iron Shrine Relic", m["blade_glow"], 0, "iron_relic", 1, 0, 0)
+	_build_pickup(zone, Vector3(9.9, 0.0, -9.5), "Coin Pouch (+75)", m["coin_glow"], 180, "", 1, 0, 75)
+	_build_pickup(zone, Vector3(12.6, 0.0, -9.5), "Ashen Iron Greaves", m["armor_glow"], 0, "iron_greaves", 1, 0, 0)
 
 	# E. Dragonslayer Greatsword planted dramatically in the earth near spawn/combat ring!
 	var greatsword_pickup := Node3D.new()
@@ -335,13 +339,17 @@ func _build_interactables_zone(parent: Node3D, m: Dictionary) -> void:
 	zone.add_child(greatsword_pickup)
 
 
-func _build_pickup(parent: Node3D, pos: Vector3, label: String, mat: Material, respawn: int) -> void:
+func _build_pickup(parent: Node3D, pos: Vector3, label: String, mat: Material, respawn: int, item_id: String = "", amount: int = 1, shards: int = 0, coins: int = 0) -> void:
 	_static_box(parent, pos + Vector3(0.0, 0.14, 0.0), Vector3(0.75, 0.28, 0.75), _mat(Color(0.24, 0.27, 0.29), 0.92))
 	var item := Node3D.new()
-	item.name = "Pickup_" + label.replace(" ", "")
+	item.name = "Pickup_" + label.replace(" ", "").replace("(", "").replace(")", "").replace("+", "")
 	item.position = pos + Vector3(0.0, 0.28, 0.0)
 	item.set_script(PICKUP_SCRIPT)
 	item.set("item_name", label)
+	item.set("item_id", item_id)
+	item.set("grant_amount", amount)
+	item.set("grant_withershards", shards)
+	item.set("grant_coins", coins)
 	item.set("respawn_ticks", respawn)
 	parent.add_child(item)
 

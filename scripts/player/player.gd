@@ -3,14 +3,45 @@ extends CharacterBody3D
 const GAME_TPS: int = 30
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const DragonslayerBuilder := preload("res://scripts/weapons/dragonslayer_builder.gd")
+const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 
 signal roll_started
 signal roll_iframes_ended
 signal roll_finished
+signal rage_unleashed
+signal rage_ended
+signal player_died
+signal player_respawned
+signal combat_state_changed(in_combat: bool)
 
-@export_group("Vitals")
+@export_group("Vitals & Stamina Economy")
 @export var max_hp: float = 100.0
-@export var potion_heal: float = 35.0
+@export var max_arcane: float = 80.0
+@export var max_stamina: float = 100.0
+@export var max_rage: float = 100.0
+@export var arcane_passive_regen: float = 1.6
+@export var stamina_regen_rate: float = 36.0
+@export var guard_stamina_regen_mult: float = 0.28
+@export var stamina_regen_delay_ticks: int = 18
+@export var stamina_exhausted_ticks: int = 34
+@export var sprint_stamina_per_sec: float = 16.0
+@export var roll_stamina_cost: float = 22.0
+@export var jump_stamina_cost: float = 8.0
+@export var vault_stamina_cost: float = 10.0
+@export var unarmed_r1_stamina: float = 12.0
+@export var unarmed_r2_stamina: float = 20.0
+@export var gs_r1_stamina: float = 24.0
+@export var gs_r2_stamina: float = 36.0
+@export var gs_jump_stamina: float = 26.0
+@export var guard_block_stamina_cost: float = 22.0
+@export var parry_stamina_cost: float = 12.0
+@export var parry_stamina_refund: float = 16.0
+
+@export_group("Rage Enhancement")
+@export var rage_duration_sec: float = 12.0
+@export var rage_decay_delay_ticks: int = 180 # 6.0s out of combat before slow decay
+@export var rage_decay_rate: float = 5.0
+@export var combat_timeout_ticks: int = 210 # 7.0s without combat activity -> Out of Combat
 
 @export_group("Movement")
 @export var slow_walk_speed: float = 1.8
@@ -52,10 +83,12 @@ signal roll_finished
 @export var sprint_fov: float = 56.0
 @export var lock_on_range: float = 18.0
 
+@onready var inventory: InventorySystem = $Inventory
 @onready var visual: Node3D = $Visual
 @onready var model_root: Node3D = $Visual/Model
 @onready var anim_player: AnimationPlayer = $Visual/Model/AnimationPlayer
 @onready var hand_pivot: Marker3D = get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/RightHandSocket/HandPivot") as Marker3D
+@onready var rage_light: OmniLight3D = get_node_or_null("Visual/RageLight") as OmniLight3D
 @onready var body_collider: CollisionShape3D = $CollisionShape3D
 @onready var camera_yaw: Node3D = $CameraYaw
 @onready var camera_pitch: Node3D = $CameraYaw/CameraPitch
@@ -65,22 +98,44 @@ signal roll_finished
 @onready var interact_prompt_ui: CanvasLayer = get_node_or_null("InteractPromptUI")
 @onready var dialogue_ui: CanvasLayer = get_node_or_null("DialogueUI")
 @onready var player_hud: CanvasLayer = get_node_or_null("PlayerHUD")
+@onready var inventory_ui: CanvasLayer = get_node_or_null("InventoryUI")
+@onready var death_overlay_ui: CanvasLayer = get_node_or_null("DeathOverlayUI")
 
+# Runtime vitals & derived combat stats
 var hp: float = 100.0
-var _revive_ticks: int = 0
+var arcane: float = 80.0
+var stamina: float = 100.0
+var rage: float = 0.0
+var _stamina_regen_delay: int = 0
+var _stamina_exhausted: bool = false
+var _rage_active: bool = false
+var _rage_decay_delay: int = 0
+var _rage_pulse_tick: int = 0
+var _effective_stats: Dictionary = {}
+
+# Checkpoint & Death/Respawn state
+var _is_dead: bool = false
+var _respawn_pos: Vector3 = Vector3.ZERO
+var _respawn_yaw: float = PI
+var _active_shrine: Node3D = null
+
 var _target_zoom: float = 3.35
 var _current_anim: StringName = &""
 var _current_cam_height: float = 1.58
 var _using_gamepad: bool = false
 var _current_interactable: Node3D = null
 var _in_dialogue: bool = false
+var _in_inventory: bool = false
 var _dialogue_exit_cooldown_ticks: int = 0
 var _dialogue_npc: Node3D = null
 var _dialogue_cam_target_pos: Vector3 = Vector3.ZERO
 var _dialogue_cam_look_at: Vector3 = Vector3.ZERO
 
 # States (all timed in exact 30 TPS integer ticks)
+var _in_combat: bool = false
+var _combat_timer_ticks: int = 0
 var _is_crouching: bool = false
+var _is_guarding: bool = false
 var _sprint_toggled: bool = false
 var _is_rolling: bool = false
 var _roll_tick: int = -1
@@ -94,6 +149,8 @@ var _action_lock_ticks: int = 0
 var _parry_active_ticks: int = 0
 var _pending_hit_ticks: int = 0
 var _pending_hit_damage: float = 0.0
+var _pending_hit_rage: float = 12.0
+var _pending_spell_ticks: int = 0
 var _attack_hitbox_vis_ticks: int = 0
 var _hurt_flash_ticks: int = 0
 var _combo_step: int = 0
@@ -109,6 +166,7 @@ var _attack_active_start: int = 0
 var _attack_active_end: int = 0
 var _attack_cancel_tick: int = 999
 var _attack_damage: float = 0.0
+var _attack_rage_gain: float = 18.0
 var _attack_lunge_speed: float = 0.0
 var _attack_hit_targets: Array[int] = []
 var _combo_window_ticks: int = 0
@@ -138,6 +196,8 @@ var _recenter_target_yaw: float = 0.0
 
 
 func _ready() -> void:
+	_respawn_pos = global_position
+	_respawn_yaw = visual.rotation.y
 	_target_zoom = default_zoom
 	_current_cam_height = camera_height
 	camera_pitch.position.x = shoulder_offset
@@ -148,20 +208,122 @@ func _ready() -> void:
 	camera_yaw.global_position = _get_camera_anchor()
 
 	if anim_player:
-		# Lock skeletal animations & animation events to fixed 30 TPS physics ticks
 		anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 		anim_player.playback_default_blend_time = 0.20
 		_play_anim(&"UAL/Idle", 0.0)
 
+	# Wire InventorySystem signals
+	if inventory:
+		inventory.equipment_changed.connect(_on_equipment_changed)
+		inventory.currency_changed.connect(_on_currency_changed)
+		inventory.stats_changed.connect(_recalculate_stats)
+		inventory.quick_slots_changed.connect(_sync_hud_quick_slots)
+
+	# Derive initial stats from Core Stats + starter gear
+	_recalculate_stats(true)
 	hp = max_hp
-	if player_hud and player_hud.has_method("set_health"):
-		player_hud.set_health(hp, max_hp, 0.0)
+	arcane = max_arcane
+	stamina = max_stamina
+	rage = 0.0
+	_sync_all_hud()
 
 	if dialogue_ui and dialogue_ui.has_signal("dialogue_closed"):
 		dialogue_ui.dialogue_closed.connect(_on_dialogue_closed)
+	if inventory_ui:
+		if inventory_ui.has_signal("inventory_closed"):
+			inventory_ui.inventory_closed.connect(_on_inventory_closed)
+		if inventory_ui.has_signal("consumable_used"):
+			inventory_ui.consumable_used.connect(_on_inventory_consumable_used)
+	if death_overlay_ui:
+		if death_overlay_ui.has_signal("respawn_requested"):
+			death_overlay_ui.respawn_requested.connect(_perform_soul_shrine_respawn)
+		if death_overlay_ui.has_signal("sequence_finished"):
+			death_overlay_ui.sequence_finished.connect(_on_death_sequence_finished)
 
+	_detect_zone_label()
 	_setup_hitbox_visuals()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _detect_zone_label() -> void:
+	if player_hud == null or not player_hud.has_method("set_zone_name"):
+		return
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	var n := scene_root.name.to_lower()
+	if "hearthshore" in n:
+		player_hud.set_zone_name("HEARTHSHORE")
+	elif "test" in n:
+		player_hud.set_zone_name("TEST GYM")
+	else:
+		player_hud.set_zone_name(scene_root.name.to_upper())
+
+
+func _recalculate_stats(snap_vitals_to_max: bool = false) -> void:
+	if inventory:
+		_effective_stats = inventory.get_effective_stats(_rage_active)
+	else:
+		_effective_stats = {
+			"max_hp": 100.0,
+			"max_stamina": 100.0,
+			"max_arcane": 80.0,
+			"defense": 5.0,
+			"poise": 10.0,
+			"phys_dmg_mult": 1.0,
+			"arcane_dmg_mult": 1.0,
+			"stamina_regen_mult": 1.0,
+			"stamina_cost_mult": 1.0,
+			"damage_taken_mult": 1.0,
+			"move_speed_mult": 1.0,
+			"rage_gain_mult": 1.0,
+		}
+	max_hp = float(_effective_stats.get("max_hp", 100.0))
+	max_stamina = float(_effective_stats.get("max_stamina", 100.0))
+	max_arcane = float(_effective_stats.get("max_arcane", 80.0))
+	if snap_vitals_to_max:
+		hp = max_hp
+		stamina = max_stamina
+		arcane = max_arcane
+	else:
+		hp = clampf(hp, 0.0, max_hp)
+		stamina = clampf(stamina, 0.0, max_stamina)
+		arcane = clampf(arcane, 0.0, max_arcane)
+	_sync_all_hud()
+
+
+func _sync_all_hud() -> void:
+	if player_hud == null:
+		return
+	if player_hud.has_method("set_health"):
+		player_hud.set_health(hp, max_hp, 0.0)
+	if player_hud.has_method("set_arcane"):
+		player_hud.set_arcane(arcane, max_arcane, false)
+	if player_hud.has_method("set_stamina"):
+		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
+	if player_hud.has_method("set_rage"):
+		player_hud.set_rage(rage, max_rage, _rage_active)
+	if player_hud.has_method("set_combat_state"):
+		player_hud.set_combat_state(_in_combat)
+	if inventory and player_hud.has_method("set_currencies"):
+		player_hud.set_currencies(inventory.withershards, inventory.coins, 0, 0)
+	_sync_hud_quick_slots()
+
+
+func _sync_hud_quick_slots() -> void:
+	if player_hud and inventory and player_hud.has_method("set_equipment_slots"):
+		player_hud.set_equipment_slots(inventory.get_hud_quick_slot_state(), arcane)
+
+
+func _on_equipment_changed(slot: String, item_id: String) -> void:
+	if slot == "main_hand":
+		_apply_equipped_weapon_visual(item_id)
+	_sync_hud_quick_slots()
+
+
+func _on_currency_changed(shards: int, coins_val: int, d_shards: int, d_coins: int) -> void:
+	if player_hud and player_hud.has_method("set_currencies"):
+		player_hud.set_currencies(shards, coins_val, d_shards, d_coins)
 
 
 func _play_anim(full_name: StringName, blend: float = 0.20, speed_scale: float = 1.0, force_restart: bool = false) -> void:
@@ -194,24 +356,20 @@ func _set_using_gamepad(flag: bool) -> void:
 		interact_prompt_ui.set_input_mode(_using_gamepad)
 	if dialogue_ui and dialogue_ui.has_method("set_input_mode"):
 		dialogue_ui.set_input_mode(_using_gamepad)
+	if player_hud and player_hud.has_method("set_input_mode"):
+		player_hud.set_input_mode(_using_gamepad)
+	if inventory_ui and inventory_ui.has_method("set_input_mode"):
+		inventory_ui.set_input_mode(_using_gamepad)
 
 
 func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dictionary) -> void:
-	if _in_dialogue or dialogue_ui == null:
+	if _in_dialogue or _in_inventory or _is_dead or dialogue_ui == null:
 		return
 	_in_dialogue = true
 	_dialogue_npc = npc
-	_is_rolling = false
-	_iframes_active = false
-	_b_pending_crouch = false
-	_sprint_toggled = false
-	_action_lock_ticks = 0
-	_attack_tick = -1
-	_in_jump_attack = false
-	_lock_target = null
+	_clear_combat_states()
 	velocity = Vector3.ZERO
 
-	# Hide 3rd-person player model & debug hitboxes (Fallout: New Vegas / Skyrim face-to-face focus)
 	visual.visible = false
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = false
@@ -229,7 +387,6 @@ func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dict
 	if npc and npc.has_method("set_in_dialogue"):
 		npc.set_in_dialogue(true)
 
-	# Compute eye-level face-to-face camera pose from NPC facing
 	if npc and npc.has_method("get_dialogue_camera_pose"):
 		var pose: Dictionary = npc.get_dialogue_camera_pose()
 		_dialogue_cam_target_pos = pose.get("pos", npc.global_position + Vector3(0.0, 1.50, 1.65))
@@ -266,9 +423,52 @@ func _on_dialogue_closed() -> void:
 	_update_hitbox_visuals()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _in_dialogue:
+func _open_inventory_menu() -> void:
+	if _in_inventory or _in_dialogue or _is_dead or inventory_ui == null or inventory == null:
 		return
+	_in_inventory = true
+	_clear_combat_states()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	inventory_ui.open_menu(inventory, _rage_active, _using_gamepad)
+
+
+func _on_inventory_closed() -> void:
+	_in_inventory = false
+	_dialogue_exit_cooldown_ticks = 4
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_inventory_consumable_used(item_id: String) -> void:
+	_apply_consumable_by_id(item_id, false)
+
+
+func _clear_combat_states() -> void:
+	_is_rolling = false
+	_iframes_active = false
+	_b_pending_crouch = false
+	_sprint_toggled = false
+	_is_guarding = false
+	_action_lock_ticks = 0
+	_attack_tick = -1
+	_pending_hit_ticks = 0
+	_pending_spell_ticks = 0
+	_in_jump_attack = false
+	_lock_target = null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_dead or _in_dialogue or _in_inventory:
+		return
+
+	if event.is_action_pressed("toggle_inventory"):
+		_open_inventory_menu()
+		get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		_recentering_camera = false
 		if _lock_target == null:
@@ -287,8 +487,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_target_zoom = clamp(_target_zoom + zoom_step, min_zoom, max_zoom)
 
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F3:
-		HitboxDebug.enabled = not HitboxDebug.enabled
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_F3:
+			HitboxDebug.enabled = not HitboxDebug.enabled
+		elif kc == KEY_F4:
+			# Dev test helper: deal 40 damage to quickly test HP drain & Death/Respawn sequence
+			take_hit(40.0, null)
 	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_BACK:
 		HitboxDebug.enabled = not HitboxDebug.enabled
 
@@ -300,6 +505,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 1. Dead state: stay fallen on the ground while DeathOverlayUI runs its 30 TPS timeline
+	if _is_dead:
+		velocity.x = lerpf(velocity.x, 0.0, clampf(8.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(8.0 * delta, 0.0, 1.0))
+		if not is_on_floor():
+			velocity.y -= fall_gravity * delta
+		move_and_slide()
+		_update_camera(delta, false)
+		return
+
+	# 2. Dedicated Dialogue / Inventory paused states
 	if _in_dialogue:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -314,10 +530,24 @@ func _physics_process(delta: float) -> void:
 			dialogue_camera.fov = lerpf(dialogue_camera.fov, 40.0, clampf(8.0 * delta, 0.0, 1.0))
 		return
 
+	if _in_inventory:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity.y -= fall_gravity * delta
+			move_and_slide()
+		_update_camera(delta, false)
+		return
+
 	if _dialogue_exit_cooldown_ticks > 0:
 		_dialogue_exit_cooldown_ticks -= 1
 	if _climb_cooldown_ticks > 0:
 		_climb_cooldown_ticks -= 1
+
+	# Always tick Combat state, Arcane passive regen, Rage timer/decay, and Minimap at 30 TPS
+	_update_combat_state()
+	_tick_arcane_and_rage(delta)
+	_update_minimap_feed()
 
 	# Active Vault / Ledge Mantle deterministic 30 TPS traversal
 	if _is_climbing:
@@ -330,12 +560,6 @@ func _physics_process(delta: float) -> void:
 		_attack_hitbox_vis_ticks -= 1
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
-	if _revive_ticks > 0:
-		_revive_ticks -= 1
-		if _revive_ticks == 0 and hp <= 0.0:
-			hp = max_hp
-			if player_hud and player_hud.has_method("set_health"):
-				player_hud.set_health(hp, max_hp, 0.0)
 	_update_hitbox_visuals()
 
 	var on_floor := is_on_floor()
@@ -347,7 +571,7 @@ func _physics_process(delta: float) -> void:
 	elif not _was_on_floor:
 		if _in_jump_attack:
 			_in_jump_attack = false
-			_start_weapon_attack(&"MeleeLib/GS_JumpAttack", 18, 2, 10, 15, 52.0, 2.5, 1.0)
+			_start_weapon_attack(&"MeleeLib/GS_JumpAttack", 18, 2, 10, 15, 52.0, 26.0, 2.5, 1.0)
 		elif _air_peak_vy < -14.5 and not _is_rolling:
 			_action_lock_ticks = 13
 			_play_anim(&"MeleeLib/LandHard", 0.10, 1.35, true)
@@ -355,11 +579,14 @@ func _physics_process(delta: float) -> void:
 
 	_was_on_floor = on_floor
 
+	# Quick-slot equipment cycling (2 / 3 / 4 or D-Pad Right / Down / Left)
+	_handle_quick_slot_cycles()
+
 	# R3: Lock-on nearest enemy OR snap camera behind character facing
 	if Input.is_action_just_pressed("lock_on"):
 		_handle_lock_on_or_recenter()
 
-	# Proportional analog Left Stick (and WASD) vector — preserves stick deflection magnitude 0..1
+	# Proportional analog Left Stick (and WASD) vector
 	var raw_move := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
 	var move_strength := clampf(raw_move.length(), 0.0, 1.0)
 	var cam_basis := Basis(Vector3.UP, camera_yaw.rotation.y)
@@ -369,38 +596,30 @@ func _physics_process(delta: float) -> void:
 		direction = (cam_basis * Vector3(dir_2d.x, 0.0, dir_2d.y)).normalized()
 
 	# L3 (toggle sprint while moving) / Shift (hold sprint)
-	if Input.is_action_just_pressed("sprint") and move_strength > 0.25:
+	if Input.is_action_just_pressed("sprint") and move_strength > 0.25 and not _stamina_exhausted:
 		_sprint_toggled = not _sprint_toggled
 		if _sprint_toggled and _is_crouching:
 			_set_crouch(false)
-	if move_strength < 0.2:
+	if move_strength < 0.2 or _stamina_exhausted:
 		_sprint_toggled = false
 
-	# B (and C/Ctrl): Wait b_double_tap_ticks (7 ticks @ 30 TPS) before crouching so double-tap B rolls cleanly
+	# B (and C/Ctrl): Context-sensitive by combat state!
+	#   In Combat     -> single-tap B = instant EldenRoll (zero delay, costs stamina)
+	#   Out of Combat -> single-tap B = instant Crouch toggle (zero delay)
 	var can_roll_cancel := _attack_tick < 0 or _attack_tick >= _attack_cancel_tick
 	if _dialogue_exit_cooldown_ticks <= 0 and Input.is_action_just_pressed("crouch") and on_floor and not _is_rolling and _action_lock_ticks <= 0 and can_roll_cancel:
-		if _b_pending_crouch:
-			_b_pending_crouch = false
-			_b_pending_ticks = 0
-			_attack_tick = -1
-			_start_roll(direction)
+		if _in_combat:
+			if _spend_stamina(roll_stamina_cost, true):
+				_attack_tick = -1
+				_start_roll(direction)
 		else:
-			_b_pending_crouch = true
-			_b_pending_ticks = b_double_tap_ticks
+			_set_crouch(not _is_crouching)
+			if _is_crouching:
+				_sprint_toggled = false
 
-	if _b_pending_crouch:
-		_b_pending_ticks -= 1
-		if _b_pending_ticks <= 0:
-			_b_pending_crouch = false
-			if on_floor and not _is_rolling and _action_lock_ticks <= 0:
-				_set_crouch(not _is_crouching)
-				if _is_crouching:
-					_sprint_toggled = false
-
-	# Active EldenRoll motion — exact 30 TPS tick timeline:
-	#   Ticks 0..12  (13 i-frames from roll start): launch + airborne dive-hop + shoulder roll
-	#   Ticks 13..20 (8 recovery frames): i-frames off, smooth stand-up deceleration (~4.15m distance)
+	# Active EldenRoll motion (13 i-frames + 8 recovery @ 30 TPS)
 	if _is_rolling:
+		_is_guarding = false
 		_roll_tick += 1
 		var total_roll_ticks := roll_iframes_ticks + roll_recovery_ticks
 		if _roll_tick >= total_roll_ticks:
@@ -431,7 +650,7 @@ func _physics_process(delta: float) -> void:
 			_update_hitbox_visuals()
 			return
 
-	# Active action lock (two-handed greatsword heavy strikes, fists, item use, parry, hard landing — 30 TPS)
+	# Active timers
 	if _parry_active_ticks > 0:
 		_parry_active_ticks -= 1
 	if _combo_window_ticks > 0:
@@ -439,30 +658,33 @@ func _physics_process(delta: float) -> void:
 	if _pending_hit_ticks > 0:
 		_pending_hit_ticks -= 1
 		if _pending_hit_ticks == 0:
-			_apply_melee_hit(_pending_hit_damage)
+			_apply_melee_hit(_pending_hit_damage, _pending_hit_rage)
+	if _pending_spell_ticks > 0:
+		_pending_spell_ticks -= 1
+		if _pending_spell_ticks == 0:
+			_spawn_arcane_bolt()
 
+	# Active greatsword sweep / combo
 	if _attack_tick >= 0:
+		_is_guarding = false
 		_attack_tick += 1
-		# Allow smooth R1/R2 combo chaining or roll-cancel once recovery window opens
 		if _attack_tick >= _attack_cancel_tick and on_floor:
 			if Input.is_action_just_pressed("main_hand_normal") and (Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-				_trigger_main_hand_normal()
-				move_and_slide()
-				_update_camera(delta, false)
-				_update_hitbox_visuals()
-				return
+				if _trigger_main_hand_normal():
+					move_and_slide()
+					_update_camera(delta, false)
+					_update_hitbox_visuals()
+					return
 			if Input.is_action_just_pressed("main_hand_power"):
-				_trigger_main_hand_power()
-				move_and_slide()
-				_update_camera(delta, false)
-				_update_hitbox_visuals()
-				return
+				if _trigger_main_hand_power():
+					move_and_slide()
+					_update_camera(delta, false)
+					_update_hitbox_visuals()
+					return
 
-		# Active multi-frame greatsword cleave hitbox traveling along the physical blade!
 		if _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end:
-			_check_blade_sweep_hits(_attack_damage)
+			_check_blade_sweep_hits(_attack_damage, _attack_rage_gain)
 
-		# Heavy forward lunge step during strike acceleration, then weighty deceleration
 		var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
 		if _attack_tick >= _attack_active_start - 4 and _attack_tick <= _attack_active_end:
 			velocity.x = lerpf(velocity.x, fwd.x * _attack_lunge_speed, clampf(14.0 * delta, 0.0, 1.0))
@@ -481,6 +703,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 	if _action_lock_ticks > 0:
+		_is_guarding = false
 		_action_lock_ticks -= 1
 		velocity.x = lerpf(velocity.x, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
@@ -489,11 +712,22 @@ func _physics_process(delta: float) -> void:
 		_update_hitbox_visuals()
 		return
 
+	# Mid-air Ledge Grab / Mantle / Vault: spamming B (crouch) or A/Space (jump) while airborne grabs any climbable ledge ahead!
+	if not on_floor and not _in_jump_attack and _climb_cooldown_ticks <= 0 and not _is_rolling and _action_lock_ticks <= 0:
+		if Input.is_action_just_pressed("crouch") or Input.is_action_just_pressed("jump"):
+			var air_dir := direction if move_strength > 0.20 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+			if _try_vault_or_mantle(air_dir, true):
+				_spend_stamina(vault_stamina_cost, false)
+				_update_camera(delta, false)
+				_update_hitbox_visuals()
+				return
+
 	# Mid-air Jump Attack with Dragonslayer Greatsword (A + R1 / R2)
 	if not on_floor and equipped_weapon == "dragonslayer" and not _in_jump_attack:
 		if Input.is_action_just_pressed("main_hand_normal") or Input.is_action_just_pressed("main_hand_power"):
-			_in_jump_attack = true
-			_play_anim(&"MeleeLib/GS_JumpAttack", 0.08, 0.85, true)
+			if _spend_stamina(gs_jump_stamina, true):
+				_in_jump_attack = true
+				_play_anim(&"MeleeLib/GS_JumpAttack", 0.08, 0.85, true)
 
 	# Face buttons & triggers
 	if _dialogue_exit_cooldown_ticks <= 0 and on_floor and _handle_action_buttons():
@@ -502,33 +736,51 @@ func _physics_process(delta: float) -> void:
 		_update_hitbox_visuals()
 		return
 
-	# A / Space: Vault / climb ONLY when Jump + active directional input toward a ~3/4-player-height destination!
-	# Standing jump alone (move_strength <= 0.35) or obstacles outside [vault_min_height, vault_max_height] always normal Jump.
+	# A / Space: Vault / Ledge Mantle (3/4 height) or normal Jump
 	var jumped_this_frame := false
 	if Input.is_action_just_pressed("jump"):
 		_b_pending_crouch = false
 		if on_floor and _climb_cooldown_ticks <= 0 and move_strength > 0.35 and _try_vault_or_mantle(direction):
+			_spend_stamina(vault_stamina_cost, false)
 			_update_camera(delta, false)
 			_update_hitbox_visuals()
 			return
 		elif on_floor:
 			if _is_crouching:
 				_set_crouch(false)
+			_spend_stamina(jump_stamina_cost, false)
 			velocity.y = jump_velocity
 			jumped_this_frame = true
 
-	var is_guarding := Input.is_action_pressed("offhand_normal") and on_floor
+	_is_guarding = Input.is_action_pressed("offhand_normal") and on_floor and not _stamina_exhausted
 	var is_alt_walk := Input.is_key_pressed(KEY_ALT)
 	var holding_shift := Input.is_key_pressed(KEY_SHIFT)
-	var is_sprinting := (_sprint_toggled or holding_shift) and move_strength > 0.55 and not is_alt_walk and not _is_crouching and not is_guarding
+	var wants_sprint := (_sprint_toggled or holding_shift) and move_strength > 0.55 and not is_alt_walk and not _is_crouching and not _is_guarding
+	var is_sprinting := wants_sprint and not _stamina_exhausted and stamina > 0.5
 
-	var max_move_speed := walk_speed
+	# Stamina drain while sprinting vs. regeneration when not sprinting
+	if is_sprinting:
+		var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
+		stamina = maxf(0.0, stamina - sprint_stamina_per_sec * cost_mult * delta)
+		_stamina_regen_delay = stamina_regen_delay_ticks
+		if stamina <= 0.0:
+			_stamina_exhausted = true
+			_stamina_regen_delay = stamina_exhausted_ticks
+			_sprint_toggled = false
+			is_sprinting = false
+		if player_hud and player_hud.has_method("set_stamina"):
+			player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, true)
+	else:
+		_tick_stamina_regen(delta)
+
+	var spd_mult := float(_effective_stats.get("move_speed_mult", 1.0))
+	var max_move_speed := walk_speed * spd_mult
 	if _is_crouching:
-		max_move_speed = crouch_speed
-	elif is_guarding or is_alt_walk:
+		max_move_speed = crouch_speed * spd_mult
+	elif _is_guarding or is_alt_walk:
 		max_move_speed = slow_walk_speed
 	elif is_sprinting:
-		max_move_speed = sprint_speed
+		max_move_speed = sprint_speed * spd_mult
 
 	var curved_strength := pow(move_strength, 1.15)
 	var desired_speed := max_move_speed * curved_strength
@@ -553,8 +805,213 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_camera(delta, is_sprinting and horiz_vel.length() > walk_speed * 1.15)
-	_update_animation(horiz_vel.length(), is_sprinting, is_guarding, jumped_this_frame)
+	_update_animation(horiz_vel.length(), is_sprinting, _is_guarding, jumped_this_frame)
 	_update_hitbox_visuals()
+
+
+# ---------------------------------------------------------------------------
+# STAMINA ECONOMY, ARCANE POOL & RAGE ENHANCEMENT (30 TPS)
+# ---------------------------------------------------------------------------
+
+func _spend_stamina(base_cost: float, strict: bool = true) -> bool:
+	var cost_mult := float(_effective_stats.get("stamina_cost_mult", 1.0))
+	var cost := base_cost * cost_mult
+	if strict and (_stamina_exhausted or stamina < 1.0):
+		return false
+	if not strict and stamina <= 0.0:
+		return true
+	stamina = maxf(0.0, stamina - cost)
+	if stamina <= 0.0:
+		_stamina_exhausted = true
+		_stamina_regen_delay = stamina_exhausted_ticks
+		_sprint_toggled = false
+	else:
+		_stamina_regen_delay = maxi(_stamina_regen_delay, stamina_regen_delay_ticks)
+	if player_hud and player_hud.has_method("set_stamina"):
+		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, true)
+	return true
+
+
+func _refund_stamina(amount: float) -> void:
+	stamina = minf(max_stamina, stamina + amount)
+	if stamina >= max_stamina * 0.25:
+		_stamina_exhausted = false
+	if player_hud and player_hud.has_method("set_stamina"):
+		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
+
+
+func _tick_stamina_regen(delta: float) -> void:
+	if _stamina_regen_delay > 0:
+		_stamina_regen_delay -= 1
+		if _stamina_regen_delay == 0 and _stamina_exhausted and stamina <= 0.01:
+			# Allow regen to begin right after exhaustion delay expires
+			pass
+		return
+	if stamina < max_stamina:
+		var regen_mult := float(_effective_stats.get("stamina_regen_mult", 1.0))
+		if _is_guarding:
+			regen_mult *= guard_stamina_regen_mult
+		stamina = minf(max_stamina, stamina + stamina_regen_rate * regen_mult * delta)
+		if _stamina_exhausted and stamina >= max_stamina * 0.28:
+			_stamina_exhausted = false
+		if player_hud and player_hud.has_method("set_stamina"):
+			player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
+
+
+func _tick_arcane_and_rage(delta: float) -> void:
+	# Gentle passive Arcane regen
+	if arcane < max_arcane:
+		arcane = minf(max_arcane, arcane + arcane_passive_regen * delta)
+		if player_hud and player_hud.has_method("set_arcane"):
+			player_hud.set_arcane(arcane, max_arcane, false)
+		_sync_hud_quick_slots()
+
+	# Rage enhancement active drain OR out-of-combat decay
+	if _rage_active:
+		_rage_pulse_tick += 1
+		var drain_rate := max_rage / maxf(1.0, rage_duration_sec)
+		rage = maxf(0.0, rage - drain_rate * delta)
+		if rage_light:
+			rage_light.visible = true
+			rage_light.light_energy = 2.0 + 0.7 * sin(float(_rage_pulse_tick) * 0.35)
+		if player_hud and player_hud.has_method("set_rage"):
+			player_hud.set_rage(rage, max_rage, true)
+		if rage <= 0.0:
+			_deactivate_rage()
+	else:
+		if _in_combat:
+			_rage_decay_delay = rage_decay_delay_ticks
+		elif _rage_decay_delay > 0:
+			_rage_decay_delay -= 1
+		elif rage > 0.0:
+			rage = maxf(0.0, rage - rage_decay_rate * delta)
+			if player_hud and player_hud.has_method("set_rage"):
+				player_hud.set_rage(rage, max_rage, false)
+
+
+func enter_combat(duration_ticks: int = -1) -> void:
+	var dur := combat_timeout_ticks if duration_ticks < 0 else duration_ticks
+	_combat_timer_ticks = maxi(_combat_timer_ticks, dur)
+	if not _in_combat:
+		_set_combat_state(true)
+
+
+func is_in_combat() -> bool:
+	return _in_combat
+
+
+func _set_combat_state(active: bool) -> void:
+	if _in_combat == active:
+		return
+	_in_combat = active
+	if _in_combat and _is_crouching:
+		_set_crouch(false)
+	if player_hud and player_hud.has_method("set_combat_state"):
+		player_hud.set_combat_state(_in_combat)
+	combat_state_changed.emit(_in_combat)
+
+
+func _update_combat_state() -> void:
+	var active_threat := false
+	if _lock_target != null and is_instance_valid(_lock_target):
+		if not (_lock_target.has_method("is_dead") and bool(_lock_target.is_dead())):
+			active_threat = true
+	if not active_threat:
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(node) and node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player()):
+				active_threat = true
+				break
+
+	if active_threat or _rage_active:
+		_combat_timer_ticks = maxi(_combat_timer_ticks, 45)
+		if not _in_combat:
+			_set_combat_state(true)
+	elif _combat_timer_ticks > 0:
+		_combat_timer_ticks -= 1
+		if _combat_timer_ticks == 0:
+			_set_combat_state(false)
+	elif _in_combat:
+		_set_combat_state(false)
+
+
+func add_rage(base_amount: float) -> void:
+	if _is_dead or base_amount <= 0.0:
+		return
+	var gain_mult := float(_effective_stats.get("rage_gain_mult", 1.0))
+	if _rage_active:
+		# Sustaining aggressive combat slightly extends active Rage
+		rage = minf(max_rage, rage + base_amount * 0.22)
+		if player_hud and player_hud.has_method("set_rage"):
+			player_hud.set_rage(rage, max_rage, true)
+		return
+
+	rage = minf(max_rage, rage + base_amount * gain_mult)
+	_rage_decay_delay = rage_decay_delay_ticks
+	if rage >= max_rage:
+		_activate_rage()
+	elif player_hud and player_hud.has_method("set_rage"):
+		player_hud.set_rage(rage, max_rage, false)
+
+
+func is_rage_active() -> bool:
+	return _rage_active
+
+
+func _activate_rage() -> void:
+	_rage_active = true
+	rage = max_rage
+	_rage_pulse_tick = 0
+	_recalculate_stats(false)
+	_refund_stamina(25.0)
+	if rage_light:
+		rage_light.visible = true
+	if player_hud and player_hud.has_method("show_banner"):
+		player_hud.show_banner("RAGE UNLEASHED  ·  STATS ENHANCED", Color(1.0, 0.68, 0.26), 72)
+	rage_unleashed.emit()
+
+
+func _deactivate_rage() -> void:
+	_rage_active = false
+	rage = 0.0
+	if rage_light:
+		rage_light.visible = false
+	_recalculate_stats(false)
+	rage_ended.emit()
+
+
+func restore_arcane(amount: float) -> void:
+	if amount <= 0.0 or arcane >= max_arcane:
+		return
+	arcane = minf(max_arcane, arcane + amount)
+	if player_hud and player_hud.has_method("set_arcane"):
+		player_hud.set_arcane(arcane, max_arcane, false)
+	_sync_hud_quick_slots()
+
+
+func _update_minimap_feed() -> void:
+	if player_hud and camera and player_hud.has_method("update_minimap"):
+		player_hud.update_minimap(self, visual.rotation.y, -camera.global_basis.z)
+
+
+# ---------------------------------------------------------------------------
+# ACTIONS, QUICK-SLOTS, ARCANE SPELL & CONSUMABLES
+# ---------------------------------------------------------------------------
+
+func _handle_quick_slot_cycles() -> void:
+	if inventory == null or _dialogue_exit_cooldown_ticks > 0:
+		return
+	if Input.is_action_just_pressed("cycle_weapon") and _attack_tick < 0 and _action_lock_ticks <= 0 and not _is_rolling:
+		var wid := inventory.cycle_armament()
+		var wname := "Unarmed" if wid.is_empty() else str(inventory.get_item_def(wid).get("name", wid))
+		if player_hud and player_hud.has_method("show_banner"):
+			player_hud.show_banner("ARMAMENT: " + wname.to_upper(), Color(0.86, 0.84, 0.72), 40)
+	if Input.is_action_just_pressed("cycle_consumable"):
+		inventory.cycle_consumable()
+	if Input.is_action_just_pressed("cycle_relic"):
+		var rid := inventory.cycle_relic()
+		var rname := "None" if rid.is_empty() else str(inventory.get_item_def(rid).get("name", rid))
+		if player_hud and player_hud.has_method("show_banner"):
+			player_hud.show_banner("RELIC: " + rname.to_upper(), Color(0.56, 0.90, 0.78), 40)
 
 
 func _handle_action_buttons() -> bool:
@@ -563,28 +1020,29 @@ func _handle_action_buttons() -> bool:
 		_trigger_interact()
 		return false
 
-	# X / R: Use Item (22 ticks @ 30 TPS — heals HP to test HUD)
+	# 1 / D-Pad Up: Cast slotted Arcane Spell (Wither Bolt)
+	if Input.is_action_just_pressed("cast_arcane"):
+		return _trigger_cast_arcane()
+
+	# X / R: Use active Quick-Belt Consumable
 	if Input.is_action_just_pressed("use_item"):
-		_b_pending_crouch = false
-		_set_crouch(false)
-		_sprint_toggled = false
-		_action_lock_ticks = 22
-		heal(potion_heal)
-		_play_anim(&"MeleeLib/UsePotion", 0.12, 1.35, true)
-		return true
+		if inventory and not inventory.active_consumable_id.is_empty():
+			return _apply_consumable_by_id(inventory.active_consumable_id, true)
+		return false
 
 	# R1 / LMB: Main Hand Attack (Two-Handed Dragonslayer Cleave Combo OR Unarmed Fist Combo)
 	if Input.is_action_just_pressed("main_hand_normal") and (Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
-		_trigger_main_hand_normal()
-		return true
+		return _trigger_main_hand_normal()
 
-	# R2 / Q: Main Hand Power Attack (Two-Handed Dragonslayer Overhead Slam OR Unarmed Power Cross)
+	# R2 / Q: Main Hand Power Attack
 	if Input.is_action_just_pressed("main_hand_power"):
-		_trigger_main_hand_power()
-		return true
+		return _trigger_main_hand_power()
 
-	# L2 / F: Offhand Secondary / Parry (13 ticks lock, 8 active parry ticks @ 30 TPS)
+	# L2 / F: Offhand Secondary / Parry (costs stamina; clean parry refunds stamina + grants big Rage!)
 	if Input.is_action_just_pressed("offhand_secondary"):
+		if not _spend_stamina(parry_stamina_cost, true):
+			return false
+		enter_combat()
 		_b_pending_crouch = false
 		_set_crouch(false)
 		_sprint_toggled = false
@@ -594,6 +1052,235 @@ func _handle_action_buttons() -> bool:
 		return true
 
 	return false
+
+
+func _trigger_cast_arcane() -> bool:
+	if inventory == null:
+		return false
+	var spell := inventory.get_active_spell()
+	if spell.is_empty():
+		return false
+	var cost := float(spell.get("arcane_cost", 20.0))
+	if arcane < cost:
+		if player_hud and player_hud.has_method("show_banner"):
+			player_hud.show_banner("INSUFFICIENT ARCANE", Color(0.56, 0.78, 0.96), 36)
+		return false
+	arcane = maxf(0.0, arcane - cost)
+	if player_hud and player_hud.has_method("set_arcane"):
+		player_hud.set_arcane(arcane, max_arcane, true)
+	_sync_hud_quick_slots()
+
+	_b_pending_crouch = false
+	_set_crouch(false)
+	_sprint_toggled = false
+	enter_combat()
+	_action_lock_ticks = 16
+	_pending_spell_ticks = 6
+	if _lock_target != null and is_instance_valid(_lock_target):
+		var to_t := _lock_target.global_position - global_position
+		visual.rotation.y = atan2(to_t.x, to_t.z)
+	_play_anim(&"UAL/Spell_Simple_Shoot", 0.10, 1.35, true)
+	return true
+
+
+func _spawn_arcane_bolt() -> void:
+	if inventory == null:
+		return
+	var spell := inventory.get_active_spell()
+	var base_dmg := float(spell.get("base_damage", 26.0))
+	var dmg := base_dmg * float(_effective_stats.get("arcane_dmg_mult", 1.0))
+
+	var bolt := Node3D.new()
+	bolt.set_script(ArcaneBoltScript)
+	var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+	var spawn_p := global_position + fwd * 0.85 + Vector3(0.0, 1.25, 0.0)
+	var aim_dir := fwd
+	if _lock_target != null and is_instance_valid(_lock_target):
+		var target_torso := _lock_target.global_position + Vector3(0.0, 1.0, 0.0)
+		aim_dir = (target_torso - spawn_p).normalized()
+
+	bolt.set("direction", aim_dir)
+	bolt.set("damage", dmg)
+	bolt.set("shooter", self)
+	get_tree().current_scene.add_child(bolt)
+	bolt.global_position = spawn_p
+
+
+func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
+	if inventory == null:
+		return false
+	var effect := inventory.consume_item(item_id)
+	if effect.is_empty():
+		if player_hud and player_hud.has_method("show_banner"):
+			player_hud.show_banner("NO CHARGES REMAINING", Color(0.84, 0.44, 0.36), 36)
+		return false
+	if effect.has("heal_hp"):
+		heal(float(effect["heal_hp"]))
+	if effect.has("restore_arcane"):
+		restore_arcane(float(effect["restore_arcane"]))
+	if effect.has("add_rage"):
+		add_rage(float(effect["add_rage"]))
+	if play_action_anim:
+		_b_pending_crouch = false
+		_set_crouch(false)
+		_sprint_toggled = false
+		_action_lock_ticks = 20
+		_play_anim(&"MeleeLib/UsePotion", 0.12, 1.35, true)
+	return true
+
+
+# ---------------------------------------------------------------------------
+# WORLD INTERACTION, LOOT GRANTS & SOUL SHRINE CHECKPOINT / RESPAWN LOOP
+# ---------------------------------------------------------------------------
+
+func grant_weapon(weapon_id: String, display_name: String = "") -> void:
+	if inventory:
+		inventory.add_gear(weapon_id, false)
+		inventory.equip_gear(weapon_id)
+	else:
+		equip_weapon(weapon_id)
+	var label := display_name if not display_name.is_empty() else weapon_id.capitalize()
+	if player_hud and player_hud.has_method("show_banner"):
+		player_hud.show_banner("ACQUIRED: " + label.to_upper(), Color(0.86, 0.90, 0.96), 72)
+
+
+func grant_item(item_id: String, amount: int = 1, auto_equip: bool = true) -> void:
+	if inventory == null:
+		return
+	var def := inventory.get_item_def(item_id)
+	if def.is_empty():
+		return
+	var added := false
+	if str(def.get("category", "")) == "gear":
+		added = inventory.add_gear(item_id, auto_equip)
+	else:
+		added = inventory.add_world_item(item_id, amount)
+	if added and player_hud and player_hud.has_method("show_banner"):
+		var suffix := " x%d" % amount if amount > 1 else ""
+		player_hud.show_banner("ACQUIRED: " + str(def.get("name", item_id)).to_upper() + suffix, def.get("color", Color(0.92, 0.86, 0.64)), 68)
+
+
+func grant_currency(shards: int, coins_amount: int, banner_text: String = "") -> void:
+	if inventory:
+		if shards != 0:
+			inventory.add_withershards(shards)
+		if coins_amount != 0:
+			inventory.add_coins(coins_amount)
+	if not banner_text.is_empty() and player_hud and player_hud.has_method("show_banner"):
+		player_hud.show_banner(banner_text, Color(0.46, 0.94, 0.78), 64)
+
+
+func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
+	_active_shrine = shrine
+	if shrine and shrine.has_method("get_respawn_pose"):
+		var pose: Dictionary = shrine.get_respawn_pose(global_position)
+		_respawn_pos = pose.get("pos", global_position)
+		_respawn_yaw = float(pose.get("yaw", visual.rotation.y))
+	else:
+		_respawn_pos = global_position
+		_respawn_yaw = visual.rotation.y
+
+	_stamina_exhausted = false
+	_stamina_regen_delay = 0
+	var healed := max_hp - hp
+	hp = max_hp
+	stamina = max_stamina
+	arcane = max_arcane
+	if inventory:
+		inventory.refill_shrine_consumables()
+
+	if player_hud:
+		if player_hud.has_method("set_health"):
+			player_hud.set_health(hp, max_hp, healed if healed > 0.5 else 0.0)
+		if player_hud.has_method("set_arcane"):
+			player_hud.set_arcane(arcane, max_arcane, false)
+		if player_hud.has_method("set_stamina"):
+			player_hud.set_stamina(stamina, max_stamina, false, false)
+		if player_hud.has_method("show_banner"):
+			var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
+			player_hud.show_banner(msg, Color(0.42, 0.96, 0.70), 82)
+	_sync_hud_quick_slots()
+
+	# Bonfire loop: resting at a Soul Shrine restores world enemies cleanly and clears combat state
+	_combat_timer_ticks = 0
+	_set_combat_state(false)
+	_reset_world_enemies()
+	_action_lock_ticks = 14
+	_play_anim(&"UAL/Interact", 0.12, 1.2, true)
+
+
+func _reset_world_enemies() -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(node) and node.has_method("reset_for_shrine_respawn"):
+			node.reset_for_shrine_respawn()
+
+
+func _begin_death_sequence() -> void:
+	if _is_dead:
+		return
+	_is_dead = true
+	if _in_dialogue and dialogue_ui:
+		dialogue_ui.close_dialogue()
+	if _in_inventory and inventory_ui:
+		inventory_ui.close_menu()
+	_clear_combat_states()
+	if _rage_active:
+		_deactivate_rage()
+	velocity = Vector3.ZERO
+
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	if player_hud and player_hud.has_method("set_hud_visible"):
+		player_hud.set_hud_visible(false)
+
+	# Player visibly collapses onto the ground (MeleeLib/Die1, loop=0)
+	_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
+	player_died.emit()
+
+	if death_overlay_ui and death_overlay_ui.has_method("start_death_sequence"):
+		death_overlay_ui.start_death_sequence()
+	else:
+		_perform_soul_shrine_respawn()
+		_on_death_sequence_finished()
+
+
+func _perform_soul_shrine_respawn() -> void:
+	# Happens behind solid black screen right after Older Eterna's caption fades out
+	global_position = _respawn_pos
+	velocity = Vector3.ZERO
+	visual.rotation.y = _respawn_yaw
+	camera_yaw.global_position = _get_camera_anchor()
+	camera_yaw.rotation.y = _respawn_yaw + PI
+	camera_pitch.rotation.x = deg_to_rad(default_pitch_deg)
+	_recentering_camera = false
+	_lock_target = null
+
+	_stamina_exhausted = false
+	_stamina_regen_delay = 0
+	_combat_timer_ticks = 0
+	_set_combat_state(false)
+	rage = 0.0
+	_rage_active = false
+	if rage_light:
+		rage_light.visible = false
+	if inventory:
+		inventory.refill_shrine_consumables()
+	_recalculate_stats(true)
+	_reset_world_enemies()
+
+	if equipped_weapon == "dragonslayer":
+		_play_anim(&"MeleeLib/GS_Idle", 0.0, 1.0, true)
+	else:
+		_play_anim(&"UAL/Idle", 0.0, 1.0, true)
+	player_respawned.emit()
+
+
+func _on_death_sequence_finished() -> void:
+	_is_dead = false
+	if player_hud and player_hud.has_method("set_hud_visible"):
+		player_hud.set_hud_visible(true)
+	_sync_all_hud()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _update_nearest_interactable() -> void:
@@ -635,7 +1322,11 @@ func _trigger_interact() -> void:
 		_update_nearest_interactable()
 
 
-func _try_vault_or_mantle(dir: Vector3) -> bool:
+# ---------------------------------------------------------------------------
+# VAULT & LEDGE MANTLE TRAVERSAL (30 TPS, 3/4 PLAYER HEIGHT RULE)
+# ---------------------------------------------------------------------------
+
+func _try_vault_or_mantle(dir: Vector3, is_midair: bool = false) -> bool:
 	var h_dir := Vector3(dir.x, 0.0, dir.z)
 	if h_dir.length_squared() < 0.01:
 		return false
@@ -646,11 +1337,16 @@ func _try_vault_or_mantle(dir: Vector3) -> bool:
 		return false
 	var exclude: Array[RID] = [get_rid()]
 
-	# 1. Detect vertical obstacle wall face directly ahead (check lower + upper torso probes)
+	var min_h := 0.35 if is_midair else vault_min_height
+	var max_h := 1.65 if is_midair else vault_max_height
+	var probe_dist := 1.08 if is_midair else 0.92
+	var min_dot := 0.45 if is_midair else 0.65
+	var probe_heights := [0.55, 1.05, 1.50, 1.88] if is_midair else [0.62, 1.22, 1.65]
+
 	var wall_hit: Dictionary = {}
-	for probe_y in [0.62, 1.22, 1.65]:
-		var from_p := global_position + Vector3(0.0, probe_y, 0.0)
-		var to_p := from_p + h_dir * 0.92
+	for probe_y in probe_heights:
+		var from_p := global_position + Vector3(0.0, float(probe_y), 0.0)
+		var to_p := from_p + h_dir * probe_dist
 		var q := PhysicsRayQueryParameters3D.create(from_p, to_p, 1, exclude)
 		var res := space.intersect_ray(q)
 		if not res.is_empty():
@@ -668,14 +1364,12 @@ func _try_vault_or_mantle(dir: Vector3) -> bool:
 	var hit_pos: Vector3 = wall_hit["position"]
 	var wall_n: Vector3 = wall_hit["normal"]
 	var wall_in := Vector3(-wall_n.x, 0.0, -wall_n.z).normalized()
-	# Directional input must actively aim toward the obstacle destination
-	if wall_in.dot(h_dir) < 0.65:
+	if wall_in.dot(h_dir) < min_dot:
 		return false
 
-	# 2. Probe top surface right past the wall face (0.18m inward catches thin barriers too)
 	var top_probe_xz := Vector3(hit_pos.x, 0.0, hit_pos.z) + wall_in * 0.18
-	var top_from := Vector3(top_probe_xz.x, global_position.y + vault_max_height + 0.85, top_probe_xz.z)
-	var top_to := Vector3(top_probe_xz.x, global_position.y + 0.20, top_probe_xz.z)
+	var top_from := Vector3(top_probe_xz.x, global_position.y + max_h + 0.85, top_probe_xz.z)
+	var top_to := Vector3(top_probe_xz.x, global_position.y + 0.15, top_probe_xz.z)
 	var top_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top_from, top_to, 1, exclude))
 	if top_hit.is_empty():
 		return false
@@ -686,17 +1380,14 @@ func _try_vault_or_mantle(dir: Vector3) -> bool:
 
 	var ledge_pos: Vector3 = top_hit["position"]
 	var climb_h := ledge_pos.y - global_position.y
-	# Strictly enforce 3/4 player height band (~1.335m): below or above threshold -> normal Jump only!
-	if climb_h < vault_min_height or climb_h > vault_max_height:
+	if climb_h < min_h or climb_h > max_h:
 		return false
 
-	# Ensure player's chest path up to top isn't blocked by a ceiling/overhang
 	var up_check_from := global_position + Vector3(0.0, 0.9, 0.0)
 	var up_check_to := Vector3(global_position.x, ledge_pos.y + 0.55, global_position.z)
 	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(up_check_from, up_check_to, 1, exclude)).is_empty():
 		return false
 
-	# 3. Thin barrier at 3/4 height -> VAULT OVER
 	for far_dist in [1.18, 1.52]:
 		var far_xz := Vector3(hit_pos.x, 0.0, hit_pos.z) + wall_in * float(far_dist)
 		var clear_from := Vector3(hit_pos.x, ledge_pos.y + 0.48, hit_pos.z) - wall_in * 0.15
@@ -713,7 +1404,6 @@ func _try_vault_or_mantle(dir: Vector3) -> bool:
 						_begin_vault_or_mantle(true, far_pos, ledge_pos.y + 0.14, wall_in)
 						return true
 
-	# 4. Solid ledge/platform at 3/4 height -> MANTLE UP onto destination
 	var land_pos := Vector3(ledge_pos.x, ledge_pos.y, ledge_pos.z) + wall_in * 0.34
 	var head_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(land_pos + Vector3(0.0, 0.15, 0.0), land_pos + Vector3(0.0, 1.82, 0.0), 1, exclude))
 	if not head_hit.is_empty():
@@ -725,13 +1415,7 @@ func _try_vault_or_mantle(dir: Vector3) -> bool:
 
 func _begin_vault_or_mantle(is_vault: bool, target_pos: Vector3, apex_y: float, wall_in: Vector3) -> void:
 	_set_crouch(false)
-	_is_rolling = false
-	_iframes_active = false
-	_attack_tick = -1
-	_in_jump_attack = false
-	_action_lock_ticks = 0
-	_b_pending_crouch = false
-
+	_clear_combat_states()
 	_is_climbing = true
 	_climb_is_vault = is_vault
 	_climb_tick = 0
@@ -756,7 +1440,6 @@ func _step_vault_or_mantle(delta: float) -> void:
 	visual.rotation.y = lerp_angle(visual.rotation.y, _climb_yaw, clampf(16.0 * delta, 0.0, 1.0))
 
 	if _climb_is_vault:
-		# Smooth horizontal pass over barrier + clean parabolic height clearing apex_y at u=0.45
 		var horiz_u := u * u * (3.0 - 2.0 * u)
 		var pos := _climb_start_pos.lerp(_climb_target_pos, horiz_u)
 		var base_y := lerpf(_climb_start_pos.y, _climb_target_pos.y, horiz_u)
@@ -764,7 +1447,6 @@ func _step_vault_or_mantle(delta: float) -> void:
 		pos.y = base_y + sin(u * PI) * (lift + 0.12)
 		global_position = pos
 	else:
-		# Two-stage ledge climb: pull vertically up to lip (u=0..0.58), then step cleanly onto top (u=0.58..1.0)
 		var vert_u := smoothstep(0.0, 0.62, u)
 		var horiz_u := lerpf(0.0, 0.22, smoothstep(0.0, 0.52, u)) + lerpf(0.0, 0.78, smoothstep(0.48, 1.0, u))
 		var x := lerpf(_climb_start_pos.x, _climb_target_pos.x, horiz_u)
@@ -792,12 +1474,15 @@ func _set_crouch(enable: bool) -> void:
 		var cap := body_collider.shape as CapsuleShape3D
 		cap.height = 1.24 if _is_crouching else 1.78
 		body_collider.position.y = cap.height * 0.5
-	# Real UAL/Crouch_Idle & UAL/Crouch_Fwd lower the skeleton naturally — no fake model offset!
 	model_root.position.y = 0.0
 
 
+# ---------------------------------------------------------------------------
+# COMBAT DAMAGE, GUARDING, PARRYING & WEAPON SWINGS
+# ---------------------------------------------------------------------------
+
 func is_invincible() -> bool:
-	return _iframes_active
+	return _iframes_active or _is_dead
 
 
 func is_parrying() -> bool:
@@ -805,7 +1490,7 @@ func is_parrying() -> bool:
 
 
 func heal(amount: float) -> void:
-	if amount <= 0.0 or hp >= max_hp:
+	if _is_dead or amount <= 0.0 or hp >= max_hp:
 		return
 	var gained := minf(amount, max_hp - hp)
 	hp += gained
@@ -814,30 +1499,89 @@ func heal(amount: float) -> void:
 
 
 func take_hit(damage: float, attacker: Node3D) -> String:
+	if _is_dead:
+		return "dead"
+	enter_combat()
 	if is_invincible():
+		add_rage(10.0) # Reward clean i-frame dodge with Rage!
 		return "dodged"
 	if is_parrying():
+		_refund_stamina(parry_stamina_refund)
+		add_rage(30.0) # Huge Rage reward for crisp neutral parry!
 		return "parried"
+
+	var dmg_mult := float(_effective_stats.get("damage_taken_mult", 1.0))
+
+	# Active Guard Block (L1): absorbs damage for stamina; Guard Break if stamina hits 0!
+	if _is_guarding and attacker != null:
+		var to_a := attacker.global_position - global_position
+		visual.rotation.y = atan2(to_a.x, to_a.z)
+		_spend_stamina(guard_block_stamina_cost, false)
+		if stamina > 0.0:
+			var absorb := 0.85 if equipped_weapon == "dragonslayer" else 0.72
+			var chip := damage * (1.0 - absorb) * dmg_mult
+			if chip >= 1.0:
+				hp = maxf(1.0, hp - chip)
+				if player_hud and player_hud.has_method("set_health"):
+					player_hud.set_health(hp, max_hp, -chip)
+			add_rage(8.0)
+			_action_lock_ticks = 9
+			_play_anim(&"MeleeLib/GuardBlocked", 0.06, 1.25, true)
+			return "blocked"
+		else:
+			# Guard Break!
+			_is_guarding = false
+			var gb_dmg := damage * 0.65 * dmg_mult
+			hp = maxf(0.0, hp - gb_dmg)
+			if player_hud and player_hud.has_method("set_health"):
+				player_hud.set_health(hp, max_hp, -gb_dmg)
+			add_rage(14.0)
+			if hp <= 0.0:
+				_begin_death_sequence()
+				return "dead"
+			_action_lock_ticks = 24
+			_hurt_flash_ticks = 8
+			_play_anim(&"MeleeLib/Hurt2", 0.06, 0.95, true)
+			return "guard_break"
+
+	# Unblocked direct hit
+	var final_damage := maxf(1.0, damage * dmg_mult)
 	_is_rolling = false
 	_attack_tick = -1
 	_in_jump_attack = false
 	_pending_hit_ticks = 0
-	_action_lock_ticks = 9
+	_pending_spell_ticks = 0
 	_hurt_flash_ticks = 6
-	hp = maxf(0.0, hp - damage)
+	hp = maxf(0.0, hp - final_damage)
 	if player_hud and player_hud.has_method("set_health"):
-		player_hud.set_health(hp, max_hp, -damage)
-	if hp <= 0.0:
-		# Brief delay so empty bar & "-XX" text are clearly visible before sandbox auto-revive
-		_revive_ticks = 20
+		player_hud.set_health(hp, max_hp, -final_damage)
+	add_rage(14.0)
+
 	if attacker:
 		var to_a := attacker.global_position - global_position
 		visual.rotation.y = atan2(to_a.x, to_a.z)
+
+	if hp <= 0.0:
+		_begin_death_sequence()
+		return "dead"
+
+	_action_lock_ticks = 9
 	_play_anim(&"MeleeLib/Hurt1", 0.08, 1.35, true)
 	return "hit"
 
 
 func equip_weapon(weapon_id: String) -> void:
+	if inventory:
+		if weapon_id.is_empty():
+			inventory.unequip_slot("main_hand")
+		else:
+			inventory.add_gear(weapon_id, false)
+			inventory.equip_gear(weapon_id)
+	else:
+		_apply_equipped_weapon_visual(weapon_id)
+
+
+func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 	if _equipped_weapon_node and is_instance_valid(_equipped_weapon_node):
 		_equipped_weapon_node.queue_free()
 		_equipped_weapon_node = null
@@ -847,7 +1591,6 @@ func equip_weapon(weapon_id: String) -> void:
 	if weapon_id == "dragonslayer" and hand_pivot:
 		_equipped_weapon_node = DragonslayerBuilder.build_sword_node()
 		hand_pivot.add_child(_equipped_weapon_node)
-		# Attach WYSIWYG red sword hitbox sphere right onto the colossal iron blade!
 		if _sword_hitbox_vis == null:
 			_sword_hitbox_vis = HitboxDebug.create_sphere_mesh(1.05, HitboxDebug.COL_HITBOX_ACTIVE)
 			_sword_hitbox_vis.name = "SwordHitboxVis"
@@ -855,71 +1598,92 @@ func equip_weapon(weapon_id: String) -> void:
 			_sword_hitbox_vis.visible = false
 			hand_pivot.add_child(_sword_hitbox_vis)
 		_play_anim(&"MeleeLib/GS_Idle", 0.18, 1.0, true)
+	elif not _is_dead:
+		_play_anim(&"UAL/Idle", 0.16, 1.0)
 
 
-func _trigger_main_hand_normal() -> void:
+func _trigger_main_hand_normal() -> bool:
+	var cost := gs_r1_stamina if equipped_weapon == "dragonslayer" else unarmed_r1_stamina
+	if not _spend_stamina(cost, true):
+		return false
+
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
+	enter_combat()
+	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+
 	if equipped_weapon == "dragonslayer":
 		var chaining := _attack_tick >= 0 or _combo_window_ticks > 0
 		_combo_step = (2 if _combo_step == 1 and chaining else 1)
 		if _combo_step == 1:
-			# Elden Ring 2H Greatsword R1 #1: Crushing diagonal right-to-left cleave (42 ticks @ 30 TPS)
-			_start_weapon_attack(&"MeleeLib/GS_Heavy1", 40, 14, 22, 27, 38.0, 3.6, 1.05)
+			_start_weapon_attack(&"MeleeLib/GS_Heavy1", 40, 14, 22, 27, 38.0 * dmg_mult, 18.0, 3.6, 1.05)
 		else:
-			# Elden Ring 2H Greatsword R1 #2: Heavy reverse sweep left-to-right (36 ticks @ 30 TPS)
-			_start_weapon_attack(&"MeleeLib/GS_Heavy2", 34, 11, 19, 25, 44.0, 3.8, 1.06)
-		return
+			_start_weapon_attack(&"MeleeLib/GS_Heavy2", 34, 11, 19, 25, 44.0 * dmg_mult, 20.0, 3.8, 1.06)
+		return true
 
 	_combo_step = (_combo_step + 1) % 2
 	if _combo_step == 1:
 		_action_lock_ticks = 13
 		_pending_hit_ticks = 5
-		_pending_hit_damage = 14.0
+		_pending_hit_damage = 14.0 * dmg_mult
+		_pending_hit_rage = 12.0
 		_play_anim(&"UAL/Punch_Jab", 0.10, 1.45, true)
 	else:
 		_action_lock_ticks = 16
 		_pending_hit_ticks = 6
-		_pending_hit_damage = 18.0
+		_pending_hit_damage = 18.0 * dmg_mult
+		_pending_hit_rage = 14.0
 		_play_anim(&"UAL/Punch_Cross", 0.10, 1.40, true)
+	return true
 
 
-func _trigger_main_hand_power() -> void:
+func _trigger_main_hand_power() -> bool:
+	var cost := gs_r2_stamina if equipped_weapon == "dragonslayer" else unarmed_r2_stamina
+	if not _spend_stamina(cost, true):
+		return false
+
 	_b_pending_crouch = false
 	_set_crouch(false)
 	_sprint_toggled = false
+	enter_combat()
+	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+
 	if equipped_weapon == "dragonslayer":
 		_combo_step = 0
-		# Elden Ring 2H Greatsword R2: Overhead earth-crushing vertical slam (46 ticks @ 30 TPS)
-		_start_weapon_attack(&"MeleeLib/GS_HeavySlam", 46, 18, 25, 36, 65.0, 4.2, 1.0)
-		return
+		_start_weapon_attack(&"MeleeLib/GS_HeavySlam", 46, 18, 25, 36, 65.0 * dmg_mult, 28.0, 4.2, 1.0)
+		return true
 
 	_action_lock_ticks = 20
 	_pending_hit_ticks = 8
-	_pending_hit_damage = 28.0
+	_pending_hit_damage = 28.0 * dmg_mult
+	_pending_hit_rage = 20.0
 	_play_anim(&"UAL/Punch_Cross", 0.12, 1.10, true)
+	return true
 
 
-func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, dmg: float, lunge: float, anim_spd: float) -> void:
+func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, dmg: float, rage_gain: float, lunge: float, anim_spd: float) -> void:
 	_attack_tick = 0
 	_attack_total_ticks = total_ticks
 	_attack_active_start = act_start
 	_attack_active_end = act_end
 	_attack_cancel_tick = cancel_tick
 	_attack_damage = dmg
+	_attack_rage_gain = rage_gain
 	_attack_lunge_speed = lunge
 	_attack_hit_targets.clear()
 	_play_anim(anim_name, 0.12, anim_spd, true)
 
 
-func _check_blade_sweep_hits(damage: float) -> void:
+func _check_blade_sweep_hits(damage: float, rage_gain: float) -> void:
 	var blade_center := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 1.65 + Vector3(0.0, 1.05, 0.0)
 	if hand_pivot:
 		blade_center = hand_pivot.to_global(Vector3(0.0, 1.18, 0.0))
 	var sweep_radius := 1.05
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
+			continue
+		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var iid := node.get_instance_id()
 		if _attack_hit_targets.has(iid):
@@ -928,20 +1692,31 @@ func _check_blade_sweep_hits(damage: float) -> void:
 		if blade_center.distance_to(enemy_torso) <= sweep_radius + 0.42:
 			_attack_hit_targets.append(iid)
 			node.take_hit(damage, self)
+			add_rage(rage_gain)
 
 
-func _apply_melee_hit(damage: float) -> void:
+func _apply_melee_hit(damage: float, rage_gain: float) -> void:
 	_attack_hitbox_vis_ticks = 4
 	var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
 	var hitbox_center := global_position + fwd * 1.10 + Vector3(0.0, 1.10, 0.0)
 	var hitbox_radius := 1.00
+	var hit_any := false
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
+			continue
+		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var enemy_torso := (node as Node3D).global_position + Vector3(0.0, 1.0, 0.0)
 		if hitbox_center.distance_to(enemy_torso) <= hitbox_radius + 0.38:
 			node.take_hit(damage, self)
+			hit_any = true
+	if hit_any:
+		add_rage(rage_gain)
 
+
+# ---------------------------------------------------------------------------
+# HITBOX DEBUG OVERLAY, ROLL, CAMERA & ANIMATION
+# ---------------------------------------------------------------------------
 
 func _setup_hitbox_visuals() -> void:
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, HitboxDebug.COL_HURTBOX_PLAYER)
@@ -959,13 +1734,14 @@ func _setup_hitbox_visuals() -> void:
 	if debug_parent:
 		var lbl := Label.new()
 		lbl.name = "HitboxDebugLegend"
-		lbl.anchor_top = 1.0
-		lbl.anchor_bottom = 1.0
-		lbl.offset_left = 18.0
-		lbl.offset_top = -46.0
-		lbl.offset_right = 760.0
-		lbl.offset_bottom = -12.0
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.anchor_left = 0.5
+		lbl.anchor_right = 0.5
+		lbl.offset_left = -360.0
+		lbl.offset_top = 14.0
+		lbl.offset_right = 360.0
+		lbl.offset_bottom = 52.0
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 11)
 		lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.92, 0.88))
 		lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 		lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -975,7 +1751,7 @@ func _setup_hitbox_visuals() -> void:
 
 
 func _update_hitbox_visuals() -> void:
-	var show_dbg := HitboxDebug.enabled and not _in_dialogue
+	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _is_dead
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = show_dbg
 		if show_dbg:
@@ -1017,7 +1793,9 @@ func _update_hitbox_visuals() -> void:
 				state_txt = "DRAGONSLAYER HITBOX ACTIVE (Red)"
 			elif _attack_hitbox_vis_ticks > 0:
 				state_txt = "ATTACK HITBOX ACTIVE (Red)"
-			_debug_hud_label.text = "[F3 / Select] Hitbox Debug ON  |  %s\nHurtbox: Green (Norm) · Cyan (13 i-frames) · Amber (8 Recovery) · Gold (Parry)  |  Attack Hitbox: Red" % state_txt
+			_debug_hud_label.text = "[F3] Hitbox Debug ON  |  [F4] Self-Dmg -40  |  %s\nSTA: %.0f/%.0f · RAGE: %.0f%%%s" % [
+				state_txt, stamina, max_stamina, rage, (" (ENHANCED)" if _rage_active else "")
+			]
 
 
 func get_roll_tick() -> int:
@@ -1043,7 +1821,6 @@ func _start_roll(input_direction: Vector3) -> void:
 		visual.rotation.y = atan2(_roll_dir.x, _roll_dir.z)
 	else:
 		_roll_dir = Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
-	# Scale 25-frame MeleeLib/EldenRoll clip to match exact 21 roll ticks (13 i-frames + 8 recovery) at 30 TPS
 	var total_roll_ticks := maxi(1, roll_iframes_ticks + roll_recovery_ticks)
 	var roll_anim_speed := 25.0 / float(total_roll_ticks)
 	_play_anim(&"MeleeLib/EldenRoll", 0.14, roll_anim_speed, true)
@@ -1059,6 +1836,7 @@ func _handle_lock_on_or_recenter() -> void:
 	if candidate != null:
 		_lock_target = candidate
 		_recentering_camera = false
+		enter_combat()
 	else:
 		_recentering_camera = true
 		_recenter_target_yaw = visual.rotation.y + PI
@@ -1070,6 +1848,8 @@ func _find_lock_on_target() -> Node3D:
 	var cam_fwd := -camera.global_transform.basis.z
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node3D) or not is_instance_valid(node):
+			continue
+		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var to_e: Vector3 = (node as Node3D).global_position - global_position
 		var dist := to_e.length()
@@ -1118,7 +1898,8 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 	camera_yaw.global_position = camera_yaw.global_position.lerp(target_pos, follow_t)
 
 	if _lock_target != null:
-		if not is_instance_valid(_lock_target) or _lock_target.global_position.distance_to(global_position) > lock_on_range * 1.25:
+		var target_dead := _lock_target.has_method("is_dead") and bool(_lock_target.is_dead())
+		if not is_instance_valid(_lock_target) or target_dead or _lock_target.global_position.distance_to(global_position) > lock_on_range * 1.25:
 			_lock_target = null
 		else:
 			var to_target := _lock_target.global_position - camera_yaw.global_position
@@ -1139,7 +1920,6 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 
 
 func _update_animation(horiz_speed: float, is_sprinting: bool, is_guarding: bool, jumped: bool) -> void:
-	# Give a slightly longer smooth blend when transitioning out of a roll into locomotion
 	var loco_blend := 0.24 if _just_exited_roll else 0.20
 	_just_exited_roll = false
 
@@ -1177,7 +1957,6 @@ func _update_animation(horiz_speed: float, is_sprinting: bool, is_guarding: bool
 		else:
 			_play_anim(&"UAL/Sprint", loco_blend, scale)
 	else:
-		# Relaxed walk unarmed, or weighted 2H over-shoulder carry with Dragonslayer Greatsword
 		var scale := clampf(horiz_speed / 2.35, 0.55, 1.42)
 		if equipped_weapon == "dragonslayer":
 			_play_anim(&"MeleeLib/GS_Walk", loco_blend, clampf(scale * 0.90, 0.55, 1.25))

@@ -14,12 +14,17 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 @export var patrol_radius: float = 4.5
 @export var cloak_color: Color = Color(0.32, 0.12, 0.14)
 @export var armor_visible: bool = true
+@export var reward_withershards: int = 75
+@export var reward_coins: int = 20
 
 const BAR_WIDTH: float = 1.12
 const BAR_HEIGHT: float = 0.095
 
 var hp: float = 100.0
 var _spawn_pos: Vector3 = Vector3.ZERO
+var _body_col: CollisionShape3D = null
+var _is_dead: bool = false
+var _spawn_yaw: float = 0.0
 var _visual: Node3D = null
 var _anim_player: AnimationPlayer = null
 var _hp_bar_pivot: Node3D = null
@@ -55,7 +60,54 @@ func _ready() -> void:
 	add_to_group("enemies")
 	hp = max_hp
 	_spawn_pos = global_position
+	_spawn_yaw = rotation.y
 	_build_body()
+
+
+func is_dead() -> bool:
+	return _is_dead
+
+
+func is_engaged_with_player() -> bool:
+	if _is_dead or not is_sparring_ai or _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	if _state in ["windup", "strike", "recover", "hurt", "staggered"]:
+		return true
+	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
+	var to_p := _player_ref.global_position - global_position
+	to_p.y = 0.0
+	return to_p.length() <= aggro_range and dist_home < 13.0
+
+
+func reset_for_shrine_respawn() -> void:
+	_is_dead = false
+	hp = max_hp
+	_trail_ratio = 1.0
+	_trail_hold_ticks = 0
+	_damage_accum = 0.0
+	_damage_hold_ticks = 0
+	_damage_alpha = 0.0
+	_reset_hp_ticks = 0
+	_state = "idle"
+	_state_ticks = 0
+	_cooldown_ticks = 0
+	_status_clear_ticks = 0
+	_hurt_flash_ticks = 0
+	velocity = Vector3.ZERO
+	global_position = _spawn_pos
+	if _visual:
+		_visual.rotation.y = _spawn_yaw
+	if _body_col:
+		_body_col.disabled = false
+	if _hp_bar_pivot:
+		_hp_bar_pivot.visible = true
+	if _telegraph_orb:
+		_telegraph_orb.visible = false
+	if _damage_label:
+		_damage_label.text = ""
+	if _status_label:
+		_status_label.text = ""
+	_play_anim(&"UAL/Idle", 0.0, 1.0, true)
 
 
 func _build_body() -> void:
@@ -66,6 +118,7 @@ func _build_body() -> void:
 	col.shape = cap
 	col.position.y = 0.89
 	add_child(col)
+	_body_col = col
 
 	_visual = Node3D.new()
 	_visual.name = "Visual"
@@ -291,6 +344,8 @@ func _set_status(text: String, col: Color, clear_after_ticks: int = 36) -> void:
 
 
 func take_hit(damage: float, attacker: Node3D) -> void:
+	if _is_dead:
+		return
 	hp = maxf(0.0, hp - damage)
 	_trail_hold_ticks = 12
 	if _damage_hold_ticks > 0:
@@ -303,21 +358,45 @@ func take_hit(damage: float, attacker: Node3D) -> void:
 		_damage_label.text = "-%d" % int(roundf(_damage_accum))
 		_damage_label.modulate = Color(1.0, 0.42, 0.34, 1.0)
 
-	if hp <= 0.0:
-		_reset_hp_ticks = 24 # 0.8s pause at 0 HP before dummy/guard resets in test gym
-
 	if attacker:
 		var to_atk := attacker.global_position - global_position
 		_visual.rotation.y = atan2(to_atk.x, to_atk.z)
 
 	_telegraph_orb.visible = false
 	_hurt_flash_ticks = 6
+
+	if hp <= 0.0:
+		if is_sparring_ai:
+			_is_dead = true
+			_state = "dead"
+			velocity = Vector3.ZERO
+			if _body_col:
+				_body_col.disabled = true
+			if _hp_bar_pivot:
+				_hp_bar_pivot.visible = false
+			if attacker and attacker.has_method("grant_currency"):
+				attacker.grant_currency(reward_withershards, reward_coins, "+%d WITHERSHARDS  ·  +%d COINS" % [reward_withershards, reward_coins])
+			_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
+			return
+		else:
+			# Immortal Training Dummy resets after brief beat and grants practice shards
+			_reset_hp_ticks = 24
+			if attacker and attacker.has_method("grant_currency"):
+				attacker.grant_currency(15, 0)
+
 	_state = "hurt"
 	_state_ticks = 14
 	_play_anim(&"MeleeLib/Hurt1", 0.08, 1.25, true)
 
 
 func _physics_process(delta: float) -> void:
+	if _is_dead:
+		if _hurtbox_vis:
+			_hurtbox_vis.visible = false
+		if _attack_hitbox_vis:
+			_attack_hitbox_vis.visible = false
+		return
+
 	if not is_on_floor():
 		velocity.y -= 24.0 * delta
 
@@ -405,6 +484,12 @@ func _step_sparring_ai(delta: float) -> void:
 						_state_ticks = 34
 						_play_anim(&"MeleeLib/Hurt2", 0.08, 0.85, true)
 						return
+					elif outcome == "blocked":
+						_set_status("BLOCKED!", Color(0.68, 0.86, 1.0), 36)
+					elif outcome == "guard_break":
+						_set_status("GUARD BREAK!", Color(1.0, 0.56, 0.24), 48)
+					elif outcome == "dead":
+						_set_status("", Color.WHITE, 1)
 					else:
 						_set_status("HIT PLAYER!", Color(1.0, 0.34, 0.28), 42)
 		_state_ticks -= 1

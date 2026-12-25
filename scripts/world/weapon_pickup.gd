@@ -18,6 +18,7 @@ var _collider: StaticBody3D = null
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group("interactable")
+		add_to_group("minimap_loot")
 	_build_planted_sword()
 
 
@@ -104,6 +105,8 @@ func interact(actor: Node3D) -> void:
 		_glint_light.visible = false
 	if _collider:
 		_collider.set_collision_layer_value(1, false)
-	if actor and actor.has_method("equip_weapon"):
+	if actor and actor.has_method("grant_weapon"):
+		actor.grant_weapon(weapon_id, weapon_display_name)
+	elif actor and actor.has_method("equip_weapon"):
 		actor.equip_weapon(weapon_id)
 	weapon_picked_up.emit(weapon_id, actor)

@@ -36,5 +36,4 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - Finalize names for [[Core Stats]] and placeholder names ([[Drael]], [[Orion]], working region names).
 - Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
 - Define joinable factions' remaining reward profiles (e.g. [[Greymore]]), [[Path System]] roster, and contents of [[Godspire]].
-- Tune [[Combat System]] hitboxes/stamina/poise/parry numbers and implement [[Soul Shrine]] rest & respawn logic.
-- Configure D-Pad quick-slot controls when inventory/equipment HUD is built.
+- Add [[Withershards]] leveling menu at [[Soul Shrine]], additional weapon classes (Sword/Katana/Dagger/Spear/Axe/Staff), and enemy poise/riposte tuning in [[Combat System]].

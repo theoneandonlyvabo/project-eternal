@@ -25,13 +25,12 @@ var _core_mat: StandardMaterial3D = null
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group("interactable")
+		add_to_group("soul_shrines")
 	if lantern_core:
 		var base_mat := lantern_core.get_active_material(0)
 		if base_mat is StandardMaterial3D:
-			# Duplicate per instance so multiple Soul Shrines can breathe independently
 			_core_mat = base_mat.duplicate() as StandardMaterial3D
 			lantern_core.material_override = _core_mat
-	# Slight phase offset based on world position so shrines don't pulse in robotic unison
 	_time = fmod(absf(global_position.x * 0.37 + global_position.z * 0.53), TAU)
 
 
@@ -47,10 +46,27 @@ func get_interact_position() -> Vector3:
 	return global_position + Vector3(0.0, 0.85, 0.0)
 
 
+func get_respawn_pose(actor_pos: Vector3 = Vector3.ZERO) -> Dictionary:
+	var offset := actor_pos - global_position
+	offset.y = 0.0
+	if offset.length_squared() < 0.25:
+		offset = global_transform.basis.z
+		offset.y = 0.0
+	offset = offset.normalized() if offset.length_squared() > 0.001 else Vector3.BACK
+	var spawn_pos := global_position + offset * 1.9 + Vector3(0.0, 0.12, 0.0)
+	var face_shrine_dir := (global_position - spawn_pos)
+	face_shrine_dir.y = 0.0
+	var yaw := atan2(face_shrine_dir.x, face_shrine_dir.z)
+	return {"pos": spawn_pos, "yaw": yaw}
+
+
 func interact(actor: Node3D) -> void:
+	var was_kindled := is_kindled
 	is_kindled = true
-	_flare_boost = 2.6
-	if actor and actor.has_method("heal"):
+	_flare_boost = 2.8
+	if actor and actor.has_method("rest_at_soul_shrine"):
+		actor.rest_at_soul_shrine(self, was_kindled)
+	elif actor and actor.has_method("heal"):
 		actor.heal(9999.0)
 	shrine_interacted.emit(actor)
 
@@ -58,7 +74,6 @@ func interact(actor: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta * breath_speed
 	_flare_boost = maxf(0.0, _flare_boost - delta * 3.8)
-	# Smooth organic breathing curve (inhale slightly slower than exhale)
 	var breath := (sin(_time) + 0.25 * sin(_time * 2.0 - 0.6)) * 0.4 + 0.5
 	breath = clampf(breath, 0.0, 1.0)
 

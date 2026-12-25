@@ -35,13 +35,18 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `bench.tscn` — Low-poly wooden/iron bench with collision.
   - `lamp_post.tscn` — Low-poly iron lamp post with emissive lantern & warm `OmniLight3D`.
 - `scenes/ui/` & `scripts/ui/`
-  - `player_hud.tscn` / `player_hud.gd` — Top-left Soulslike player health bar with delayed amber drain trail and rolling damage/heal delta text (`-15`, `+35`) directly underneath at 30 TPS.
+  - `player_hud.tscn` / `player_hud.gd` + `minimap_widget.gd` — Complete 4-corner 30 TPS dark-fantasy HUD: Top-Left `VITALITY` / `ARCANE` / `STAMINA` / `RAGE` bars + `EXPLORING` vs. `⚔ IN COMBAT` indicator; Bottom-Left 4-slot Equipment Cross HUD (Spell, Relic, Armament, Quick Consumable); Bottom-Right [[Withershards]] & Coins panel; Top-Right live radar Minimap (`MinimapWidget`) + Zone label; Top-Center atmospheric event banner.
+  - `inventory_ui.tscn` / `inventory_ui.gd` — Toggleable (`I` / `Start`) [[Equipment & Inventory]] overlay managing all 6 equipment slots, Gear vs. World inventory tabs, live Core/Effective stat readouts (highlighting Rage-enhanced values), and Carry Weight.
+  - `death_overlay_ui.tscn` / `death_overlay_ui.gd` — Deterministic 30 TPS death & [[Soul Shrine]] respawn sequence: player collapse (`MeleeLib/Die1`) → black fade + `YOU DIED` → fade out → [[Eterna|Older Eterna]] narrator caption → checkpoint teleport & world reset → fade back in.
   - `interact_prompt_ui.tscn` / `interact_prompt_ui.gd` — Bottom-center dark-fantasy HUD prompt (`76px` bottom margin, 30 TPS fade) auto-switching `E` (KB/M) vs. `Y` (Controller) badge + action verb for any node in `"interactable"` group implementing `interact(actor)` and `get_interact_prompt()`.
   - `dialogue_ui.tscn` / `dialogue_ui.gd` — Dedicated *Fallout: New Vegas* / *Skyrim*-style face-to-face branching dialogue UI (top-right nameplate, 30 TPS typewriter speech plate, dim-on-visited choice box, stat/faction check tags, KB/M + controller navigation; see [[Dialogue System]]).
+- `scripts/systems/`
+  - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
 - `scripts/player/`
-  - `player.gd` — RPG walk/jog/sprint/jump movement, scroll-zoom smooth third-person camera, and 30 FPS `AnimationPlayer` locomotion controller (foundation for [[Combat System]]).
+  - `player.gd` — 30 TPS movement, In-Combat vs. Out-of-Combat `B` (Roll vs. Crouch), ground + mid-air vault/ledge mantle, Stamina economy, Arcane pool + casting, Rage bar stat enhancement, [[Soul Shrine]] rest & death/respawn loop, and camera/animation controller.
 - `scripts/weapons/` & `scripts/world/`
   - `dragonslayer_builder.gd` / `weapon_pickup.gd` — Low-poly two-tone **Dragonslayer Greatsword** slab builder (`~2.48m` colossal iron blade with beveled steel edges, semicircular iron guard, cloth-wrapped 2H grip) planted in the ground as an interactable pickup and socketed onto `RightHandSocket/HandPivot` with baked 30 TPS two-handed dual-arm IK clips (`MeleeLib/GS_*`).
+  - `arcane_bolt.gd` — 30 TPS unshaded glowing PSX **Wither Bolt** arcane projectile spawned by `cast_arcane` (`1` / `D-Pad Up`).
 - `scripts/world/`
   - `hearthshore_plains.gd` — `@tool` deterministic low-poly plains generator (flat-shaded `ArrayMesh` + trimesh collision, `MultiMesh` grass, low-poly trees, rocks).
 
