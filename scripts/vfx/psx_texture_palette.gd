@@ -86,25 +86,28 @@ static func make_terrain_splat_material() -> ShaderMaterial:
 	return mat
 
 
-static func build_single_triangle_grass_mesh(base_width: float = 1.0, base_height: float = 1.0, tip_curl_z: float = 0.10) -> ArrayMesh:
-	# Strictly 1 vertical triangle (3 vertices!) per blade instance using oversized bounding UVs:
-	#   V0=(-W, 0, 0) UV(-0.5, 1.0) | V1=(+W, 0, 0) UV(1.5, 1.0) | V2=(0, 2*H, 2*curl) UV(0.5, -1.0)
-	# Contains the ENTIRE [0..1]x[0..1] 16x16 jabrik straw card unclipped in [-W/2..+W/2] x [0..H]!
+static func build_single_triangle_grass_mesh(base_width: float = 1.0, base_height: float = 1.0, tip_curl_z: float = 0.14) -> ArrayMesh:
+	# Strictly 1 sharp tapered vertical triangle (3 vertices!) per individual jabrik grass blade:
+	#   V0=(-W/2, 0, 0) UV(0, 1) | V1=(+W/2, 0, 0) UV(1, 1) | V2=(0, H, curl) UV(0.5, 0)
+	# Silhouette stays razor-sharp & defined via native low-poly 3D geometry (NO blocky Minecraft alpha cutouts!),
+	# while the surface maps the constrained 16x16 Nearest 4x4-dithered PSX blade texture cleanly!
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := Vector3(0.0, 0.92, 0.39).normalized()
+	var hw := base_width * 0.5
+	var n_root := Vector3(0.0, 0.82, 0.57).normalized()
+	var n_tip := Vector3(0.0, 0.96, 0.28).normalized()
 
-	st.set_normal(n)
-	st.set_uv(Vector2(-0.5, 1.0))
-	st.add_vertex(Vector3(-base_width, 0.0, 0.0))
+	st.set_normal(n_root)
+	st.set_uv(Vector2(0.0, 1.0))
+	st.add_vertex(Vector3(-hw, 0.0, 0.0))
 
-	st.set_normal(n)
-	st.set_uv(Vector2(1.5, 1.0))
-	st.add_vertex(Vector3(base_width, 0.0, 0.0))
+	st.set_normal(n_root)
+	st.set_uv(Vector2(1.0, 1.0))
+	st.add_vertex(Vector3(hw, 0.0, 0.0))
 
-	st.set_normal(n)
-	st.set_uv(Vector2(0.5, -1.0))
-	st.add_vertex(Vector3(0.0, base_height * 2.0, tip_curl_z * 2.0))
+	st.set_normal(n_tip)
+	st.set_uv(Vector2(0.5, 0.0))
+	st.add_vertex(Vector3(0.0, base_height, tip_curl_z))
 
 	return st.commit()
 

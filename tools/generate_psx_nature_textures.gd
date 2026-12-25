@@ -279,7 +279,7 @@ func _initialize() -> void:
 		print("OK: Generated %s (%dx%d, %d-color PS1 CLUT)" % [out_path, TEX_SIZE, TEX_SIZE, int(spec["palette_size"])])
 		generated.append({"name": name_id, "img": psx_tex})
 
-	# 8. Sample user's transparent jabrik grass PNG directly into chunky 16x16 Elden Ring PSX straws!
+	# 8. Build opaque 16x16 4x4-Bayer-dithered PSX blade texture (mapped onto sharp 3D 1-triangle blades — NO Minecraft alpha cutouts!)
 	var flake_tex := _generate_grass_flake(SRC_DIR + "/" + GRASS_FLAKE_SRC)
 	if flake_tex == null:
 		quit(1)
@@ -289,7 +289,7 @@ func _initialize() -> void:
 		push_error("Failed to save " + flake_out)
 		quit(1)
 		return
-	print("OK: Generated %s (%dx%d, chunky 16x16 jabrik Elden Ring straws)" % [flake_out, flake_tex.get_width(), flake_tex.get_height()])
+	print("OK: Generated %s (%dx%d, opaque 4x4-dithered PSX grass blade texture)" % [flake_out, flake_tex.get_width(), flake_tex.get_height()])
 	generated.append({"name": "grass_flake", "img": flake_tex, "single": true})
 
 	_save_contact_sheet(generated)
@@ -577,80 +577,38 @@ func _nearest_color_idx(c: Color, pal: Array[Color]) -> int:
 	return best_i
 
 
-func _generate_grass_flake(src_path: String) -> Image:
-	# Authentic chunky 16x16 Nearest ALPHA_SCISSOR PSX jabrik grass straw card (~4-5cm world texels,
-	# matching the 64x64 terrain pixel scale — NOT HD, NOT a solid triangle!).
-	# Silhouette & splay angles follow the user's jabrik grass PNG (media_1798213240924_bcf766ac.png),
-	# with color palette harmonized to calm, low-contrast Elden Ring Limgrave olive-khaki & dried wheat
-	# (5-color PS1 CLUT — zero harsh shimmer, zero floating orphan pixels, crisp air gaps between straws!).
-	var src := Image.load_from_file(src_path)
-	if src == null or src.is_empty():
-		push_error("Failed to load grass flake PNG: " + src_path)
-		return null
-
+func _generate_grass_flake(_src_path: String) -> Image:
+	# Pure opaque 16x16 Nearest 4x4-Bayer-dithered PSX grass blade surface texture!
+	# Mapped onto razor-sharp, slender 3D 1-triangle polygonal blades (UV (0,1),(1,1),(0.5,0)):
+	#   - Shape/silhouette stays razor-sharp & defined via clean low-poly 3D blade geometry (ZERO Minecraft stair cutouts!)
+	#   - Surface texture stays strictly constrained 16x16 Nearest + 4x4 Bayer dithered Elden Ring olive-khaki/wheat grain!
 	var sz := 16
 	var out := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	out.fill(Color(0.0, 0.0, 0.0, 0.0))
 
-	# 5-color balanced PS1 indexed CLUT (Elden Ring Limgrave olive-khaki -> sun-dried wheat straw)
+	# 6-color balanced PS1 indexed CLUT (deep shadowed earthy-olive root -> dusty Limgrave olive -> sun-dried wheat tip)
 	var clut: Array[Color] = [
-		Color(0.18, 0.17, 0.11, 1.0), # 0: deep earthy umber-olive root
-		Color(0.28, 0.28, 0.17, 1.0), # 1: shadowed moss-olive lower stem
-		Color(0.40, 0.39, 0.24, 1.0), # 2: Limgrave dusty olive-khaki body
-		Color(0.53, 0.50, 0.30, 1.0), # 3: warm dry olive-ochre upper blade
-		Color(0.66, 0.61, 0.38, 1.0), # 4: sun-caught dry wheat tip
+		Color(0.16, 0.16, 0.10, 1.0), # 0: deep shadowed earthy root
+		Color(0.24, 0.24, 0.15, 1.0), # 1: dark moss-olive lower stem
+		Color(0.34, 0.34, 0.21, 1.0), # 2: Limgrave dusty olive-khaki body
+		Color(0.45, 0.43, 0.26, 1.0), # 3: warm dry meadow olive-ochre
+		Color(0.56, 0.52, 0.32, 1.0), # 4: sunlit golden-straw upper blade
+		Color(0.67, 0.62, 0.39, 1.0), # 5: dry wheat needle tip highlight
 	]
 
-	# 7 distinct wild jabrik straw blades fanned organically like media_1798213240924_bcf766ac.png:
-	# Each straw fans outward at varied angles & staggered heights (NOT parallel vertical sticks!),
-	# keeping crisp 1px air gaps open between blades and natural notched roots (NO flat base bar!).
-	var blades: Array[Dictionary] = [
-		{"bx": 4.2,  "tx": 0.1,  "ty": 7, "arch": -0.6, "bias":  0.10}, # Far-left wild low outward splay
-		{"bx": 5.2,  "tx": 1.2,  "ty": 2, "arch": -0.9, "bias":  0.35}, # Tall left jabrik spear angling out
-		{"bx": 6.8,  "tx": 4.2,  "ty": 0, "arch": -0.7, "bias":  0.55}, # Tallest center-left fanning spike
-		{"bx": 8.0,  "tx": 7.6,  "ty": 3, "arch":  0.5, "bias": -0.25}, # Center shadowed curved inner blade
-		{"bx": 9.1,  "tx": 11.4, "ty": 0, "arch":  0.8, "bias":  0.45}, # Tallest center-right fanning spike
-		{"bx": 10.6, "tx": 14.4, "ty": 2, "arch":  0.9, "bias":  0.25}, # Tall right jabrik spear angling out
-		{"bx": 11.6, "tx": 15.6, "ty": 8, "arch":  0.6, "bias": -0.10}, # Far-right wild low outward splay
-	]
-
-	# Rasterize each connected 1px-wide jabrik straw (root row 15 -> tip row ty) with zero orphan pixels
-	var occupied: PackedInt32Array = PackedInt32Array()
-	occupied.resize(sz * sz)
-	occupied.fill(-1)
-
-	for b in blades:
-		var bx: float = float(b["bx"])
-		var tx: float = float(b["tx"])
-		var ty: int = int(b["ty"])
-		var arch: float = float(b["arch"])
-		var bias: float = float(b["bias"])
-		var span := float(maxi(1, 15 - ty))
-		var prev_px := -1
-
-		for py in range(15, ty - 1, -1):
-			var u := float(15 - py) / span # 0 at root (y=15) -> 1 at tip (y=ty)
-			var xf := lerpf(bx, tx, pow(u, 1.05)) + sin(u * PI) * arch
-			var px := clampi(int(roundf(xf)), 0, sz - 1)
-
-			# Vertical gradient from dark root (0) -> bright dry tip (4) with authentic PS1 4x4 Bayer dithering!
-			var bv: float = (float(BAYER4[(py % 4) * 4 + (px % 4)]) + 0.5) / 16.0 - 0.5
-			var tone_f := clampf(u * 3.8 + bias * 0.45 + bv * 0.85, 0.0, 4.0)
-			var ci := clampi(int(roundf(tone_f)), 0, clut.size() - 1)
-			occupied[py * sz + px] = maxi(occupied[py * sz + px], ci)
-
-			# Guarantee 4-connected diagonal continuity (no broken floating tip pixels!)
-			if prev_px >= 0 and abs(px - prev_px) >= 2:
-				var mid_x := (px + prev_px) / 2
-				occupied[py * sz + mid_x] = maxi(occupied[py * sz + mid_x], maxi(0, ci - 1))
-			prev_px = px
-
-	# Keep natural individual notched roots at bottom (NO flat horizontal bar!)
 	for py in range(sz):
+		var v := float(py) / float(sz - 1) # 0 = needle tip, 1 = root base
+		var up := 1.0 - v
 		for px in range(sz):
-			var ci := occupied[py * sz + px]
-			if ci >= 0:
-				out.set_pixel(px, py, clut[ci])
+			var u := (float(px) + 0.5) / float(sz) # 0..1 across blade width
+			var center_dist := absf(u - 0.5) * 2.0 # 0 at central rib, 1 at blade edges
+			# Crisp central blade rib highlight + slightly darker blade margins + subtle vertical fiber striations
+			var rib := (1.0 - center_dist) * 0.55
+			var fiber := sin(u * PI * 7.0 + v * 1.4) * 0.18
+			# 4x4 Bayer ordered dithering across the 6-color PS1 CLUT
+			var bv: float = (float(BAYER4[(py % 4) * 4 + (px % 4)]) + 0.5) / 16.0 - 0.5
+			var val := pow(up, 0.88) * 4.75 + rib + fiber + bv * 0.95
+			var ci := clampi(int(roundf(val)), 0, clut.size() - 1)
+			out.set_pixel(px, py, clut[ci])
 
 	return out
 

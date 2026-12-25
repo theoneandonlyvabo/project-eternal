@@ -384,7 +384,7 @@ func _build_nature_texture_and_grass_showcase(parent: Node3D) -> void:
 	grass_patch.name = "ShrineKneeHighGrass"
 	grass_patch.position = Vector3(4.2, 0.02, 1.5)
 	grass_patch.patch_size = Vector2(7.2, 7.2)
-	grass_patch.blade_count = 3200
+	grass_patch.blade_count = 8500
 	grass_patch.max_height = 0.76
 	grass_patch.min_height = 0.34
 	grass_patch.clear_center_radius = 1.55

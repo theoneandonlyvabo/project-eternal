@@ -6,7 +6,7 @@ extends Node3D
 @export var tree_count: int = 95
 @export var bush_count: int = 165
 @export var rock_count: int = 70
-@export var grass_count: int = 58000
+@export var grass_count: int = 95000
 @export var world_seed: int = 1337
 
 const GENERATED_CONTAINER_NAME := "_GeneratedHearthshore"
@@ -813,11 +813,11 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
-	# Strictly 1 vertical triangle flake per blade mapped to psx_grass_flake.png,
-	# animated at 30 TPS via psx_grass_flake.gdshader, height strictly <= player knee (0.48m),
-	# with organic tuft clumping, independent width/height/curl variation, and subtle natural tone shifts!
-	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.10)
-	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.14, 2.1))
+	# Strictly 1 sharp slender 3D triangle per individual grass blade (ZERO Minecraft alpha cutouts!),
+	# grouped in wild fanning jabrik 3D tufts (6..10 blades per root), textured with our constrained
+	# 16x16 Nearest 4x4-dithered PSX blade texture, animated at 30 TPS with radial player parting!
+	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.14)
+	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.16, 2.1))
 
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -831,6 +831,8 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var max_attempts := grass_count * 4
 	var clump_center := Vector2.ZERO
 	var clump_left := 0
+	var clump_total := 1
+	var clump_base_yaw := 0.0
 	var actual_min_h := 99.0
 	var actual_max_h := 0.0
 
@@ -838,18 +840,27 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		attempts += 1
 		var x := 0.0
 		var z := 0.0
+		var yaw := 0.0
+		var lean_x := 0.0
 		if clump_left > 0:
-			var ang := rng.randf_range(0.0, TAU)
-			var r := rng.randf_range(0.04, 0.34)
+			var frac := float(clump_left) / float(maxi(1, clump_total))
+			var ang := clump_base_yaw + frac * TAU + rng.randf_range(-0.32, 0.32)
+			var r := rng.randf_range(0.015, 0.15)
 			x = clump_center.x + cos(ang) * r
 			z = clump_center.y + sin(ang) * r
+			yaw = ang + rng.randf_range(-0.35, 0.35)
+			lean_x = rng.randf_range(0.14, 0.48)
 			clump_left -= 1
 		else:
 			x = rng.randf_range(-half_limit, half_limit)
 			z = rng.randf_range(-half_limit, half_limit)
-			if rng.randf() < 0.65:
+			yaw = rng.randf_range(0.0, TAU)
+			lean_x = rng.randf_range(0.08, 0.36)
+			if rng.randf() < 0.85:
 				clump_center = Vector2(x, z)
-				clump_left = rng.randi_range(2, 4)
+				clump_total = rng.randi_range(6, 10)
+				clump_left = clump_total
+				clump_base_yaw = rng.randf_range(0.0, TAU)
 
 		if absf(x) > half_limit or absf(z) > half_limit:
 			continue
@@ -863,15 +874,13 @@ func _build_grass(parent: Node3D, rng: RandomNumberGenerator) -> void:
 			continue
 
 		var y := get_terrain_height(x, z)
-		var yaw := rng.randf_range(0.0, TAU)
-		var lean_x := rng.randf_range(-0.22, 0.24)
-		var roll_z := rng.randf_range(-0.14, 0.14)
+		var roll_z := rng.randf_range(-0.18, 0.18)
 		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
-		# Taller wild Elden Ring jabrik straw variation (0.34m .. 0.76m) in LOCAL blade axes!
+		# Slender sharp 3D Elden Ring blades (0.052..0.105m wide x 0.34..0.76m tall) in LOCAL blade axes!
 		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_HEIGHT)
-		var w_m := rng.randf_range(0.52, 1.12) * lerpf(0.78, 1.18, (h_m - PsxTexturePalette.MIN_GRASS_HEIGHT) / maxf(0.05, PsxTexturePalette.MAX_GRASS_HEIGHT - PsxTexturePalette.MIN_GRASS_HEIGHT))
-		var d_m := rng.randf_range(0.60, 1.50)
+		var w_m := rng.randf_range(0.052, 0.105) * lerpf(0.82, 1.15, (h_m - PsxTexturePalette.MIN_GRASS_HEIGHT) / maxf(0.05, PsxTexturePalette.MAX_GRASS_HEIGHT - PsxTexturePalette.MIN_GRASS_HEIGHT))
+		var d_m := rng.randf_range(0.75, 1.65)
 		actual_min_h = minf(actual_min_h, h_m)
 		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(
