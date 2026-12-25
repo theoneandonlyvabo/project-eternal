@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modular/modular_sliding_gate.gd" id="1_gate"]
+
+[node name="DoorSlidingGate" type="Node3D"]
+script = ExtResource("1_gate")
+include_lever = true
+lever_offset = Vector3(-2.6, 0, 1.6)

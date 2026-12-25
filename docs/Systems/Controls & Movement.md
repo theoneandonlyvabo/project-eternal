@@ -25,7 +25,7 @@ Third-person RPG exploration movement with analog controller support and smooth 
 | **Left Stick** | `WASD` / Arrows | `move_*` | Proportional analog deflection (`0.12` radial deadzone), scaling `UAL/Walk_Relaxed` smoothly to stick magnitude. |
 | **Right Stick** | Mouse | `camera_*` | Proportional curved analog orbit (`0.12` radial deadzone). |
 | **L3** | `Shift` | `sprint` | Controller: toggle sprint while moving (auto-resets on stop/exhaustion). KB: hold sprint (`UAL/Sprint`). Free Out of Combat; drains stamina In Combat. |
-| **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group, enters In Combat), or snap camera cleanly behind character facing. |
+| **R3** | `Tab` / `MMB` | `lock_on` | Lock onto nearest alive enemy (`"enemies"` group) showing a **white circular reticle** on the enemy's torso, or snap camera cleanly behind character facing. While locked on, flicking **Right Stick** (`>= 0.65` deflection with `< 0.30` reset latch & `14`-tick cooldown) or **Mouse** (`>= 140px` horizontal flick + cooldown) switches smoothly to the adjacent target without twitch-switching. |
 | **B** | `C` / `Ctrl` | `crouch` | **In Combat**: instant `MeleeLib/EldenRoll` (**13 i-frames + 8 recovery**). **Out of Combat**: instant Crouch toggle. **Mid-Air**: ledge grab / mantle if climbable ledge is ahead. |
 | **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |
 | **Y** | `E` | `interact` | Context-sensitive interact/pick up via bottom-center HUD popup (`InteractPromptUI`), auto-switching badge between `E` (KB/M) and `Y` (Controller). |

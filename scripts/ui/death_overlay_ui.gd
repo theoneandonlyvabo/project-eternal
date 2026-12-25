@@ -38,6 +38,8 @@ var _current_line: String = ""
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
+	if died_label:
+		died_label.offset_transform_enabled = true
 	_reset_visuals()
 
 
@@ -47,7 +49,7 @@ func _reset_visuals() -> void:
 	if died_band:
 		died_band.modulate.a = 0.0
 	if died_label:
-		died_label.scale = Vector2(0.96, 0.96)
+		died_label.offset_transform_scale = Vector2(0.96, 0.96)
 	if caption_box:
 		caption_box.modulate.a = 0.0
 	if caption_label:
@@ -103,8 +105,7 @@ func _physics_process(_delta: float) -> void:
 			died_band.modulate.a = text_t
 		if died_label:
 			var expand := lerpf(0.95, 1.04, clampf(float(_tick - TICK_COLLAPSE_END) / float(TICK_YOU_DIED_HOLD_END - TICK_COLLAPSE_END), 0.0, 1.0))
-			died_label.pivot_offset = died_label.size * 0.5
-			died_label.scale = Vector2(expand, expand)
+			died_label.offset_transform_scale = Vector2(expand, expand)
 		return
 
 	# 2. "YOU DIED" fades out completely onto pure black

@@ -1,0 +1,239 @@
+extends SceneTree
+# Headless multi-resolution UI layout, overlap, mouse_filter & gamepad focus check
+# implementing Pattern 4 from awesome-gamedev-agent-skills (godot-ui-control & game-ui-ux).
+#
+# Run:
+#   godot --headless --path . --script res://tests/test_ui_layout.gd
+
+const SIZES := [
+	Vector2i(1280, 720),  # 16:9 base
+	Vector2i(1706, 720),  # 21:9 ultrawide (canvas_items + expand)
+	Vector2i(1280, 960),  # 4:3 tall
+]
+
+var _failed: int = 0
+
+
+func _initialize() -> void:
+	_run_tests.call_deferred()
+
+
+func _run_tests() -> void:
+	await _test_player_hud_layout()
+	await _test_inventory_ui_layout_and_focus()
+	await _test_dialogue_ui_layout_and_focus()
+	await _test_interact_prompt_layout()
+	await _test_death_overlay_layout()
+	await _test_modular_prefabs_load()
+
+	print("UI Layout & Focus Test Results: %d failed" % _failed)
+	quit(1 if _failed > 0 else 0)
+
+
+func _fail(msg: String) -> void:
+	_failed += 1
+	push_error("FAIL: " + msg)
+
+
+func _check_all_visible_inside_screen(vp: SubViewport, root_ctrl: Control, label: String, sz: Vector2i) -> void:
+	var screen := Rect2(Vector2.ZERO, Vector2(sz))
+	for node in root_ctrl.find_children("*", "Control", true, false):
+		var c := node as Control
+		if not c.is_visible_in_tree():
+			continue
+		if _is_inside_scroll(c):
+			continue
+		var r := c.get_global_rect()
+		if r.size.x <= 0.5 or r.size.y <= 0.5:
+			continue
+		# Allow 1px subpixel tolerance
+		var expanded := screen.grow(1.5)
+		if not expanded.encloses(r):
+			_fail("%s off-screen at %s: %s -> %s" % [label, sz, root_ctrl.get_path_to(c), r])
+
+
+func _is_inside_scroll(c: Control) -> bool:
+	var p := c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			return true
+		p = p.get_parent()
+	return false
+
+
+func _test_player_hud_layout() -> void:
+	var packed := load("res://scenes/ui/player_hud.tscn") as PackedScene
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var hud := packed.instantiate()
+		vp.add_child(hud)
+		await process_frame
+		await process_frame
+
+		var hud_root: Control = hud.get_node("Root")
+		if hud_root.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			_fail("PlayerHUD Root must use MOUSE_FILTER_IGNORE")
+		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD", sz)
+
+		# Verify 4 corners NEVER overlap each other at any resolution!
+		var tl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopLeft").get_global_rect()
+		var tr: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopRight/VBox").get_global_rect()
+		var bl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomLeft/VBox").get_global_rect()
+		var br: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel").get_global_rect()
+		var rects := {"TopLeft": tl, "TopRight": tr, "BottomLeft": bl, "BottomRight": br}
+		var keys := rects.keys()
+		for i in range(keys.size()):
+			for j in range(i + 1, keys.size()):
+				var a: Rect2 = rects[keys[i]]
+				var b: Rect2 = rects[keys[j]]
+				if a.intersects(b):
+					_fail("PlayerHUD %s overlaps %s at %s (%s vs %s)" % [keys[i], keys[j], sz, a, b])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: PlayerHUD 4-corner layout & zero-overlap verified across 16:9, 21:9, 4:3")
+
+
+func _test_inventory_ui_layout_and_focus() -> void:
+	var packed := load("res://scenes/ui/inventory_ui.tscn") as PackedScene
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var inv := InventorySystem.new()
+		vp.add_child(inv)
+		var ui := packed.instantiate()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_menu(inv, false, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("InventoryUI has NULL focus owner on open at %s (gamepad stranded!)" % [sz])
+
+		# Switch tab & verify focus stays non-null
+		ui._switch_tab("world")
+		await process_frame
+		if vp.gui_get_focus_owner() == null:
+			_fail("InventoryUI lost focus after switching to World tab at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: InventoryUI layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_dialogue_ui_layout_and_focus() -> void:
+	var packed := load("res://scenes/ui/dialogue_ui.tscn") as PackedScene
+	var sample_tree := {
+		"start": {
+			"text": "You woke near the Soul Shrine again.",
+			"choices": [
+				{"text": "What is this place?", "next": "place"},
+				{"text": "Farewell.", "next": ""},
+			]
+		},
+		"place": {
+			"text": "Hearthshore proving grounds.",
+			"choices": [{"text": "Leave.", "next": ""}]
+		}
+	}
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var ui := packed.instantiate()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_dialogue("Claude", sample_tree, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "DialogueUI", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("DialogueUI has NULL focus owner on open at %s (gamepad stranded!)" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: DialogueUI layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_interact_prompt_layout() -> void:
+	var packed := load("res://scenes/ui/interact_prompt_ui.tscn") as PackedScene
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var ui := packed.instantiate()
+		vp.add_child(ui)
+		await process_frame
+		ui.show_prompt("Kindle Soul Shrine", false)
+		await process_frame
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InteractPromptUI", sz)
+		vp.queue_free()
+		await process_frame
+	print("OK: InteractPromptUI layout verified across 16:9, 21:9, 4:3")
+
+
+func _test_death_overlay_layout() -> void:
+	var packed := load("res://scenes/ui/death_overlay_ui.tscn") as PackedScene
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var ui := packed.instantiate()
+		vp.add_child(ui)
+		await process_frame
+		ui.start_death_sequence()
+		await process_frame
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "DeathOverlayUI", sz)
+		vp.queue_free()
+		await process_frame
+	print("OK: DeathOverlayUI layout verified across 16:9, 21:9, 4:3")
+
+
+func _test_modular_prefabs_load() -> void:
+	var prefabs := [
+		"res://scenes/modular/architecture/modular_block.tscn",
+		"res://scenes/modular/architecture/modular_wall.tscn",
+		"res://scenes/modular/architecture/modular_ramp.tscn",
+		"res://scenes/modular/architecture/modular_stairs.tscn",
+		"res://scenes/modular/architecture/modular_crouch_tunnel.tscn",
+		"res://scenes/modular/doors/door_hinged_wooden.tscn",
+		"res://scenes/modular/doors/door_sliding_gate.tscn",
+		"res://scenes/modular/doors/lever_switch.tscn",
+		"res://scenes/modular/interactables/treasure_chest.tscn",
+		"res://scenes/modular/interactables/item_pickup_pedestal.tscn",
+		"res://scenes/modular/interactables/weapon_dragonslayer_pickup.tscn",
+		"res://scenes/modular/entities/enemy_sparring_guard.tscn",
+		"res://scenes/modular/entities/enemy_training_dummy.tscn",
+		"res://scenes/modular/entities/npc_story.tscn",
+		"res://scenes/modular/entities/npc_ambient.tscn",
+		"res://scenes/props/dark_fantasy_house.tscn",
+		"res://scenes/props/soul_shrine.tscn",
+		"res://scenes/props/bench.tscn",
+		"res://scenes/props/lamp_post.tscn",
+	]
+	for p in prefabs:
+		var packed := load(p) as PackedScene
+		if packed == null:
+			_fail("Modular prefab failed to load: " + p)
+			continue
+		var inst := packed.instantiate()
+		if inst == null:
+			_fail("Modular prefab failed to instantiate: " + p)
+		else:
+			inst.free()
+	print("OK: All 19 modular level/prop prefabs loaded & instantiated cleanly!")

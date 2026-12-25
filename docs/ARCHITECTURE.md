@@ -10,7 +10,8 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - **Renderer**: `GL Compatibility` (`gl_compatibility`)
 - **3D Physics**: `Jolt Physics`
 - **Simulation, Animation & Event Rate**: Locked to deterministic **30 TPS** across the whole game (`run/max_fps = 30`, `physics_ticks_per_second = 30`, `AnimationPlayer.callback_mode_process = PHYSICS`, `CPUParticles3D.fixed_fps = 30`, all gameplay/world events on `_physics_process`, sky shader time quantized to 30 TPS).
-- **Main Scene**: `res://scenes/levels/test_level.tscn` (expanded `96×96m` greybox mechanic & combat test gym; `res://scenes/levels/hearthshore_plains.tscn` kept as [[Hearthshore]] biome prototype)
+- **UI Scaling & Shared Theme**: Reference viewport `1280×720` (`window/stretch/mode = "canvas_items"`, `window/stretch/aspect = "expand"`), styled by one project-wide `Theme` (`resources/ui/eternafall_theme.tres`, generated via `tools/generate_ui_theme.gd`), verified across `16:9`, `21:9`, and `4:3` via `tests/test_ui_layout.gd`.
+- **Main Scene**: `res://scenes/levels/test_level.tscn` (expanded `96×96m` greybox mechanic & combat test gym assembled from modular prefabs in `scenes/modular/`; `res://scenes/levels/hearthshore_plains.tscn` kept as [[Hearthshore]] biome prototype)
 - **World Scale**: `1 unit = 1 meter`
 
 ## Directory Layout
@@ -29,17 +30,26 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `hearthshore_plains.tscn` — Prototype rolling low-poly plains for [[Hearthshore]] (terrain, trees, 30,000 grass blades, rocks, ruins, `DarkFantasyHouse`, `SoulShrine`, ominous clouded storm sky).
 - `scenes/player/`
   - `player.tscn` — Skinned PSX humanoid (`CharacterBody3D`, `1.78m`) representing [[Eterna]] + decoupled yaw/pitch `SpringArm3D` third-person RPG camera.
+- `scenes/modular/` & `scripts/modular/` — Drag-and-drop `@tool` modular level-building prefabs (assemble any new level cleanly in editor):
+  - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
+  - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn`.
+  - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`.
+  - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `npc_story.tscn`, `npc_ambient.tscn`.
 - `scenes/props/`
   - `dark_fantasy_house.tscn` — Low-poly gothic/Tudor cottage (`scripts/world/dark_fantasy_house.gd`) with front garden (wrought-iron fence, flagstone path, tiered fountain, flowers), interactable hinged front door (`scripts/world/interactable_door.gd`, `E` / `Y`), and fully furnished warm interior.
   - `soul_shrine.tscn` — Low-poly PSX *Hokora*-style [[Soul Shrine]] (`~1.38m`, ~3/4 player height, simplified chunky concrete pillar, 3-wall open niche, prism roof, 4-sided breathing green lantern & 8×8 pixel wisps in `scripts/world/soul_shrine.gd`).
   - `bench.tscn` — Low-poly wooden/iron bench with collision.
   - `lamp_post.tscn` — Low-poly iron lamp post with emissive lantern & warm `OmniLight3D`.
-- `scenes/ui/` & `scripts/ui/`
-  - `player_hud.tscn` / `player_hud.gd` + `minimap_widget.gd` — Complete 4-corner 30 TPS dark-fantasy HUD: Top-Left `VITALITY` / `ARCANE` / `STAMINA` / `RAGE` bars + `EXPLORING` vs. `⚔ IN COMBAT` indicator; Bottom-Left 4-slot Equipment Cross HUD (Spell, Relic, Armament, Quick Consumable); Bottom-Right [[Withershards]] & Coins panel; Top-Right live radar Minimap (`MinimapWidget`) + Zone label; Top-Center atmospheric event banner.
-  - `inventory_ui.tscn` / `inventory_ui.gd` — Toggleable (`I` / `Start`) [[Equipment & Inventory]] overlay managing all 6 equipment slots, Gear vs. World inventory tabs, live Core/Effective stat readouts (highlighting Rage-enhanced values), and Carry Weight.
-  - `death_overlay_ui.tscn` / `death_overlay_ui.gd` — Deterministic 30 TPS death & [[Soul Shrine]] respawn sequence: player collapse (`MeleeLib/Die1`) → black fade + `YOU DIED` → fade out → [[Eterna|Older Eterna]] narrator caption → checkpoint teleport & world reset → fade back in.
-  - `interact_prompt_ui.tscn` / `interact_prompt_ui.gd` — Bottom-center dark-fantasy HUD prompt (`76px` bottom margin, 30 TPS fade) auto-switching `E` (KB/M) vs. `Y` (Controller) badge + action verb for any node in `"interactable"` group implementing `interact(actor)` and `get_interact_prompt()`.
-  - `dialogue_ui.tscn` / `dialogue_ui.gd` — Dedicated *Fallout: New Vegas* / *Skyrim*-style face-to-face branching dialogue UI (top-right nameplate, 30 TPS typewriter speech plate, dim-on-visited choice box, stat/faction check tags, KB/M + controller navigation; see [[Dialogue System]]).
+- `scenes/ui/`, `scripts/ui/` & `resources/ui/`
+  - `resources/ui/eternafall_theme.tres` — Single project-wide obsidian + tarnished brass `Theme` (distinct hover vs. gamepad focus styles, accessible contrast & typography, type variations).
+  - `ui_screen_stack.gd` — Modal screen stack using Godot 4.5–4.8 `focus_behavior_recursive` / `mouse_behavior_recursive` focus trapping.
+  - `player_hud.tscn` / `player_hud.gd` + `minimap_widget.gd` + `lock_on_reticle.gd` — Event-driven 4-corner 30 TPS HUD (pure anchors + safe-area inset + ratio-anchored bars): Top-Left `VITALITY`/`ARCANE`/`STAMINA`/`RAGE` + combat stance; Bottom-Left 4-slot Equipment Cross; Bottom-Right [[Withershards]] & Coins; Top-Right live Minimap (with enemy vision cones) + Zone label; spatial white torso Lock-On reticle (`LockOnReticle`).
+  - `inventory_ui.tscn` / `inventory_ui.gd` — Full gamepad/keyboard `FOCUS_ALL` [[Equipment & Inventory]] overlay with explicit `focus_neighbor_*` wiring across 6 equipment slots, Gear/World tabs, and item rows.
+  - `death_overlay_ui.tscn` / `death_overlay_ui.gd` — Deterministic 30 TPS death & [[Soul Shrine]] respawn sequence (`MeleeLib/Die1` → black fade + `YOU DIED` → fade out → [[Eterna|Older Eterna]] narrator caption → checkpoint respawn).
+  - `interact_prompt_ui.tscn` / `interact_prompt_ui.gd` — Theme-styled bottom-center prompt using Godot 4.7+ `offset_transform` slide animation, auto-switching `E` (KB/M) vs. `Y` (Controller).
+  - `dialogue_ui.tscn` / `dialogue_ui.gd` — Theme-styled *Fallout: New Vegas* / *Skyrim* face-to-face branching dialogue UI with native `FOCUS_ALL` choice navigation (see [[Dialogue System]]).
+- `tests/`
+  - `test_ui_layout.gd` — Headless multi-resolution (`1280×720`, `1706×720`, `1280×960`) UI layout, zero-overlap, gamepad focus, and modular prefab loader verification suite.
 - `scripts/systems/`
   - `inventory_system.gd` — 6-slot equipment, Gear/World inventory split, [[Core Stats]] & Rage-enhanced effective stat calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
 - `scripts/player/`

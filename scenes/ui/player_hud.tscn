@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/player_hud.gd" id="1_hud_script"]
 [ext_resource type="Script" path="res://scripts/ui/minimap_widget.gd" id="2_minimap_script"]
+[ext_resource type="Script" path="res://scripts/ui/lock_on_reticle.gd" id="3_reticle_script"]
 
 [node name="PlayerHUD" type="CanvasLayer"]
 layer = 8
@@ -16,570 +17,620 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TopLeft" type="MarginContainer" parent="Root"]
-layout_mode = 0
-offset_right = 330.0
-offset_bottom = 180.0
+[node name="LockOnReticle" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_reticle_script")
+
+[node name="SafeMargin" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 22
 theme_override_constants/margin_top = 18
-
-[node name="VBox" type="VBoxContainer" parent="Root/TopLeft"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="HPHeader" type="HBoxContainer" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(276, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="TitleLabel" type="Label" parent="Root/TopLeft/VBox/HPHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.86, 0.82, 0.74, 0.92)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 11
-text = "VITALITY"
-
-[node name="DamageLabel" type="Label" parent="Root/TopLeft/VBox/HPHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.4, 0.34, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 12
-text = ""
-
-[node name="HPValueLabel" type="Label" parent="Root/TopLeft/VBox/HPHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.9, 0.84, 0.95)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 11
-text = "100 / 100"
-horizontal_alignment = 2
-
-[node name="HPFrame" type="Panel" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(276, 14)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TrailFill" type="ColorRect" parent="Root/TopLeft/VBox/HPFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 274.0
-offset_bottom = 12.0
-mouse_filter = 2
-color = Color(0.84, 0.62, 0.24, 0.95)
-
-[node name="HPFill" type="ColorRect" parent="Root/TopLeft/VBox/HPFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 274.0
-offset_bottom = 12.0
-mouse_filter = 2
-color = Color(0.72, 0.14, 0.16, 1)
-
-[node name="ArcaneHeader" type="HBoxContainer" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(236, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="Root/TopLeft/VBox/ArcaneHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.66, 0.84, 0.94, 0.90)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "ARCANE"
-
-[node name="ArcaneValueLabel" type="Label" parent="Root/TopLeft/VBox/ArcaneHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 0.92)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "80 / 80"
-horizontal_alignment = 2
-
-[node name="ArcaneFrame" type="Panel" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(236, 11)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TrailFill" type="ColorRect" parent="Root/TopLeft/VBox/ArcaneFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 234.0
-offset_bottom = 9.0
-mouse_filter = 2
-color = Color(0.56, 0.84, 0.98, 0.85)
-
-[node name="ArcaneFill" type="ColorRect" parent="Root/TopLeft/VBox/ArcaneFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 234.0
-offset_bottom = 9.0
-mouse_filter = 2
-color = Color(0.16, 0.48, 0.78, 1)
-
-[node name="StaminaHeader" type="HBoxContainer" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(252, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="Root/TopLeft/VBox/StaminaHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.76, 0.84, 0.74, 0.90)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "STAMINA"
-
-[node name="StaminaValueLabel" type="Label" parent="Root/TopLeft/VBox/StaminaHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.94, 0.86, 0.92)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "100 / 100"
-horizontal_alignment = 2
-
-[node name="StaminaFrame" type="Panel" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(252, 12)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TrailFill" type="ColorRect" parent="Root/TopLeft/VBox/StaminaFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 250.0
-offset_bottom = 10.0
-mouse_filter = 2
-color = Color(0.78, 0.74, 0.42, 0.88)
-
-[node name="StaminaFill" type="ColorRect" parent="Root/TopLeft/VBox/StaminaFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 250.0
-offset_bottom = 10.0
-mouse_filter = 2
-color = Color(0.22, 0.62, 0.34, 1)
-
-[node name="RageHeader" type="HBoxContainer" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(216, 0)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="Root/TopLeft/VBox/RageHeader"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.90, 0.66, 0.52, 0.90)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "RAGE"
-
-[node name="RageValueLabel" type="Label" parent="Root/TopLeft/VBox/RageHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.78, 0.46, 0.95)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "0%"
-horizontal_alignment = 2
-
-[node name="RageFrame" type="Panel" parent="Root/TopLeft/VBox"]
-custom_minimum_size = Vector2(216, 10)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-
-[node name="RageFill" type="ColorRect" parent="Root/TopLeft/VBox/RageFrame"]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 2.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.80, 0.30, 0.14, 1)
-
-[node name="StanceLabel" type="Label" parent="Root/TopLeft/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.78, 0.74, 0.80)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.90)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 10
-text = "EXPLORING  ·  [C / Ctrl] CROUCH"
-
-[node name="TopRight" type="MarginContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -182.0
-offset_bottom = 196.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
 
-[node name="VBox" type="VBoxContainer" parent="Root/TopRight"]
+[node name="HudFrame" type="Control" parent="Root/SafeMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopLeft" type="PanelContainer" parent="Root/SafeMargin/HudFrame"]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="MinimapFrame" type="PanelContainer" parent="Root/TopRight/VBox"]
+[node name="HPHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(284, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="MinimapWidget" type="Control" parent="Root/TopRight/VBox/MinimapFrame"]
-custom_minimum_size = Vector2(146, 146)
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudHeaderLabel"
+text = "✚ VITALITY"
+
+[node name="DamageLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="HPValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader"]
+layout_mode = 2
+theme_type_variation = &"HudHeaderLabel"
+text = "100 / 100"
+horizontal_alignment = 2
+
+[node name="HPFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(284, 15)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"HudBarFrame"
+
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrailFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.86, 0.64, 0.24, 0.96)
+
+[node name="HPFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.76, 0.16, 0.18, 1)
+
+[node name="ArcaneHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(246, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.66, 0.86, 0.98, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "◈ ARCANE"
+
+[node name="ArcaneValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "80 / 80"
+horizontal_alignment = 2
+
+[node name="ArcaneFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(246, 12)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"HudBarFrame"
+
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrailFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.56, 0.84, 0.98, 0.85)
+
+[node name="ArcaneFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.18, 0.52, 0.82, 1)
+
+[node name="StaminaHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(262, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.80, 0.88, 0.78, 0.94)
+theme_override_font_sizes/font_size = 12
+text = "▸ STAMINA"
+
+[node name="StaminaValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.90, 0.96, 0.88, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "100 / 100"
+horizontal_alignment = 2
+
+[node name="StaminaFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(262, 13)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"HudBarFrame"
+
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TrailFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.80, 0.76, 0.44, 0.88)
+
+[node name="StaminaFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.24, 0.66, 0.36, 1)
+
+[node name="RageHeader" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(226, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.94, 0.70, 0.54, 0.94)
+theme_override_font_sizes/font_size = 12
+text = "▲ RAGE"
+
+[node name="RageValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.80, 0.48, 0.96)
+theme_override_font_sizes/font_size = 12
+text = "0%"
+horizontal_alignment = 2
+
+[node name="RageFrame" type="Panel" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+custom_minimum_size = Vector2(226, 11)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="Inner" type="Control" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RageFill" type="ColorRect" parent="Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame/Inner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 0.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.84, 0.32, 0.14, 1)
+
+[node name="StanceLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopLeft/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "◎ EXPLORING  ·  [C / Ctrl] CROUCH"
+
+[node name="TopRight" type="Control" parent="Root/SafeMargin/HudFrame"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/TopRight"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="MinimapFrame" type="PanelContainer" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MinimapFrame"
+
+[node name="MinimapWidget" type="Control" parent="Root/SafeMargin/HudFrame/TopRight/VBox/MinimapFrame"]
+custom_minimum_size = Vector2(154, 154)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2_minimap_script")
 
-[node name="ZoneLabel" type="Label" parent="Root/TopRight/VBox"]
+[node name="ZoneLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.80, 0.64, 0.90)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.90)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 11
+theme_type_variation = &"HudHeaderLabel"
 text = "TEST GYM"
 horizontal_alignment = 1
 
-[node name="BottomLeft" type="MarginContainer" parent="Root"]
+[node name="BottomLeft" type="Control" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = -186.0
-offset_right = 310.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_bottom = 18
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomLeft"]
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="CrossGrid" type="GridContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 5
-
-[node name="CrossGrid" type="GridContainer" parent="Root/BottomLeft/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/h_separation = 5
-theme_override_constants/v_separation = 5
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 columns = 3
 
-[node name="SpacerTL" type="Control" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(88, 44)
+[node name="SpacerTL" type="Control" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(96, 50)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="SpellSlot" type="PanelContainer" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(96, 44)
+[node name="SpellSlot" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(104, 50)
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudSlot"
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot"]
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="KeyLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow"]
+[node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.54, 0.88, 0.98, 0.95)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.54, 0.88, 0.98, 0.98)
+theme_override_font_sizes/font_size = 11
 text = "1"
 
-[node name="TagLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow"]
+[node name="TagLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.64, 0.72, 0.74, 0.80)
-theme_override_font_sizes/font_size = 9
-text = "ARC"
-
-[node name="NameLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.95, 0.96, 0.96)
+theme_override_colors/font_color = Color(0.68, 0.76, 0.78, 0.85)
 theme_override_font_sizes/font_size = 10
+text = "◈ ARC"
+
+[node name="NameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
+layout_mode = 2
+theme_type_variation = &"SlotNameLabel"
 text = "WITHER BOLT"
 clip_text = true
 
-[node name="AccentBar" type="ColorRect" parent="Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
+[node name="AccentBar" type="ColorRect" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.32, 0.88, 0.96, 1)
 
-[node name="SpacerTR" type="Control" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(88, 44)
+[node name="SpacerTR" type="Control" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(96, 50)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="RelicSlot" type="PanelContainer" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(88, 44)
+[node name="RelicSlot" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(96, 50)
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudSlot"
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot"]
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="KeyLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow"]
+[node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.56, 0.90, 0.78, 0.95)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.56, 0.92, 0.80, 0.98)
+theme_override_font_sizes/font_size = 11
 text = "4"
 
-[node name="TagLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow"]
+[node name="TagLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.64, 0.72, 0.74, 0.80)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.68, 0.76, 0.78, 0.85)
+theme_override_font_sizes/font_size = 10
 text = "REL"
 
-[node name="NameLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
+[node name="NameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.92, 0.90, 0.95)
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"SlotNameLabel"
 text = "NONE"
 clip_text = true
 
-[node name="AccentBar" type="ColorRect" parent="Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
+[node name="AccentBar" type="ColorRect" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.46, 0.50, 0.52, 1)
 
-[node name="ItemSlot" type="PanelContainer" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(96, 44)
+[node name="ItemSlot" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(104, 50)
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudSlot"
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot"]
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="KeyLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow"]
+[node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.96, 0.78, 0.42, 0.95)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.96, 0.78, 0.42, 0.98)
+theme_override_font_sizes/font_size = 11
 text = "3 / R"
 
-[node name="CountLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow"]
+[node name="CountLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 text = "x3"
 
-[node name="NameLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
+[node name="NameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.90, 0.84, 0.96)
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"SlotNameLabel"
 text = "CRIMSON VIAL"
 clip_text = true
 
-[node name="AccentBar" type="ColorRect" parent="Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
+[node name="AccentBar" type="ColorRect" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.92, 0.26, 0.28, 1)
 
-[node name="WeaponSlot" type="PanelContainer" parent="Root/BottomLeft/VBox/CrossGrid"]
-custom_minimum_size = Vector2(96, 44)
+[node name="WeaponSlot" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid"]
+custom_minimum_size = Vector2(104, 50)
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"HudSlot"
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot"]
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="KeyLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow"]
+[node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.88, 0.82, 0.64, 0.95)
-theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.92, 0.84, 0.64, 0.98)
+theme_override_font_sizes/font_size = 11
 text = "2"
 
-[node name="TagLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow"]
+[node name="TagLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.64, 0.72, 0.74, 0.80)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.68, 0.76, 0.78, 0.85)
+theme_override_font_sizes/font_size = 10
 text = "ARM"
 
-[node name="NameLabel" type="Label" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
+[node name="NameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.92, 0.86, 0.96)
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"SlotNameLabel"
 text = "UNARMED"
 clip_text = true
 
-[node name="AccentBar" type="ColorRect" parent="Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
+[node name="AccentBar" type="ColorRect" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.76, 0.74, 0.68, 1)
 
-[node name="EquipHintLabel" type="Label" parent="Root/BottomLeft/VBox"]
+[node name="EquipHintLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.68, 0.78)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
-theme_override_font_sizes/font_size = 10
+theme_type_variation = &"HintLabel"
 text = "[I] Inventory"
 
-[node name="BottomRight" type="MarginContainer" parent="Root"]
+[node name="BottomRight" type="Control" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -224.0
-offset_top = -94.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 18
 
-[node name="CurrencyPanel" type="PanelContainer" parent="Root/BottomRight"]
+[node name="CurrencyPanel" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomRight"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel"]
+custom_minimum_size = Vector2(188, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 6
 
-[node name="VBox" type="VBoxContainer" parent="Root/BottomRight/CurrencyPanel"]
-custom_minimum_size = Vector2(168, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 5
-
-[node name="ShardsRow" type="HBoxContainer" parent="Root/BottomRight/CurrencyPanel/VBox"]
+[node name="ShardsRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Glyph" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/ShardsRow"]
+[node name="Glyph" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.32, 0.95, 0.76, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.32, 0.96, 0.78, 1)
+theme_override_font_sizes/font_size = 15
 text = "◆"
 
-[node name="Name" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/ShardsRow"]
+[node name="Name" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.76, 0.84, 0.80, 0.88)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.82, 0.88, 0.84, 0.94)
+theme_override_font_sizes/font_size = 12
 text = "WITHERSHARDS"
 
-[node name="DeltaLabel" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/ShardsRow"]
+[node name="DeltaLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.38, 0.98, 0.78, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.40, 0.98, 0.78, 1)
+theme_override_font_sizes/font_size = 12
 text = ""
 
-[node name="ValueLabel" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/ShardsRow"]
+[node name="ValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.96, 0.92, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 text = "0"
 horizontal_alignment = 2
 
-[node name="CoinsRow" type="HBoxContainer" parent="Root/BottomRight/CurrencyPanel/VBox"]
+[node name="CoinsRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Glyph" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/CoinsRow"]
+[node name="Glyph" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.76, 0.30, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.96, 0.78, 0.30, 1)
+theme_override_font_sizes/font_size = 15
 text = "●"
 
-[node name="Name" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/CoinsRow"]
+[node name="Name" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.78, 0.64, 0.88)
-theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.88, 0.82, 0.68, 0.94)
+theme_override_font_sizes/font_size = 12
 text = "COINS"
 
-[node name="DeltaLabel" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/CoinsRow"]
+[node name="DeltaLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 12
 text = ""
 
-[node name="ValueLabel" type="Label" parent="Root/BottomRight/CurrencyPanel/VBox/CoinsRow"]
+[node name="ValueLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.92, 0.80, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 15
 text = "50"
 horizontal_alignment = 2
 
-[node name="TopCenter" type="CenterContainer" parent="Root"]
+[node name="TopCenter" type="CenterContainer" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 64.0
-offset_bottom = 112.0
+offset_top = 48.0
+offset_bottom = 96.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="BannerPanel" type="PanelContainer" parent="Root/TopCenter"]
+[node name="BannerPanel" type="PanelContainer" parent="Root/SafeMargin/HudFrame/TopCenter"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
+theme_type_variation = &"BannerPanel"
 
-[node name="BannerLabel" type="Label" parent="Root/TopCenter/BannerPanel"]
+[node name="BannerLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopCenter/BannerPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.86, 0.64, 1)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"SectionLabel"
+theme_override_font_sizes/font_size = 16
 text = "SOUL SHRINE KINDLED"
 horizontal_alignment = 1

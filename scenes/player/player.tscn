@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player_script"]
 [ext_resource type="PackedScene" path="res://assets/models/player_humanoid.glb" id="2_humanoid"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/systems/inventory_system.gd" id="8_inventory_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_ui.tscn" id="9_inventory_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/death_overlay_ui.tscn" id="10_death_overlay"]
+[ext_resource type="Script" path="res://scripts/ui/ui_screen_stack.gd" id="11_screen_stack"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.36
@@ -25,6 +26,9 @@ script = ExtResource("1_player_script")
 
 [node name="Inventory" type="Node" parent="."]
 script = ExtResource("8_inventory_script")
+
+[node name="UIScreenStack" type="Node" parent="."]
+script = ExtResource("11_screen_stack")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0)

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/test_enemy.gd" id="1_dummy"]
+
+[node name="EnemyTrainingDummy" type="CharacterBody3D"]
+script = ExtResource("1_dummy")
+entity_name = "Dummy"
+is_sparring_ai = false
+has_vision_cone = false
+armor_visible = false
+cloak_color = Color(0.26, 0.28, 0.30, 1)

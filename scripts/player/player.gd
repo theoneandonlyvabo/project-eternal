@@ -13,6 +13,12 @@ signal rage_ended
 signal player_died
 signal player_respawned
 signal combat_state_changed(in_combat: bool)
+signal health_changed(current_hp: float, max_hp_val: float, delta_amount: float)
+signal arcane_changed(current_arcane: float, max_arcane_val: float, spent: bool)
+signal stamina_changed(current_stamina: float, max_stamina_val: float, exhausted: bool, spent: bool)
+signal rage_changed(current_rage: float, max_rage_val: float, active: bool)
+signal lock_target_changed(target: Node3D, cam: Camera3D)
+signal banner_requested(text: String, tint: Color, duration_ticks: int)
 
 @export_group("Vitals & Stamina Economy")
 @export var max_hp: float = 100.0
@@ -82,8 +88,13 @@ signal combat_state_changed(in_combat: bool)
 @export var base_fov: float = 52.0
 @export var sprint_fov: float = 56.0
 @export var lock_on_range: float = 18.0
+@export var lock_switch_stick_threshold: float = 0.65
+@export var lock_switch_stick_reset: float = 0.30
+@export var lock_switch_mouse_threshold: float = 140.0
+@export var lock_switch_cooldown_ticks: int = 14
 
 @onready var inventory: InventorySystem = $Inventory
+@onready var screen_stack: UIScreenStack = get_node_or_null("UIScreenStack") as UIScreenStack
 @onready var visual: Node3D = $Visual
 @onready var model_root: Node3D = $Visual/Model
 @onready var anim_player: AnimationPlayer = $Visual/Model/AnimationPlayer
@@ -189,8 +200,11 @@ var _attack_hitbox_vis: MeshInstance3D = null
 var _sword_hitbox_vis: MeshInstance3D = null
 var _debug_hud_label: Label = null
 
-# Camera lock-on / recenter (R3)
+# Camera lock-on / recenter (R3) + thresholded target switching
 var _lock_target: Node3D = null
+var _lock_switch_cooldown: int = 0
+var _lock_stick_latched: bool = false
+var _lock_mouse_accum_x: float = 0.0
 var _recentering_camera: bool = false
 var _recenter_target_yaw: float = 0.0
 
@@ -212,12 +226,12 @@ func _ready() -> void:
 		anim_player.playback_default_blend_time = 0.20
 		_play_anim(&"UAL/Idle", 0.0)
 
-	# Wire InventorySystem signals
+	# Wire InventorySystem signals & event-driven PlayerHUD subscription (game-ui-ux Pattern 5)
 	if inventory:
 		inventory.equipment_changed.connect(_on_equipment_changed)
-		inventory.currency_changed.connect(_on_currency_changed)
 		inventory.stats_changed.connect(_recalculate_stats)
-		inventory.quick_slots_changed.connect(_sync_hud_quick_slots)
+	if player_hud and player_hud.has_method("bind_player"):
+		player_hud.bind_player(self, inventory)
 
 	# Derive initial stats from Core Stats + starter gear
 	_recalculate_stats(true)
@@ -293,37 +307,17 @@ func _recalculate_stats(snap_vitals_to_max: bool = false) -> void:
 
 
 func _sync_all_hud() -> void:
-	if player_hud == null:
-		return
-	if player_hud.has_method("set_health"):
-		player_hud.set_health(hp, max_hp, 0.0)
-	if player_hud.has_method("set_arcane"):
-		player_hud.set_arcane(arcane, max_arcane, false)
-	if player_hud.has_method("set_stamina"):
-		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
-	if player_hud.has_method("set_rage"):
-		player_hud.set_rage(rage, max_rage, _rage_active)
-	if player_hud.has_method("set_combat_state"):
-		player_hud.set_combat_state(_in_combat)
-	if inventory and player_hud.has_method("set_currencies"):
-		player_hud.set_currencies(inventory.withershards, inventory.coins, 0, 0)
-	_sync_hud_quick_slots()
-
-
-func _sync_hud_quick_slots() -> void:
-	if player_hud and inventory and player_hud.has_method("set_equipment_slots"):
-		player_hud.set_equipment_slots(inventory.get_hud_quick_slot_state(), arcane)
+	health_changed.emit(hp, max_hp, 0.0)
+	arcane_changed.emit(arcane, max_arcane, false)
+	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
+	rage_changed.emit(rage, max_rage, _rage_active)
+	combat_state_changed.emit(_in_combat)
+	lock_target_changed.emit(_lock_target, camera)
 
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if slot == "main_hand":
 		_apply_equipped_weapon_visual(item_id)
-	_sync_hud_quick_slots()
-
-
-func _on_currency_changed(shards: int, coins_val: int, d_shards: int, d_coins: int) -> void:
-	if player_hud and player_hud.has_method("set_currencies"):
-		player_hud.set_currencies(shards, coins_val, d_shards, d_coins)
 
 
 func _play_anim(full_name: StringName, blend: float = 0.20, speed_scale: float = 1.0, force_restart: bool = false) -> void:
@@ -405,9 +399,13 @@ func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dict
 
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	dialogue_ui.open_dialogue(npc_name, dialogue_tree, _using_gamepad)
+	if screen_stack and dialogue_ui.root_control:
+		screen_stack.push_screen("dialogue", dialogue_ui.root_control, dialogue_ui.get_default_focus_control())
 
 
 func _on_dialogue_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("dialogue")
 	_in_dialogue = false
 	_dialogue_exit_cooldown_ticks = 5
 	if _dialogue_npc and is_instance_valid(_dialogue_npc) and _dialogue_npc.has_method("set_in_dialogue"):
@@ -434,9 +432,13 @@ func _open_inventory_menu() -> void:
 		interact_prompt_ui.hide_prompt()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	inventory_ui.open_menu(inventory, _rage_active, _using_gamepad)
+	if screen_stack and inventory_ui.root_control:
+		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
 
 
 func _on_inventory_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("inventory")
 	_in_inventory = false
 	_dialogue_exit_cooldown_ticks = 4
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -457,7 +459,7 @@ func _clear_combat_states() -> void:
 	_pending_hit_ticks = 0
 	_pending_spell_ticks = 0
 	_in_jump_attack = false
-	_lock_target = null
+	_set_lock_target(null)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -478,6 +480,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				deg_to_rad(min_pitch_deg),
 				deg_to_rad(max_pitch_deg)
 			)
+		elif _lock_switch_cooldown <= 0:
+			# Thresholded horizontal mouse flick to switch lock-on target (not instant twitch)
+			_lock_mouse_accum_x += event.relative.x
+			if absf(_lock_mouse_accum_x) >= lock_switch_mouse_threshold:
+				var dir_sign := 1.0 if _lock_mouse_accum_x > 0.0 else -1.0
+				_lock_mouse_accum_x = 0.0
+				_switch_lock_on_target(dir_sign)
 
 	if event is InputEventMouseButton and event.pressed:
 		if Input.get_mouse_mode() == Input.MOUSE_MODE_VISIBLE and event.button_index == MOUSE_BUTTON_LEFT:
@@ -543,6 +552,10 @@ func _physics_process(delta: float) -> void:
 		_dialogue_exit_cooldown_ticks -= 1
 	if _climb_cooldown_ticks > 0:
 		_climb_cooldown_ticks -= 1
+	if _lock_switch_cooldown > 0:
+		_lock_switch_cooldown -= 1
+	if absf(_lock_mouse_accum_x) > 0.1:
+		_lock_mouse_accum_x = move_toward(_lock_mouse_accum_x, 0.0, 680.0 * delta)
 
 	# Always tick Combat state, Arcane passive regen, Rage timer/decay, and Minimap at 30 TPS
 	_update_combat_state()
@@ -768,8 +781,7 @@ func _physics_process(delta: float) -> void:
 			_stamina_regen_delay = stamina_exhausted_ticks
 			_sprint_toggled = false
 			is_sprinting = false
-		if player_hud and player_hud.has_method("set_stamina"):
-			player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, true)
+		stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, true)
 	else:
 		_tick_stamina_regen(delta)
 
@@ -830,8 +842,7 @@ func _spend_stamina(base_cost: float, strict: bool = true) -> bool:
 		_sprint_toggled = false
 	else:
 		_stamina_regen_delay = maxi(_stamina_regen_delay, stamina_regen_delay_ticks)
-	if player_hud and player_hud.has_method("set_stamina"):
-		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, true)
+	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, true)
 	return true
 
 
@@ -839,8 +850,7 @@ func _refund_stamina(amount: float) -> void:
 	stamina = minf(max_stamina, stamina + amount)
 	if stamina >= max_stamina * 0.25:
 		_stamina_exhausted = false
-	if player_hud and player_hud.has_method("set_stamina"):
-		player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
+	stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
 
 
 func _tick_stamina_regen(delta: float) -> void:
@@ -857,17 +867,14 @@ func _tick_stamina_regen(delta: float) -> void:
 		stamina = minf(max_stamina, stamina + stamina_regen_rate * regen_mult * delta)
 		if _stamina_exhausted and stamina >= max_stamina * 0.28:
 			_stamina_exhausted = false
-		if player_hud and player_hud.has_method("set_stamina"):
-			player_hud.set_stamina(stamina, max_stamina, _stamina_exhausted, false)
+		stamina_changed.emit(stamina, max_stamina, _stamina_exhausted, false)
 
 
 func _tick_arcane_and_rage(delta: float) -> void:
 	# Gentle passive Arcane regen
 	if arcane < max_arcane:
 		arcane = minf(max_arcane, arcane + arcane_passive_regen * delta)
-		if player_hud and player_hud.has_method("set_arcane"):
-			player_hud.set_arcane(arcane, max_arcane, false)
-		_sync_hud_quick_slots()
+		arcane_changed.emit(arcane, max_arcane, false)
 
 	# Rage enhancement active drain OR out-of-combat decay
 	if _rage_active:
@@ -877,8 +884,7 @@ func _tick_arcane_and_rage(delta: float) -> void:
 		if rage_light:
 			rage_light.visible = true
 			rage_light.light_energy = 2.0 + 0.7 * sin(float(_rage_pulse_tick) * 0.35)
-		if player_hud and player_hud.has_method("set_rage"):
-			player_hud.set_rage(rage, max_rage, true)
+		rage_changed.emit(rage, max_rage, true)
 		if rage <= 0.0:
 			_deactivate_rage()
 	else:
@@ -888,8 +894,7 @@ func _tick_arcane_and_rage(delta: float) -> void:
 			_rage_decay_delay -= 1
 		elif rage > 0.0:
 			rage = maxf(0.0, rage - rage_decay_rate * delta)
-			if player_hud and player_hud.has_method("set_rage"):
-				player_hud.set_rage(rage, max_rage, false)
+			rage_changed.emit(rage, max_rage, false)
 
 
 func enter_combat(duration_ticks: int = -1) -> void:
@@ -909,8 +914,6 @@ func _set_combat_state(active: bool) -> void:
 	_in_combat = active
 	if _in_combat and _is_crouching:
 		_set_crouch(false)
-	if player_hud and player_hud.has_method("set_combat_state"):
-		player_hud.set_combat_state(_in_combat)
 	combat_state_changed.emit(_in_combat)
 
 
@@ -935,18 +938,16 @@ func add_rage(base_amount: float) -> void:
 		return
 	var gain_mult := float(_effective_stats.get("rage_gain_mult", 1.0))
 	if _rage_active:
-		# Sustaining aggressive combat slightly extends active Rage
 		rage = minf(max_rage, rage + base_amount * 0.22)
-		if player_hud and player_hud.has_method("set_rage"):
-			player_hud.set_rage(rage, max_rage, true)
+		rage_changed.emit(rage, max_rage, true)
 		return
 
 	rage = minf(max_rage, rage + base_amount * gain_mult)
 	_rage_decay_delay = rage_decay_delay_ticks
 	if rage >= max_rage:
 		_activate_rage()
-	elif player_hud and player_hud.has_method("set_rage"):
-		player_hud.set_rage(rage, max_rage, false)
+	else:
+		rage_changed.emit(rage, max_rage, false)
 
 
 func is_rage_active() -> bool:
@@ -961,8 +962,7 @@ func _activate_rage() -> void:
 	_refund_stamina(25.0)
 	if rage_light:
 		rage_light.visible = true
-	if player_hud and player_hud.has_method("show_banner"):
-		player_hud.show_banner("RAGE UNLEASHED  ·  STATS ENHANCED", Color(1.0, 0.68, 0.26), 72)
+	banner_requested.emit("RAGE UNLEASHED  ·  STATS ENHANCED", Color(1.0, 0.68, 0.26), 72)
 	rage_unleashed.emit()
 
 
@@ -979,9 +979,7 @@ func restore_arcane(amount: float) -> void:
 	if amount <= 0.0 or arcane >= max_arcane:
 		return
 	arcane = minf(max_arcane, arcane + amount)
-	if player_hud and player_hud.has_method("set_arcane"):
-		player_hud.set_arcane(arcane, max_arcane, false)
-	_sync_hud_quick_slots()
+	arcane_changed.emit(arcane, max_arcane, false)
 
 
 func _update_minimap_feed() -> void:
@@ -999,15 +997,13 @@ func _handle_quick_slot_cycles() -> void:
 	if Input.is_action_just_pressed("cycle_weapon") and _attack_tick < 0 and _action_lock_ticks <= 0 and not _is_rolling:
 		var wid := inventory.cycle_armament()
 		var wname := "Unarmed" if wid.is_empty() else str(inventory.get_item_def(wid).get("name", wid))
-		if player_hud and player_hud.has_method("show_banner"):
-			player_hud.show_banner("ARMAMENT: " + wname.to_upper(), Color(0.86, 0.84, 0.72), 40)
+		banner_requested.emit("ARMAMENT: " + wname.to_upper(), Color(0.86, 0.84, 0.72), 40)
 	if Input.is_action_just_pressed("cycle_consumable"):
 		inventory.cycle_consumable()
 	if Input.is_action_just_pressed("cycle_relic"):
 		var rid := inventory.cycle_relic()
 		var rname := "None" if rid.is_empty() else str(inventory.get_item_def(rid).get("name", rid))
-		if player_hud and player_hud.has_method("show_banner"):
-			player_hud.show_banner("RELIC: " + rname.to_upper(), Color(0.56, 0.90, 0.78), 40)
+		banner_requested.emit("RELIC: " + rname.to_upper(), Color(0.56, 0.90, 0.78), 40)
 
 
 func _handle_action_buttons() -> bool:
@@ -1057,13 +1053,10 @@ func _trigger_cast_arcane() -> bool:
 		return false
 	var cost := float(spell.get("arcane_cost", 20.0))
 	if arcane < cost:
-		if player_hud and player_hud.has_method("show_banner"):
-			player_hud.show_banner("INSUFFICIENT ARCANE", Color(0.56, 0.78, 0.96), 36)
+		banner_requested.emit("INSUFFICIENT ARCANE", Color(0.56, 0.78, 0.96), 36)
 		return false
 	arcane = maxf(0.0, arcane - cost)
-	if player_hud and player_hud.has_method("set_arcane"):
-		player_hud.set_arcane(arcane, max_arcane, true)
-	_sync_hud_quick_slots()
+	arcane_changed.emit(arcane, max_arcane, true)
 
 	_b_pending_crouch = false
 	_set_crouch(false)
@@ -1105,8 +1098,7 @@ func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
 		return false
 	var effect := inventory.consume_item(item_id)
 	if effect.is_empty():
-		if player_hud and player_hud.has_method("show_banner"):
-			player_hud.show_banner("NO CHARGES REMAINING", Color(0.84, 0.44, 0.36), 36)
+		banner_requested.emit("NO CHARGES REMAINING", Color(0.84, 0.44, 0.36), 36)
 		return false
 	if effect.has("heal_hp"):
 		heal(float(effect["heal_hp"]))
@@ -1134,8 +1126,7 @@ func grant_weapon(weapon_id: String, display_name: String = "") -> void:
 	else:
 		equip_weapon(weapon_id)
 	var label := display_name if not display_name.is_empty() else weapon_id.capitalize()
-	if player_hud and player_hud.has_method("show_banner"):
-		player_hud.show_banner("ACQUIRED: " + label.to_upper(), Color(0.86, 0.90, 0.96), 72)
+	banner_requested.emit("ACQUIRED: " + label.to_upper(), Color(0.86, 0.90, 0.96), 72)
 
 
 func grant_item(item_id: String, amount: int = 1, auto_equip: bool = true) -> void:
@@ -1149,9 +1140,9 @@ func grant_item(item_id: String, amount: int = 1, auto_equip: bool = true) -> vo
 		added = inventory.add_gear(item_id, auto_equip)
 	else:
 		added = inventory.add_world_item(item_id, amount)
-	if added and player_hud and player_hud.has_method("show_banner"):
+	if added:
 		var suffix := " x%d" % amount if amount > 1 else ""
-		player_hud.show_banner("ACQUIRED: " + str(def.get("name", item_id)).to_upper() + suffix, def.get("color", Color(0.92, 0.86, 0.64)), 68)
+		banner_requested.emit("ACQUIRED: " + str(def.get("name", item_id)).to_upper() + suffix, def.get("color", Color(0.92, 0.86, 0.64)), 68)
 
 
 func grant_currency(shards: int, coins_amount: int, banner_text: String = "") -> void:
@@ -1160,8 +1151,8 @@ func grant_currency(shards: int, coins_amount: int, banner_text: String = "") ->
 			inventory.add_withershards(shards)
 		if coins_amount != 0:
 			inventory.add_coins(coins_amount)
-	if not banner_text.is_empty() and player_hud and player_hud.has_method("show_banner"):
-		player_hud.show_banner(banner_text, Color(0.46, 0.94, 0.78), 64)
+	if not banner_text.is_empty():
+		banner_requested.emit(banner_text, Color(0.46, 0.94, 0.78), 64)
 
 
 func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
@@ -1183,17 +1174,11 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	if inventory:
 		inventory.refill_shrine_consumables()
 
-	if player_hud:
-		if player_hud.has_method("set_health"):
-			player_hud.set_health(hp, max_hp, healed if healed > 0.5 else 0.0)
-		if player_hud.has_method("set_arcane"):
-			player_hud.set_arcane(arcane, max_arcane, false)
-		if player_hud.has_method("set_stamina"):
-			player_hud.set_stamina(stamina, max_stamina, false, false)
-		if player_hud.has_method("show_banner"):
-			var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
-			player_hud.show_banner(msg, Color(0.42, 0.96, 0.70), 82)
-	_sync_hud_quick_slots()
+	health_changed.emit(hp, max_hp, healed if healed > 0.5 else 0.0)
+	arcane_changed.emit(arcane, max_arcane, false)
+	stamina_changed.emit(stamina, max_stamina, false, false)
+	var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
+	banner_requested.emit(msg, Color(0.42, 0.96, 0.70), 82)
 
 	# Bonfire loop: resting at a Soul Shrine restores world enemies cleanly and clears combat state
 	_combat_timer_ticks = 0
@@ -1488,8 +1473,7 @@ func heal(amount: float) -> void:
 		return
 	var gained := minf(amount, max_hp - hp)
 	hp += gained
-	if player_hud and player_hud.has_method("set_health"):
-		player_hud.set_health(hp, max_hp, gained)
+	health_changed.emit(hp, max_hp, gained)
 
 
 func take_hit(damage: float, attacker: Node3D) -> String:
@@ -1515,8 +1499,7 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 			var chip := damage * (1.0 - absorb) * dmg_mult
 			if chip >= 1.0:
 				hp = maxf(1.0, hp - chip)
-				if player_hud and player_hud.has_method("set_health"):
-					player_hud.set_health(hp, max_hp, -chip)
+				health_changed.emit(hp, max_hp, -chip)
 			add_rage(8.0)
 			_action_lock_ticks = 9
 			_play_anim(&"MeleeLib/GuardBlocked", 0.06, 1.25, true)
@@ -1526,8 +1509,7 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 			_is_guarding = false
 			var gb_dmg := damage * 0.65 * dmg_mult
 			hp = maxf(0.0, hp - gb_dmg)
-			if player_hud and player_hud.has_method("set_health"):
-				player_hud.set_health(hp, max_hp, -gb_dmg)
+			health_changed.emit(hp, max_hp, -gb_dmg)
 			add_rage(14.0)
 			if hp <= 0.0:
 				_begin_death_sequence()
@@ -1546,8 +1528,7 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	_pending_spell_ticks = 0
 	_hurt_flash_ticks = 6
 	hp = maxf(0.0, hp - final_damage)
-	if player_hud and player_hud.has_method("set_health"):
-		player_hud.set_health(hp, max_hp, -final_damage)
+	health_changed.emit(hp, max_hp, -final_damage)
 	add_rage(14.0)
 
 	if attacker:
@@ -1820,16 +1801,63 @@ func _start_roll(input_direction: Vector3) -> void:
 
 func _handle_lock_on_or_recenter() -> void:
 	if _lock_target != null:
-		_lock_target = null
+		_set_lock_target(null)
 		return
 
 	var candidate := _find_lock_on_target()
 	if candidate != null:
-		_lock_target = candidate
+		_set_lock_target(candidate)
 		_recentering_camera = false
 	else:
 		_recentering_camera = true
 		_recenter_target_yaw = visual.rotation.y + PI
+
+
+func _set_lock_target(target: Node3D) -> void:
+	if _lock_target == target:
+		return
+	_lock_target = target
+	_lock_mouse_accum_x = 0.0
+	_lock_stick_latched = false
+	lock_target_changed.emit(_lock_target, camera)
+
+
+func _switch_lock_on_target(dir_sign: float) -> bool:
+	if _lock_target == null or not is_instance_valid(_lock_target) or camera == null:
+		return false
+	var cur_pos := _lock_target.global_position + Vector3(0.0, 1.06, 0.0)
+	var cur_screen := camera.unproject_position(cur_pos)
+	var best: Node3D = null
+	var best_score := INF
+
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if node == _lock_target or not (node is Node3D) or not is_instance_valid(node):
+			continue
+		if node.has_method("is_dead") and bool(node.is_dead()):
+			continue
+		var world_p := (node as Node3D).global_position + Vector3(0.0, 1.06, 0.0)
+		var dist := global_position.distance_to(world_p)
+		if dist > lock_on_range or camera.is_position_behind(world_p):
+			continue
+		var scr := camera.unproject_position(world_p)
+		var dx := scr.x - cur_screen.x
+		# Strictly pick targets on the flicked side (left < 0, right > 0)
+		if dir_sign > 0.0 and dx <= 16.0:
+			continue
+		if dir_sign < 0.0 and dx >= -16.0:
+			continue
+		var dy := absf(scr.y - cur_screen.y)
+		var score := absf(dx) + dy * 0.45 + dist * 4.0
+		if score < best_score:
+			best_score = score
+			best = node as Node3D
+
+	if best != null:
+		_set_lock_target(best)
+		_lock_switch_cooldown = lock_switch_cooldown_ticks
+		_lock_stick_latched = true
+		return true
+	return false
 
 
 func _find_lock_on_target() -> Node3D:
@@ -1858,12 +1886,19 @@ func _find_lock_on_target() -> Node3D:
 func _process_stick_camera(delta: float) -> void:
 	var look_vec := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down", stick_deadzone)
 	var look_mag := look_vec.length()
+
+	if _lock_target != null:
+		# Right-stick target switching with deadzone + threshold + release latch + cooldown
+		if absf(look_vec.x) < lock_switch_stick_reset:
+			_lock_stick_latched = false
+		elif not _lock_stick_latched and _lock_switch_cooldown <= 0 and absf(look_vec.x) >= lock_switch_stick_threshold:
+			_switch_lock_on_target(1.0 if look_vec.x > 0.0 else -1.0)
+		return
+
 	if look_mag <= 0.0:
 		return
 
 	_recentering_camera = false
-	if _lock_target != null:
-		return
 
 	var curved := lerpf(look_mag, look_mag * look_mag, 0.65)
 	var scaled := (look_vec / look_mag) * curved
@@ -1890,7 +1925,7 @@ func _update_camera(delta: float, sprinting: bool) -> void:
 	if _lock_target != null:
 		var target_dead := _lock_target.has_method("is_dead") and bool(_lock_target.is_dead())
 		if not is_instance_valid(_lock_target) or target_dead or _lock_target.global_position.distance_to(global_position) > lock_on_range * 1.25:
-			_lock_target = null
+			_set_lock_target(null)
 		else:
 			var to_target := _lock_target.global_position - camera_yaw.global_position
 			var desired_yaw := atan2(-to_target.x, -to_target.z)

@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/test_enemy.gd" id="1_enemy"]
+
+[node name="EnemySparringGuard" type="CharacterBody3D"]
+script = ExtResource("1_enemy")
+entity_name = "Sparring Guard"
+is_sparring_ai = true
+has_vision_cone = true
+armor_visible = true
+cloak_color = Color(0.42, 0.12, 0.14, 1)
+reward_withershards = 75
+reward_coins = 20

@@ -22,145 +22,146 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.015, 0.020, 0.025, 0.72)
+color = Color(0.015, 0.020, 0.025, 0.76)
 
-[node name="Center" type="CenterContainer" parent="Root"]
+[node name="SafeMargin" type="MarginContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 88
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 88
+theme_override_constants/margin_bottom = 48
 
-[node name="WindowPanel" type="PanelContainer" parent="Root/Center"]
-custom_minimum_size = Vector2(860, 540)
+[node name="WindowPanel" type="PanelContainer" parent="Root/SafeMargin"]
 layout_mode = 2
+theme_type_variation = &"ModalWindow"
 
-[node name="MainVBox" type="VBoxContainer" parent="Root/Center/WindowPanel"]
+[node name="MainVBox" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HeaderRow" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox"]
 layout_mode = 2
 
-[node name="TitleLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox/HeaderRow"]
+[node name="TitleLabel" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.92, 0.84, 0.60, 1)
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"TitleLabel"
 text = "EQUIPMENT & INVENTORY"
 
-[node name="CurrencyLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox/HeaderRow"]
+[node name="CurrencyLabel" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/HeaderRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.90, 0.86, 0.95)
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"SectionLabel"
 text = "◆ 0 Withershards    ● 50 Coins"
 horizontal_alignment = 2
 
-[node name="Columns" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox"]
+[node name="Columns" type="HBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
-[node name="LeftPanel" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns"]
-custom_minimum_size = Vector2(360, 0)
+[node name="LeftPanel" type="PanelContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.85
+theme_type_variation = &"SubPanel"
+
+[node name="LeftVBox" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EquipHeader" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = "EQUIPPED SLOTS (SELECT TO UNEQUIP)"
+
+[node name="EquipList" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatsBox" type="PanelContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"SubPanel"
 
-[node name="LeftVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="EquipHeader" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.78, 0.56, 0.95)
-theme_override_font_sizes/font_size = 13
-text = "EQUIPPED SLOTS (CLICK TO UNEQUIP)"
-
-[node name="EquipList" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="StatsBox" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="StatsLabel" type="RichTextLabel" parent="Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox"]
+[node name="StatsLabel" type="RichTextLabel" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox"]
 layout_mode = 2
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-theme_override_colors/default_color = Color(0.86, 0.88, 0.84, 0.95)
-theme_override_font_sizes/normal_font_size = 13
-theme_override_font_sizes/bold_font_size = 13
+theme_override_font_sizes/normal_font_size = 14
+theme_override_font_sizes/bold_font_size = 14
 text = ""
 
-[node name="RightPanel" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns"]
+[node name="RightPanel" type="PanelContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+size_flags_stretch_ratio = 1.15
+theme_type_variation = &"SubPanel"
 
-[node name="RightVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel"]
+[node name="RightVBox" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TabRow" type="HBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TabRow" type="HBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="GearTabBtn" type="Button" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
+[node name="GearTabBtn" type="Button" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
 text = "GEAR INVENTORY"
 
-[node name="WorldTabBtn" type="Button" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
+[node name="WorldTabBtn" type="Button" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
 text = "WORLD & CONSUMABLES"
 
-[node name="Scroll" type="ScrollContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
+[node name="Scroll" type="ScrollContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+follow_focus = true
 
-[node name="ItemList" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll"]
+[node name="ItemList" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DetailBox" type="PanelContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
+custom_minimum_size = Vector2(0, 118)
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="DetailVBox" type="VBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox"]
+layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="DetailBox" type="PanelContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
-custom_minimum_size = Vector2(0, 108)
+[node name="DetailTitle" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
 layout_mode = 2
-
-[node name="DetailVBox" type="VBoxContainer" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="DetailTitle" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.88, 0.68, 1)
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"SectionLabel"
 text = "Select an item"
 
-[node name="DetailDesc" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
+[node name="DetailDesc" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.80, 0.84, 0.82, 0.90)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.84, 0.86, 0.84, 0.94)
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 text = ""
 
-[node name="DetailStats" type="Label" parent="Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
+[node name="DetailStats" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.54, 0.90, 0.76, 0.96)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.54, 0.92, 0.78, 0.98)
+theme_override_font_sizes/font_size = 13
 text = ""
 
-[node name="HintLabel" type="Label" parent="Root/Center/WindowPanel/MainVBox"]
+[node name="HintLabel" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.70, 0.85)
-theme_override_font_sizes/font_size = 12
-text = "[Click] Equip / Unequip / Use   ·   [I / Esc] Close"
+theme_type_variation = &"HintLabel"
+text = "[Arrows / Click] Navigate & Equip / Use   ·   [I / Esc] Close"
 horizontal_alignment = 1

@@ -1,75 +1,65 @@
 extends CanvasLayer
 
-const HP_BAR_WIDTH: float = 276.0
-const ARCANE_BAR_WIDTH: float = 236.0
-const STAMINA_BAR_WIDTH: float = 252.0
-const RAGE_BAR_WIDTH: float = 216.0
-
 @onready var root_control: Control = $Root
+@onready var lock_on_reticle: LockOnReticle = $Root/LockOnReticle
+@onready var safe_margin: MarginContainer = $Root/SafeMargin
 
-# TOP-LEFT: Vitals (HP, Arcane, Stamina, Rage)
-@onready var hp_value_label: Label = $Root/TopLeft/VBox/HPHeader/HPValueLabel
-@onready var hp_frame: Panel = $Root/TopLeft/VBox/HPFrame
-@onready var hp_trail_fill: ColorRect = $Root/TopLeft/VBox/HPFrame/TrailFill
-@onready var hp_fill: ColorRect = $Root/TopLeft/VBox/HPFrame/HPFill
-@onready var damage_label: Label = $Root/TopLeft/VBox/HPHeader/DamageLabel
+# TOP-LEFT: Vitals (HP, Arcane, Stamina, Rage) + Combat Stance
+@onready var hp_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/HPValueLabel
+@onready var hp_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/TrailFill
+@onready var hp_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/HPFill
+@onready var damage_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/DamageLabel
 
-@onready var arcane_value_label: Label = $Root/TopLeft/VBox/ArcaneHeader/ArcaneValueLabel
-@onready var arcane_frame: Panel = $Root/TopLeft/VBox/ArcaneFrame
-@onready var arcane_trail_fill: ColorRect = $Root/TopLeft/VBox/ArcaneFrame/TrailFill
-@onready var arcane_fill: ColorRect = $Root/TopLeft/VBox/ArcaneFrame/ArcaneFill
+@onready var arcane_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneHeader/ArcaneValueLabel
+@onready var arcane_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/TrailFill
+@onready var arcane_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/ArcaneFill
 
-@onready var stamina_title_label: Label = $Root/TopLeft/VBox/StaminaHeader/TitleLabel
-@onready var stamina_value_label: Label = $Root/TopLeft/VBox/StaminaHeader/StaminaValueLabel
-@onready var stamina_frame: Panel = $Root/TopLeft/VBox/StaminaFrame
-@onready var stamina_trail_fill: ColorRect = $Root/TopLeft/VBox/StaminaFrame/TrailFill
-@onready var stamina_fill: ColorRect = $Root/TopLeft/VBox/StaminaFrame/StaminaFill
+@onready var stamina_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader/TitleLabel
+@onready var stamina_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaHeader/StaminaValueLabel
+@onready var stamina_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/TrailFill
+@onready var stamina_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/StaminaFrame/Inner/StaminaFill
 
-@onready var rage_title_label: Label = $Root/TopLeft/VBox/RageHeader/TitleLabel
-@onready var rage_value_label: Label = $Root/TopLeft/VBox/RageHeader/RageValueLabel
-@onready var rage_frame: Panel = $Root/TopLeft/VBox/RageFrame
-@onready var rage_fill: ColorRect = $Root/TopLeft/VBox/RageFrame/RageFill
-@onready var stance_label: Label = $Root/TopLeft/VBox/StanceLabel
+@onready var rage_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader/TitleLabel
+@onready var rage_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageHeader/RageValueLabel
+@onready var rage_frame: Panel = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame
+@onready var rage_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/RageFrame/Inner/RageFill
+@onready var stance_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StanceLabel
 
 # TOP-RIGHT: Minimap
-@onready var minimap_frame: PanelContainer = $Root/TopRight/VBox/MinimapFrame
-@onready var minimap_widget: MinimapWidget = $Root/TopRight/VBox/MinimapFrame/MinimapWidget
-@onready var zone_label: Label = $Root/TopRight/VBox/ZoneLabel
+@onready var minimap_widget: MinimapWidget = $Root/SafeMargin/HudFrame/TopRight/VBox/MinimapFrame/MinimapWidget
+@onready var zone_label: Label = $Root/SafeMargin/HudFrame/TopRight/VBox/ZoneLabel
 
 # BOTTOM-LEFT: Equipments Cross HUD
-@onready var slot_spell_panel: PanelContainer = $Root/BottomLeft/VBox/CrossGrid/SpellSlot
-@onready var slot_spell_key: Label = $Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/KeyLabel
-@onready var slot_spell_name: Label = $Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/NameLabel
-@onready var slot_spell_bar: ColorRect = $Root/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/AccentBar
+@onready var slot_spell_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/KeyLabel
+@onready var slot_spell_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/NameLabel
+@onready var slot_spell_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/AccentBar
 
-@onready var slot_relic_panel: PanelContainer = $Root/BottomLeft/VBox/CrossGrid/RelicSlot
-@onready var slot_relic_key: Label = $Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow/KeyLabel
-@onready var slot_relic_name: Label = $Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/NameLabel
-@onready var slot_relic_bar: ColorRect = $Root/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/AccentBar
+@onready var slot_relic_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow/KeyLabel
+@onready var slot_relic_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/NameLabel
+@onready var slot_relic_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/AccentBar
 
-@onready var slot_weapon_panel: PanelContainer = $Root/BottomLeft/VBox/CrossGrid/WeaponSlot
-@onready var slot_weapon_key: Label = $Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/KeyLabel
-@onready var slot_weapon_name: Label = $Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/NameLabel
-@onready var slot_weapon_bar: ColorRect = $Root/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/AccentBar
+@onready var slot_weapon_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/KeyLabel
+@onready var slot_weapon_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/NameLabel
+@onready var slot_weapon_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/AccentBar
 
-@onready var slot_item_panel: PanelContainer = $Root/BottomLeft/VBox/CrossGrid/ItemSlot
-@onready var slot_item_key: Label = $Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/KeyLabel
-@onready var slot_item_count: Label = $Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/CountLabel
-@onready var slot_item_name: Label = $Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/NameLabel
-@onready var slot_item_bar: ColorRect = $Root/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/AccentBar
+@onready var slot_item_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/KeyLabel
+@onready var slot_item_count: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/CountLabel
+@onready var slot_item_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/NameLabel
+@onready var slot_item_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/AccentBar
 
-@onready var equip_hint_label: Label = $Root/BottomLeft/VBox/EquipHintLabel
+@onready var equip_hint_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/EquipHintLabel
 
 # BOTTOM-RIGHT: Withershards & Coins
-@onready var currency_panel: PanelContainer = $Root/BottomRight/CurrencyPanel
-@onready var shards_value_label: Label = $Root/BottomRight/CurrencyPanel/VBox/ShardsRow/ValueLabel
-@onready var shards_delta_label: Label = $Root/BottomRight/CurrencyPanel/VBox/ShardsRow/DeltaLabel
-@onready var coins_value_label: Label = $Root/BottomRight/CurrencyPanel/VBox/CoinsRow/ValueLabel
-@onready var coins_delta_label: Label = $Root/BottomRight/CurrencyPanel/VBox/CoinsRow/DeltaLabel
+@onready var shards_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow/ValueLabel
+@onready var shards_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow/DeltaLabel
+@onready var coins_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/ValueLabel
+@onready var coins_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/DeltaLabel
 
-# TOP-CENTER: Atmospheric Event Banner (Shrine Kindled / Rage Unleashed / Loot)
-@onready var banner_panel: PanelContainer = $Root/TopCenter/BannerPanel
-@onready var banner_label: Label = $Root/TopCenter/BannerPanel/BannerLabel
+# TOP-CENTER: Atmospheric Event Banner
+@onready var banner_panel: PanelContainer = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel
+@onready var banner_label: Label = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel/BannerLabel
+
+const BASE_EDGE_MARGIN: int = 22
 
 # Vital states
 var _max_hp: float = 100.0
@@ -93,30 +83,36 @@ var _rage: float = 0.0
 var _rage_active: bool = false
 var _pulse_tick: int = 0
 
-# Rolling HP damage/heal delta
+# Rolling deltas
 var _delta_accum: float = 0.0
 var _delta_is_heal: bool = false
 var _delta_hold_ticks: int = 0
 var _delta_alpha: float = 0.0
 
-# Rolling Currency deltas
 var _shards_delta_accum: int = 0
 var _shards_delta_ticks: int = 0
 var _coins_delta_accum: int = 0
 var _coins_delta_ticks: int = 0
 
-# Banner fade
 var _banner_hold_ticks: int = 0
 var _banner_alpha: float = 0.0
 
 var _using_gamepad: bool = false
 var _in_combat: bool = false
 var _rage_frame_style: StyleBoxFlat
-var _normal_frame_border: Color = Color(0.64, 0.58, 0.44, 0.78)
+var _bound_player: Node = null
 
 
 func _ready() -> void:
-	_build_styles()
+	# Dynamic Rage border accent override (all other frames come cleanly from project Theme!)
+	if rage_frame:
+		_rage_frame_style = StyleBoxFlat.new()
+		_rage_frame_style.bg_color = Color(0.050, 0.056, 0.066, 0.92)
+		_rage_frame_style.border_color = Color(0.76, 0.42, 0.24, 0.80)
+		_rage_frame_style.set_border_width_all(1)
+		_rage_frame_style.set_corner_radius_all(2)
+		rage_frame.add_theme_stylebox_override("panel", _rage_frame_style)
+
 	if damage_label:
 		damage_label.text = ""
 		damage_label.modulate.a = 0.0
@@ -127,78 +123,69 @@ func _ready() -> void:
 	if banner_panel:
 		banner_panel.modulate.a = 0.0
 		banner_panel.visible = false
+
+	# Safe-area inset support on mobile/notched screens (game-ui-ux Pattern 3)
+	if OS.has_feature("mobile"):
+		get_viewport().size_changed.connect(_apply_safe_area)
+		_apply_safe_area.call_deferred()
+
 	_apply_all_bars()
 	_refresh_key_hints()
 	_apply_combat_state()
 
 
-func _build_styles() -> void:
-	for bar_f in [hp_frame, arcane_frame, stamina_frame]:
-		if bar_f:
-			bar_f.add_theme_stylebox_override("panel", _make_bar_style(_normal_frame_border))
-	if rage_frame:
-		_rage_frame_style = _make_bar_style(Color(0.76, 0.42, 0.24, 0.85))
-		rage_frame.add_theme_stylebox_override("panel", _rage_frame_style)
-
-	var frame_box := StyleBoxFlat.new()
-	frame_box.bg_color = Color(0.036, 0.044, 0.052, 0.88)
-	frame_box.border_color = Color(0.66, 0.58, 0.40, 0.76)
-	frame_box.set_border_width_all(1)
-	frame_box.set_corner_radius_all(3)
-	frame_box.shadow_color = Color(0.0, 0.0, 0.0, 0.60)
-	frame_box.shadow_size = 6
-	frame_box.shadow_offset = Vector2(0.0, 2.0)
-
-	if minimap_frame:
-		var mm_style := frame_box.duplicate() as StyleBoxFlat
-		mm_style.content_margin_left = 4.0
-		mm_style.content_margin_right = 4.0
-		mm_style.content_margin_top = 4.0
-		mm_style.content_margin_bottom = 4.0
-		minimap_frame.add_theme_stylebox_override("panel", mm_style)
-
-	if currency_panel:
-		var cur_style := frame_box.duplicate() as StyleBoxFlat
-		cur_style.content_margin_left = 14.0
-		cur_style.content_margin_right = 14.0
-		cur_style.content_margin_top = 9.0
-		cur_style.content_margin_bottom = 9.0
-		currency_panel.add_theme_stylebox_override("panel", cur_style)
-
-	var slot_style := frame_box.duplicate() as StyleBoxFlat
-	slot_style.bg_color = Color(0.042, 0.050, 0.060, 0.88)
-	slot_style.border_color = Color(0.56, 0.52, 0.40, 0.72)
-	slot_style.content_margin_left = 6.0
-	slot_style.content_margin_right = 6.0
-	slot_style.content_margin_top = 5.0
-	slot_style.content_margin_bottom = 5.0
-	for sp in [slot_spell_panel, slot_relic_panel, slot_weapon_panel, slot_item_panel]:
-		if sp:
-			sp.add_theme_stylebox_override("panel", slot_style)
-
-	if banner_panel:
-		var b_style := StyleBoxFlat.new()
-		b_style.bg_color = Color(0.032, 0.042, 0.050, 0.88)
-		b_style.border_color = Color(0.84, 0.72, 0.40, 0.82)
-		b_style.set_border_width_all(1)
-		b_style.set_corner_radius_all(2)
-		b_style.content_margin_left = 22.0
-		b_style.content_margin_right = 22.0
-		b_style.content_margin_top = 8.0
-		b_style.content_margin_bottom = 8.0
-		banner_panel.add_theme_stylebox_override("panel", b_style)
+func bind_player(player: Node, inv: InventorySystem) -> void:
+	# Event-driven HUD binding (game-ui-ux Pattern 5): subscribe once & sync initial state
+	_bound_player = player
+	if player:
+		if player.has_signal("health_changed") and not player.health_changed.is_connected(set_health):
+			player.health_changed.connect(set_health)
+		if player.has_signal("arcane_changed") and not player.arcane_changed.is_connected(set_arcane):
+			player.arcane_changed.connect(set_arcane)
+		if player.has_signal("stamina_changed") and not player.stamina_changed.is_connected(set_stamina):
+			player.stamina_changed.connect(set_stamina)
+		if player.has_signal("rage_changed") and not player.rage_changed.is_connected(set_rage):
+			player.rage_changed.connect(set_rage)
+		if player.has_signal("combat_state_changed") and not player.combat_state_changed.is_connected(set_combat_state):
+			player.combat_state_changed.connect(set_combat_state)
+		if player.has_signal("lock_target_changed") and not player.lock_target_changed.is_connected(set_lock_target):
+			player.lock_target_changed.connect(set_lock_target)
+		if player.has_signal("banner_requested") and not player.banner_requested.is_connected(show_banner):
+			player.banner_requested.connect(show_banner)
+	if inv:
+		if not inv.currency_changed.is_connected(set_currencies):
+			inv.currency_changed.connect(set_currencies)
+		if not inv.quick_slots_changed.is_connected(_on_inventory_quick_slots_changed):
+			inv.quick_slots_changed.connect(_on_inventory_quick_slots_changed)
+		set_currencies(inv.withershards, inv.coins, 0, 0)
+		set_equipment_slots(inv.get_hud_quick_slot_state(), _arcane)
 
 
-func _make_bar_style(border_col: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.050, 0.056, 0.064, 0.90)
-	s.border_color = border_col
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(2)
-	s.shadow_color = Color(0.0, 0.0, 0.0, 0.60)
-	s.shadow_size = 5
-	s.shadow_offset = Vector2(0.0, 2.0)
-	return s
+func _on_inventory_quick_slots_changed() -> void:
+	if _bound_player and is_instance_valid(_bound_player) and "inventory" in _bound_player:
+		var inv: InventorySystem = _bound_player.get("inventory")
+		if inv:
+			set_equipment_slots(inv.get_hud_quick_slot_state(), _arcane)
+
+
+func _apply_safe_area() -> void:
+	if safe_margin == null:
+		return
+	var win := Rect2(DisplayServer.window_get_position(), DisplayServer.window_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var ui_size := get_viewport().get_visible_rect().size
+	if not win.has_area() or ui_size.x <= 0.0 or ui_size.y <= 0.0:
+		return
+	var inner := safe.intersection(win)
+	if not inner.has_area():
+		return
+	var units := ui_size / win.size
+	var first := (inner.position - win.position) * units
+	var last := (win.end - inner.end) * units
+	safe_margin.add_theme_constant_override("margin_left", BASE_EDGE_MARGIN + ceili(first.x))
+	safe_margin.add_theme_constant_override("margin_top", BASE_EDGE_MARGIN + ceili(first.y))
+	safe_margin.add_theme_constant_override("margin_right", BASE_EDGE_MARGIN + ceili(last.x))
+	safe_margin.add_theme_constant_override("margin_bottom", BASE_EDGE_MARGIN + ceili(last.y))
 
 
 func set_hud_visible(show_hud: bool) -> void:
@@ -221,16 +208,9 @@ func set_combat_state(in_combat: bool) -> void:
 	_apply_combat_state()
 
 
-func _apply_combat_state() -> void:
-	if stance_label == null:
-		return
-	var btn := "B" if _using_gamepad else "C / Ctrl"
-	if _in_combat:
-		stance_label.text = "⚔ IN COMBAT  ·  [%s] ROLL" % btn
-		stance_label.add_theme_color_override("font_color", Color(1.0, 0.54, 0.34, 0.96))
-	else:
-		stance_label.text = "EXPLORING  ·  [%s] CROUCH" % btn
-		stance_label.add_theme_color_override("font_color", Color(0.68, 0.78, 0.74, 0.80))
+func set_lock_target(target: Node3D, cam: Camera3D) -> void:
+	if lock_on_reticle:
+		lock_on_reticle.set_lock_target(target, cam)
 
 
 func set_zone_name(text: String) -> void:
@@ -294,6 +274,7 @@ func set_arcane(current_arcane: float, max_arcane: float, spent: bool = false) -
 	elif ratio >= _arcane_trail_ratio:
 		_arcane_trail_ratio = ratio
 	_apply_arcane_bar()
+	_on_inventory_quick_slots_changed()
 
 
 func set_stamina(current_stamina: float, max_stamina: float, exhausted: bool = false, spent: bool = false) -> void:
@@ -360,10 +341,10 @@ func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) 
 	if slot_item_name:
 		var cnt := int(slot_state.get("consumable_count", 0))
 		slot_item_name.text = str(slot_state.get("consumable_name", "NONE"))
-		slot_item_name.modulate.a = 1.0 if cnt > 0 else 0.42
+		slot_item_name.modulate.a = 1.0 if cnt > 0 else 0.44
 		if slot_item_count:
 			slot_item_count.text = "x%d" % cnt
-			slot_item_count.add_theme_color_override("font_color", Color(0.95, 0.92, 0.82) if cnt > 0 else Color(0.68, 0.34, 0.32))
+			slot_item_count.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82) if cnt > 0 else Color(0.84, 0.36, 0.32))
 		if slot_item_bar:
 			slot_item_bar.color = slot_state.get("consumable_color", Color(0.86, 0.30, 0.28))
 
@@ -381,6 +362,18 @@ func _refresh_key_hints() -> void:
 		equip_hint_label.text = "[Start] Inventory" if _using_gamepad else "[I] Inventory"
 
 
+func _apply_combat_state() -> void:
+	if stance_label == null:
+		return
+	var btn := "B" if _using_gamepad else "C / Ctrl"
+	if _in_combat:
+		stance_label.text = "⚔ IN COMBAT  ·  [%s] ROLL" % btn
+		stance_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.34, 0.98))
+	else:
+		stance_label.text = "◎ EXPLORING  ·  [%s] CROUCH" % btn
+		stance_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.78, 0.88))
+
+
 func _update_damage_text() -> void:
 	if damage_label == null:
 		return
@@ -390,7 +383,7 @@ func _update_damage_text() -> void:
 		damage_label.add_theme_color_override("font_color", Color(0.42, 0.96, 0.64))
 	else:
 		damage_label.text = "-%d" % amt
-		damage_label.add_theme_color_override("font_color", Color(1.0, 0.40, 0.34))
+		damage_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.34))
 	damage_label.modulate.a = _delta_alpha
 
 
@@ -403,61 +396,57 @@ func _apply_all_bars() -> void:
 
 func _apply_hp_bar() -> void:
 	var ratio := clampf(_hp / maxf(1.0, _max_hp), 0.0, 1.0)
-	var inner_w := HP_BAR_WIDTH - 4.0
 	if hp_fill:
-		hp_fill.size.x = inner_w * ratio
+		hp_fill.anchor_right = ratio
 	if hp_trail_fill:
-		hp_trail_fill.size.x = inner_w * clampf(_hp_trail_ratio, ratio, 1.0)
+		hp_trail_fill.anchor_right = clampf(_hp_trail_ratio, ratio, 1.0)
 	if hp_value_label:
 		hp_value_label.text = "%d / %d" % [int(ceilf(_hp)), int(roundf(_max_hp))]
 
 
 func _apply_arcane_bar() -> void:
 	var ratio := clampf(_arcane / maxf(1.0, _max_arcane), 0.0, 1.0)
-	var inner_w := ARCANE_BAR_WIDTH - 4.0
 	if arcane_fill:
-		arcane_fill.size.x = inner_w * ratio
+		arcane_fill.anchor_right = ratio
 	if arcane_trail_fill:
-		arcane_trail_fill.size.x = inner_w * clampf(_arcane_trail_ratio, ratio, 1.0)
+		arcane_trail_fill.anchor_right = clampf(_arcane_trail_ratio, ratio, 1.0)
 	if arcane_value_label:
 		arcane_value_label.text = "%d / %d" % [int(floorf(_arcane)), int(roundf(_max_arcane))]
 
 
 func _apply_stamina_bar() -> void:
 	var ratio := clampf(_stamina / maxf(1.0, _max_stamina), 0.0, 1.0)
-	var inner_w := STAMINA_BAR_WIDTH - 4.0
 	if stamina_fill:
-		stamina_fill.size.x = inner_w * ratio
+		stamina_fill.anchor_right = ratio
 		if _stamina_exhausted:
-			stamina_fill.color = Color(0.74, 0.36, 0.18, 1.0)
+			stamina_fill.color = Color(0.80, 0.38, 0.18, 1.0)
 		elif _rage_active:
-			stamina_fill.color = Color(0.46, 0.88, 0.44, 1.0)
+			stamina_fill.color = Color(0.48, 0.90, 0.46, 1.0)
 		else:
-			stamina_fill.color = Color(0.22, 0.62, 0.34, 1.0)
+			stamina_fill.color = Color(0.24, 0.66, 0.36, 1.0)
 	if stamina_trail_fill:
-		stamina_trail_fill.size.x = inner_w * clampf(_stamina_trail_ratio, ratio, 1.0)
+		stamina_trail_fill.anchor_right = clampf(_stamina_trail_ratio, ratio, 1.0)
 	if stamina_title_label:
-		stamina_title_label.text = "STAMINA (EXHAUSTED)" if _stamina_exhausted else "STAMINA"
-		stamina_title_label.add_theme_color_override("font_color", Color(0.96, 0.56, 0.34) if _stamina_exhausted else Color(0.76, 0.84, 0.74, 0.90))
+		stamina_title_label.text = "▸ STAMINA · EXHAUSTED" if _stamina_exhausted else "▸ STAMINA"
+		stamina_title_label.add_theme_color_override("font_color", Color(0.98, 0.58, 0.34) if _stamina_exhausted else Color(0.80, 0.88, 0.78, 0.94))
 	if stamina_value_label:
 		stamina_value_label.text = "%d / %d" % [int(floorf(_stamina)), int(roundf(_max_stamina))]
 
 
 func _apply_rage_bar() -> void:
 	var ratio := clampf(_rage / maxf(1.0, _max_rage), 0.0, 1.0)
-	var inner_w := RAGE_BAR_WIDTH - 4.0
 	if rage_fill:
-		rage_fill.size.x = inner_w * ratio
+		rage_fill.anchor_right = ratio
 		if _rage_active:
 			var pulse := 0.5 + 0.5 * sin(float(_pulse_tick) * 0.42)
-			rage_fill.color = Color(0.96, 0.32, 0.14).lerp(Color(1.0, 0.78, 0.24), pulse)
+			rage_fill.color = Color(0.96, 0.32, 0.14).lerp(Color(1.0, 0.80, 0.26), pulse)
 		else:
-			rage_fill.color = Color(0.80, 0.30, 0.14, 1.0)
+			rage_fill.color = Color(0.84, 0.32, 0.14, 1.0)
 	if _rage_frame_style:
-		_rage_frame_style.border_color = Color(1.0, 0.72, 0.24, 0.98) if _rage_active else Color(0.76, 0.42, 0.24, 0.78)
+		_rage_frame_style.border_color = Color(1.0, 0.76, 0.26, 0.98) if _rage_active else Color(0.76, 0.42, 0.24, 0.80)
 	if rage_title_label:
-		rage_title_label.text = "RAGE · ENHANCED" if _rage_active else "RAGE"
-		rage_title_label.add_theme_color_override("font_color", Color(1.0, 0.76, 0.30) if _rage_active else Color(0.90, 0.66, 0.52, 0.90))
+		rage_title_label.text = "▲ RAGE · ENHANCED" if _rage_active else "▲ RAGE"
+		rage_title_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.32) if _rage_active else Color(0.94, 0.70, 0.54, 0.94))
 	if rage_value_label:
 		rage_value_label.text = "+35% ATK" if _rage_active else "%d%%" % int(roundf(ratio * 100.0))
 
@@ -465,7 +454,6 @@ func _apply_rage_bar() -> void:
 func _physics_process(delta: float) -> void:
 	_pulse_tick += 1
 
-	# Delayed drain trails for HP, Arcane, Stamina
 	var hp_r := clampf(_hp / maxf(1.0, _max_hp), 0.0, 1.0)
 	if _hp_trail_ratio > hp_r:
 		if _hp_trail_hold > 0:
@@ -502,7 +490,6 @@ func _physics_process(delta: float) -> void:
 	if _rage_active:
 		_apply_rage_bar()
 
-	# Damage / Heal delta fade
 	if _delta_hold_ticks > 0:
 		_delta_hold_ticks -= 1
 	elif _delta_alpha > 0.0:
@@ -513,7 +500,6 @@ func _physics_process(delta: float) -> void:
 				damage_label.text = ""
 				_delta_accum = 0.0
 
-	# Currency gain deltas fade
 	if _shards_delta_ticks > 0:
 		_shards_delta_ticks -= 1
 		if _shards_delta_ticks == 0 and shards_delta_label:
@@ -525,7 +511,6 @@ func _physics_process(delta: float) -> void:
 			coins_delta_label.text = ""
 			_coins_delta_accum = 0
 
-	# Banner fade
 	if banner_panel and banner_panel.visible:
 		if _banner_hold_ticks > 0:
 			_banner_hold_ticks -= 1

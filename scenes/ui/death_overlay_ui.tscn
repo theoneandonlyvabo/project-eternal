@@ -31,11 +31,11 @@ anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_top = -54.0
-offset_bottom = 54.0
+offset_top = -56.0
+offset_bottom = 56.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.06, 0.01, 0.015, 0.86)
+color = Color(0.06, 0.01, 0.015, 0.88)
 
 [node name="DiedLabel" type="Label" parent="Root/DiedBand"]
 layout_mode = 1
@@ -44,16 +44,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.76, 0.12, 0.14, 1)
+theme_override_colors/font_color = Color(0.80, 0.14, 0.16, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 54
+theme_override_font_sizes/font_size = 56
 text = "Y O U   D I E D"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CaptionAnchor" type="CenterContainer" parent="Root"]
+[node name="CaptionAnchor" type="MarginContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -61,27 +61,25 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme_override_constants/margin_left = 100
+theme_override_constants/margin_right = 100
 
 [node name="CaptionBox" type="VBoxContainer" parent="Root/CaptionAnchor"]
-custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
+size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="SpeakerLabel" type="Label" parent="Root/CaptionAnchor/CaptionBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.46, 0.84, 0.68, 0.88)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.48, 0.88, 0.70, 0.92)
+theme_override_font_sizes/font_size = 14
 text = "— ETERNA —"
 horizontal_alignment = 1
 
 [node name="CaptionLabel" type="Label" parent="Root/CaptionAnchor/CaptionBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.90, 0.82, 0.96)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 2
+theme_override_colors/font_color = Color(0.94, 0.92, 0.84, 0.98)
 theme_override_font_sizes/font_size = 24
 text = "\"Now is not the time to die, arise.\""
 horizontal_alignment = 1

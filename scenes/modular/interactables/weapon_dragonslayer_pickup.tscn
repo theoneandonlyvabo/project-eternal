@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/weapon_pickup.gd" id="1_wpn"]
+
+[node name="WeaponDragonslayerPickup" type="Node3D"]
+script = ExtResource("1_wpn")
+weapon_id = "dragonslayer"
+weapon_display_name = "Dragonslayer Greatsword"

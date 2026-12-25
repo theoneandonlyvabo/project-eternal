@@ -4,16 +4,16 @@ signal inventory_closed
 signal consumable_used(item_id: String)
 
 @onready var root_control: Control = $Root
-@onready var equip_list: VBoxContainer = $Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/EquipList
-@onready var stats_label: RichTextLabel = $Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox/StatsLabel
-@onready var tab_gear_btn: Button = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/GearTabBtn
-@onready var tab_world_btn: Button = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/WorldTabBtn
-@onready var item_list: VBoxContainer = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll/ItemList
-@onready var detail_title: Label = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailTitle
-@onready var detail_desc: Label = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailDesc
-@onready var detail_stats: Label = $Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailStats
-@onready var currency_label: Label = $Root/Center/WindowPanel/MainVBox/HeaderRow/CurrencyLabel
-@onready var hint_label: Label = $Root/Center/WindowPanel/MainVBox/HintLabel
+@onready var equip_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/EquipList
+@onready var stats_label: RichTextLabel = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox/StatsLabel
+@onready var tab_gear_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/GearTabBtn
+@onready var tab_world_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/WorldTabBtn
+@onready var item_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll/ItemList
+@onready var detail_title: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailTitle
+@onready var detail_desc: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailDesc
+@onready var detail_stats: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailStats
+@onready var currency_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/CurrencyLabel
+@onready var hint_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HintLabel
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
@@ -23,80 +23,21 @@ var _active_tab: String = "gear" # "gear" | "world"
 var _selected_item_id: String = ""
 var _open_guard_ticks: int = 0
 
-var _style_panel: StyleBoxFlat
-var _style_subpanel: StyleBoxFlat
-var _style_btn_normal: StyleBoxFlat
-var _style_btn_selected: StyleBoxFlat
-var _style_tab_active: StyleBoxFlat
-var _style_tab_idle: StyleBoxFlat
+var _equip_buttons: Array[Button] = []
+var _item_buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	_build_styles()
 	if root_control:
 		root_control.visible = false
 	if tab_gear_btn:
+		tab_gear_btn.focus_mode = Control.FOCUS_ALL
 		tab_gear_btn.pressed.connect(func(): _switch_tab("gear"))
+		tab_gear_btn.mouse_entered.connect(func(): tab_gear_btn.grab_focus())
 	if tab_world_btn:
+		tab_world_btn.focus_mode = Control.FOCUS_ALL
 		tab_world_btn.pressed.connect(func(): _switch_tab("world"))
-
-
-func _build_styles() -> void:
-	_style_panel = StyleBoxFlat.new()
-	_style_panel.bg_color = Color(0.032, 0.042, 0.050, 0.94)
-	_style_panel.border_color = Color(0.72, 0.62, 0.40, 0.82)
-	_style_panel.set_border_width_all(1)
-	_style_panel.set_corner_radius_all(3)
-	_style_panel.content_margin_left = 18.0
-	_style_panel.content_margin_right = 18.0
-	_style_panel.content_margin_top = 14.0
-	_style_panel.content_margin_bottom = 14.0
-
-	_style_subpanel = StyleBoxFlat.new()
-	_style_subpanel.bg_color = Color(0.050, 0.062, 0.072, 0.88)
-	_style_subpanel.border_color = Color(0.46, 0.44, 0.36, 0.55)
-	_style_subpanel.set_border_width_all(1)
-	_style_subpanel.set_corner_radius_all(2)
-	_style_subpanel.content_margin_left = 12.0
-	_style_subpanel.content_margin_right = 12.0
-	_style_subpanel.content_margin_top = 10.0
-	_style_subpanel.content_margin_bottom = 10.0
-
-	_style_btn_normal = StyleBoxFlat.new()
-	_style_btn_normal.bg_color = Color(0.075, 0.090, 0.102, 0.72)
-	_style_btn_normal.border_color = Color(0.36, 0.38, 0.36, 0.45)
-	_style_btn_normal.set_border_width_all(1)
-	_style_btn_normal.set_corner_radius_all(2)
-	_style_btn_normal.content_margin_left = 10.0
-	_style_btn_normal.content_margin_right = 10.0
-	_style_btn_normal.content_margin_top = 6.0
-	_style_btn_normal.content_margin_bottom = 6.0
-
-	_style_btn_selected = StyleBoxFlat.new()
-	_style_btn_selected.bg_color = Color(0.42, 0.32, 0.14, 0.42)
-	_style_btn_selected.border_color = Color(0.90, 0.74, 0.38, 0.92)
-	_style_btn_selected.set_border_width_all(1)
-	_style_btn_selected.set_corner_radius_all(2)
-	_style_btn_selected.content_margin_left = 10.0
-	_style_btn_selected.content_margin_right = 10.0
-	_style_btn_selected.content_margin_top = 6.0
-	_style_btn_selected.content_margin_bottom = 6.0
-
-	_style_tab_active = _style_btn_selected.duplicate()
-	_style_tab_idle = _style_btn_normal.duplicate()
-
-	var win := get_node_or_null("Root/Center/WindowPanel") as PanelContainer
-	if win:
-		win.add_theme_stylebox_override("panel", _style_panel)
-	for p in [
-		"Root/Center/WindowPanel/MainVBox/Columns/LeftPanel",
-		"Root/Center/WindowPanel/MainVBox/Columns/RightPanel",
-		"Root/Center/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox",
-		"Root/Center/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox",
-	]:
-		var pc := get_node_or_null(p) as PanelContainer
-		if pc:
-			pc.add_theme_stylebox_override("panel", _style_subpanel)
+		tab_world_btn.mouse_entered.connect(func(): tab_world_btn.grab_focus())
 
 
 func open_menu(inv: InventorySystem, rage_active: bool, using_gamepad: bool) -> void:
@@ -107,7 +48,7 @@ func open_menu(inv: InventorySystem, rage_active: bool, using_gamepad: bool) -> 
 	_open_guard_ticks = 4
 	if root_control:
 		root_control.visible = true
-	_refresh_all()
+	_refresh_all("items", 0)
 
 
 func close_menu() -> void:
@@ -119,6 +60,14 @@ func close_menu() -> void:
 	inventory_closed.emit()
 
 
+func get_default_focus_control() -> Control:
+	if not _item_buttons.is_empty():
+		return _item_buttons[0]
+	if not _equip_buttons.is_empty():
+		return _equip_buttons[0]
+	return tab_gear_btn
+
+
 func set_input_mode(using_gamepad: bool) -> void:
 	_using_gamepad = using_gamepad
 	if is_open:
@@ -126,21 +75,24 @@ func set_input_mode(using_gamepad: bool) -> void:
 
 
 func _switch_tab(tab_name: String) -> void:
+	if _active_tab == tab_name and not _item_buttons.is_empty():
+		_item_buttons[0].grab_focus()
+		return
 	_active_tab = tab_name
 	_selected_item_id = ""
-	_refresh_all()
+	_refresh_all("items", 0)
 
 
 func _update_hint() -> void:
 	if hint_label == null:
 		return
 	if _using_gamepad:
-		hint_label.text = "[Click / A] Equip or Use   ·   [Start / B] Close   ·   D-Pad Quick-Slots in HUD"
+		hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Equip / Use   ·   [LB / RB] Switch Tab   ·   [B / Start] Close"
 	else:
-		hint_label.text = "[Click] Equip / Unequip / Use   ·   [I / Esc] Close   ·   [1-4] Quick-Slots in HUD"
+		hint_label.text = "[Arrows / Click] Navigate & Equip / Use   ·   [Tab] Switch Column   ·   [I / Esc] Close"
 
 
-func _refresh_all() -> void:
+func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
 	if _inventory == null:
 		return
 	_update_hint()
@@ -155,25 +107,27 @@ func _refresh_all() -> void:
 
 	if tab_gear_btn and tab_world_btn:
 		var g_active := _active_tab == "gear"
-		tab_gear_btn.add_theme_stylebox_override("normal", _style_tab_active if g_active else _style_tab_idle)
-		tab_gear_btn.add_theme_stylebox_override("hover", _style_tab_active if g_active else _style_tab_idle)
-		tab_world_btn.add_theme_stylebox_override("normal", _style_tab_idle if g_active else _style_tab_active)
-		tab_world_btn.add_theme_stylebox_override("hover", _style_tab_idle if g_active else _style_tab_active)
+		tab_gear_btn.theme_type_variation = &"TabActiveButton" if g_active else &""
+		tab_world_btn.theme_type_variation = &"" if g_active else &"TabActiveButton"
 
 	_rebuild_equipment_slots()
 	_rebuild_stats_readout()
 	_rebuild_inventory_list()
+	_wire_focus_neighbors()
 	_update_detail_panel()
+	_restore_focus(focus_column, focus_idx)
 
 
 func _rebuild_equipment_slots() -> void:
 	if equip_list == null or _inventory == null:
 		return
 	for c in equip_list.get_children():
+		equip_list.remove_child(c)
 		c.queue_free()
+	_equip_buttons.clear()
 
-	for raw_slot in InventorySystem.SLOT_ORDER:
-		var slot: String = str(raw_slot)
+	for i in range(InventorySystem.SLOT_ORDER.size()):
+		var slot: String = str(InventorySystem.SLOT_ORDER[i])
 		var iid := str(_inventory.equipped.get(slot, ""))
 		var def := _inventory.get_item_def(iid)
 		var slot_title := str(InventorySystem.SLOT_LABELS.get(slot, slot.capitalize()))
@@ -181,46 +135,46 @@ func _rebuild_equipment_slots() -> void:
 
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.text = "%-11s  |  %s" % [slot_title, item_name]
-		var col: Color = def.get("color", Color(0.58, 0.60, 0.58)) if not def.is_empty() else Color(0.54, 0.56, 0.56)
+		btn.text = "%-11s | %s" % [slot_title, item_name]
+		var col: Color = def.get("color", Color(0.62, 0.64, 0.62)) if not def.is_empty() else Color(0.58, 0.60, 0.60)
 		btn.add_theme_color_override("font_color", col)
-		btn.add_theme_color_override("font_hover_color", Color(0.98, 0.92, 0.72))
-		btn.add_theme_stylebox_override("normal", _style_btn_normal)
-		btn.add_theme_stylebox_override("hover", _style_btn_selected)
-		btn.add_theme_stylebox_override("pressed", _style_btn_selected)
 
 		var captured_slot: String = slot
 		var captured_id: String = iid
-		btn.mouse_entered.connect(func():
+		var captured_idx: int = i
+		btn.focus_entered.connect(func():
 			if not captured_id.is_empty():
 				_selected_item_id = captured_id
 				_update_detail_panel()
 		)
+		btn.mouse_entered.connect(func():
+			btn.grab_focus()
+		)
 		btn.pressed.connect(func():
 			if not captured_id.is_empty():
 				_inventory.unequip_slot(captured_slot)
-				_refresh_all()
+				_refresh_all("equip", captured_idx)
 		)
 		equip_list.add_child(btn)
+		_equip_buttons.append(btn)
 
 
 func _rebuild_stats_readout() -> void:
 	if stats_label == null or _inventory == null:
 		return
 	var st := _inventory.get_effective_stats(_rage_active)
-	var rage_tag := "  [color=#ff8a36][b][RAGE ENHANCED][/b][/color]" if _rage_active else ""
+	var rage_tag := "  [color=#ff8a36][b][▲ RAGE ENHANCED][/b][/color]" if _rage_active else ""
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
 	var regen_pct := int(roundf(float(st["stamina_regen_mult"]) * 100.0))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
 
 	stats_label.text = (
-		"[color=#d8cfa8][b]CORE STATS[/b][/color]%s\n"
+		"[color=#e8d290][b]CORE STATS[/b][/color]%s\n"
 		+ "Vitality: [b]%d[/b]   Endurance: [b]%d[/b]\n"
 		+ "Strength: [b]%d[/b]   Magicka: [b]%d[/b]\n"
-		+ "[color=#88989a]──────────────────────────[/color]\n"
+		+ "[color=#788a8c]────────────────────────────[/color]\n"
 		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
 		+ "Max Stamina: [b]%d[/b]   Stamina Regen: [b]%d%%[/b]\n"
 		+ "Attack Power: [b]%d%%[/b]   Damage Mit: [b]%d%%[/b]\n"
@@ -240,32 +194,40 @@ func _rebuild_inventory_list() -> void:
 	if item_list == null or _inventory == null:
 		return
 	for c in item_list.get_children():
+		item_list.remove_child(c)
 		c.queue_free()
+	_item_buttons.clear()
 
 	if _active_tab == "gear":
 		if _inventory.gear_items.is_empty():
 			_add_empty_row("No gear carried.")
 			return
-		for iid in _inventory.gear_items:
+		for i in range(_inventory.gear_items.size()):
+			var iid: String = _inventory.gear_items[i]
 			var def := _inventory.get_item_def(iid)
 			if def.is_empty():
 				continue
 			var slot := str(def.get("slot", ""))
 			var is_eq := str(_inventory.equipped.get(slot, "")) == iid
 			var slot_tag := str(InventorySystem.SLOT_LABELS.get(slot, slot)).to_upper()
-			var eq_mark := " [EQUIPPED]" if is_eq else ""
-			var btn := _make_item_row("[%s] %s%s" % [slot_tag, str(def.get("name", iid)), eq_mark], def.get("color", Color.WHITE), iid == _selected_item_id or is_eq)
-			var captured_id := iid
-			btn.mouse_entered.connect(func():
+			var eq_mark := "  ◆ EQUIPPED" if is_eq else ""
+			var btn := _make_item_row("[%s] %s%s" % [slot_tag, str(def.get("name", iid)), eq_mark], def.get("color", Color.WHITE))
+			var captured_id: String = iid
+			var captured_idx: int = i
+			btn.focus_entered.connect(func():
 				_selected_item_id = captured_id
 				_update_detail_panel()
+			)
+			btn.mouse_entered.connect(func():
+				btn.grab_focus()
 			)
 			btn.pressed.connect(func():
 				_selected_item_id = captured_id
 				_inventory.toggle_equip_gear(captured_id)
-				_refresh_all()
+				_refresh_all("items", captured_idx)
 			)
 			item_list.add_child(btn)
+			_item_buttons.append(btn)
 			if _selected_item_id.is_empty():
 				_selected_item_id = iid
 	else:
@@ -273,20 +235,24 @@ func _rebuild_inventory_list() -> void:
 		if keys.is_empty():
 			_add_empty_row("No world items or consumables.")
 			return
-		for raw_k in keys:
-			var iid := str(raw_k)
+		for i in range(keys.size()):
+			var iid: String = str(keys[i])
 			var def := _inventory.get_item_def(iid)
 			if def.is_empty():
 				continue
 			var cnt := _inventory.get_item_count(iid)
 			var is_cons := str(def.get("slot", "")) == "consumable"
-			var active_mark := " [QUICK-SLOT]" if (is_cons and _inventory.active_consumable_id == iid) else ""
+			var active_mark := "  ◆ QUICK-SLOT" if (is_cons and _inventory.active_consumable_id == iid) else ""
 			var kind_tag := "USE" if is_cons else "KEY"
-			var btn := _make_item_row("[%s] %s  x%d%s" % [kind_tag, str(def.get("name", iid)), cnt, active_mark], def.get("color", Color.WHITE), iid == _selected_item_id)
-			var captured_id := iid
-			btn.mouse_entered.connect(func():
+			var btn := _make_item_row("[%s] %s  x%d%s" % [kind_tag, str(def.get("name", iid)), cnt, active_mark], def.get("color", Color.WHITE))
+			var captured_id: String = iid
+			var captured_idx: int = i
+			btn.focus_entered.connect(func():
 				_selected_item_id = captured_id
 				_update_detail_panel()
+			)
+			btn.mouse_entered.connect(func():
+				btn.grab_focus()
 			)
 			btn.pressed.connect(func():
 				_selected_item_id = captured_id
@@ -295,33 +261,77 @@ func _rebuild_inventory_list() -> void:
 					_inventory.quick_slots_changed.emit()
 					if cnt > 0:
 						consumable_used.emit(captured_id)
-				_refresh_all()
+				_refresh_all("items", captured_idx)
 			)
 			item_list.add_child(btn)
+			_item_buttons.append(btn)
 			if _selected_item_id.is_empty():
 				_selected_item_id = iid
 
 
-func _make_item_row(label_text: String, tint: Color, highlight: bool) -> Button:
+func _wire_focus_neighbors() -> void:
+	var first_item: Control = _item_buttons[0] if not _item_buttons.is_empty() else tab_gear_btn
+	var first_equip: Control = _equip_buttons[0] if not _equip_buttons.is_empty() else tab_gear_btn
+
+	# Tabs row wiring
+	if tab_gear_btn and tab_world_btn:
+		tab_gear_btn.focus_neighbor_right = tab_world_btn.get_path()
+		tab_world_btn.focus_neighbor_left = tab_gear_btn.get_path()
+		tab_gear_btn.focus_neighbor_left = first_equip.get_path()
+		if not _item_buttons.is_empty():
+			tab_gear_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
+			tab_world_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
+
+	# Left column (Equipment slots): vertical wrap + right jumps into inventory list
+	for i in range(_equip_buttons.size()):
+		var b := _equip_buttons[i]
+		var prev_b := _equip_buttons[wrapi(i - 1, 0, _equip_buttons.size())]
+		var next_b := _equip_buttons[wrapi(i + 1, 0, _equip_buttons.size())]
+		b.focus_neighbor_top = prev_b.get_path()
+		b.focus_neighbor_bottom = next_b.get_path()
+		var right_target: Control = _item_buttons[mini(i, _item_buttons.size() - 1)] if not _item_buttons.is_empty() else tab_gear_btn
+		b.focus_neighbor_right = right_target.get_path()
+
+	# Right column (Item list): vertical nav (top goes to active tab, bottom wraps) + left jumps to equipment slots
+	var active_tab_btn := tab_gear_btn if _active_tab == "gear" else tab_world_btn
+	for i in range(_item_buttons.size()):
+		var b := _item_buttons[i]
+		b.focus_neighbor_top = active_tab_btn.get_path() if i == 0 else _item_buttons[i - 1].get_path()
+		b.focus_neighbor_bottom = _item_buttons[i + 1].get_path() if i < _item_buttons.size() - 1 else active_tab_btn.get_path()
+		if not _equip_buttons.is_empty():
+			b.focus_neighbor_left = _equip_buttons[mini(i, _equip_buttons.size() - 1)].get_path()
+
+
+func _restore_focus(column: String, idx: int) -> void:
+	if not is_open:
+		return
+	var target: Control = null
+	if column == "equip" and not _equip_buttons.is_empty():
+		target = _equip_buttons[clampi(idx, 0, _equip_buttons.size() - 1)]
+	elif not _item_buttons.is_empty():
+		target = _item_buttons[clampi(idx, 0, _item_buttons.size() - 1)]
+	elif not _equip_buttons.is_empty():
+		target = _equip_buttons[0]
+	else:
+		target = tab_gear_btn
+	if target and target.is_inside_tree():
+		target.grab_focus()
+
+
+func _make_item_row(label_text: String, tint: Color) -> Button:
 	var btn := Button.new()
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 14)
 	btn.text = label_text
 	btn.add_theme_color_override("font_color", tint)
-	btn.add_theme_color_override("font_hover_color", Color(0.98, 0.92, 0.72))
-	btn.add_theme_stylebox_override("normal", _style_btn_selected if highlight else _style_btn_normal)
-	btn.add_theme_stylebox_override("hover", _style_btn_selected)
-	btn.add_theme_stylebox_override("pressed", _style_btn_selected)
 	return btn
 
 
 func _add_empty_row(msg: String) -> void:
 	var lbl := Label.new()
 	lbl.text = msg
-	lbl.add_theme_color_override("font_color", Color(0.60, 0.62, 0.60))
-	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.theme_type_variation = &"HintLabel"
 	item_list.add_child(lbl)
 
 
@@ -331,7 +341,7 @@ func _update_detail_panel() -> void:
 	var def := _inventory.get_item_def(_selected_item_id)
 	if def.is_empty():
 		detail_title.text = "Select an item"
-		detail_desc.text = "Click an equipment slot to unequip, or pick an item on the right."
+		detail_desc.text = "Select an equipment slot to unequip, or pick an item on the right."
 		detail_stats.text = ""
 		return
 
@@ -364,9 +374,17 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_inventory") or event.is_action_pressed("ui_cancel"):
 		close_menu()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B:
-		close_menu()
-		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.pressed:
+		var jb := (event as InputEventJoypadButton).button_index
+		if jb == JOY_BUTTON_B:
+			close_menu()
+			get_viewport().set_input_as_handled()
+		elif jb == JOY_BUTTON_LEFT_SHOULDER:
+			_switch_tab("gear")
+			get_viewport().set_input_as_handled()
+		elif jb == JOY_BUTTON_RIGHT_SHOULDER:
+			_switch_tab("world")
+			get_viewport().set_input_as_handled()
 
 
 func _physics_process(_delta: float) -> void:
