@@ -10,6 +10,7 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 @export var is_sparring_ai: bool = false
 @export var has_vision_cone: bool = false
 @export var max_hp: float = 100.0
+@export var max_poise: float = 65.0
 @export var body_weight: float = 78.0
 @export var gear_weight: float = 0.0
 @export var move_speed: float = 2.4
@@ -29,6 +30,10 @@ const BAR_WIDTH: float = 1.12
 const BAR_HEIGHT: float = 0.095
 
 var hp: float = 100.0
+var poise: float = 65.0
+var _poise_regen_delay: int = 0
+var _riposte_open_ticks: int = 0
+var _riposte_orb: MeshInstance3D = null
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _body_col: CollisionShape3D = null
 var _is_dead: bool = false
@@ -46,6 +51,9 @@ var _vision_cone_mat: StandardMaterial3D = null
 var _hurtbox_vis: MeshInstance3D = null
 var _attack_hitbox_vis: MeshInstance3D = null
 var _hurt_flash_ticks: int = 0
+var _hit_flash_ticks: int = 0
+var _hit_flash_mat: StandardMaterial3D = null
+var _flash_meshes: Array[MeshInstance3D] = []
 var _current_anim: StringName = &""
 var _player_ref: Node3D = null
 
@@ -82,9 +90,50 @@ var _last_impact_mini_staggered: bool = false
 func _ready() -> void:
 	add_to_group("enemies")
 	hp = max_hp
+	poise = max_poise
 	_spawn_pos = global_position
 	_spawn_yaw = rotation.y
 	_build_body()
+
+
+func is_riposte_vulnerable() -> bool:
+	return not _is_dead and _riposte_open_ticks > 0
+
+
+func get_riposte_range() -> float:
+	return 2.65
+
+
+func enter_riposte_vulnerable(banner_txt: String = "STANCE BROKEN! [R1] RIPOSTE", duration_ticks: int = 90) -> void:
+	if _is_dead:
+		return
+	_state = "riposte_open"
+	_state_ticks = duration_ticks
+	_riposte_open_ticks = duration_ticks
+	_telegraph_orb.visible = false
+	if _riposte_orb:
+		_riposte_orb.visible = true
+	_set_status(banner_txt, Color(1.0, 0.90, 0.32), duration_ticks)
+	if _anim_player and _anim_player.has_animation(&"MeleeLib/Parried"):
+		_play_anim(&"MeleeLib/Parried", 0.08, 0.72, true)
+	else:
+		_play_anim(&"MeleeLib/Hurt2", 0.08, 0.75, true)
+
+
+func on_parried_by_player(_actor: Node3D = null) -> void:
+	# Normal enemy: 1 clean parry immediately opens for Riposte Counter!
+	enter_riposte_vulnerable("PARRIED! [R1] RIPOSTE", 90)
+
+
+func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+	if _is_dead:
+		return
+	_riposte_open_ticks = 0
+	poise = max_poise
+	if _riposte_orb:
+		_riposte_orb.visible = false
+	_set_status("RIPOSTE CRIT! -%d" % int(roundf(damage)), Color(1.0, 0.88, 0.30), 54)
+	take_hit(damage, attacker, impact, global_position + Vector3(0.0, 1.25, 0.0), Vector3.ZERO)
 
 
 func is_dead() -> bool:
@@ -105,6 +154,32 @@ func was_last_hit_pushed_back() -> bool:
 
 func was_last_hit_mini_staggered() -> bool:
 	return _last_impact_mini_staggered
+
+
+func is_hit_flashing() -> bool:
+	return _hit_flash_ticks > 0
+
+
+func _init_hit_flash_material() -> void:
+	_hit_flash_mat = StandardMaterial3D.new()
+	_hit_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hit_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hit_flash_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.96)
+
+
+func _trigger_hit_flash(ticks: int = 5) -> void:
+	_hit_flash_ticks = maxi(_hit_flash_ticks, ticks)
+	_sync_hit_flash()
+
+
+func _sync_hit_flash() -> void:
+	var active := _hit_flash_ticks > 0 and _hit_flash_mat != null
+	if active:
+		var alpha := 0.96 if (_hit_flash_ticks >= 3 or _hit_stop_ticks > 0) else clampf(float(_hit_flash_ticks) / 3.0, 0.0, 0.96)
+		_hit_flash_mat.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+	for mi in _flash_meshes:
+		if is_instance_valid(mi):
+			mi.material_overlay = _hit_flash_mat if active else null
 
 
 func is_engaged_with_player() -> bool:
@@ -229,6 +304,11 @@ func reset_for_shrine_respawn() -> void:
 	_detect_ticks = 0
 	_lose_sight_ticks = 0
 	hp = max_hp
+	poise = max_poise
+	_poise_regen_delay = 0
+	_riposte_open_ticks = 0
+	if _riposte_orb:
+		_riposte_orb.visible = false
 	_trail_ratio = 1.0
 	_trail_hold_ticks = 0
 	_damage_accum = 0.0
@@ -240,6 +320,8 @@ func reset_for_shrine_respawn() -> void:
 	_cooldown_ticks = 0
 	_status_clear_ticks = 0
 	_hurt_flash_ticks = 0
+	_hit_flash_ticks = 0
+	_sync_hit_flash()
 	_hit_stop_ticks = 0
 	_pushback_vel = Vector3.ZERO
 	_pushback_ticks = 0
@@ -284,6 +366,8 @@ func _build_body() -> void:
 	model.name = "Model"
 	_visual.add_child(model)
 
+	_flash_meshes.clear()
+	_init_hit_flash_material()
 	var skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
 	if skel:
 		var skin_mat := StandardMaterial3D.new()
@@ -308,17 +392,20 @@ func _build_body() -> void:
 		if helm:
 			helm.visible = armor_visible
 			helm.set_surface_override_material(0, armor_mat)
+			_flash_meshes.append(helm)
 
 		var armor := skel.get_node_or_null("Armor") as MeshInstance3D
 		if armor:
 			armor.visible = armor_visible
 			armor.set_surface_override_material(0, armor_mat)
+			_flash_meshes.append(armor)
 
 		var body_mesh := skel.get_node_or_null("MannyQuinn") as MeshInstance3D
 		if body_mesh:
 			body_mesh.set_surface_override_material(0, skin_mat)
 			if body_mesh.get_surface_override_material_count() > 1:
 				body_mesh.set_surface_override_material(1, cloth_mat)
+			_flash_meshes.append(body_mesh)
 
 	_anim_player = model.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if _anim_player:
@@ -348,6 +435,25 @@ func _build_body() -> void:
 	_telegraph_orb.position = Vector3(0.0, 1.55, 0.45)
 	_telegraph_orb.visible = false
 	_visual.add_child(_telegraph_orb)
+
+	# Bright golden Riposte / Stance-Break glint right on enemy chest!
+	_riposte_orb = MeshInstance3D.new()
+	var rm := SphereMesh.new()
+	rm.radius = 0.22
+	rm.height = 0.44
+	rm.radial_segments = 8
+	rm.rings = 4
+	_riposte_orb.mesh = rm
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.92, 0.42)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.82, 0.22)
+	rmat.emission_energy_multiplier = 4.2
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_riposte_orb.material_override = rmat
+	_riposte_orb.position = Vector3(0.0, 1.24, 0.26)
+	_riposte_orb.visible = false
+	_visual.add_child(_riposte_orb)
 
 	# Ground-projected Vision Cone wedge for readable stealth / 2s detection zone
 	if has_vision_cone:
@@ -563,10 +669,11 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			_detect_ticks = detect_time_ticks
 			_lose_sight_ticks = 0
 
-	# Spawn PSX pixelated blood particle burst + low-poly droplets + floor splat
+	# Spawn brutal PSX pixelated blood explosion + gore chunks + drenched floor pools
 	var blood_pos := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 1.08, 0.0))
 	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
-	var blood_intensity := clampf(damage / 26.0, 0.75, 1.75)
+	var is_rip_vfx := bool(impact.get("is_riposte", false))
+	var blood_intensity := clampf(1.25 + damage / 22.0 + (0.75 if is_rip_vfx else 0.0) + (0.45 if hp <= 0.0 else 0.0), 1.15, 2.60)
 	PsxBloodBurstScript.spawn_at(vfx_parent, blood_pos, strike_dir, blood_intensity)
 
 	# Dual-side Hit-Stop (1..5 frames @ 30 TPS) & Weight-Based Pushback Calculator
@@ -592,6 +699,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 
 	_telegraph_orb.visible = false
 	_hurt_flash_ticks = 6 + hs_frames
+	_trigger_hit_flash(4 + hs_frames)
 
 	if hp <= 0.0:
 		if is_sparring_ai:
@@ -621,8 +729,26 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 				attacker.grant_currency(15, 0)
 
 	var is_mini_stagger := bool(impact.get("mini_stagger", false))
+	var is_riposte_hit := bool(impact.get("is_riposte", false))
 	_last_impact_mini_staggered = is_mini_stagger
-	if is_mini_stagger:
+
+	# Poise / Stance Break tracking (non-riposte hits drain poise; breaking poise opens enemy to Riposte!)
+	var poise_dmg := float(impact.get("poise_damage", 18.0))
+	if not is_riposte_hit and _riposte_open_ticks <= 0 and poise_dmg > 0.0:
+		poise = maxf(0.0, poise - poise_dmg)
+		_poise_regen_delay = 120 # 4.0s grace before poise recovers
+		if poise <= 0.0:
+			poise = max_poise
+			enter_riposte_vulnerable("STANCE BROKEN! [R1] RIPOSTE", 90)
+			if _anim_player and _hit_stop_ticks > 0:
+				_anim_player.speed_scale = 0.0
+			return
+
+	if is_riposte_hit:
+		_state = "staggered"
+		_state_ticks = 26
+		_play_anim(&"MeleeLib/Hurt2", 0.06, 0.90, true)
+	elif is_mini_stagger:
 		_state = "staggered"
 		_state_ticks = 22
 		_set_status("MINI-STAGGER!", Color(1.0, 0.90, 0.44), 28)
@@ -636,6 +762,11 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 
 
 func _physics_process(delta: float) -> void:
+	if _hit_flash_ticks > 0:
+		if _hit_stop_ticks <= 0:
+			_hit_flash_ticks -= 1
+		_sync_hit_flash()
+
 	if _is_dead:
 		if _hurtbox_vis:
 			_hurtbox_vis.visible = false
@@ -677,11 +808,33 @@ func _physics_process(delta: float) -> void:
 		_cooldown_ticks -= 1
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
+	if _poise_regen_delay > 0:
+		_poise_regen_delay -= 1
+	elif poise < max_poise and _riposte_open_ticks <= 0:
+		poise = minf(max_poise, poise + 14.0 * delta)
 
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		_player_ref = get_tree().root.find_child("Player", true, false) as Node3D
 
 	_update_vision_and_alert()
+
+	if _state == "riposte_open":
+		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		_riposte_open_ticks -= 1
+		if _riposte_orb:
+			var sc := 0.85 + 0.30 * sin(float(_riposte_open_ticks) * 0.45)
+			_riposte_orb.scale = Vector3(sc, sc, sc)
+			_riposte_orb.visible = _riposte_open_ticks > 0
+		if _riposte_open_ticks <= 0:
+			_state = "idle"
+			if _riposte_orb:
+				_riposte_orb.visible = false
+			_play_anim(&"UAL/Idle", 0.20, 1.0)
+		move_and_slide()
+		_sync_health_bar(delta)
+		_update_hitbox_visuals()
+		return
 
 	if _state == "hurt" or _state == "staggered":
 		if _pushback_ticks > 0:
@@ -756,10 +909,7 @@ func _step_sparring_ai(delta: float) -> void:
 					if outcome == "dodged":
 						_set_status("DODGED (i-frame!)", Color(0.35, 1.0, 0.68), 42)
 					elif outcome == "parried":
-						_set_status("PARRIED!", Color(1.0, 0.90, 0.32), 54)
-						_state = "staggered"
-						_state_ticks = 34
-						_play_anim(&"MeleeLib/Hurt2", 0.08, 0.85, true)
+						# Handled cleanly via player.take_hit() -> on_parried_by_player() (1 clean parry opens Riposte!)
 						return
 					elif outcome == "blocked":
 						_set_status("BLOCKED!", Color(0.68, 0.86, 1.0), 36)

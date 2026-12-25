@@ -25,6 +25,8 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 @export var boss_subtitle: String = "COLOSSUS OF WITHERED STONE"
 @export var boss_scale_ratio: float = 5.0 # ~5x player scale -> drives proportional Boss Fight camera zoom-out!
 @export var max_hp: float = 1000.0
+@export var max_poise: float = 140.0
+@export var parries_to_break: int = 3 # Big enemy/boss requires 3 clean parries (or poise break) before Riposte opens!
 @export var body_weight: float = 520.0
 @export var gear_weight: float = 130.0
 @export var move_speed: float = 1.95
@@ -53,6 +55,11 @@ const JUMP_SMASH_APEX: float = 4.8
 const JUMP_SMASH_DAMAGE: float = 40.0
 
 var hp: float = 1000.0
+var poise: float = 140.0
+var _poise_regen_delay: int = 0
+var _parry_count: int = 0
+var _riposte_open_ticks: int = 0
+var _riposte_orb: MeshInstance3D = null
 var _is_dead: bool = false
 var _encounter_active: bool = false
 var _spawn_pos: Vector3 = Vector3.ZERO
@@ -77,6 +84,9 @@ var _state_tick: int = 0
 var _cooldown_ticks: int = 0
 var _hit_stop_ticks: int = 0
 var _hurt_flash_ticks: int = 0
+var _hit_flash_ticks: int = 0
+var _hit_flash_mat: StandardMaterial3D = null
+var _flash_meshes: Array[MeshInstance3D] = []
 var _walk_phase: float = 0.0
 var _idle_phase: float = 0.0
 var _hit_applied: bool = false
@@ -93,12 +103,82 @@ var _jump_target_pos: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	hp = max_hp
+	poise = max_poise
 	_spawn_pos = global_position
 	_spawn_yaw = rotation.y
 	_build_boss()
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
 		add_to_group("bosses")
+
+
+func is_riposte_vulnerable() -> bool:
+	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0
+
+
+func get_riposte_range() -> float:
+	return 5.0
+
+
+func get_parry_count() -> int:
+	return _parry_count
+
+
+func on_parried_by_player(player: Node3D = null) -> void:
+	_on_parried_by_player(player)
+
+
+func _on_parried_by_player(player: Node3D) -> void:
+	if _is_dead or _state == "riposte_open":
+		return
+	_parry_count += 1
+	_poise_regen_delay = 180
+	poise = maxf(0.0, poise - (max_poise / float(maxi(1, parries_to_break))))
+	_hide_all_telegraphs()
+	_hit_applied = true
+	_spawn_rock_chips(global_position + Vector3(0.0, 2.5, 0.0), Vector3.UP, 10)
+	if _parry_count >= parries_to_break or poise <= 0.0:
+		_enter_boss_riposte_open(player)
+	else:
+		# Recoil briefly — needs more parries before colossal boss kneels for Riposte!
+		_mini_stagger_ticks = 14
+		_state = "chase"
+		_state_tick = 0
+		_cooldown_ticks = 22
+		if player and player.has_signal("banner_requested"):
+			player.banner_requested.emit("PARRY %d/%d  ·  STANCE CRACKING" % [_parry_count, parries_to_break], Color(1.0, 0.88, 0.44), 48)
+
+
+func _enter_boss_riposte_open(actor: Node3D = null) -> void:
+	_parry_count = 0
+	poise = max_poise
+	_state = "riposte_open"
+	_state_tick = 0
+	_riposte_open_ticks = 105 # 3.5s kneeling stagger window!
+	_mini_stagger_ticks = 0
+	_hide_all_telegraphs()
+	if _riposte_orb:
+		_riposte_orb.visible = true
+	_spawn_rock_chips(global_position + Vector3(0.0, 3.0, 0.0), Vector3.UP, 14)
+	var target_p: Node3D = actor if actor != null else _player_ref
+	if target_p and target_p.has_signal("banner_requested"):
+		target_p.banner_requested.emit("STANCE BROKEN  ·  [R1] RIPOSTE!", Color(1.0, 0.92, 0.36), 75)
+
+
+func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary) -> void:
+	if _is_dead:
+		return
+	_riposte_open_ticks = 0
+	_parry_count = 0
+	poise = max_poise
+	_state = "chase"
+	_state_tick = 0
+	_cooldown_ticks = 30
+	if _riposte_orb:
+		_riposte_orb.visible = false
+	if attacker and attacker.has_signal("banner_requested"):
+		attacker.banner_requested.emit("CRITICAL RIPOSTE  ·  -%d" % int(roundf(damage)), Color(1.0, 0.86, 0.32), 62)
+	take_hit(damage, attacker, impact, global_position + Vector3(0.0, 2.4, 0.0), Vector3.ZERO)
 
 
 func is_boss() -> bool:
@@ -150,6 +230,32 @@ func was_last_hit_mini_staggered() -> bool:
 	return _last_impact_mini_staggered
 
 
+func is_hit_flashing() -> bool:
+	return _hit_flash_ticks > 0
+
+
+func _init_hit_flash_material() -> void:
+	_hit_flash_mat = StandardMaterial3D.new()
+	_hit_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hit_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_hit_flash_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.94)
+
+
+func _trigger_hit_flash(ticks: int = 5) -> void:
+	_hit_flash_ticks = maxi(_hit_flash_ticks, ticks)
+	_sync_hit_flash()
+
+
+func _sync_hit_flash() -> void:
+	var active := _hit_flash_ticks > 0 and _hit_flash_mat != null
+	if active:
+		var alpha := 0.94 if (_hit_flash_ticks >= 3 or _hit_stop_ticks > 0) else clampf(float(_hit_flash_ticks) / 3.0, 0.0, 0.94)
+		_hit_flash_mat.albedo_color = Color(1.0, 1.0, 1.0, alpha)
+	for mi in _flash_meshes:
+		if is_instance_valid(mi):
+			mi.material_overlay = _hit_flash_mat if active else null
+
+
 func get_current_state() -> String:
 	return _state
 
@@ -181,6 +287,15 @@ func _build_boss() -> void:
 	_rig = GolemBuilder.build_golem_rig()
 	_visual.add_child(_rig["root"])
 
+	_flash_meshes.clear()
+	_init_hit_flash_material()
+	var rig_root: Node = _rig.get("root") as Node
+	if rig_root:
+		for node in rig_root.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			if mi != null:
+				_flash_meshes.append(mi)
+
 	_build_telegraphs()
 
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(1.85, 5.60, HitboxDebug.COL_HURTBOX_ENEMY)
@@ -188,6 +303,25 @@ func _build_boss() -> void:
 	_hurtbox_vis.position.y = 2.80
 	_hurtbox_vis.visible = false
 	add_child(_hurtbox_vis)
+
+	# Glowing golden chest Riposte marker when Boss Stance Breaks!
+	_riposte_orb = MeshInstance3D.new()
+	var rm := SphereMesh.new()
+	rm.radius = 0.55
+	rm.height = 1.10
+	rm.radial_segments = 10
+	rm.rings = 6
+	_riposte_orb.mesh = rm
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.92, 0.42)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.84, 0.24)
+	rmat.emission_energy_multiplier = 4.6
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_riposte_orb.material_override = rmat
+	_riposte_orb.position = Vector3(0.0, 2.35, 1.35)
+	_riposte_orb.visible = false
+	_visual.add_child(_riposte_orb)
 
 
 func _build_telegraphs() -> void:
@@ -317,11 +451,19 @@ func reset_for_shrine_respawn() -> void:
 	_is_dead = false
 	_encounter_active = false
 	hp = max_hp
+	poise = max_poise
+	_poise_regen_delay = 0
+	_parry_count = 0
+	_riposte_open_ticks = 0
+	if _riposte_orb:
+		_riposte_orb.visible = false
 	_state = "dormant"
 	_state_tick = 0
 	_cooldown_ticks = 0
 	_hit_stop_ticks = 0
 	_hurt_flash_ticks = 0
+	_hit_flash_ticks = 0
+	_sync_hit_flash()
 	_hit_applied = false
 	_last_attack = ""
 	_attack_cycle_idx = 0
@@ -359,11 +501,13 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		strike_dir.y = 0.0
 		strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
 
-	# Spawn retro PSX impact burst (blood + Withershard/rock shatter feel)
+	# Spawn brutal retro PSX blood + Withershard/rock shatter explosion
 	var spawn_p := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 2.2, 0.0))
 	var vfx_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
-	PsxBloodBurstScript.spawn_at(vfx_parent, spawn_p, strike_dir, clampf(applied_dmg / 26.0, 0.85, 1.85))
-	_spawn_rock_chips(spawn_p, strike_dir, 6)
+	var is_rip_vfx := bool(impact.get("is_riposte", false))
+	var burst_int := clampf(1.45 + applied_dmg / 24.0 + (0.75 if is_rip_vfx else 0.0), 1.35, 2.60)
+	PsxBloodBurstScript.spawn_at(vfx_parent, spawn_p, strike_dir, burst_int)
+	_spawn_rock_chips(spawn_p, strike_dir, 14 if is_rip_vfx else 10)
 
 	# Dual-side Hit-Stop (1..5f) — Golem is 650kg so NEVER pushed back unless attacker > 650kg!
 	var hs_frames := clampi(int(impact.get("hit_stop_frames", 3)), 1, 5)
@@ -371,13 +515,23 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	_last_impact_pushed = bool(impact.get("pushes_back", false))
 	_last_impact_mini_staggered = bool(impact.get("mini_stagger", false))
 	_hurt_flash_ticks = 6 + hs_frames
+	_trigger_hit_flash(4 + hs_frames)
 
 	if hp <= 0.0:
 		_die(attacker)
 		return
 
-	# Peak Acuity (UNBROKEN) mini-stagger: visibly jolts & interrupts even the colossal Shard Golem!
-	if _last_impact_mini_staggered and _state != "jump_smash":
+	# Peak Acuity (UNBROKEN) mini-stagger OR Stance Break via Poise damage!
+	var is_riposte_hit := bool(impact.get("is_riposte", false))
+	var poise_dmg := float(impact.get("poise_damage", 18.0))
+	if not is_riposte_hit and _state != "riposte_open" and poise_dmg > 0.0:
+		poise = maxf(0.0, poise - poise_dmg)
+		_poise_regen_delay = 180 # 6.0s grace before boss stance regenerates
+		if poise <= 0.0 and _state != "jump_smash":
+			_enter_boss_riposte_open(attacker)
+			return
+
+	if _last_impact_mini_staggered and _state != "jump_smash" and _state != "riposte_open":
 		_mini_stagger_ticks = 12
 		_hide_all_telegraphs()
 		_state = "chase"
@@ -422,6 +576,10 @@ func _physics_process(delta: float) -> void:
 
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
+	if _hit_flash_ticks > 0:
+		if _hit_stop_ticks <= 0:
+			_hit_flash_ticks -= 1
+		_sync_hit_flash()
 
 	# Death collapse animation
 	if _is_dead:
@@ -462,6 +620,10 @@ func _physics_process(delta: float) -> void:
 
 	if _cooldown_ticks > 0:
 		_cooldown_ticks -= 1
+	if _poise_regen_delay > 0:
+		_poise_regen_delay -= 1
+	elif poise < max_poise and _state != "riposte_open":
+		poise = minf(max_poise, poise + 12.0 * delta)
 
 	if not is_on_floor() and _state != "jump_smash":
 		velocity.y -= 28.0 * delta
@@ -515,7 +677,32 @@ func _physics_process(delta: float) -> void:
 		_update_debug_vis()
 		return
 
-	# 3. Execute active Boss Attacks
+	# 3. Kneeling Stance-Broken Riposte Window OR Active Boss Attacks
+	if _state == "riposte_open":
+		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		_riposte_open_ticks -= 1
+		_set_glow_intensity(0.65 + 0.35 * sin(float(_riposte_open_ticks) * 0.4))
+		# Colossal Shard Golem kneels forward exposing its glowing core for a critical Riposte!
+		_pose_limbs(
+			Vector3(0.0, -1.25, 0.45),
+			Vector3(0.68, 0.0, 0.0),
+			Vector3(-0.35, 0.0, 0.48),
+			Vector3(-0.55, 0.0, 0.0),
+			Vector3(-0.35, 0.0, -0.48),
+			Vector3(-0.55, 0.0, 0.0),
+			delta, 7.5
+		)
+		if _riposte_open_ticks <= 0:
+			_state = "chase"
+			_state_tick = 0
+			_cooldown_ticks = 26
+			if _riposte_orb:
+				_riposte_orb.visible = false
+		move_and_slide()
+		_update_debug_vis()
+		return
+
 	match _state:
 		"jab":
 			_step_jab(delta, to_player)

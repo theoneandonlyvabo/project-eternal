@@ -243,15 +243,27 @@ func _build_locomotion_sm() -> AnimationNodeStateMachine:
 	dead_node.animation = &"MeleeLib/Die1"
 	sm.add_node(&"Dead", dead_node, Vector2(440, 0))
 
+	# F. Soul Shrine Sitting Rest states (UAL/Sitting_Enter -> UAL/Sitting_Idle)
+	var sit_enter := AnimationNodeAnimation.new()
+	sit_enter.animation = &"UAL/Sitting_Enter"
+	sm.add_node(&"SitEnter", sit_enter, Vector2(240, 240))
+
+	var sit_idle := AnimationNodeAnimation.new()
+	sit_idle.animation = &"UAL/Sitting_Idle"
+	sm.add_node(&"SitIdle", sit_idle, Vector2(440, 240))
+
 	# Smooth crossfade transitions between every locomotion state!
-	var states := [&"GroundUnarmed", &"GroundSword1H", &"GroundGS", &"Crouch", &"JumpStart", &"AirLoop", &"Dead"]
+	var states := [&"GroundUnarmed", &"GroundSword1H", &"GroundGS", &"Crouch", &"JumpStart", &"AirLoop", &"Dead", &"SitEnter", &"SitIdle"]
 	for a in states:
 		for b in states:
 			if a == b:
 				continue
 			var tr := AnimationNodeStateMachineTransition.new()
-			tr.xfade_time = 0.08 if b == &"JumpStart" or b == &"Dead" else (0.14 if a == &"AirLoop" or b == &"AirLoop" else 0.16)
+			tr.xfade_time = 0.08 if b == &"JumpStart" or b == &"Dead" else (0.14 if a == &"AirLoop" or b == &"AirLoop" else 0.18)
 			if a == &"JumpStart" and b == &"AirLoop":
+				tr.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
+				tr.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
+			elif a == &"SitEnter" and b == &"SitIdle":
 				tr.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END
 				tr.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO
 			sm.add_transition(a, b, tr)
@@ -403,6 +415,26 @@ func set_hit_stop(frozen: bool) -> void:
 		anim_tree.set("parameters/LocoSpeed/scale", _saved_loco_speed)
 		anim_tree.set("parameters/FullActionSpeed/scale", _saved_full_speed)
 		anim_tree.set("parameters/UpperActionSpeed/scale", _saved_upper_speed)
+
+
+func enter_sit_rest() -> void:
+	if anim_tree == null or _loco_playback == null or _is_dead:
+		return
+	abort_upper_action()
+	abort_full_action()
+	anim_tree.set("parameters/GuardBlend/blend_amount", 0.0)
+	anim_tree.set("parameters/WeaponCarryBlend/blend_amount", 0.0)
+	_current_loco_state = &"SitEnter"
+	_loco_playback.travel(&"SitEnter")
+
+
+func exit_sit_rest(weapon_id: String = "", is_sheathed: bool = false) -> void:
+	if anim_tree == null or _loco_playback == null or _is_dead:
+		return
+	var target: StringName = _ground_state_for_weapon(weapon_id, is_sheathed)
+	_current_loco_state = target
+	_loco_playback.travel(target)
+	play_full_action(&"UAL/Sitting_Exit", 1.25, 0.08, 0.16)
 
 
 func play_death() -> void:

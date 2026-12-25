@@ -31,6 +31,7 @@ extends CanvasLayer
 
 # BOTTOM-LEFT: Equipments Cross HUD
 @onready var slot_spell_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/KeyLabel
+@onready var slot_spell_tag: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/TagLabel
 @onready var slot_spell_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/NameLabel
 @onready var slot_spell_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/AccentBar
 
@@ -441,6 +442,8 @@ func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) 
 	if slot_spell_name:
 		var cost := float(slot_state.get("spell_cost", 20.0))
 		slot_spell_name.text = str(slot_state.get("spell_name", "NONE"))
+		if slot_spell_tag:
+			slot_spell_tag.text = "◈ " + str(slot_state.get("spell_type_tag", "ARC"))
 		var can_cast := current_arcane >= cost
 		slot_spell_name.modulate.a = 1.0 if can_cast else 0.45
 		if slot_spell_bar:
@@ -472,7 +475,7 @@ func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) 
 
 func _refresh_key_hints() -> void:
 	if slot_spell_key:
-		slot_spell_key.text = "↑" if _using_gamepad else "1"
+		slot_spell_key.text = "↑" if _using_gamepad else "1 / 5"
 	if slot_weapon_key:
 		slot_weapon_key.text = "→" if _using_gamepad else "2"
 	if slot_item_key:
@@ -480,7 +483,7 @@ func _refresh_key_hints() -> void:
 	if slot_relic_key:
 		slot_relic_key.text = "←" if _using_gamepad else "4"
 	if equip_hint_label:
-		equip_hint_label.text = "[Start] Inventory" if _using_gamepad else "[I] Inventory"
+		equip_hint_label.text = "[Start] Inventory  ·  [Hold ↑] Cycle Spell" if _using_gamepad else "[I] Inventory  ·  [5/T] Cycle Spell"
 
 
 func _apply_combat_state() -> void:

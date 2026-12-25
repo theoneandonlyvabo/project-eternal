@@ -35,11 +35,11 @@ Third-person RPG exploration movement with analog controller support and smooth 
 | **A** | `Space` | `jump` | Jump (`UAL/Jump_Start` → `UAL/Jump`, `8`-tick buffer), auto-uncrouches. On ground with direction toward `1.05m–1.45m` obstacle (or **mid-air** facing climbable ledge `0.35m–1.65m`), **Vaults** (`VaultOver`) or **Climbs** (`LedgeMantle`). |
 | **Y** | `E` | `interact` | Context-sensitive interact/pick up via bottom-center HUD popup (`InteractPromptUI`), auto-switching badge between `E` (KB/M) and `Y` (Controller). |
 | **X** | `R` | `use_item` | Use active Quick-Belt consumable (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`; plays `MeleeLib/UsePotion`). |
-| **R1** | `LMB` | `main_hand_normal` | Normal attack (`14`-tick buffer: Unarmed punch combo, 2H Broadsword 3-hit `Heavy1`/`Heavy2`/`HeavyUppercut` chain, or 2H Dragonslayer `Heavy1`/`Heavy2` combo). |
-| **R2** | `Q` | `main_hand_power` | Power attack (`14`-tick buffer: Unarmed heavy cross, or 2H `HeavyRelease` overhead strike). |
+| **R1** | `LMB` | `main_hand_normal` | Normal attack (`14`-tick buffer across all 12 weapon classes & unarmed). Pressing `R1` near a **parried or stance-broken** enemy executes a **Riposte Critical**. |
+| **R2** | `Q` | `main_hand_power` | Power attack (`14`-tick buffer across melee weapons), OR channels active **Arcane Spell** when wielding a **Magic 1H Wand** or **Magic 2H Staff/Scepter**. |
 | **L1** | `RMB` | `offhand_normal` | Hold Guard (`MeleeLib/Guarding`; absorbs incoming damage for stamina, triggers Guard Break at 0 stamina). |
-| **L2** | `F` | `offhand_secondary` | Neutral Real-Time Parry (`MeleeLib/GuardParry`, `8`-tick buffer; clean parry refunds stamina + grants `+16` Acuity). |
-| **D-Pad Up** | `1` | `cast_arcane` | Cast slotted Arcane spell (**Wither Bolt**, consumes Arcane). |
+| **L2** | `F` | `offhand_secondary` | Neutral Real-Time Parry (`MeleeLib/GuardParry`, `8`-tick buffer; 1 parry opens normal enemies, 3 parries kneel [[Shard Golem]]). Under `Path of the Shattered Edge`, triggers **Shatter Burst** AoE instead. |
+| **D-Pad Up** *(Tap / Hold)* | `1` *(Cast)* / `5` or `T` *(Cycle)* | `cast_arcane` / `cycle_spell` | Cast active Arcane spell (`Wither Bolt` [PROJ], `Crater Nova` [AREA], `Soul Lance` [CAST], `Wither Wisp` [CONJ], `Aegis of Ash` [BUFF]). Hold `D-Pad Up` or press `5`/`T` to cycle spells. |
 | **D-Pad Right** | `2` / `H` | `sheathe_weapon` | **Sheathe / Unsheathe** currently equipped weapon ONLY (`> medium` grade sheathes across the **Back** via `WeaponChange_back`; `<= medium` grade sheathes on the **Left Hip** via `WeaponChange_hip`). Switch equipped weapons inside [[Equipment & Inventory]]. |
 | **D-Pad Down** | `3` | `cycle_consumable` | Cycle Quick-Belt Consumables (`Crimson Vial` → `Arcane Draught` → `Lucid Shard`). |
 | **D-Pad Left** | `4` | `cycle_relic` | Cycle owned Off-Hand Relics (`Iron Shrine Relic` ↔ `None`). |

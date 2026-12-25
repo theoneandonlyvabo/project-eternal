@@ -7,7 +7,7 @@ The first major boss encountered in **ETERNAFALL** — a colossal amalgam of cra
 
 ## Visual Identity & Scale
 - **Silhouette**: Towering `~5x` player bulk (`~6.4m` hunched stone body, `~7.2m` including dorsal crystal spires) built from layered low-poly dark basalt slabs, overhanging knuckle-dragging boulder gauntlets, heavy three-toed legs, recessed stone brow with glowing magenta-violet eyes, and jagged luminous [[Withershards]] erupting along its chest cavity, shoulders, forearms, and knees (see [[VISUAL_STYLE]]).
-- **Toughness & Mass**: `1000 HP`, `650 kg` total mass (`520 kg` stone body + `130 kg` crystal core) — completely immovable against the player's weight-based pushback threshold in [[Combat System]].
+- **Toughness, Poise & Multi-Parry Stance Break**: `1000 HP`, `650 kg` total mass (`520 kg` stone body + `130 kg` crystal core — immovable against player pushback), `140` Max Poise, and **`parries_to_break = 3`**. Parrying Shard Golem once or twice cracks its stance with brief recoil; landing a **3rd clean Parry** OR depleting its `140` Poise forces the colossus to **kneel (`riposte_open`, `3.5s`)**, exposing a glowing golden chest core for a devastating **`R1` Boss Riposte Critical** (see [[Combat System]]).
 
 ## Boss Fight Mode
 - Approaching the Shard Golem's arena (`<= 17.5m`) or striking it awakens the construct and enters **Boss Fight Mode**:

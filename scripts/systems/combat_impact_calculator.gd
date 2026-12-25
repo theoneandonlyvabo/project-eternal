@@ -47,12 +47,14 @@ static func get_weapon_stamina_cost(base_cost: float, weapon_weight: float) -> f
 static func get_weapon_hit_stop_frames(weapon_id: String, is_heavy_or_jump: bool, acuity_active: bool = false, is_killing_blow: bool = false) -> int:
 	var frames: int = 1
 	match weapon_id:
-		"dragonslayer":
+		"dragonslayer", "greataxe", "iron_mace":
 			frames = 4 if is_heavy_or_jump else 3
-		"broadsword":
+		"broadsword", "knight_longsword", "ashen_katana", "elder_staff":
 			frames = 3 if is_heavy_or_jump else 2
-		"arcane":
-			frames = 1
+		"curved_falchion", "duelist_saber", "needle_rapier":
+			frames = 2 if is_heavy_or_jump else 2
+		"iron_dagger", "crater_wand", "arcane":
+			frames = 2 if is_heavy_or_jump else 1
 		_:
 			frames = 2 if is_heavy_or_jump else 1
 	if acuity_active or is_killing_blow:
@@ -67,9 +69,11 @@ static func compute_hit_impact(
 	weapon_id: String,
 	is_heavy_or_jump: bool = false,
 	acuity_active: bool = false,
-	is_killing_blow: bool = false
+	is_killing_blow: bool = false,
+	poise_damage: float = 18.0,
+	is_riposte: bool = false
 ) -> Dictionary:
-	var hit_stop := get_weapon_hit_stop_frames(weapon_id, is_heavy_or_jump, acuity_active, is_killing_blow)
+	var hit_stop := 5 if is_riposte else get_weapon_hit_stop_frames(weapon_id, is_heavy_or_jump, acuity_active, is_killing_blow)
 	var delta_w := attacker_total_weight - defender_total_weight
 	var pushes_back := delta_w > 0.0
 
@@ -85,7 +89,7 @@ static func compute_hit_impact(
 		# Subtle, grounded knockback ("push back tipis" ~0.18m..0.46m over 6 damped 30 TPS ticks)
 		var mass_ratio := clampf(delta_w / maxf(12.0, defender_total_weight), 0.02, 0.65)
 		var speed := lerpf(1.60, 3.05, clampf(mass_ratio * 1.75, 0.0, 1.0))
-		if is_heavy_or_jump:
+		if is_heavy_or_jump or is_riposte:
 			speed *= 1.18
 		if acuity_active:
 			speed *= 1.08
@@ -98,6 +102,8 @@ static func compute_hit_impact(
 		"pushback_velocity": push_vel,
 		"pushback_ticks": push_ticks,
 		"mini_stagger": acuity_active,
+		"poise_damage": poise_damage,
+		"is_riposte": is_riposte,
 		"attacker_weight": attacker_total_weight,
 		"defender_weight": defender_total_weight,
 		"weight_delta": delta_w,

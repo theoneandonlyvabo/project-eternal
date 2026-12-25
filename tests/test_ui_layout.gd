@@ -24,6 +24,9 @@ func _run_tests() -> void:
 	await _test_dialogue_ui_layout_and_focus()
 	await _test_interact_prompt_layout()
 	await _test_death_overlay_layout()
+	await _test_soul_shrine_ui_layout_and_focus()
+	await _test_blacksmith_ui_layout_and_focus()
+	await _test_shop_ui_layout_and_focus()
 	await _test_modular_prefabs_load()
 
 	print("UI Layout & Focus Test Results: %d failed" % _failed)
@@ -209,6 +212,96 @@ func _test_death_overlay_layout() -> void:
 	print("OK: DeathOverlayUI layout verified across 16:9, 21:9, 4:3")
 
 
+func _test_soul_shrine_ui_layout_and_focus() -> void:
+	var shrine_script := load("res://scripts/ui/soul_shrine_ui.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var inv := InventorySystem.new()
+		vp.add_child(inv)
+		var ui: CanvasLayer = shrine_script.new()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_menu(inv, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "SoulShrineUI(level)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("SoulShrineUI has NULL focus owner on open at %s" % [sz])
+
+		ui._switch_tab("path")
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "SoulShrineUI(path)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("SoulShrineUI lost focus on Path tab at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: SoulShrineUI (Level-Up & Path) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_blacksmith_ui_layout_and_focus() -> void:
+	var smith_script := load("res://scripts/ui/blacksmith_ui.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var inv := InventorySystem.new()
+		vp.add_child(inv)
+		var ui: CanvasLayer = smith_script.new()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_menu(inv, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "BlacksmithUI", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("BlacksmithUI has NULL focus owner on open at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: BlacksmithUI layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_shop_ui_layout_and_focus() -> void:
+	var shop_script := load("res://scripts/ui/shop_ui.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var inv := InventorySystem.new()
+		vp.add_child(inv)
+		var ui: CanvasLayer = shop_script.new()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_menu(inv, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "ShopUI(buy)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("ShopUI has NULL focus owner on BUY tab at %s" % [sz])
+
+		ui._switch_tab("sell")
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "ShopUI(sell)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("ShopUI lost focus on SELL tab at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: ShopUI (Buy & Sell) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
 func _test_modular_prefabs_load() -> void:
 	var prefabs := [
 		"res://scenes/modular/architecture/modular_block.tscn",
@@ -228,6 +321,8 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/entities/boss_shard_golem.tscn",
 		"res://scenes/modular/entities/npc_story.tscn",
 		"res://scenes/modular/entities/npc_ambient.tscn",
+		"res://scenes/modular/entities/npc_blacksmith.tscn",
+		"res://scenes/modular/entities/npc_merchant.tscn",
 		"res://scenes/props/dark_fantasy_house.tscn",
 		"res://scenes/props/soul_shrine.tscn",
 		"res://scenes/props/bench.tscn",

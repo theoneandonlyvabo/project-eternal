@@ -23,6 +23,8 @@ const DUMMY_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_tr
 const BOSS_SHARD_GOLEM_SCENE: PackedScene = preload("res://scenes/modular/entities/boss_shard_golem.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_story.tscn")
 const NPC_AMBIENT_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_ambient.tscn")
+const NPC_BLACKSMITH_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_blacksmith.tscn")
+const NPC_MERCHANT_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_merchant.tscn")
 
 @export var arena_size: float = 96.0
 
@@ -257,6 +259,16 @@ func _build_entities_zone(parent: Node3D) -> void:
 	ambient_npc.name = "AmbientNPC_Scout"
 	ambient_npc.position = Vector3(-7.6, 0.1, 2.4)
 	zone.add_child(ambient_npc)
+
+	var blacksmith := NPC_BLACKSMITH_SCENE.instantiate()
+	blacksmith.name = "NPC_Blacksmith"
+	blacksmith.position = Vector3(-4.8, 0.1, -3.2)
+	zone.add_child(blacksmith)
+
+	var merchant := NPC_MERCHANT_SCENE.instantiate()
+	merchant.name = "NPC_Merchant"
+	merchant.position = Vector3(-8.2, 0.1, -3.2)
+	zone.add_child(merchant)
 
 
 func _build_boss_arena_zone(parent: Node3D) -> void:

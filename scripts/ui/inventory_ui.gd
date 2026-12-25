@@ -131,7 +131,7 @@ func _rebuild_equipment_slots() -> void:
 		var iid := str(_inventory.equipped.get(slot, ""))
 		var def := _inventory.get_item_def(iid)
 		var slot_title := str(InventorySystem.SLOT_LABELS.get(slot, slot.capitalize()))
-		var item_name := str(def.get("name", "— Empty —")) if not def.is_empty() else ("Unarmed" if slot == "main_hand" else "— Empty —")
+		var item_name := _inventory.get_item_display_name(iid) if not def.is_empty() else ("Unarmed" if slot == "main_hand" else "— Empty —")
 
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -165,28 +165,32 @@ func _rebuild_stats_readout() -> void:
 	if stats_label == null or _inventory == null:
 		return
 	var st := _inventory.get_effective_stats(_acuity_active)
+	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
 	var acuity_tag := "  [color=#fae888][b][◈ ACUITY · UNBROKEN][/b][/color]" if _acuity_active else ""
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
+	var arc_pct := int(roundf(float(st["arcane_dmg_mult"]) * 100.0))
 	var regen_pct := int(roundf(float(st["stamina_regen_mult"]) * 100.0))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
 
 	stats_label.text = (
-		"[color=#e8d290][b]CORE STATS[/b][/color]%s\n"
+		"[color=#e8d290][b]LV.%d CORE STATS[/b][/color]%s\n"
+		+ "Path: [color=#a8e8c8][b]%s[/b][/color]\n"
 		+ "Vitality: [b]%d[/b]   Endurance: [b]%d[/b]\n"
 		+ "Strength: [b]%d[/b]   Magicka: [b]%d[/b]\n"
 		+ "[color=#788a8c]────────────────────────────[/color]\n"
 		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
 		+ "Max Stamina: [b]%d[/b]   Stamina Regen: [b]%d%%[/b]\n"
-		+ "Attack Power: [b]%d%%[/b]   Damage Mit: [b]%d%%[/b]\n"
-		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]   Mass: [b]%.1fkg[/b]"
+		+ "Phys Power: [b]%d%%[/b]   Spell Power: [b]%d%%[/b]\n"
+		+ "Defense: [b]%.1f[/b]   Mit: [b]%d%%[/b]   Poise: [b]%.0f[/b]   Mass: [b]%.1fkg[/b]"
 	) % [
-		acuity_tag,
+		_inventory.get_character_level(), acuity_tag,
+		str(pdef["name"]),
 		_inventory.vitality, _inventory.endurance,
 		_inventory.strength, _inventory.magicka,
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
 		int(roundf(float(st["max_stamina"]))), regen_pct,
-		dmg_pct, mit_pct,
-		float(st["defense"]), float(st["poise"]), float(st.get("total_weight", 65.0)),
+		dmg_pct, arc_pct,
+		float(st["defense"]), mit_pct, float(st["poise"]), float(st.get("total_weight", 65.0)),
 	]
 
 
@@ -211,7 +215,7 @@ func _rebuild_inventory_list() -> void:
 			var is_eq := str(_inventory.equipped.get(slot, "")) == iid
 			var slot_tag := str(InventorySystem.SLOT_LABELS.get(slot, slot)).to_upper()
 			var eq_mark := "  ◆ EQUIPPED" if is_eq else ""
-			var btn := _make_item_row("[%s] %s%s" % [slot_tag, str(def.get("name", iid)), eq_mark], def.get("color", Color.WHITE))
+			var btn := _make_item_row("[%s] %s%s" % [slot_tag, _inventory.get_item_display_name(iid), eq_mark], def.get("color", Color.WHITE))
 			var captured_id: String = iid
 			var captured_idx: int = i
 			btn.focus_entered.connect(func():
@@ -345,26 +349,28 @@ func _update_detail_panel() -> void:
 		detail_stats.text = ""
 		return
 
-	detail_title.text = str(def.get("name", ""))
+	detail_title.text = _inventory.get_item_display_name(_selected_item_id)
 	detail_title.add_theme_color_override("font_color", def.get("color", Color(0.94, 0.90, 0.76)))
 	detail_desc.text = str(def.get("desc", ""))
 
 	var parts: PackedStringArray = PackedStringArray()
+	parts.append("Value ● %d%s" % [_inventory.get_item_value(_selected_item_id), (" (Quest)" if _inventory.is_quest_item(_selected_item_id) else "")])
 	var stats: Dictionary = def.get("stats", {})
 	for k in stats.keys():
 		var v := float(stats[k])
 		match str(k):
-			"damage": parts.append("Base DMG +%.0f" % v)
+			"damage": parts.append("Base DMG +%.0f" % (v * _inventory.get_weapon_damage_mult(_selected_item_id)))
 			"defense": parts.append("DEF +%.0f" % v)
 			"max_hp": parts.append("Max HP %+.0f" % v)
 			"max_stamina": parts.append("Max Stamina %+.0f" % v)
 			"max_arcane": parts.append("Max Arcane %+.0f" % v)
 			"poise": parts.append("Poise +%.0f" % v)
 			"damage_mult": parts.append("Attack %+.0f%%" % (v * 100.0))
+			"arcane_dmg_mult": parts.append("Spell %+.0f%%" % (v * 100.0))
 			"stamina_regen_mult": parts.append("Stamina Regen %+.0f%%" % (v * 100.0))
 			"acuity_gain_mult": parts.append("Acuity Gain %+.0f%%" % (v * 100.0))
 	if def.has("weight"):
-		parts.append("Weight %.1f" % float(def["weight"]))
+		parts.append("Weight %.1fkg" % float(def["weight"]))
 	detail_stats.text = "   ·   ".join(parts)
 
 

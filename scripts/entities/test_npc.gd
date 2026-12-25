@@ -6,6 +6,7 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
 @export var npc_name: String = "Claude"
 @export var is_dedicated_npc: bool = true
+@export_enum("story", "ambient", "blacksmith", "merchant") var npc_role: String = "story"
 @export var interact_range: float = 2.8
 @export var tunic_color: Color = Color(0.16, 0.30, 0.28)
 @export var dialogue_tree: Dictionary = {}
@@ -80,7 +81,12 @@ func _build_npc() -> void:
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.width = 480.0
 	_bubble.modulate = Color(0.92, 0.96, 0.86)
-	_bubble.text = npc_name + (" [Story]" if is_dedicated_npc else " [Ambient]")
+	var tag := " [Story]" if is_dedicated_npc else " [Ambient]"
+	if npc_role == "blacksmith":
+		tag = " [Blacksmith]"
+	elif npc_role == "merchant":
+		tag = " [Merchant]"
+	_bubble.text = npc_name + tag
 	add_child(_bubble)
 
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, Color(0.28, 0.58, 0.96, 0.20))
@@ -90,6 +96,10 @@ func _build_npc() -> void:
 
 
 func get_interact_prompt() -> String:
+	if npc_role == "blacksmith":
+		return "Upgrade Weapons (" + npc_name + ")"
+	if npc_role == "merchant":
+		return "Trade Goods (" + npc_name + ")"
 	return "Talk to " + npc_name
 
 
@@ -122,6 +132,13 @@ func interact(actor: Node3D) -> void:
 	if actor:
 		var to_a := actor.global_position - global_position
 		_visual.rotation.y = atan2(to_a.x, to_a.z)
+
+	if npc_role == "blacksmith" and actor and actor.has_method("open_blacksmith_menu"):
+		actor.open_blacksmith_menu(self)
+		return
+	if npc_role == "merchant" and actor and actor.has_method("open_shop_menu"):
+		actor.open_shop_menu(self)
+		return
 
 	if is_dedicated_npc and actor and actor.has_method("start_dedicated_dialogue"):
 		actor.start_dedicated_dialogue(self, npc_name, _get_effective_tree())

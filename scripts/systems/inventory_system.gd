@@ -6,6 +6,7 @@ signal equipment_changed(slot: String, item_id: String)
 signal currency_changed(withershards: int, coins: int, delta_shards: int, delta_coins: int)
 signal stats_changed
 signal quick_slots_changed
+signal path_changed(path_id: String)
 
 const SLOT_ORDER := ["head", "chest", "legs", "main_hand", "off_hand", "accessory"]
 const SLOT_LABELS: Dictionary = {
@@ -20,26 +21,191 @@ const SLOT_LABELS: Dictionary = {
 const WEAPON_GRADE_RANK: Dictionary = {
 	"unarmed": 0,
 	"dagger": 1,
+	"light_1h": 1,
+	"magic_1h": 1,
 	"medium": 2,
 	"heavy": 3,
+	"magic_2h": 3,
 	"colossal": 4,
 }
 
+const MAX_WEAPON_UPGRADE: int = 10
+
 # Master item catalog aligned with docs/Systems/Equipment & Inventory.md
+# Rule: Every non-quest item has a Coin value; quest items strictly have value = 1.
 const ITEM_DB: Dictionary = {
-	# --- ARMAMENTS (main_hand) ---
+	# === 1H / DUAL-WIELD ARMAMENTS (hip sheath, 1H stance) ===
+	"iron_dagger": {
+		"id": "iron_dagger",
+		"name": "Iron Dagger",
+		"short_name": "DAGGER",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Dagger",
+		"weapon_grade": "dagger",
+		"grip_type": "1h",
+		"sheath_mount": "hip",
+		"weight": 1.2,
+		"value": 45,
+		"is_quest": false,
+		"poise_dmg": 12.0,
+		"riposte_mult": 1.35,
+		"color": Color(0.80, 0.84, 0.88),
+		"desc": "Razor-fast 1H knife. Lethal on ripostes (+35% critical counter damage) with minimal stamina drain.",
+		"stats": {"damage": 16.0, "poise": 2.0, "defense": 0.0},
+	},
+	"curved_falchion": {
+		"id": "curved_falchion",
+		"name": "Withered Falchion",
+		"short_name": "FALCHION",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Falchion / Machete",
+		"weapon_grade": "light_1h",
+		"grip_type": "1h",
+		"sheath_mount": "hip",
+		"weight": 3.0,
+		"value": 85,
+		"is_quest": false,
+		"poise_dmg": 19.0,
+		"riposte_mult": 1.05,
+		"color": Color(0.76, 0.72, 0.66),
+		"desc": "Heavy-bellied 1H curved chopping blade. Fast relentless slashes with strong cleave damage.",
+		"stats": {"damage": 22.0, "poise": 4.0, "defense": 1.0},
+	},
+	"duelist_saber": {
+		"id": "duelist_saber",
+		"name": "Cavalry Saber",
+		"short_name": "SABER",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Saber",
+		"weapon_grade": "light_1h",
+		"grip_type": "1h",
+		"sheath_mount": "hip",
+		"weight": 2.8,
+		"value": 95,
+		"is_quest": false,
+		"poise_dmg": 17.0,
+		"riposte_mult": 1.15,
+		"color": Color(0.88, 0.84, 0.72),
+		"desc": "Curved 1H duelist blade with brass knuckle-bow. Fluid sweeping combos and crisp recovery.",
+		"stats": {"damage": 21.0, "poise": 4.0, "defense": 2.0},
+	},
+	"needle_rapier": {
+		"id": "needle_rapier",
+		"name": "Needle Rapier",
+		"short_name": "RAPIER",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Rapier",
+		"weapon_grade": "light_1h",
+		"grip_type": "1h",
+		"sheath_mount": "hip",
+		"weight": 2.4,
+		"value": 100,
+		"is_quest": false,
+		"poise_dmg": 15.0,
+		"riposte_mult": 1.28,
+		"color": Color(0.86, 0.90, 0.96),
+		"desc": "Slender 1H thrusting foil with swept cup hilt. Rapid lunging pierces and devastating ripostes (+28%).",
+		"stats": {"damage": 19.0, "poise": 3.0, "defense": 1.0},
+	},
+	# === 2H MELEE ARMAMENTS (2H stance + Left-Arm IK; > medium back-sheathed, <= medium hip-sheathed) ===
 	"broadsword": {
 		"id": "broadsword",
 		"name": "Regular Broadsword",
 		"short_name": "BROADSWORD",
 		"slot": "main_hand",
 		"category": "gear",
-		"weapon_class": "Straight Sword",
+		"weapon_class": "Broadsword",
 		"weapon_grade": "medium",
+		"grip_type": "2h",
+		"sheath_mount": "hip",
 		"weight": 4.5,
+		"value": 90,
+		"is_quest": false,
+		"poise_dmg": 24.0,
+		"riposte_mult": 1.05,
 		"color": Color(0.84, 0.86, 0.88),
-		"desc": "Balanced double-edged steel medium sword. Wielded two-handed with crisp swings and hip sheath.",
+		"desc": "Default balanced double-edged medium sword. Wielded two-handed with crisp swings and hip sheath.",
 		"stats": {"damage": 24.0, "poise": 6.0, "defense": 2.0},
+	},
+	"knight_longsword": {
+		"id": "knight_longsword",
+		"name": "Knight's Longsword",
+		"short_name": "LONGSWORD",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Longsword",
+		"weapon_grade": "medium",
+		"grip_type": "2h",
+		"sheath_mount": "hip",
+		"weight": 5.8,
+		"value": 135,
+		"is_quest": false,
+		"poise_dmg": 28.0,
+		"riposte_mult": 1.10,
+		"color": Color(0.82, 0.86, 0.92),
+		"desc": "Extended 2H cruciform blade offering longer reach and higher poise pressure while remaining agile.",
+		"stats": {"damage": 28.0, "poise": 8.0, "defense": 3.0},
+	},
+	"ashen_katana": {
+		"id": "ashen_katana",
+		"name": "Ashen Katana",
+		"short_name": "KATANA",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Katana",
+		"weapon_grade": "medium",
+		"grip_type": "2h",
+		"sheath_mount": "hip",
+		"weight": 4.2,
+		"value": 150,
+		"is_quest": false,
+		"poise_dmg": 22.0,
+		"riposte_mult": 1.18,
+		"color": Color(0.90, 0.82, 0.82),
+		"desc": "Razor-sharp 2H curved blade with wrapped tsuka. Fastest 2H slashes and heightened Acuity precision.",
+		"stats": {"damage": 27.0, "poise": 5.0, "defense": 1.0, "acuity_gain_mult": 0.10},
+	},
+	"iron_mace": {
+		"id": "iron_mace",
+		"name": "Flanged War Mace",
+		"short_name": "WAR MACE",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Mace",
+		"weapon_grade": "heavy",
+		"grip_type": "2h",
+		"sheath_mount": "back",
+		"weight": 11.5,
+		"value": 155,
+		"is_quest": false,
+		"poise_dmg": 44.0,
+		"riposte_mult": 1.10,
+		"color": Color(0.74, 0.72, 0.68),
+		"desc": "Heavy 2H flanged iron warhammer strapped to the back. Shatters enemy stance & poise rapidly.",
+		"stats": {"damage": 33.0, "poise": 14.0, "defense": 3.0},
+	},
+	"greataxe": {
+		"id": "greataxe",
+		"name": "Bearded Greataxe",
+		"short_name": "GREATAXE",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Axe",
+		"weapon_grade": "heavy",
+		"grip_type": "2h",
+		"sheath_mount": "back",
+		"weight": 13.0,
+		"value": 170,
+		"is_quest": false,
+		"poise_dmg": 40.0,
+		"riposte_mult": 1.12,
+		"color": Color(0.76, 0.68, 0.62),
+		"desc": "Twin-bearded 2H iron battleaxe strapped to the back. Brutal sweeping cleaves with heavy impact.",
+		"stats": {"damage": 36.0, "poise": 15.0, "defense": 2.0},
 	},
 	"dragonslayer": {
 		"id": "dragonslayer",
@@ -49,12 +215,57 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weapon_class": "Greatsword",
 		"weapon_grade": "heavy",
+		"grip_type": "2h",
+		"sheath_mount": "back",
 		"weight": 18.0,
+		"value": 240,
+		"is_quest": false,
+		"poise_dmg": 46.0,
+		"riposte_mult": 1.15,
 		"color": Color(0.76, 0.84, 0.94),
-		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Two-handed iron slab strapped across the back.",
-		"stats": {"damage": 38.0, "poise": 18.0, "defense": 4.0},
+		"desc": "Too thick, too heavy, and far too rough to be called a mere sword. Colossal 2H iron slab strapped across the back.",
+		"stats": {"damage": 40.0, "poise": 18.0, "defense": 4.0},
 	},
-	# --- ARMOR (head / chest / legs) ---
+	# === MAGIC 1H & MAGIC 2H CATALYSTS ===
+	"crater_wand": {
+		"id": "crater_wand",
+		"name": "Crater Wand",
+		"short_name": "WAND",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Wand (Magic 1H)",
+		"weapon_grade": "magic_1h",
+		"grip_type": "1h_magic",
+		"sheath_mount": "hip",
+		"weight": 1.0,
+		"value": 115,
+		"is_quest": false,
+		"poise_dmg": 10.0,
+		"riposte_mult": 1.0,
+		"color": Color(0.38, 0.90, 0.98),
+		"desc": "Nimble 1H arcane focus carved from Crater stone. Boosts Spell Power (+18%) and casts slotted spells on R2.",
+		"stats": {"damage": 14.0, "arcane_dmg_mult": 0.18, "max_arcane": 15.0},
+	},
+	"elder_staff": {
+		"id": "elder_staff",
+		"name": "Elder Scepter",
+		"short_name": "SCEPTER",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Staff / Scepter (Magic 2H)",
+		"weapon_grade": "magic_2h",
+		"grip_type": "2h_magic",
+		"sheath_mount": "back",
+		"weight": 3.8,
+		"value": 185,
+		"is_quest": false,
+		"poise_dmg": 22.0,
+		"riposte_mult": 1.0,
+		"color": Color(0.32, 0.96, 0.84),
+		"desc": "Two-handed sovereign staff crowned by a live Withershard prism. Boosts Spell Power (+35%), -15% Arcane cost, casts spells on R2.",
+		"stats": {"damage": 20.0, "arcane_dmg_mult": 0.35, "arcane_cost_mult": -0.15, "max_arcane": 30.0},
+	},
+	# === ARMOR (head / chest / legs) ===
 	"weathered_hood": {
 		"id": "weathered_hood",
 		"name": "Weathered Pilgrim Hood",
@@ -62,6 +273,8 @@ const ITEM_DB: Dictionary = {
 		"slot": "head",
 		"category": "gear",
 		"weight": 2.2,
+		"value": 55,
+		"is_quest": false,
 		"color": Color(0.56, 0.66, 0.64),
 		"desc": "Rain-soaked cowl worn by wanderers who cross Hearthshore under stormlight.",
 		"stats": {"defense": 4.0, "max_arcane": 15.0},
@@ -73,6 +286,8 @@ const ITEM_DB: Dictionary = {
 		"slot": "chest",
 		"category": "gear",
 		"weight": 6.5,
+		"value": 80,
+		"is_quest": false,
 		"color": Color(0.52, 0.56, 0.62),
 		"desc": "Layered dark wool and riveted leather stitched for long marches beyond the Crater.",
 		"stats": {"defense": 8.0, "max_hp": 15.0, "poise": 8.0},
@@ -84,11 +299,13 @@ const ITEM_DB: Dictionary = {
 		"slot": "legs",
 		"category": "gear",
 		"weight": 5.4,
+		"value": 75,
+		"is_quest": false,
 		"color": Color(0.62, 0.64, 0.68),
 		"desc": "Heavy greaves scarred by Greymore war-ash. Anchors footing during heavy swings.",
 		"stats": {"defense": 6.0, "max_stamina": 12.0, "poise": 10.0},
 	},
-	# --- RELICS (off_hand) ---
+	# === RELICS (off_hand) ===
 	"iron_relic": {
 		"id": "iron_relic",
 		"name": "Iron Shrine Relic",
@@ -96,8 +313,10 @@ const ITEM_DB: Dictionary = {
 		"slot": "off_hand",
 		"category": "gear",
 		"weight": 1.8,
+		"value": 95,
+		"is_quest": false,
 		"color": Color(0.45, 0.88, 0.78),
-		"desc": "A carved iron censer shard resonating with Soul Shrine flame. Quickens breath and sharpens combat Acuity.",
+		"desc": "Carved iron censer shard resonating with Soul Shrine flame. Quickens breath and sharpens Acuity.",
 		"stats": {"stamina_regen_mult": 0.20, "acuity_gain_mult": 0.12},
 	},
 	"ember_talisman": {
@@ -107,11 +326,13 @@ const ITEM_DB: Dictionary = {
 		"slot": "off_hand",
 		"category": "gear",
 		"weight": 1.4,
+		"value": 120,
+		"is_quest": false,
 		"color": Color(0.96, 0.80, 0.42),
 		"desc": "Warm dragon-bone splinter steeped in Drael's old bloodline. Heightens Acuity buildup on clean exchanges.",
 		"stats": {"acuity_gain_mult": 0.20, "damage_mult": 0.08},
 	},
-	# --- ACCESSORIES (accessory) ---
+	# === ACCESSORIES ===
 	"shrine_sigil": {
 		"id": "shrine_sigil",
 		"name": "Ancient Shrine Sigil",
@@ -119,6 +340,8 @@ const ITEM_DB: Dictionary = {
 		"slot": "accessory",
 		"category": "gear",
 		"weight": 0.6,
+		"value": 130,
+		"is_quest": false,
 		"color": Color(0.92, 0.78, 0.36),
 		"desc": "Tarnished seal recovered from a buried reliquary. Sharpens arcane flow and striking force.",
 		"stats": {"damage_mult": 0.12, "max_arcane": 25.0, "max_hp": 10.0},
@@ -130,11 +353,13 @@ const ITEM_DB: Dictionary = {
 		"slot": "accessory",
 		"category": "gear",
 		"weight": 0.4,
+		"value": 65,
+		"is_quest": false,
 		"color": Color(0.84, 0.42, 0.38),
 		"desc": "A brittle iron ring trading vitality for relentless endurance.",
 		"stats": {"max_stamina": 24.0, "stamina_regen_mult": 0.15, "max_hp": -10.0},
 	},
-	# --- WORLD INVENTORY: CONSUMABLES ---
+	# === WORLD INVENTORY: CONSUMABLES ===
 	"crimson_vial": {
 		"id": "crimson_vial",
 		"name": "Crimson Vial",
@@ -143,6 +368,8 @@ const ITEM_DB: Dictionary = {
 		"category": "world",
 		"max_stack": 10,
 		"shrine_refill": 3,
+		"value": 25,
+		"is_quest": false,
 		"color": Color(0.92, 0.26, 0.28),
 		"desc": "Alchemical blood-tincture distilled at Hearthshore. Restores 35 HP. Refills to 3 at Soul Shrines.",
 		"effect": {"heal_hp": 35.0},
@@ -155,6 +382,8 @@ const ITEM_DB: Dictionary = {
 		"category": "world",
 		"max_stack": 10,
 		"shrine_refill": 2,
+		"value": 30,
+		"is_quest": false,
 		"color": Color(0.32, 0.76, 0.96),
 		"desc": "Pale distilled Crater-dew. Restores 40 Arcane energy. Refills to 2 at Soul Shrines.",
 		"effect": {"restore_arcane": 40.0},
@@ -167,11 +396,13 @@ const ITEM_DB: Dictionary = {
 		"category": "world",
 		"max_stack": 5,
 		"shrine_refill": 1,
+		"value": 40,
+		"is_quest": false,
 		"color": Color(0.96, 0.86, 0.48),
 		"desc": "Clear crystal splinter that steadies combat perception. Grants +18 Acuity immediately.",
 		"effect": {"add_acuity": 18.0},
 	},
-	# --- WORLD INVENTORY: KEY ITEMS ---
+	# === WORLD INVENTORY: QUEST / KEY ITEMS (STRICT VALUE = 1!) ===
 	"shrine_bell": {
 		"id": "shrine_bell",
 		"name": "Weathered Shrine Key",
@@ -179,22 +410,79 @@ const ITEM_DB: Dictionary = {
 		"slot": "key",
 		"category": "world",
 		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
 		"color": Color(0.60, 0.90, 0.74),
-		"desc": "An old bronze ward kept by pilgrims of the unnamed wanderer.",
+		"desc": "An old bronze ward kept by pilgrims of the unnamed wanderer. Quest relic (Value: 1).",
 		"effect": {},
 	},
 }
 
-# Arcane spells slotted into HUD Top (D-Pad Up / 1)
+# 5 Distinct Arcane Spell Archetypes: Projectile, Area, Hitscan Cast, Conjure (Spawn), Buff (Self)
 const SPELL_DB := [
 	{
 		"id": "wither_bolt",
 		"name": "Wither Bolt",
 		"short_name": "WITHER BOLT",
+		"spell_type": "projectile",
+		"type_tag": "PROJ",
 		"arcane_cost": 20.0,
 		"base_damage": 26.0,
+		"poise_dmg": 14.0,
 		"color": Color(0.32, 0.88, 0.96),
-		"desc": "Fires a condensed bolt of Crater-born arcane resonance.",
+		"desc": "[Projectile] Fires a condensed bolt of Crater-born arcane resonance.",
+	},
+	{
+		"id": "crater_nova",
+		"name": "Crater Nova",
+		"short_name": "CRATER NOVA",
+		"spell_type": "area",
+		"type_tag": "AREA",
+		"arcane_cost": 30.0,
+		"base_damage": 34.0,
+		"poise_dmg": 34.0,
+		"radius": 5.0,
+		"color": Color(0.46, 0.98, 0.76),
+		"desc": "[Area] Erupts a 5m shockwave ring of Withershard spikes around you, breaking nearby enemy stance.",
+	},
+	{
+		"id": "soul_lance",
+		"name": "Soul Lance",
+		"short_name": "SOUL LANCE",
+		"spell_type": "hitscan",
+		"type_tag": "CAST",
+		"arcane_cost": 24.0,
+		"base_damage": 32.0,
+		"poise_dmg": 20.0,
+		"range": 22.0,
+		"color": Color(0.76, 0.94, 1.0),
+		"desc": "[Cast / Hitscan] Instant piercing lance of pale light along camera/lock-on line of sight.",
+	},
+	{
+		"id": "conjure_wisp",
+		"name": "Wither Wisp",
+		"short_name": "CONJ. WISP",
+		"spell_type": "conjure",
+		"type_tag": "CONJ",
+		"arcane_cost": 35.0,
+		"base_damage": 15.0,
+		"poise_dmg": 8.0,
+		"duration_sec": 20.0,
+		"color": Color(0.68, 0.56, 1.0),
+		"desc": "[Conjure] Summons an autonomous arcane familiar for 20s that fires bolts at hostile foes.",
+	},
+	{
+		"id": "aegis_of_ash",
+		"name": "Aegis of Ash",
+		"short_name": "AEGIS BUFF",
+		"spell_type": "buff",
+		"type_tag": "BUFF",
+		"arcane_cost": 28.0,
+		"base_damage": 0.0,
+		"poise_dmg": 0.0,
+		"duration_sec": 15.0,
+		"color": Color(0.98, 0.84, 0.44),
+		"desc": "[Self Buff] Wraps you in Crater light for 15s: +25% damage, -25% damage taken, +35% stamina regen.",
 	},
 ]
 
@@ -204,9 +492,15 @@ var endurance: int = 10
 var strength: int = 10
 var magicka: int = 10
 
-# Dual Currency
-var withershards: int = 0
-var coins: int = 50
+# Active Roleplay/Combat Path (docs/Systems/Path System.md)
+var active_path_id: String = "unbound"
+
+# Dual Currency (starting sandbox coins/shards let player test Shrine leveling, Blacksmith & Shop immediately)
+var withershards: int = 120
+var coins: int = 200
+
+# Weapon upgrade levels: weapon_id -> int (0..MAX_WEAPON_UPGRADE)
+var weapon_upgrades: Dictionary = {}
 
 # Equipped item IDs per slot ("" = empty)
 var equipped: Dictionary = {
@@ -233,12 +527,13 @@ func _ready() -> void:
 
 
 func _init_starter_loadout() -> void:
-	# Starter armor pieces in inventory so Equipment menu is immediately playable
+	# Starter gear: Broadsword is default 2H sword + starter Drifter Coat & spare pieces
+	add_gear("broadsword", true)
 	add_gear("drifter_coat", true)
 	add_gear("weathered_hood", false)
 	add_gear("ashen_band", false)
 
-	# Starter consumables (refilled on Soul Shrine rest)
+	# Starter consumables (refilled on Soul Shrine rest) + 1 quest key (value = 1)
 	add_world_item("crimson_vial", 3)
 	add_world_item("arcane_draught", 2)
 	add_world_item("lucid_shard", 1)
@@ -249,6 +544,210 @@ func _init_starter_loadout() -> void:
 func get_item_def(item_id: String) -> Dictionary:
 	return ITEM_DB.get(item_id, {})
 
+
+func get_item_display_name(item_id: String) -> String:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return item_id
+	var base_name := str(def.get("name", item_id))
+	var lvl := get_weapon_upgrade_level(item_id)
+	return "%s +%d" % [base_name, lvl] if lvl > 0 else base_name
+
+
+func get_item_value(item_id: String) -> int:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return 0
+	if bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key":
+		return 1
+	var base_val := maxi(1, int(def.get("value", 20)))
+	var lvl := get_weapon_upgrade_level(item_id)
+	return base_val + lvl * 20
+
+
+func is_quest_item(item_id: String) -> bool:
+	var def := get_item_def(item_id)
+	return bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key"
+
+
+func get_buy_price(item_id: String) -> int:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return 0
+	return maxi(1, int(def.get("value", 25)))
+
+
+func get_sell_price(item_id: String) -> int:
+	if is_quest_item(item_id):
+		return 1
+	return maxi(1, int(roundf(float(get_item_value(item_id)) * 0.55)))
+
+
+func get_shop_catalog() -> Array[String]:
+	return [
+		"iron_dagger", "curved_falchion", "duelist_saber", "needle_rapier",
+		"broadsword", "knight_longsword", "ashen_katana", "iron_mace", "greataxe", "dragonslayer",
+		"crater_wand", "elder_staff",
+		"crimson_vial", "arcane_draught", "lucid_shard",
+		"iron_relic", "ember_talisman", "iron_greaves", "shrine_sigil",
+	]
+
+
+func buy_item(item_id: String) -> bool:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return false
+	var cat := str(def.get("category", ""))
+	if cat == "gear" and gear_items.has(item_id):
+		return false # Already owned unique gear
+	var price := get_buy_price(item_id)
+	if coins < price:
+		return false
+	if cat == "world":
+		var max_s := int(def.get("max_stack", 99))
+		if get_item_count(item_id) >= max_s:
+			return false
+		add_coins(-price)
+		add_world_item(item_id, 1)
+		return true
+	elif cat == "gear":
+		add_coins(-price)
+		add_gear(item_id, false)
+		return true
+	return false
+
+
+func sell_item(item_id: String) -> bool:
+	if is_quest_item(item_id):
+		return false # Quest items have value 1 and stay protected from accidental soft-lock
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return false
+	var sell_val := get_sell_price(item_id)
+	var cat := str(def.get("category", ""))
+	if cat == "gear":
+		if not gear_items.has(item_id):
+			return false
+		var slot := str(def.get("slot", ""))
+		if str(equipped.get(slot, "")) == item_id:
+			unequip_slot(slot)
+		gear_items.erase(item_id)
+		weapon_upgrades.erase(item_id)
+		add_coins(sell_val)
+		inventory_changed.emit()
+		quick_slots_changed.emit()
+		return true
+	elif cat == "world":
+		var cnt := get_item_count(item_id)
+		if cnt <= 0:
+			return false
+		world_items[item_id] = cnt - 1
+		add_coins(sell_val)
+		inventory_changed.emit()
+		quick_slots_changed.emit()
+		return true
+	return false
+
+
+# --- BLACKSMITH WEAPON UPGRADES (COINS) ---
+
+func get_owned_weapons() -> Array[String]:
+	var res: Array[String] = []
+	for gid in gear_items:
+		var def := get_item_def(gid)
+		if str(def.get("slot", "")) == "main_hand":
+			res.append(gid)
+	return res
+
+
+func get_weapon_upgrade_level(weapon_id: String) -> int:
+	return int(weapon_upgrades.get(weapon_id, 0))
+
+
+func get_weapon_upgrade_cost(weapon_id: String) -> int:
+	var lvl := get_weapon_upgrade_level(weapon_id)
+	if lvl >= MAX_WEAPON_UPGRADE:
+		return -1
+	return 35 + lvl * 35 + lvl * lvl * 10
+
+
+func get_weapon_damage_mult(weapon_id: String) -> float:
+	if weapon_id.is_empty():
+		return 1.0
+	return 1.0 + float(get_weapon_upgrade_level(weapon_id)) * 0.14
+
+
+func upgrade_weapon(weapon_id: String) -> bool:
+	if not gear_items.has(weapon_id):
+		return false
+	var def := get_item_def(weapon_id)
+	if str(def.get("slot", "")) != "main_hand":
+		return false
+	var lvl := get_weapon_upgrade_level(weapon_id)
+	if lvl >= MAX_WEAPON_UPGRADE:
+		return false
+	var cost := get_weapon_upgrade_cost(weapon_id)
+	if coins < cost:
+		return false
+	add_coins(-cost)
+	weapon_upgrades[weapon_id] = lvl + 1
+	stats_changed.emit()
+	inventory_changed.emit()
+	quick_slots_changed.emit()
+	return true
+
+
+# --- SOUL SHRINE CORE STAT LEVELING (WITHERSHARDS) ---
+
+func get_character_level() -> int:
+	return maxi(1, (vitality + endurance + strength + magicka) - 39)
+
+
+func get_level_up_cost() -> int:
+	var lvl := get_character_level()
+	return 40 + (lvl - 1) * 25
+
+
+func level_up_stat(stat_name: String) -> bool:
+	var cost := get_level_up_cost()
+	if withershards < cost:
+		return false
+	match stat_name:
+		"vitality":
+			vitality += 1
+		"endurance":
+			endurance += 1
+		"strength":
+			strength += 1
+		"magicka":
+			magicka += 1
+		_:
+			return false
+	add_withershards(-cost)
+	stats_changed.emit()
+	inventory_changed.emit()
+	return true
+
+
+# --- PATH SYSTEM ---
+
+func set_active_path(path_id: String) -> bool:
+	if not PathSystem.PATH_DB.has(path_id):
+		return false
+	if active_path_id == path_id:
+		return true
+	active_path_id = path_id
+	path_changed.emit(active_path_id)
+	stats_changed.emit()
+	inventory_changed.emit()
+	return true
+
+
+func get_path_mods() -> Dictionary:
+	return PathSystem.get_path_mods(active_path_id)
+
+
+# --- WEAPON GRADE / GRIP / SHEATH QUERIES ---
 
 static func get_weapon_grade(weapon_id: String) -> String:
 	if weapon_id.is_empty():
@@ -261,13 +760,29 @@ static func get_weapon_grade_rank(weapon_id: String) -> int:
 	return int(WEAPON_GRADE_RANK.get(get_weapon_grade(weapon_id), 0))
 
 
+static func get_weapon_grip_type(weapon_id: String) -> String:
+	if weapon_id.is_empty():
+		return "unarmed"
+	var def: Dictionary = ITEM_DB.get(weapon_id, {})
+	return str(def.get("grip_type", "2h"))
+
+
 static func is_weapon_two_handed(weapon_id: String) -> bool:
-	# Every sword graded above Dagger (medium, heavy, colossal) is held with two hands!
-	return get_weapon_grade_rank(weapon_id) > int(WEAPON_GRADE_RANK["dagger"])
+	var g := get_weapon_grip_type(weapon_id)
+	return g == "2h" or g == "2h_magic"
+
+
+static func is_weapon_magic_catalyst(weapon_id: String) -> bool:
+	var g := get_weapon_grip_type(weapon_id)
+	return g == "1h_magic" or g == "2h_magic"
 
 
 static func is_weapon_back_sheathed(weapon_id: String) -> bool:
-	# Swords graded above Broadsword / Medium (heavy, colossal) sheathe across the back; <= medium at the hip!
+	if weapon_id.is_empty():
+		return false
+	var def: Dictionary = ITEM_DB.get(weapon_id, {})
+	if def.has("sheath_mount"):
+		return str(def["sheath_mount"]) == "back"
 	return get_weapon_grade_rank(weapon_id) > int(WEAPON_GRADE_RANK["medium"])
 
 
@@ -414,24 +929,6 @@ func cycle_consumable() -> String:
 	return active_consumable_id
 
 
-func cycle_armament() -> String:
-	var pool: Array[String] = [""] # Always allow cycling to Unarmed!
-	for gid in gear_items:
-		var def := get_item_def(gid)
-		if str(def.get("slot", "")) == "main_hand":
-			pool.append(gid)
-	if pool.size() <= 1:
-		return str(equipped["main_hand"])
-	var cur := str(equipped["main_hand"])
-	var idx := pool.find(cur)
-	var next_id := pool[(idx + 1) % pool.size()]
-	if next_id.is_empty():
-		unequip_slot("main_hand")
-	else:
-		equip_gear(next_id)
-	return next_id
-
-
 func cycle_relic() -> String:
 	var pool: Array[String] = [""]
 	for gid in gear_items:
@@ -456,6 +953,22 @@ func get_active_spell() -> Dictionary:
 	return SPELL_DB[active_spell_idx % SPELL_DB.size()]
 
 
+func cycle_spell() -> Dictionary:
+	if SPELL_DB.is_empty():
+		return {}
+	active_spell_idx = (active_spell_idx + 1) % SPELL_DB.size()
+	quick_slots_changed.emit()
+	return get_active_spell()
+
+
+func select_spell(idx: int) -> Dictionary:
+	if SPELL_DB.is_empty():
+		return {}
+	active_spell_idx = posmod(idx, SPELL_DB.size())
+	quick_slots_changed.emit()
+	return get_active_spell()
+
+
 func get_equip_load() -> float:
 	var total := 0.0
 	for slot in SLOT_ORDER:
@@ -470,13 +983,15 @@ func get_max_equip_load() -> float:
 	return 32.0 + float(endurance) * 2.4
 
 
-func get_effective_stats(acuity_active: bool = false) -> Dictionary:
+func get_effective_stats(acuity_active: bool = false, buff_active: bool = false) -> Dictionary:
 	var bonus_hp := 0.0
 	var bonus_sta := 0.0
 	var bonus_arc := 0.0
 	var bonus_def := 0.0
 	var bonus_poise := 0.0
 	var bonus_dmg_mult := 0.0
+	var bonus_arc_dmg_mult := 0.0
+	var bonus_arc_cost_mult := 0.0
 	var bonus_sta_regen := 0.0
 	var bonus_acuity_gain := 0.0
 
@@ -491,21 +1006,38 @@ func get_effective_stats(acuity_active: bool = false) -> Dictionary:
 		bonus_def += float(stats.get("defense", 0.0))
 		bonus_poise += float(stats.get("poise", 0.0))
 		bonus_dmg_mult += float(stats.get("damage_mult", 0.0))
+		bonus_arc_dmg_mult += float(stats.get("arcane_dmg_mult", 0.0))
+		bonus_arc_cost_mult += float(stats.get("arcane_cost_mult", 0.0))
 		bonus_sta_regen += float(stats.get("stamina_regen_mult", 0.0))
 		bonus_acuity_gain += float(stats.get("acuity_gain_mult", 0.0))
 
-	var max_hp := maxf(40.0, 80.0 + float(vitality) * 2.0 + bonus_hp)
+	var pmods := get_path_mods()
+	var main_id := str(equipped.get("main_hand", ""))
+	var upg_mult := get_weapon_damage_mult(main_id)
+
+	var max_hp := maxf(40.0, (80.0 + float(vitality) * 2.0 + bonus_hp) * float(pmods.get("max_hp_mult", 1.0)))
 	var max_stamina := maxf(40.0, 70.0 + float(endurance) * 3.0 + bonus_sta)
 	var max_arcane := maxf(30.0, 40.0 + float(magicka) * 4.0 + bonus_arc)
 	var defense := float(endurance) * 0.5 + bonus_def
 	var poise := float(endurance) * 1.0 + bonus_poise
-	var phys_dmg_mult := 1.0 + float(strength - 10) * 0.04 + bonus_dmg_mult
-	var arcane_dmg_mult := 1.0 + float(magicka - 10) * 0.05 + bonus_dmg_mult
+	var phys_dmg_mult := (1.0 + float(strength - 10) * 0.04 + bonus_dmg_mult + float(pmods.get("phys_dmg_mult", 0.0))) * upg_mult
+	var arcane_dmg_mult := (1.0 + float(magicka - 10) * 0.05 + bonus_dmg_mult + bonus_arc_dmg_mult + float(pmods.get("arcane_dmg_mult", 0.0))) * (upg_mult if is_weapon_magic_catalyst(main_id) else 1.0)
+	var arcane_cost_mult := maxf(0.45, float(pmods.get("arcane_cost_mult", 1.0)) + bonus_arc_cost_mult)
 	var stamina_regen_mult := 1.0 + bonus_sta_regen
 	var stamina_cost_mult := 1.0
-	var damage_taken_mult := maxf(0.40, 1.0 - defense * 0.012)
-	var move_speed_mult := 1.0
+	var guard_cost_mult := float(pmods.get("guard_cost_mult", 1.0))
+	var damage_taken_mult := maxf(0.35, 1.0 - defense * 0.012)
+	var move_speed_mult := float(pmods.get("move_speed_mult", 1.0))
 	var acuity_gain_mult := 1.0 + bonus_acuity_gain
+	var poise_dmg_mult := float(pmods.get("poise_dmg_mult", 1.0))
+	var riposte_mult := 2.60 + float(pmods.get("riposte_mult_bonus", 0.0))
+
+	# Active Self Buff Spell (Aegis of Ash): +25% damage, -25% damage taken, +35% stamina regen!
+	if buff_active:
+		phys_dmg_mult *= 1.25
+		arcane_dmg_mult *= 1.25
+		damage_taken_mult *= 0.75
+		stamina_regen_mult += 0.35
 
 	# PEAK ACUITY (UNBROKEN): Every attack mini-staggers enemies & attacks cannot be canceled/interrupted!
 	if acuity_active:
@@ -519,38 +1051,53 @@ func get_effective_stats(acuity_active: bool = false) -> Dictionary:
 		"poise": poise,
 		"phys_dmg_mult": phys_dmg_mult,
 		"arcane_dmg_mult": arcane_dmg_mult,
+		"arcane_cost_mult": arcane_cost_mult,
 		"stamina_regen_mult": stamina_regen_mult,
 		"stamina_cost_mult": stamina_cost_mult,
+		"guard_cost_mult": guard_cost_mult,
 		"damage_taken_mult": damage_taken_mult,
 		"move_speed_mult": move_speed_mult,
 		"acuity_gain_mult": acuity_gain_mult,
+		"poise_dmg_mult": poise_dmg_mult,
+		"riposte_mult": riposte_mult,
+		"parry_enabled": bool(pmods.get("parry_enabled", true)),
+		"parry_burst_replace": bool(pmods.get("parry_burst_replace", false)),
+		"parry_window_bonus": int(pmods.get("parry_window_bonus", 0)),
+		"spell_acuity_bonus": float(pmods.get("spell_acuity_bonus", 0.0)),
 		"equip_load": get_equip_load(),
 		"max_equip_load": get_max_equip_load(),
 		"total_weight": CombatImpactCalculator.get_player_total_weight(self),
 		"acuity_active": acuity_active,
+		"buff_active": buff_active,
+		"path_id": active_path_id,
 	}
 
 
 func get_hud_quick_slot_state() -> Dictionary:
 	var main_id := str(equipped.get("main_hand", ""))
 	var main_def := get_item_def(main_id)
+	var upg := get_weapon_upgrade_level(main_id)
+	var main_short := str(main_def.get("short_name", "UNARMED")) if not main_def.is_empty() else "UNARMED"
+	if upg > 0:
+		main_short = "%s +%d" % [main_short, upg]
 	var relic_id := str(equipped.get("off_hand", ""))
 	var relic_def := get_item_def(relic_id)
 	var cons_def := get_item_def(active_consumable_id)
 	var spell := get_active_spell()
 	return {
 		"main_hand_id": main_id,
-		"main_hand_name": str(main_def.get("short_name", "UNARMED")) if not main_def.is_empty() else "UNARMED",
+		"main_hand_name": main_short,
 		"main_hand_color": main_def.get("color", Color(0.76, 0.74, 0.68)) if not main_def.is_empty() else Color(0.76, 0.74, 0.68),
 		"off_hand_id": relic_id,
-		"off_hand_name": str(relic_def.get("short_name", "EMPTY")) if not relic_def.is_empty() else "NONE",
+		"off_hand_name": str(relic_def.get("short_name", "NONE")) if not relic_def.is_empty() else "NONE",
 		"off_hand_color": relic_def.get("color", Color(0.46, 0.50, 0.52)) if not relic_def.is_empty() else Color(0.46, 0.50, 0.52),
 		"consumable_id": active_consumable_id,
-		"consumable_name": str(cons_def.get("short_name", "EMPTY")) if not cons_def.is_empty() else "NONE",
+		"consumable_name": str(cons_def.get("short_name", "NONE")) if not cons_def.is_empty() else "NONE",
 		"consumable_count": get_item_count(active_consumable_id),
 		"consumable_color": cons_def.get("color", Color(0.86, 0.30, 0.28)) if not cons_def.is_empty() else Color(0.50, 0.50, 0.50),
 		"spell_id": str(spell.get("id", "")),
 		"spell_name": str(spell.get("short_name", "NONE")),
+		"spell_type_tag": str(spell.get("type_tag", "ARC")),
 		"spell_cost": float(spell.get("arcane_cost", 20.0)),
 		"spell_color": spell.get("color", Color(0.32, 0.88, 0.96)),
 	}

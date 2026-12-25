@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/test_npc.gd" id="1_npc"]
+
+[node name="NPCMerchant" type="CharacterBody3D"]
+script = ExtResource("1_npc")
+npc_name = "Vael"
+is_dedicated_npc = false
+npc_role = "merchant"
+tunic_color = Color(0.36, 0.30, 0.14, 1)

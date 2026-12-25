@@ -34,7 +34,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
   - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn`.
   - `interactables/` — `treasure_chest.tscn`, `item_pickup_pedestal.tscn`, `weapon_dragonslayer_pickup.tscn`, `weapon_broadsword_pickup.tscn`.
-  - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `boss_shard_golem.tscn`, `npc_story.tscn`, `npc_ambient.tscn`.
+  - `entities/` — `enemy_sparring_guard.tscn`, `enemy_training_dummy.tscn`, `boss_shard_golem.tscn`, `npc_story.tscn`, `npc_ambient.tscn`, `npc_blacksmith.tscn` (`Bram`), `npc_merchant.tscn` (`Vael`).
 - `scenes/props/`
   - `dark_fantasy_house.tscn` — Low-poly gothic/Tudor cottage (`scripts/world/dark_fantasy_house.gd`) with front garden (wrought-iron fence, flagstone path, tiered fountain, flowers), interactable hinged front door (`scripts/world/interactable_door.gd`, `E` / `Y`), and fully furnished warm interior.
   - `soul_shrine.tscn` — Low-poly PSX *Hokora*-style [[Soul Shrine]] (`~1.38m`, ~3/4 player height, simplified chunky concrete pillar, 3-wall open niche, prism roof, 4-sided breathing green lantern & 8×8 pixel wisps in `scripts/world/soul_shrine.gd`).
@@ -48,22 +48,25 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `death_overlay_ui.tscn` / `death_overlay_ui.gd` — Deterministic 30 TPS death & [[Soul Shrine]] respawn sequence (`MeleeLib/Die1` → black fade + `YOU DIED` → fade out → [[Eterna|Older Eterna]] narrator caption → checkpoint respawn).
   - `interact_prompt_ui.tscn` / `interact_prompt_ui.gd` — Theme-styled bottom-center prompt using Godot 4.7+ `offset_transform` slide animation, auto-switching `E` (KB/M) vs. `Y` (Controller).
   - `dialogue_ui.tscn` / `dialogue_ui.gd` — Theme-styled *Fallout: New Vegas* / *Skyrim* face-to-face branching dialogue UI with native `FOCUS_ALL` choice navigation (see [[Dialogue System]]).
+  - `soul_shrine_ui.gd`, `blacksmith_ui.gd`, `shop_ui.gd` — Modal `FOCUS_ALL` RPG progression & economy UIs: [[Soul Shrine]] [[Core Stats]] leveling ([[Withershards]]) + [[Path System]] communion, Blacksmith weapon upgrading (`+0..+10` via Coins), and Merchant Buy/Sell shop (with `value = 1` quest item protection).
 - `tests/`
   - `test_ui_layout.gd` — Headless multi-resolution (`1280×720`, `1706×720`, `1280×960`) UI layout, zero-overlap, gamepad focus, and modular prefab loader verification suite.
 - `scripts/entities/`
-  - `shard_golem_builder.gd` / `shard_golem_boss.gd` — First Boss [[Shard Golem]] (`~5x` player scale low-poly boulder + glowing [[Withershards]] articulated rig, `1000 HP`, `650 kg`, 4 telegraphed 30 TPS attacks: `jab`, `ground_smash` cone, crouch-duckable mid-upper `spin`, `jump_smash` leap AoE, Boss Fight Mode encounter & proportional camera zoom-out).
+  - `shard_golem_builder.gd` / `shard_golem_boss.gd` — First Boss [[Shard Golem]] (`~5x` player scale low-poly boulder + glowing [[Withershards]] articulated rig, `1000 HP`, `650 kg`, `140` Poise, 3-parry stance break → `riposte_open` kneel, 4 telegraphed 30 TPS attacks: `jab`, `ground_smash` cone, crouch-duckable mid-upper `spin`, `jump_smash` leap AoE, Boss Fight Mode encounter & proportional camera zoom-out).
+  - `conjured_wisp.gd` — Orbiting 30 TPS autonomous arcane familiar spawned by `Wither Wisp` (`conjure` spell archetype).
 - `scripts/systems/`
-  - `inventory_system.gd` — 6-slot equipment, weapon grade ladder (`dagger < medium < heavy < colossal` driving 2H grip & back-vs-hip sheathing), Gear/World inventory split, [[Core Stats]] & Acuity effective stat + total mass calculation, dual currency ([[Withershards]] + Coins), shrine consumable refills, and quick-slot cycling.
-  - `combat_impact_calculator.gd` — Deterministic 30 TPS hit-stop duration (`1–5` frames), Peak Acuity mini-stagger flag, weight-driven swing speed & stamina scaling, and mass-based pushback calculator (`player_base + armor + weapon > enemy_weight` → subtle pushback; `<=` → zero pushback).
+  - `path_system.gd` — 4 combat-altering [[Path System|Paths]] (`Unbound`, `Shattered Edge`, `Iron Sentinel`, `Crater Conduit`) swappable at any [[Soul Shrine]].
+  - `inventory_system.gd` — 6-slot equipment, full 12-weapon arsenal across 4 grip categories (`1h`, `2h`, `1h_magic`, `2h_magic`), `+0..+10` Blacksmith weapon upgrades (`+14%`/tier), `value` economy (`1` for quest items), 5-spell catalog (`SPELL_DB`), [[Core Stats]] leveling, [[Path System]] modifiers, Acuity & Aegis buff stats, dual currency ([[Withershards]] + Coins), shrine refills, and quick-slot cycling.
+  - `combat_impact_calculator.gd` — Deterministic 30 TPS hit-stop (`1–5f`), Riposte/Poise damage, Peak Acuity mini-stagger, weight-driven swing speed & stamina scaling, and mass-based pushback calculator.
 - `scripts/vfx/`
-  - `psx_blood_burst.gd` — Retro PS1/PSX nearest-neighbor 8×8 pixel crimson spray, low-poly blood chunks, and 16×16 pixel floor blood splatter quad.
+  - `psx_blood_burst.gd` — Brutal retro PS1/PSX `fixed_fps = 30` crimson explosion VFX: high-velocity directional arterial pixel spray, hanging crimson mist cloud, heavy shower of low-poly tumbling gore chunks, brief red impact slash-burst light, and `3–5` overlapping `16×16` pixel floor blood pools.
 - `scripts/player/`
   - `player.gd` — 30 TPS movement, event-driven responsive input buffering (`B` tap Roll / hold Sprint, `L3` Crouch, zero-drop hit-stop/roll/recovery buffers), directional lock-on strafe & rolls, ground + mid-air vault/ledge mantle, Stamina economy (In Combat only), Arcane pool + casting, **Acuity** combat adaptation (`UNBROKEN` mini-stagger + attack hyper-armor), blade-aligned **pill/capsule** sword hitboxes, D-Pad Right **Sheathe/Unsheathe** (`BackSheathPivot` / `HipSheathPivot`), live R3 camera aim tracking, dual-side hit-stop, [[Soul Shrine]] rest & death/respawn loop.
   - `player_anim_controller.gd` — Multi-layer Godot 4.8 `AnimationTree` (`BlendTree` + phase-synced 2D directional `BlendSpace2D` `GroundUnarmed`/`GroundSword1H`/`GroundGS` + upper-body bone-filtered Backpedal Carry/Guard/Action layers + full-body cross-fade + hard hit-stop freeze, modeled on *Elden Ring* `Scarlet` & `ELDEN-RING-Combat-Rewrite`).
   - `two_hand_grip_modifier.gd` — Analytic 2-Bone Left-Arm IK (`SkeletonModifier3D`) + subtle right-arm shoulder centering locking `LeftHand` cleanly onto the lower hilt for every unsheathed sword graded above Dagger.
 - `scripts/weapons/` & `scripts/world/`
-  - `broadsword_builder.gd` / `dragonslayer_builder.gd` / `weapon_pickup.gd` — Low-poly PSX **Regular Broadsword** (`medium` grade, `~1.20m` 2H bastard grip, hip-sheathed) and **Dragonslayer Greatsword** (`heavy` grade, `~2.48m` colossal 2H slab, back-sheathed) planted as modular interactable pickups and socketed onto `RightHandSocket/HandPivot`, `BackSheathSocket/BackSheathPivot`, or `HipSheathSocket/HipSheathPivot`.
-  - `arcane_bolt.gd` — 30 TPS unshaded glowing PSX **Wither Bolt** arcane projectile spawned by `cast_arcane` (`1` / `D-Pad Up`).
+  - `weapon_mesh_builder.gd` / `broadsword_builder.gd` / `dragonslayer_builder.gd` / `weapon_pickup.gd` — Procedural PSX low-poly meshes + blade-aligned pill hitboxes & 2H lower-hilt offsets for all **12 weapon classes** (1H Dagger/Falchion/Saber/Rapier, 2H Broadsword/Longsword/Katana/Mace/Greataxe/Dragonslayer, Magic 1H Crater Wand, Magic 2H Elder Scepter) socketed onto `HandPivot`, `BackSheathPivot`, or `HipSheathPivot`.
+  - `spell_system.gd` & `arcane_bolt.gd` — Executes all **5 Arcane Spell Archetypes** (`projectile` Wither Bolt, `area` Crater Nova, `hitscan` Soul Lance, `conjure` Wither Wisp, `buff` Aegis of Ash) plus `Shatter Burst` L2 AoE for `Path of the Shattered Edge`.
 - `scripts/world/`
   - `hearthshore_plains.gd` — `@tool` deterministic low-poly plains generator (flat-shaded `ArrayMesh` + trimesh collision, `MultiMesh` grass, low-poly trees, rocks).
 

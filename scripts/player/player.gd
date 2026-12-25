@@ -2,12 +2,14 @@ extends CharacterBody3D
 
 const GAME_TPS: int = 30
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
-const DragonslayerBuilder := preload("res://scripts/weapons/dragonslayer_builder.gd")
-const BroadswordBuilder := preload("res://scripts/weapons/broadsword_builder.gd")
-const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
+const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd")
+const SpellSystem := preload("res://scripts/weapons/spell_system.gd")
 const PlayerAnimCtrlScript := preload("res://scripts/player/player_anim_controller.gd")
 const TwoHandGripScript := preload("res://scripts/player/two_hand_grip_modifier.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
+const SoulShrineUIScript := preload("res://scripts/ui/soul_shrine_ui.gd")
+const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
+const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -155,6 +157,15 @@ var _using_gamepad: bool = false
 var _current_interactable: Node3D = null
 var _in_dialogue: bool = false
 var _in_inventory: bool = false
+var _in_shrine_menu: bool = false
+var _in_service_menu: bool = false
+var _is_sitting_at_shrine: bool = false
+var _shrine_ui: CanvasLayer = null
+var _blacksmith_ui: CanvasLayer = null
+var _shop_ui: CanvasLayer = null
+var _arcane_buff_ticks: int = 0
+var _dpad_up_hold_ticks: int = 0
+var _dpad_up_cycled: bool = false
 var _dialogue_exit_cooldown_ticks: int = 0
 var _dialogue_npc: Node3D = null
 var _dialogue_cam_target_pos: Vector3 = Vector3.ZERO
@@ -286,8 +297,29 @@ func _ready() -> void:
 	if inventory:
 		inventory.equipment_changed.connect(_on_equipment_changed)
 		inventory.stats_changed.connect(_recalculate_stats)
+		inventory.path_changed.connect(_on_path_changed)
 	if player_hud and player_hud.has_method("bind_player"):
 		player_hud.bind_player(self, inventory)
+
+	# Instantiate Soul Shrine, Blacksmith & Shop modal overlays dynamically so player.tscn stays lean
+	_shrine_ui = SoulShrineUIScript.new()
+	_shrine_ui.name = "SoulShrineUI"
+	add_child(_shrine_ui)
+	_shrine_ui.shrine_menu_closed.connect(_on_shrine_menu_closed)
+
+	_blacksmith_ui = BlacksmithUIScript.new()
+	_blacksmith_ui.name = "BlacksmithUI"
+	add_child(_blacksmith_ui)
+	_blacksmith_ui.blacksmith_closed.connect(_on_service_menu_closed)
+
+	_shop_ui = ShopUIScript.new()
+	_shop_ui.name = "ShopUI"
+	add_child(_shop_ui)
+	_shop_ui.shop_closed.connect(_on_service_menu_closed)
+
+	# Spawn starter equipped weapon visual (Broadsword default) since Inventory._ready ran before signal hookup
+	if inventory and not str(inventory.equipped.get("main_hand", "")).is_empty():
+		_apply_equipped_weapon_visual(str(inventory.equipped["main_hand"]))
 
 	# Derive initial stats from Core Stats + starter gear
 	_recalculate_stats(true)
@@ -332,7 +364,7 @@ func _detect_zone_label() -> void:
 
 func _recalculate_stats(snap_vitals_to_max: bool = false) -> void:
 	if inventory:
-		_effective_stats = inventory.get_effective_stats(_acuity_active)
+		_effective_stats = inventory.get_effective_stats(_acuity_active, _arcane_buff_ticks > 0)
 	else:
 		_effective_stats = {
 			"max_hp": 100.0,
@@ -375,6 +407,11 @@ func _sync_all_hud() -> void:
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if slot == "main_hand":
 		_apply_equipped_weapon_visual(item_id)
+
+
+func _on_path_changed(path_id: String) -> void:
+	var pdef := PathSystem.get_path_def(path_id)
+	banner_requested.emit("PATH SWORN  ·  " + str(pdef.get("name", path_id)).to_upper(), pdef.get("color", Color(0.92, 0.86, 0.64)), 64)
 
 
 func _play_anim(full_name: StringName, blend: float = 0.20, speed_scale: float = 1.0, force_restart: bool = false) -> void:
@@ -430,6 +467,12 @@ func _set_using_gamepad(flag: bool) -> void:
 		player_hud.set_input_mode(_using_gamepad)
 	if inventory_ui and inventory_ui.has_method("set_input_mode"):
 		inventory_ui.set_input_mode(_using_gamepad)
+	if _shrine_ui and _shrine_ui.has_method("set_input_mode"):
+		_shrine_ui.set_input_mode(_using_gamepad)
+	if _blacksmith_ui and _blacksmith_ui.has_method("set_input_mode"):
+		_blacksmith_ui.set_input_mode(_using_gamepad)
+	if _shop_ui and _shop_ui.has_method("set_input_mode"):
+		_shop_ui.set_input_mode(_using_gamepad)
 
 
 func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dictionary) -> void:
@@ -498,7 +541,7 @@ func _on_dialogue_closed() -> void:
 
 
 func _open_inventory_menu() -> void:
-	if _in_inventory or _in_dialogue or _is_dead or inventory_ui == null or inventory == null:
+	if _in_inventory or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or inventory_ui == null or inventory == null:
 		return
 	_in_inventory = true
 	_clear_combat_states()
@@ -517,6 +560,57 @@ func _on_inventory_closed() -> void:
 		screen_stack.pop_screen("inventory")
 	_in_inventory = false
 	_dialogue_exit_cooldown_ticks = 4
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func open_blacksmith_menu(_npc: Node3D = null) -> void:
+	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _is_dead or _blacksmith_ui == null or inventory == null:
+		return
+	_in_service_menu = true
+	_clear_combat_states()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_blacksmith_ui.open_menu(inventory, _using_gamepad)
+	if screen_stack and _blacksmith_ui.root_control:
+		screen_stack.push_screen("blacksmith", _blacksmith_ui.root_control, _blacksmith_ui.get_default_focus_control())
+
+
+func open_shop_menu(_npc: Node3D = null) -> void:
+	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _is_dead or _shop_ui == null or inventory == null:
+		return
+	_in_service_menu = true
+	_clear_combat_states()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_shop_ui.open_menu(inventory, _using_gamepad)
+	if screen_stack and _shop_ui.root_control:
+		screen_stack.push_screen("shop", _shop_ui.root_control, _shop_ui.get_default_focus_control())
+
+
+func _on_service_menu_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("blacksmith")
+		screen_stack.pop_screen("shop")
+	_in_service_menu = false
+	_dialogue_exit_cooldown_ticks = 5
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_shrine_menu_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("soul_shrine")
+	_in_shrine_menu = false
+	_is_sitting_at_shrine = false
+	_dialogue_exit_cooldown_ticks = 6
+	if _anim_ctrl:
+		_anim_ctrl.exit_sit_rest(equipped_weapon, _is_weapon_sheathed)
+	_recalculate_stats(false)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -591,7 +685,7 @@ func _buffer_attack(atk_type: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_dead or _in_dialogue or _in_inventory:
+	if _is_dead or _in_dialogue or _in_inventory or _in_shrine_menu or _in_service_menu:
 		return
 
 	if event.is_action_pressed("toggle_inventory"):
@@ -689,12 +783,14 @@ func _physics_process(delta: float) -> void:
 			dialogue_camera.fov = lerpf(dialogue_camera.fov, 40.0, clampf(8.0 * delta, 0.0, 1.0))
 		return
 
-	if _in_inventory:
+	if _in_inventory or _in_shrine_menu or _in_service_menu:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
 			velocity.y -= fall_gravity * delta
 			move_and_slide()
+		if _two_hand_ik:
+			_two_hand_ik.target_weight = 0.0
 		_update_camera(delta, false)
 		return
 
@@ -786,13 +882,21 @@ func _physics_process(delta: float) -> void:
 	elif not _was_on_floor:
 		if _in_jump_attack:
 			_in_jump_attack = false
-			var j_dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
-			var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-			var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
-			if equipped_weapon == "dragonslayer" and not _is_weapon_sheathed:
-				_start_weapon_attack(&"MeleeLib/HeavyJumpAttack", 22, 2, 12, 16, 19, 52.0 * j_dmg_mult, 10.0, 2.6, 0.88 * w_spd, true)
-			elif equipped_weapon == "broadsword" and not _is_weapon_sheathed:
-				_start_weapon_attack(&"MeleeLib/HeavyJumpAttack", 19, 2, 10, 14, 17, 34.0 * j_dmg_mult, 6.5, 2.8, 0.96 * w_spd, true)
+			if _has_drawn_sword():
+				var j_dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+				var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+				var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
+				var wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+				var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 24.0
+				var is_2h := InventorySystem.is_weapon_two_handed(equipped_weapon)
+				var is_heavy_2h := (equipped_weapon == "dragonslayer" or equipped_weapon == "greataxe" or equipped_weapon == "iron_mace")
+				var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if is_2h else &"MeleeLib/LightJumpAttack"
+				if is_heavy_2h:
+					_start_weapon_attack(j_clip, 22, 2, 12, 16, 19, base_dmg * 1.45 * j_dmg_mult, 9.5, 2.6, 0.88 * w_spd, true)
+				elif is_2h:
+					_start_weapon_attack(j_clip, 19, 2, 10, 14, 17, base_dmg * 1.38 * j_dmg_mult, 6.5, 2.8, 0.96 * w_spd, true)
+				else:
+					_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 5.5, 3.0, 1.05 * w_spd, true)
 		elif _air_peak_vy < -14.5 and not _is_rolling:
 			_action_lock_ticks = 13
 			if _anim_ctrl:
@@ -1156,6 +1260,19 @@ func _tick_arcane_and_acuity(delta: float) -> void:
 		arcane = minf(max_arcane, arcane + arcane_passive_regen * delta)
 		arcane_changed.emit(arcane, max_arcane, false)
 
+	# Tick Aegis of Ash self-buff timer (30 TPS)
+	if _arcane_buff_ticks > 0:
+		_arcane_buff_ticks -= 1
+		if _arcane_buff_ticks == 0:
+			_recalculate_stats(false)
+			banner_requested.emit("AEGIS OF ASH FADED", Color(0.76, 0.80, 0.82), 42)
+			if acuity_light and not _acuity_active:
+				acuity_light.visible = false
+		elif acuity_light and not _acuity_active:
+			acuity_light.visible = true
+			acuity_light.light_color = Color(0.46, 0.94, 0.86)
+			acuity_light.light_energy = 1.45
+
 	# Acuity: continuous gradual decay (even in combat!) after brief grace period; active UNBROKEN drains steadily
 	if _acuity_active:
 		_acuity_pulse_tick += 1
@@ -1163,6 +1280,7 @@ func _tick_arcane_and_acuity(delta: float) -> void:
 		acuity = maxf(0.0, acuity - drain_rate * delta)
 		if acuity_light:
 			acuity_light.visible = true
+			acuity_light.light_color = Color(0.98, 0.90, 0.56)
 			acuity_light.light_energy = 1.9 + 0.65 * sin(float(_acuity_pulse_tick) * 0.35)
 		acuity_changed.emit(acuity, max_acuity, true)
 		if acuity <= 0.0:
@@ -1174,6 +1292,16 @@ func _tick_arcane_and_acuity(delta: float) -> void:
 			var rate := acuity_combat_decay_rate if _in_combat else acuity_idle_decay_rate
 			acuity = maxf(0.0, acuity - rate * delta)
 			acuity_changed.emit(acuity, max_acuity, false)
+
+
+func activate_arcane_buff(duration_ticks: int = 450) -> void:
+	_arcane_buff_ticks = maxi(_arcane_buff_ticks, duration_ticks)
+	_recalculate_stats(false)
+	banner_requested.emit("AEGIS OF ASH  ·  +25% DMG / -25% TAKEN", Color(0.98, 0.86, 0.46), 60)
+
+
+func is_arcane_buff_active() -> bool:
+	return _arcane_buff_ticks > 0
 
 
 func enter_combat(duration_ticks: int = -1) -> void:
@@ -1288,6 +1416,22 @@ func _handle_quick_slot_cycles() -> void:
 	if _buffered_sheathe_ticks > 0 and _attack_tick < 0 and _action_lock_ticks <= 0 and not _is_rolling and _sheathe_anim_ticks <= 0:
 		_buffered_sheathe_ticks = 0
 		toggle_sheathe_weapon()
+	# 5 / T: Cycle Arcane Spell (Projectile -> Area -> Hitscan Cast -> Conjure -> Buff)
+	if Input.is_action_just_pressed("cycle_spell"):
+		var sp := inventory.cycle_spell()
+		if not sp.is_empty():
+			banner_requested.emit("SPELL [%s]: %s" % [str(sp.get("type_tag", "ARC")), str(sp.get("name", "")).to_upper()], sp.get("color", Color(0.32, 0.88, 0.96)), 42)
+	# Hold D-Pad Up (>= 0.35s) on controller also cycles Arcane Spell cleanly!
+	if _using_gamepad and Input.is_action_pressed("cast_arcane"):
+		_dpad_up_hold_ticks += 1
+		if _dpad_up_hold_ticks == 11:
+			_dpad_up_cycled = true
+			var sp := inventory.cycle_spell()
+			if not sp.is_empty():
+				banner_requested.emit("SPELL [%s]: %s" % [str(sp.get("type_tag", "ARC")), str(sp.get("name", "")).to_upper()], sp.get("color", Color(0.32, 0.88, 0.96)), 42)
+	elif not Input.is_action_pressed("cast_arcane"):
+		_dpad_up_hold_ticks = 0
+		_dpad_up_cycled = false
 	if Input.is_action_just_pressed("cycle_consumable"):
 		inventory.cycle_consumable()
 	if Input.is_action_just_pressed("cycle_relic"):
@@ -1302,8 +1446,8 @@ func _handle_action_buttons() -> bool:
 		_trigger_interact()
 		return false
 
-	# 1 / D-Pad Up: Cast slotted Arcane Spell (Wither Bolt)
-	if Input.is_action_just_pressed("cast_arcane"):
+	# 1 / D-Pad Up: Cast slotted Arcane Spell (Projectile / Area / Hitscan / Conjure / Buff)
+	if Input.is_action_just_pressed("cast_arcane") and not _dpad_up_cycled:
 		return _trigger_cast_arcane()
 
 	# X / R: Use active Quick-Belt Consumable
@@ -1322,17 +1466,33 @@ func _handle_action_buttons() -> bool:
 				_buffered_attack_ticks = 0
 				return true
 
-	# L2 / F: Offhand Secondary / Parry (uses 8-tick parry buffer, tracks R3 aim, upper-body blend)
+	# L2 / F: Neutral Real-Time Parry OR Path of the Shattered Edge Crimson Burst!
 	if _buffered_parry_ticks > 0 and _upper_action_ticks <= 2 and _sheathe_anim_ticks <= 0:
-		if _spend_stamina(parry_stamina_cost, true):
-			_buffered_parry_ticks = 0
-			_set_crouch(false)
-			visual.rotation.y = _get_attack_aim_yaw()
-			_action_lock_ticks = 11
-			_parry_active_ticks = 8
-			if _anim_ctrl:
-				_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.15, 0.06, 0.14)
-			return true
+		var use_burst := bool(_effective_stats.get("parry_burst_replace", false))
+		if use_burst:
+			if _spend_stamina(20.0, true):
+				_buffered_parry_ticks = 0
+				_set_crouch(false)
+				visual.rotation.y = _get_attack_aim_yaw()
+				_action_lock_ticks = 14
+				var phys_m := float(_effective_stats.get("phys_dmg_mult", 1.0))
+				var poise_m := float(_effective_stats.get("poise_dmg_mult", 1.0))
+				SpellSystem.execute_shatter_burst(self, phys_m, poise_m)
+				banner_requested.emit("SHATTER BURST!", Color(0.98, 0.42, 0.28), 34)
+				if _anim_ctrl:
+					_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.05, 0.06, 0.14)
+				return true
+		elif bool(_effective_stats.get("parry_enabled", true)):
+			if _spend_stamina(parry_stamina_cost, true):
+				_buffered_parry_ticks = 0
+				_set_crouch(false)
+				visual.rotation.y = _get_attack_aim_yaw()
+				var bonus_win := int(_effective_stats.get("parry_window_bonus", 0))
+				_action_lock_ticks = 11
+				_parry_active_ticks = 8 + bonus_win
+				if _anim_ctrl:
+					_anim_ctrl.play_upper_action(&"MeleeLib/GuardParry", 1.15, 0.06, 0.14)
+				return true
 
 	return false
 
@@ -1343,7 +1503,8 @@ func _trigger_cast_arcane() -> bool:
 	var spell := inventory.get_active_spell()
 	if spell.is_empty():
 		return false
-	var cost := float(spell.get("arcane_cost", 20.0))
+	var cost_mult := float(_effective_stats.get("arcane_cost_mult", 1.0))
+	var cost := float(spell.get("arcane_cost", 20.0)) * cost_mult
 	if arcane < cost:
 		banner_requested.emit("INSUFFICIENT ARCANE", Color(0.56, 0.78, 0.96), 36)
 		return false
@@ -1365,23 +1526,12 @@ func _spawn_arcane_bolt() -> void:
 	if inventory == null:
 		return
 	var spell := inventory.get_active_spell()
-	var base_dmg := float(spell.get("base_damage", 26.0))
-	var dmg := base_dmg * float(_effective_stats.get("arcane_dmg_mult", 1.0))
-
-	var bolt := Node3D.new()
-	bolt.set_script(ArcaneBoltScript)
-	var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
-	var spawn_p := global_position + fwd * 0.85 + Vector3(0.0, 1.25, 0.0)
-	var aim_dir := fwd
-	if _lock_target != null and is_instance_valid(_lock_target):
-		var target_chest: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.32, 0.0))
-		aim_dir = (target_chest - spawn_p).normalized()
-
-	bolt.set("direction", aim_dir)
-	bolt.set("damage", dmg)
-	bolt.set("shooter", self)
-	get_tree().current_scene.add_child(bolt)
-	bolt.global_position = spawn_p
+	if spell.is_empty():
+		return
+	var arc_mult := float(_effective_stats.get("arcane_dmg_mult", 1.0))
+	var poise_mult := float(_effective_stats.get("poise_dmg_mult", 1.0))
+	var acuity_bonus := float(_effective_stats.get("spell_acuity_bonus", 0.0))
+	SpellSystem.execute_spell(self, spell, arc_mult, poise_mult, acuity_bonus)
 
 
 func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
@@ -1454,10 +1604,14 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 		var pose: Dictionary = shrine.get_respawn_pose(global_position)
 		_respawn_pos = pose.get("pos", global_position)
 		_respawn_yaw = float(pose.get("yaw", visual.rotation.y))
+		visual.rotation.y = _respawn_yaw
 	else:
 		_respawn_pos = global_position
 		_respawn_yaw = visual.rotation.y
 
+	_clear_combat_states()
+	_set_crouch(false)
+	velocity = Vector3.ZERO
 	_stamina_exhausted = false
 	_stamina_regen_delay = 0
 	var healed := max_hp - hp
@@ -1473,15 +1627,22 @@ func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	var msg := "RESTED AT SOUL SHRINE" if was_already_kindled else "SOUL SHRINE KINDLED  ·  CHECKPOINT SET"
 	banner_requested.emit(msg, Color(0.42, 0.96, 0.70), 82)
 
-	# Bonfire loop: resting at a Soul Shrine restores world enemies cleanly and clears combat state
+	# Bonfire loop: sit visibly at the Soul Shrine, restore world enemies, and open Stat Level-Up & Path menu!
 	_combat_timer_ticks = 0
 	_set_combat_state(false)
 	_reset_world_enemies()
-	_upper_action_ticks = 14
-	_upper_is_punch = false
-	_upper_move_mult = 0.25
+	_is_sitting_at_shrine = true
 	if _anim_ctrl:
-		_anim_ctrl.play_upper_action(&"UAL/Interact", 1.2, 0.10, 0.16)
+		_anim_ctrl.enter_sit_rest()
+
+	if _shrine_ui != null and inventory != null:
+		_in_shrine_menu = true
+		if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+			interact_prompt_ui.hide_prompt()
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		_shrine_ui.open_menu(inventory, _using_gamepad)
+		if screen_stack and _shrine_ui.root_control:
+			screen_stack.push_screen("soul_shrine", _shrine_ui.root_control, _shrine_ui.get_default_focus_control())
 
 
 func _reset_world_enemies() -> void:
@@ -1498,6 +1659,15 @@ func _begin_death_sequence() -> void:
 		dialogue_ui.close_dialogue()
 	if _in_inventory and inventory_ui:
 		inventory_ui.close_menu()
+	if _in_shrine_menu and _shrine_ui:
+		_shrine_ui.close_menu()
+	if _in_service_menu:
+		if _blacksmith_ui and _blacksmith_ui.is_open:
+			_blacksmith_ui.close_menu()
+		if _shop_ui and _shop_ui.is_open:
+			_shop_ui.close_menu()
+	_is_sitting_at_shrine = false
+	_arcane_buff_ticks = 0
 	_clear_combat_states()
 	if _acuity_active or acuity > 0.0:
 		_deactivate_acuity()
@@ -1537,6 +1707,8 @@ func _perform_soul_shrine_respawn() -> void:
 	_stamina_regen_delay = 0
 	_combat_timer_ticks = 0
 	_set_combat_state(false)
+	_is_sitting_at_shrine = false
+	_arcane_buff_ticks = 0
 	acuity = 0.0
 	_acuity_active = false
 	_acuity_decay_delay = 0
@@ -1835,6 +2007,8 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	if is_parrying():
 		_refund_stamina(parry_stamina_refund)
 		add_acuity(16.0) # Clean neutral parry gives highest Acuity gain!
+		if attacker != null and is_instance_valid(attacker) and attacker.has_method("on_parried_by_player"):
+			attacker.on_parried_by_player(self)
 		return "parried"
 
 	var dmg_mult := float(_effective_stats.get("damage_taken_mult", 1.0))
@@ -1843,9 +2017,10 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	if _is_guarding and attacker != null:
 		var to_a := attacker.global_position - global_position
 		visual.rotation.y = atan2(to_a.x, to_a.z)
-		_spend_stamina(guard_block_stamina_cost, false)
+		var g_mult := float(_effective_stats.get("guard_cost_mult", 1.0))
+		_spend_stamina(guard_block_stamina_cost * g_mult, false)
 		if stamina > 0.0:
-			var absorb := 0.85 if equipped_weapon == "dragonslayer" else (0.78 if equipped_weapon == "broadsword" else 0.72)
+			var absorb := 0.85 if InventorySystem.is_weapon_back_sheathed(equipped_weapon) else (0.78 if not equipped_weapon.is_empty() else 0.72)
 			var chip := damage * (1.0 - absorb) * dmg_mult
 			if chip >= 1.0:
 				hp = maxf(1.0, hp - chip)
@@ -1986,13 +2161,9 @@ func _apply_sheathe_state(sheathed: bool) -> void:
 
 
 func _get_drawn_weapon_local_xform(weapon_id: String) -> Transform3D:
-	if weapon_id == "dragonslayer":
-		# Keep grip locked inside right palm while angling colossal blade onto outer right shoulder (zero head clip!)
-		return Transform3D(Basis.from_euler(Vector3(deg_to_rad(-8.0), 0.0, deg_to_rad(-16.0))), Vector3.ZERO)
-	if weapon_id == "broadsword":
-		# Clean 2-handed diagonal carry angle matching HeavyIdle shoulder posture without clipping head!
-		return Transform3D(Basis.from_euler(Vector3(deg_to_rad(-6.0), 0.0, deg_to_rad(-12.0))), Vector3.ZERO)
-	return Transform3D.IDENTITY
+	var geo := WeaponMeshBuilder.get_weapon_geometry(weapon_id)
+	var rot_deg: Vector3 = geo.get("drawn_rot_deg", Vector3.ZERO)
+	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(rot_deg.x), deg_to_rad(rot_deg.y), deg_to_rad(rot_deg.z))), Vector3.ZERO)
 
 
 func _mount_weapon_node() -> void:
@@ -2016,8 +2187,9 @@ func _mount_weapon_node() -> void:
 		target_parent.add_child(_equipped_weapon_node)
 	_equipped_weapon_node.transform = local_xform
 	if _two_hand_ik:
+		var geo := WeaponMeshBuilder.get_weapon_geometry(equipped_weapon)
 		_two_hand_ik.weapon_local_xform = _get_drawn_weapon_local_xform(equipped_weapon)
-		_two_hand_ik.lower_hilt_y = -0.21 if equipped_weapon == "dragonslayer" else -0.11
+		_two_hand_ik.lower_hilt_y = float(geo.get("lower_hilt_y", -0.14))
 
 
 func _apply_equipped_weapon_visual(weapon_id: String) -> void:
@@ -2034,18 +2206,12 @@ func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 	_sheathe_swap_ticks = 0
 	_combo_step = 0
 
-	if weapon_id == "dragonslayer" and hand_pivot:
-		_equipped_weapon_node = DragonslayerBuilder.build_sword_node()
-		# Blade spans local y = +0.10 .. +2.04 -> capsule pill hugs blade length (0.08..2.06) cleanly!
-		_blade_pill_start_local = Vector3(0.0, 0.36, 0.0)
-		_blade_pill_end_local = Vector3(0.0, 1.78, 0.0)
-		_blade_pill_radius = 0.28
-	elif weapon_id == "broadsword" and hand_pivot:
-		_equipped_weapon_node = BroadswordBuilder.build_sword_node()
-		# Blade spans local y = +0.08 .. +0.98 -> capsule pill hugs blade length (0.07..0.99) cleanly!
-		_blade_pill_start_local = Vector3(0.0, 0.24, 0.0)
-		_blade_pill_end_local = Vector3(0.0, 0.82, 0.0)
-		_blade_pill_radius = 0.17
+	if not weapon_id.is_empty() and hand_pivot:
+		_equipped_weapon_node = WeaponMeshBuilder.build_weapon_node(weapon_id)
+		var geo := WeaponMeshBuilder.get_weapon_geometry(weapon_id)
+		_blade_pill_start_local = geo.get("start", Vector3(0.0, 0.24, 0.0))
+		_blade_pill_end_local = geo.get("end", Vector3(0.0, 0.82, 0.0))
+		_blade_pill_radius = float(geo.get("radius", 0.17))
 
 	if _equipped_weapon_node != null:
 		_mount_weapon_node()
@@ -2054,11 +2220,66 @@ func _apply_equipped_weapon_visual(weapon_id: String) -> void:
 		_sword_hitbox_vis.name = "SwordHitboxVis"
 		_sword_hitbox_vis.position = (_blade_pill_start_local + _blade_pill_end_local) * 0.5
 		_sword_hitbox_vis.visible = false
-		# Parent pill directly to _equipped_weapon_node so it inherits exact blade tilt & alignment automatically!
 		_equipped_weapon_node.add_child(_sword_hitbox_vis)
 
 	weapon_sheathe_changed.emit(_is_weapon_sheathed, get_sheath_mount_type())
-	# AnimationTree LocoSM automatically crossfades between GroundUnarmed <-> GroundSword1H <-> GroundGS!
+
+
+func _find_riposte_target() -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is Node3D) or not is_instance_valid(node):
+			continue
+		if not node.has_method("is_riposte_vulnerable") or not bool(node.is_riposte_vulnerable()):
+			continue
+		var en := node as Node3D
+		var max_r: float = float(en.get_riposte_range()) if en.has_method("get_riposte_range") else 2.65
+		var d := global_position.distance_to(en.global_position)
+		if d <= max_r and d < best_d:
+			best_d = d
+			best = en
+	return best
+
+
+func _try_execute_riposte() -> bool:
+	var target := _find_riposte_target()
+	if target == null:
+		return false
+	var to_t := target.global_position - global_position
+	to_t.y = 0.0
+	if to_t.length_squared() > 0.001:
+		visual.rotation.y = atan2(to_t.x, to_t.z)
+
+	var active_wid := equipped_weapon if _has_drawn_sword() else ""
+	var wdef := inventory.get_item_def(active_wid) if (inventory and not active_wid.is_empty()) else {}
+	var base_dmg := float(wdef.get("stats", {}).get("damage", 18.0)) if not wdef.is_empty() else 18.0
+	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+	var path_riposte := float(_effective_stats.get("riposte_mult", 2.60))
+	var wep_riposte := float(wdef.get("riposte_mult", 1.0)) if not wdef.is_empty() else 1.0
+	var crit_dmg := base_dmg * dmg_mult * path_riposte * wep_riposte
+
+	var strike_dir := to_t.normalized() if to_t.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
+	var def_w: float = float(target.get_total_weight()) if target.has_method("get_total_weight") else 78.0
+	var impact := CombatImpactCalculator.compute_hit_impact(get_total_weight(), def_w, strike_dir, active_wid, true, _acuity_active, false, 0.0, true)
+
+	_set_crouch(false)
+	_combo_step = 0
+	_action_lock_ticks = 22
+	_iframes_active = false
+	var rip_clip: StringName = &"MeleeLib/HeavyRelease" if InventorySystem.is_weapon_two_handed(active_wid) else &"MeleeLib/Stab1"
+	if _anim_ctrl:
+		_anim_ctrl.abort_upper_action()
+		_anim_ctrl.play_full_action(rip_clip, 1.15, 0.06, 0.18)
+
+	if target.has_method("receive_riposte"):
+		target.receive_riposte(crit_dmg, self, impact)
+	add_acuity(18.0)
+	_hit_stop_ticks = 5
+	if _anim_ctrl:
+		_anim_ctrl.set_hit_stop(true)
+	banner_requested.emit("RIPOSTE CRITICAL  ·  -%d" % int(roundf(crit_dmg)), Color(1.0, 0.90, 0.36), 54)
+	return true
 
 
 func _trigger_main_hand_normal() -> bool:
@@ -2070,6 +2291,10 @@ func _trigger_main_hand_normal() -> bool:
 	elif _upper_action_ticks > 0 and _upper_is_punch:
 		return false
 
+	# Check for Stance-Broken / Parried Riposte Critical Counter first!
+	if _try_execute_riposte():
+		return true
+
 	# Weight-driven stamina cost & swing speed: heavier weapon = slower weighty swing + higher stamina cost!
 	var active_wid := equipped_weapon if drawn_sword else ""
 	var weapon_wt := CombatImpactCalculator.get_weapon_weight(inventory, active_wid)
@@ -2080,42 +2305,80 @@ func _trigger_main_hand_normal() -> bool:
 	_set_crouch(false)
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 	var wt_speed := CombatImpactCalculator.get_weapon_swing_speed_mult(weapon_wt)
+	var wdef := inventory.get_item_def(active_wid) if (inventory and not active_wid.is_empty()) else {}
+	var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 14.0
+	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
 	# Always steer toward R3 / Camera destination (or Lock-On target)
 	var aim_yaw := _get_attack_aim_yaw()
 	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
 
-	# 1. Dragonslayer Greatsword (heavy, 2H, 18kg -> 0.68x speed mult): slow, devastating weighty 2H cleaves!
-	if drawn_sword and equipped_weapon == "dragonslayer":
+	# A. 1H Melee & Magic 1H (iron_dagger, curved_falchion, duelist_saber, needle_rapier, crater_wand)
+	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
+		var chaining_1h := _combo_window_ticks > 0
+		_combo_step = ((_combo_step % 3) + 1) if chaining_1h else 1
+		if active_wid == "iron_dagger":
+			var spd := 1.48 * wt_speed
+			if _combo_step == 1:
+				_start_weapon_attack(&"MeleeLib/Slash1", 21, 7, 13, 16, 18, base_dmg * dmg_mult, 4.5, 2.8, spd, false)
+			elif _combo_step == 2:
+				_start_weapon_attack(&"MeleeLib/Slash2", 21, 6, 12, 16, 18, base_dmg * 1.08 * dmg_mult, 4.5, 3.0, spd, false)
+			else:
+				_start_weapon_attack(&"MeleeLib/Stab1", 23, 7, 14, 17, 20, base_dmg * 1.24 * dmg_mult, 5.5, 3.6, spd, false)
+			return true
+		if active_wid == "needle_rapier":
+			var spd := 1.32 * wt_speed
+			if _combo_step == 1:
+				_start_weapon_attack(&"MeleeLib/Stab1", 24, 9, 15, 19, 22, base_dmg * dmg_mult, 5.0, 3.9, spd, false)
+			elif _combo_step == 2:
+				_start_weapon_attack(&"MeleeLib/Slash2", 25, 9, 16, 20, 23, base_dmg * 1.06 * dmg_mult, 5.0, 3.4, spd, false)
+			else:
+				_start_weapon_attack(&"MeleeLib/Stab1", 26, 9, 16, 20, 23, base_dmg * 1.28 * dmg_mult, 6.0, 4.5, spd * 0.94, true)
+			return true
+		if active_wid == "crater_wand":
+			var spd := 1.36 * wt_speed
+			_start_weapon_attack(&"MeleeLib/Slash1", 23, 8, 15, 18, 21, base_dmg * dmg_mult, 4.5, 2.4, spd, false)
+			return true
+		# Curved Falchion / Cavalry Saber: sweeping 1H Slash1 -> Slash2 -> SlashUppercut!
+		var spd_sw := 1.26 * wt_speed
+		if _combo_step == 1:
+			_start_weapon_attack(&"MeleeLib/Slash1", 27, 11, 18, 22, 25, base_dmg * dmg_mult, 5.0, 3.2, spd_sw, false)
+		elif _combo_step == 2:
+			_start_weapon_attack(&"MeleeLib/Slash2", 27, 9, 16, 21, 24, base_dmg * 1.08 * dmg_mult, 5.0, 3.4, spd_sw, false)
+		else:
+			_start_weapon_attack(&"MeleeLib/SlashUppercut", 32, 13, 21, 25, 29, base_dmg * 1.24 * dmg_mult, 6.0, 3.8, spd_sw * 0.95, true)
+		return true
+
+	# B. Heavy 2H Melee (dragonslayer, greataxe, iron_mace): slow devastating 2-hit 2H cleaves!
+	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		var chaining := _combo_window_ticks > 0
 		_combo_step = (2 if _combo_step == 1 and chaining else 1)
+		var speed_scale := clampf(wt_speed / 0.68, 0.95, 1.24)
+		var t1 := int(roundf(58.0 / speed_scale))
+		var t2 := int(roundf(48.0 / speed_scale))
 		if _combo_step == 1:
-			var spd := 1.26 * wt_speed # ~0.85x -> 58 ticks (~1.93s)
-			_start_weapon_attack(&"MeleeLib/Heavy1", 58, 25, 37, 42, 50, 38.0 * dmg_mult, 7.5, 3.6, spd, false)
+			var spd := 1.26 * wt_speed
+			_start_weapon_attack(&"MeleeLib/Heavy1", t1, int(t1 * 0.43), int(t1 * 0.64), int(t1 * 0.72), int(t1 * 0.86), base_dmg * dmg_mult, 7.5, 3.6, spd, false)
 		else:
-			var spd := 1.21 * wt_speed # ~0.82x -> 48 ticks (~1.60s)
-			_start_weapon_attack(&"MeleeLib/Heavy2", 48, 17, 28, 33, 41, 44.0 * dmg_mult, 8.0, 3.8, spd, false)
+			var spd := 1.21 * wt_speed
+			_start_weapon_attack(&"MeleeLib/Heavy2", t2, int(t2 * 0.35), int(t2 * 0.58), int(t2 * 0.69), int(t2 * 0.85), base_dmg * 1.15 * dmg_mult, 8.0, 3.8, spd, false)
 		return true
 
-	# 2. Regular Broadsword (medium > dagger -> 2H! 4.5kg -> 0.92x speed mult): nimble two-handed 3-hit combo!
-	if drawn_sword and equipped_weapon == "broadsword":
-		var chaining_bs := _combo_window_ticks > 0
-		if chaining_bs:
-			_combo_step = (_combo_step % 3) + 1
-		else:
-			_combo_step = 1
+	# C. Medium 2H & Magic 2H (broadsword, knight_longsword, ashen_katana, elder_staff): crisp 3-hit 2H combo!
+	if drawn_sword and (grip == "2h" or grip == "2h_magic"):
+		var chaining_2h := _combo_window_ticks > 0
+		_combo_step = ((_combo_step % 3) + 1) if chaining_2h else 1
+		var katana_bonus := 1.12 if active_wid == "ashen_katana" else 1.0
+		var spd_base := 1.48 * wt_speed * katana_bonus
 		if _combo_step == 1:
-			var spd := 1.48 * wt_speed # ~1.36x -> 34 ticks (~1.13s)
-			_start_weapon_attack(&"MeleeLib/Heavy1", 34, 14, 22, 26, 30, 24.0 * dmg_mult, 5.5, 3.2, spd, false)
+			_start_weapon_attack(&"MeleeLib/Heavy1", 34, 14, 22, 26, 30, base_dmg * dmg_mult, 5.5, 3.2, spd_base, false)
 		elif _combo_step == 2:
-			var spd := 1.38 * wt_speed # ~1.27x -> 31 ticks (~1.03s)
-			_start_weapon_attack(&"MeleeLib/Heavy2", 31, 11, 19, 23, 27, 26.0 * dmg_mult, 5.5, 3.4, spd, false)
+			_start_weapon_attack(&"MeleeLib/Heavy2", 31, 11, 19, 23, 27, base_dmg * 1.08 * dmg_mult, 5.5, 3.4, 1.38 * wt_speed * katana_bonus, false)
 		else:
-			var spd := 1.56 * wt_speed # ~1.43x -> 38 ticks (~1.27s) rising 2H finisher!
-			_start_weapon_attack(&"MeleeLib/HeavyUppercut", 38, 15, 25, 29, 34, 32.0 * dmg_mult, 6.5, 3.7, spd, true)
+			_start_weapon_attack(&"MeleeLib/HeavyUppercut", 38, 15, 25, 29, 34, base_dmg * 1.30 * dmg_mult, 6.5, 3.7, 1.56 * wt_speed * katana_bonus, true)
 		return true
 
-	# 3. Fluid Upper-Body Unarmed Punch (also usable while sword is sheathed!): committed per punch!
+	# D. Fluid Upper-Body Unarmed Punch (also usable while weapon is sheathed!)
 	var chaining_punch := _combo_window_ticks > 0
 	_combo_step = (2 if _combo_step == 1 and chaining_punch else 1)
 	_upper_is_punch = true
@@ -2152,6 +2415,10 @@ func _trigger_main_hand_power() -> bool:
 	elif _upper_action_ticks > 0 and _upper_is_punch:
 		return false
 
+	# Magic 1H (Wand) & Magic 2H (Staff/Scepter): R2 channels the active slotted Arcane Spell!
+	if drawn_sword and InventorySystem.is_weapon_magic_catalyst(equipped_weapon):
+		return _trigger_cast_arcane()
+
 	var active_wid := equipped_weapon if drawn_sword else ""
 	var weapon_wt := CombatImpactCalculator.get_weapon_weight(inventory, active_wid)
 	var cost := CombatImpactCalculator.get_weapon_stamina_cost(18.0, weapon_wt)
@@ -2161,20 +2428,30 @@ func _trigger_main_hand_power() -> bool:
 	_set_crouch(false)
 	var dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
 	var wt_speed := CombatImpactCalculator.get_weapon_swing_speed_mult(weapon_wt)
+	var wdef := inventory.get_item_def(active_wid) if (inventory and not active_wid.is_empty()) else {}
+	var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 28.0
+	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
 	var aim_yaw := _get_attack_aim_yaw()
 	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.45)
 
-	if drawn_sword and equipped_weapon == "dragonslayer":
+	if drawn_sword and grip == "1h":
 		_combo_step = 0
-		var spd := 1.10 * wt_speed # ~0.74x -> 56 ticks (~1.87s) colossal crush!
-		_start_weapon_attack(&"MeleeLib/HeavyRelease", 56, 16, 27, 33, 46, 65.0 * dmg_mult, 10.0, 4.3, spd, true)
+		var clip_1h: StringName = &"MeleeLib/Stab1" if (active_wid == "needle_rapier" or active_wid == "iron_dagger") else &"MeleeLib/Slash3"
+		var spd := 1.18 * wt_speed
+		_start_weapon_attack(clip_1h, 30, 12, 20, 24, 28, base_dmg * 1.50 * dmg_mult, 7.0, 4.8, spd, true)
 		return true
 
-	if drawn_sword and equipped_weapon == "broadsword":
+	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		_combo_step = 0
-		var spd := 1.32 * wt_speed # ~1.21x -> 35 ticks (~1.17s) 2H heavy overhead strike!
-		_start_weapon_attack(&"MeleeLib/HeavyRelease", 35, 11, 20, 25, 31, 38.0 * dmg_mult, 7.5, 4.4, spd, true)
+		var spd := 1.10 * wt_speed
+		_start_weapon_attack(&"MeleeLib/HeavyRelease", 54, 16, 27, 33, 45, base_dmg * 1.65 * dmg_mult, 10.0, 4.3, spd, true)
+		return true
+
+	if drawn_sword and grip == "2h":
+		_combo_step = 0
+		var spd := 1.32 * wt_speed
+		_start_weapon_attack(&"MeleeLib/HeavyRelease", 35, 11, 20, 25, 31, base_dmg * 1.55 * dmg_mult, 7.5, 4.4, spd, true)
 		return true
 
 	# Fluid Upper-Body Unarmed Heavy Cross
@@ -2214,7 +2491,7 @@ func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: in
 
 func get_blade_pill_world_segment() -> Dictionary:
 	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.55 + Vector3(0.0, 1.05, 0.0)
-	var reach_fallback := 2.05 if equipped_weapon == "dragonslayer" else 1.22
+	var reach_fallback := 2.05 if InventorySystem.is_weapon_back_sheathed(equipped_weapon) else 1.22
 	var seg_b := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * reach_fallback + Vector3(0.0, 1.05, 0.0)
 	if _equipped_weapon_node != null and is_instance_valid(_equipped_weapon_node):
 		seg_a = _equipped_weapon_node.to_global(_blade_pill_start_local)
@@ -2256,8 +2533,11 @@ func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
 			strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
 			var defender_w: float = float(enemy_node.get_total_weight()) if enemy_node.has_method("get_total_weight") else 78.0
 			var enemy_hp: float = float(enemy_node.get("hp")) if "hp" in enemy_node else 100.0
+			var wdef := inventory.get_item_def(equipped_weapon) if (inventory and not equipped_weapon.is_empty()) else {}
+			var base_poise := float(wdef.get("poise_dmg", 22.0)) * (1.45 if _attack_is_heavy else 1.0)
+			var poise_dmg := base_poise * float(_effective_stats.get("poise_dmg_mult", 1.0))
 			var impact := CombatImpactCalculator.compute_hit_impact(
-				attacker_w, defender_w, strike_dir, equipped_weapon, _attack_is_heavy, _acuity_active, enemy_hp <= damage
+				attacker_w, defender_w, strike_dir, equipped_weapon, _attack_is_heavy, _acuity_active, enemy_hp <= damage, poise_dmg, false
 			)
 			var hit_point := pt_blade.lerp(pt_enemy, 0.5)
 			enemy_node.take_hit(damage, self, impact, hit_point, strike_dir)
@@ -2294,8 +2574,9 @@ func _apply_melee_hit(damage: float, acuity_gain: float) -> void:
 			strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else fwd
 			var defender_w: float = float(enemy_node.get_total_weight()) if enemy_node.has_method("get_total_weight") else 78.0
 			var enemy_hp: float = float(enemy_node.get("hp")) if "hp" in enemy_node else 100.0
+			var punch_poise := (20.0 if _pending_hit_is_heavy else 12.0) * float(_effective_stats.get("poise_dmg_mult", 1.0))
 			var impact := CombatImpactCalculator.compute_hit_impact(
-				attacker_w, defender_w, strike_dir, "", _pending_hit_is_heavy, _acuity_active, enemy_hp <= damage
+				attacker_w, defender_w, strike_dir, "", _pending_hit_is_heavy, _acuity_active, enemy_hp <= damage, punch_poise, false
 			)
 			var hit_point := hitbox_center if hit_cyl else enemy_torso.lerp(hitbox_center, 0.35)
 			enemy_node.take_hit(damage, self, impact, hit_point, strike_dir)
@@ -2346,7 +2627,7 @@ func _setup_hitbox_visuals() -> void:
 
 
 func _update_hitbox_visuals() -> void:
-	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _is_dead
+	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _in_shrine_menu and not _in_service_menu and not _is_dead
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = show_dbg
 		if show_dbg:
@@ -2385,7 +2666,7 @@ func _update_hitbox_visuals() -> void:
 			elif is_parrying():
 				state_txt = "PARRY ACTIVE (Gold)"
 			elif gs_active:
-				state_txt = "%s HITBOX ACTIVE (Red)" % ("DRAGONSLAYER" if equipped_weapon == "dragonslayer" else "BROADSWORD")
+				state_txt = "%s HITBOX ACTIVE (Red)" % equipped_weapon.to_upper()
 			elif _attack_hitbox_vis_ticks > 0:
 				state_txt = "ATTACK HITBOX ACTIVE (Red)"
 			_debug_hud_label.text = "[F3] Hitbox Debug ON  |  [F4] Self-Dmg -40  |  %s\nSTA: %.0f/%.0f · ACUITY: %.0f%%%s · MASS: %.1fkg" % [

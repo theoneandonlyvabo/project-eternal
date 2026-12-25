@@ -8,20 +8,30 @@ Carried forward and adapted from the legacy draft to deliver deep build variety 
 ## 6 Equipment Slots
 Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryUI` (`I` / `Start`) plus live quick-slots (`1–4` / D-Pad):
 - **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Stamina/Arcane/Poise bonuses and contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`) used by the [[Combat System]] weight-based pushback calculator, constrained by carry weight from [[Core Stats|Endurance]].
-- **Armament (`MainHand`)**: Graded via `weapon_grade` (`dagger < medium < heavy < colossal`). Every sword above `dagger` is wielded **two-handed**; swords above `medium` sheathe on the **Back**, while `<= medium` sheathe at the **Left Hip** (`D-Pad Right` / `2` / `H`). Examples: **Regular Broadsword** (`medium`, `4.5 kg`, 2H bastard grip, hip sheath), **Dragonslayer Greatsword** (`heavy`, `18.0 kg`, colossal 2H iron slab, back sheath), plus future `Dagger`, `Katana`, `Spear`, `Axe`, `Staff`. Physical damage scales off [[Core Stats|Strength]]; magic staves tie to [[Core Stats|Magicka]].
+- **Armament (`MainHand`) — 12 Weapon Subclasses Across 4 Grip Categories (`scripts/weapons/weapon_mesh_builder.gd`)**:
+  - **1H / Dual-Wield Ready (`grip_type = "1h"`, `GroundSword1H`, Hip Sheath)**: `Iron Dagger` (Dagger, high `1.35x` riposte), `Curved Falchion` (Machete/Falchion), `Cavalry Saber` (Saber), `Needle Rapier` (Rapier, piercing thrusts & `1.30x` riposte).
+  - **2H Melee (`grip_type = "2h"`, `GroundGS` + live 2H Left-Arm IK)**: `Regular Broadsword` *(default starter, medium, hip sheath)*, `Knight Longsword` (hip sheath), `Ashen Katana` (hip sheath, fast draws & `+10%` Acuity gain), `Flanged War Mace` (back sheath, high `44` poise break), `Bearded Greataxe` (back sheath, heavy cleave), `Dragonslayer Greatsword` (back sheath, colossal `18 kg` slab).
+  - **Magic 1H (`grip_type = "1h_magic"`, `GroundSword1H`, Hip Sheath)**: `Crater Wand` (`+18%` Spell Power, `+15` Max Arcane; `R2` channels active spell).
+  - **Magic 2H (`grip_type = "2h_magic"`, `GroundGS` + 2H IK, Back Sheath)**: `Elder Scepter` (`+35%` Spell Power, `-15%` Arcane cost, `+30` Max Arcane; `R2` channels active spell).
+  - Physical damage scales off [[Core Stats|Strength]] and **Blacksmith Upgrades** (`+0..+10`); magic catalysts scale off [[Core Stats|Magicka]] and upgrades.
 - **Relic (`OffHand`)**: Passive gameplay modifiers (e.g. **Iron Shrine Relic** for Stamina Regen + Acuity Gain, **Cinder Fang Talisman** for Acuity Gain + Damage).
 - **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Stamina).
 
-## Inventory & Currency
+## Inventory, Item Values, Blacksmith & Merchant Economy
 - **Gear Inventory**: Stores Armors, Armaments, Relics, Accessories; equipping/unequipping recalculates derived stats immediately.
-- **World Inventory**: Stores stackable Consumables (**Crimson Vial**, **Arcane Draught**, **Lucid Shard** `+18 Acuity` — shrine-bound vials automatically refill on [[Soul Shrine]] rest/respawn) and Key Items.
+- **World Inventory**: Stores stackable Consumables (**Crimson Vial**, **Arcane Draught**, **Lucid Shard** `+18 Acuity` — shrine-bound vials automatically refill on [[Soul Shrine]] rest/respawn) and Quest/Key Items (e.g. **Shrine Bell**).
+- **Item Value & Quest Protection Rule**:
+  - Every **non-quest item** has a defined Coin `value` (buy price = `value`, sell price = `floor(value × 0.55)`).
+  - Every **quest item** (`is_quest: true` / `slot == "key"`) strictly has **`value = 1`** and is protected from accidental sale at shops.
+- **Blacksmith Forge (`Bram`, `npc_blacksmith.tscn`, `BlacksmithUI`)**: Spend **Coins** (`35 + tier × 30`) to reinforce any owned weapon from **`+0` up to `+10`** (`+14%` weapon damage per tier; catalyst upgrades also amplify spell power).
+- **Merchant Shop (`Vael`, `npc_merchant.tscn`, `ShopUI`)**: Full **BUY** & **SELL** tabs — purchase all 12 weapon classes, armor, relics, accessories, and consumables with **Coins**, or sell unwanted non-quest gear & consumables for Coins.
 - **Dual Currency**:
-  - **[[Withershards]]**: Earned from defeating enemies and world shard pickups; used for character/power progression.
-  - **Coin**: Standard world currency for merchants and shops (affected by [[Hearthshore]] [[Faction System|barter perks]]).
+  - **[[Withershards]]**: Earned from defeating enemies and world shard pickups; spent at [[Soul Shrine]] to level [[Core Stats]].
+  - **Coin**: Standard world currency spent at the **Blacksmith** (weapon upgrades) and **Merchant Shop** (buying/selling wares; affected by [[Hearthshore]] [[Faction System|barter perks]]).
 
 ## Four-Corner HUD + Bottom-Center Boss Bar (`PlayerHUD`)
 - **Top-Left**: `VITALITY` (HP + delayed drain trail + rolling `-XX`/`+XX`), `ARCANE` bar, `STAMINA` bar (exhaustion indicator), `◈ ACUITY` bar (`◈ ACUITY · UNBROKEN` pale-gold pulse + `STAGGER+` when full), plus live `EXPLORING` vs. `⚔ IN COMBAT` stance indicator.
-- **Bottom-Left**: 4-slot Equipment Cross HUD (Arcane Spell, Relic, Main-Hand Armament showing live `ARM` / `BACK` / `HIP` sheath state, Quick Consumable with stack counter) + Inventory shortcut hint.
+- **Bottom-Left**: 4-slot Equipment Cross HUD (Active Arcane Spell with type tag `PROJ`/`AREA`/`CAST`/`CONJ`/`BUFF` + `5/T` cycle hint, Relic, Main-Hand Armament showing live `+N` tier & `ARM`/`BACK`/`HIP` sheath state, Quick Consumable with stack counter) + Inventory shortcut hint.
 - **Bottom-Center (Boss Fight Mode)**: Minimalist *Elden Ring*-style **Boss Health Bar** — shadowed title-case boss name (`Shard Golem`) on top-left, cumulative damage tally on top-right, and a thin 11px deep-crimson HP bar with gold damage trail and tarnished-iron border.
 - **Bottom-Right**: **[[Withershards]]** & **Coins** counters with rolling gain deltas.
 - **Top-Right**: Live 30 TPS North-up **Minimap** (`MinimapWidget`) showing player heading, camera view cone, clamped [[Soul Shrine]] markers, alive enemies, NPCs, loot/chests, and zone name.
