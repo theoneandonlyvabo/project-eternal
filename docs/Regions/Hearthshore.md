@@ -14,7 +14,7 @@ tags: [region, heartland]
 ## Arc 2 Entry Beats (Post-[[Wakeshore]])
 - **First Mainland Conflict — Wrecked Carriage on the Road**: Shortly after crossing from [[Wakeshore]], [[Eterna]] discovers a **wrecked carriage along the road with someone in need of help** — delivering an organic first glimpse of the royal government/regime without immediately confronting its leaders face-to-face.
 - **Major City Contact (`[Placeholder: Hearthshore Contact]`)**: Following [[The Island Keeper]]'s final testament, [[Eterna]] seeks out a **distinct new persona** (NOT [[Claude]]; placeholder for testing until manual dialogue authoring) inside Hearthshore's major city.
-- **[[Theron]]'s Seal (Node #1)**: Southeast [[Hearthshore]] (node `11` in [[World Progression]]) holds the **first of the 3 triangular Seal Nodes** binding [[Theron]].
+- **[[Theron]]'s Seal (Node #1)**: Southeast [[Hearthshore]] (node `11` in [[World Progression]]) holds the **first of the 3 triangular Seal Nodes** binding [[Theron]], guarded simply by an **ordinary strong soldier** *(nothing remarkable)*.
 
 ## Visual & Implementation Notes
 - Palette & Mood: Oppressive gothic dark fantasy — heavy brooding dark-teal stormcloud sky with veiled eerie moonlight, deep indigo nebula rifts, occasional distant sheet-lightning flickers, dense cold teal fog & low ground mist, dark-moss/pine trees, bushes, fallen logs, weathered stone ruins, clearly readable dirt/flagstone paths vs. steep dark wet-slate unwalkable cliffs, with warm lamp/cottage lights and [[Soul Shrine]] green glow cutting through the gloom (see [[VISUAL_STYLE]]).

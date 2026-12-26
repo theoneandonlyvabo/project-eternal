@@ -7,7 +7,7 @@ tags: [moc, visual]
 **`constraint` · `low poly` · `psx style` · `mythical dark-fantasy surrealism`**
 
 - **4-Way Visual Fusion (Soul vs. Craft Discipline)**:
-  - **World Soul & Mood (Ghibli + *Elden Ring*)**: Painterly, melancholic, wondrous dark-medieval mythical surrealism (*Howl's Moving Castle*, *Spirited Away*, *Princess Mononoke* + *The Lands Between*) — rich painted twilight hues (deep mossy pine-indigo, slate-teal, warm candlelight amber, pale emerald spirit glow, impossible monumental landmarks on the horizon like [[Oldspire]] and [[The Crater]]). **Never** sterile cold cyber-industrial metal or pitch-black generic horror!
+  - **World Soul & Mood (Ghibli + *Elden Ring*)**: Painterly, melancholic, wondrous dark-medieval mythical surrealism (*Howl's Moving Castle*, *Spirited Away*, *Princess Mononoke* + *The Lands Between*) — rich painted twilight hues (deep mossy pine-indigo, slate-teal, warm candlelight amber, pale emerald spirit glow, impossible monumental landmarks on the horizon like [[Oathspire]] and [[The Crater]]). **Never** sterile cold cyber-industrial metal or pitch-black generic horror!
   - **Geometry, Texture & Combat Craft (*ULTRAKILL* + authentic PS1)**: Razor-sharp constrained low-poly silhouettes, `Nearest` PS1-spec pixel textures (**`32×32`–`128×128`** primary assets, strict **`256×256`** max texture page — see [[#Authentic PS1 Texture & Render Spec]]), strong 1–2 hue biome identity, and unshaded high-saturation combat readability (blood paint, slash trails, telegraphs).
   - **Classic PS1/N64 Atmosphere & Lighting (*3xiled4ever* + *Legend 64*)**: Zero modern lighting crutches (no shadow maps, bloom, PBR specular, or volumetric raymarching); instead use **Gouraud per-vertex shading**, **fake 3D light-shaft meshes (`PsxLightShaft`)**, **layered drifting mist cards (`PsxMistCard`)**, **linear distance fog**, **PS1 blob drop shadows**, and **dramatic dark silhouettes framed against luminous painterly skies**.
 - **Renderer**: Godot 4.8 **GL Compatibility** (`gl_compatibility` — see [[ARCHITECTURE]]). No Forward+-only dependencies.
@@ -113,7 +113,7 @@ Texture resolution is **never** chosen blindly — always ask the **Single-Patch
 - **[[Greymore]] / [[Greymark]]** *(Altus Dusk + Jagged Peak mood)*: Burning copper-amber / bruised gold dusk skies behind dark jagged silhouettes, rusty autumn pines, desaturated stone, and overcast warzone ash.
 - **[[Citadel of Solvar]]**: Spotless weathered clay/marble white, cult-like radiance, stark gold highlights, cold shadows ([[Lucian]]).
 - **[[Wyrmreach]]** *(Northern Mountain Range — Liurnia mist × Jagged slate peaks mood)*: Dreamlike indigo-violet twilight sky, jagged dark slate mountain peaks and alpine ridges piercing thick pale lavender-blue mist, cold mountain & coastal winds, sharp rim light ([[Drael]] / [[Dragons]]).
-- **[[The Crater]] / [[Oldspire]]** *(Jagged Peak + Erdtree colossal horizon scale)*: Pitch-black jagged monoliths and colossal ruined arches piercing blazing golden-ochre or bruised storm skies so distant landmarks dominate the skyline.
+- **[[The Crater]] / [[Oathspire]]** *(Jagged Peak + Erdtree colossal horizon scale)*: Pitch-black jagged monoliths and colossal ruined arches piercing blazing golden-ochre or bruised storm skies so distant landmarks dominate the skyline.
 
 ## Camera & Scale
 - **Perspective**: Centered third-person *Elden Ring*-style framing (`default_zoom = 3.35m`, vertical `FOV = 52°`, `camera_height = 1.58m`, `shoulder_offset = 0.0`, smooth follow, scroll zoom `2.2m–5.5m` — see [[ARCHITECTURE]]).

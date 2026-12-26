@@ -11,6 +11,7 @@ aliases: [Dreadcoast]
 - Steep, mist-shrouded alpine passes, sheer dark-slate peaks, and high mountain eyries; builds and pretends it isn't afraid, deeply tied to raw [[Core Stats|Arcane]] power and [[Drael]].
 - **[[Faction System|Faction Favor]]**: Earning favor here grants magic/arcane/[[Dragons|dragon]] items, stat boons, and sorcery weapons.
 - **Constant War**: Locked in ideological and military battle against the authoritarian science regime of [[Greymore]].
+- **Story Turning Point (Ally Capture)**: While [[Eterna]] journeys north into [[Wyrmreach]] to meet [[Drael]] and the sorcerers in search of a way to reach [[Theron]], [[Eterna]]'s longtime early companion is **captured and imprisoned in [[Greyhold]]**.
 
 ## Borders & Visuals
 - Borders [[The Crater]] and [[Greymore]].

@@ -29,7 +29,7 @@ Witherfeld is what remains after godhood stopped being rhetorical. When [[The Cr
 - [[Greymore]] *(Government & Military Seat — core of the fractured `Grey-` lands)*
 - [[Wyrmreach]] *(Northern Mountains — Sorcerers & Dragon Lineage)*
 - [[Citadel of Solvar]] *(Royal Throne & Gateway)*
-- [[Oldspire]] *(Sealed Land of the Gods)*
+- [[Oathspire]] *(Sealed Land of the Gods)*
 - [[Greyhold]] *(Prison — fractured `Grey-` island)*
 - [[Greymark]] *(Fractured War Island — fractured `Grey-` island)*
 

@@ -30,7 +30,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 ## Region Nodes
 - [[Wakeshore]] → [[Hearthshore]] → [[The Crater]]
 - [[Greymore]] ↔ [[Wyrmreach]]
-- [[Citadel of Solvar]] → [[Oldspire]]
+- [[Citadel of Solvar]] → [[Oathspire]]
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
@@ -40,6 +40,5 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - **Chapter 1 (Onboarding)**: [[Wakeshore]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
 
 ## Open Decisions
-- **Naming Queue**: Core Skill sacrifice sub-currency (`[Working Name: Beating Heart]` in [[Withershards]]), [[Lucian]]'s eerily pure-white cult-military faction, [[Drael]]'s slain pureblood [[Dragons|Dragon]] wife, [[Greymore]]'s "Holy Knight" military commander, placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]], Hearthshore Contact `Person X`, captured friend in [[Greyhold]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`; lock `Oathspire` vs. [[Oldspire]]).
-- **Remaining Design Breakdowns**: Where [[Orion]]'s actual boss battle takes place on the `1`–`34` route, [[Vermillion]]'s pivotal split event & identity of the captured friend in [[Greyhold]], Boss fight identities ([[Orion]], [[Drael]], [[Greymore]] Holy Knight, [[Theron]], [[Eterna|Older Eterna]]), and Enemy Roster per mainland region.
-- **Deferred (Post-[[Wakeshore]] Vertical Slice)**: Audio & Sound Design (zero voiceover), Save/Load, Full World Map, exact cross-tree skill nodes (`Attack ↔ Defense`, `Defense ↔ Arcane`), Narrator constant-echo presentation, Ending structure, and [[Oldspire|Oathspire]] interior contents.
+- **Naming Queue**: Core Skill sacrifice sub-currency (`[Working Name: Beating Heart]` in [[Withershards]]), [[Lucian]]'s eerily pure-white cult-military faction, [[Drael]]'s slain pureblood [[Dragons|Dragon]] wife, [[Greymore]]'s "Holy Knight" military commander, placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]], Hearthshore Contact `Person X`, recurring early ally captured in [[Greyhold]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`).
+- **Deferred Design & Polish (Post-[[Wakeshore]] Vertical Slice)**: Audio & Sound Design (zero voiceover), Save/Load, Full World Map, exact cross-tree skill nodes (`Attack ↔ Defense`, `Defense ↔ Arcane`), Narrator constant-echo presentation, [[Vermillion]] split-event script, Boss fight gimmicks ([[Drael]], [[Orion]], [[Greymore]] Holy Knight, [[Theron]], [[Eterna|Older Eterna]]), Enemy Roster per mainland region, Ending structure, and [[Oathspire]] interior contents.

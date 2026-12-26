@@ -18,6 +18,6 @@ An **unbound, player-driven RPG loop** across [[Witherfeld]] — structured arou
 1. Spawn in [[Wakeshore]] (`1`–`7`) → enter [[Hearthshore]] (`8`–`15`) and explore [[Witherfeld]] freely.
 2. Navigate [[Witherfeld]]'s concurrent three-way faction conflict, learn regional truths (including through [[Vermillion]]), grow stronger, and defeat regional leaders/deities ([[Drael]], [[Orion]], [[Greymore]]'s military command, etc.).
 3. Confront and defeat **[[Lucian]]** in the [[Citadel of Solvar]].
-4. Open the sealed gate to **[[Oldspire]]** and **ascend**.
+4. Open the sealed gate to **[[Oathspire]]** and **ascend**.
 5. Find **[[Theron]]** and uncover the complete lore of [[Witherfeld]] and [[The Time Loop]].
 6. Face the final twist: confront yourself — **[[Eterna|Older Eterna]]**.

@@ -17,8 +17,9 @@ The **unseen ideological rival** of [[Eterna]] and the former failed candidate t
 - Both share the **same core vision** — ending humanity's endless cycle of conflict in [[Witherfeld]] — but clash irreconcilably on **ideology and method**: Orion seeks an outright **takeover of the world and reality itself** as one arm of [[Witherfeld]]'s concurrent multi-faction conflict (alongside [[Lucian]]'s royal authority and [[Drael]]'s pre-god restoration).
 - Rejected/unable to become the successor, Orion now opposes [[Eterna]] by any means out of principle.
 
-## Story Presence & Writing Constraint
+## Story Presence, Encounter Timing & Writing Constraint
 - **Unseen Until the Battle**: [[Eterna]] **never meets Orion directly until his actual boss battle**. Throughout the journey, Orion's presence, legend, and ideology are built strictly through other NPCs, world-building, and his relatable right-hand man **[[Vermillion]]**.
+- **First Battle ([[Greymore]]) & Rematch**: Orion finally confronts [[Eterna]] directly in **[[Greymore]]** when [[Eterna]] returns to the mainland heading toward [[Lucian]] (post-[[Greyhold]]). [[Eterna]] defeats and **leaves him near-dead**, but Orion survives and **returns later to fight [[Eterna]] again** *(exact boss moveset/gimmicks deferred for later)*.
 - **Loop Awareness**: Both Orion and his subordinates (including [[Vermillion]]) retain awareness when [[Eterna]] awakens at a [[Soul Shrine]].
 - **Two-Layer Writing Rule**:
   - *Surface*: The player has convincing reasons to distrust and fight Orion.

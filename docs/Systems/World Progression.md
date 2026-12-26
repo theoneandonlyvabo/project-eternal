@@ -20,7 +20,7 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `8`: Southwest coastal landing (dashed zone, entry from [[Wakeshore]] `7`) → leads into the **wrecked carriage road conflict** (first organic glimpse of the royal regime).
 - `9` & `12`: Large central dashed heartland hub (houses **Major City Contact `Person X`** from [[The Island Keeper]]'s testament, distinct from [[Claude]]).
 - `10`: South-central dashed zone.
-- `11`: Southeast coastal peninsula (dashed zone) — **[[Theron]] Seal Node #1** *(vertex 1 of the 3-node triangle seal)*.
+- `11`: Southeast coastal peninsula (dashed zone) — **[[Theron]] Seal Node #1** *(vertex 1 of the 3-node triangle seal; guarded by an ordinary strong soldier)*.
 - `13`: West-central crossroads.
 - `14`: Western dashed zone.
 - `15`: Far-west peninsula.
@@ -37,17 +37,17 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `21`: Southeast mountain pass entry from [[Greymore]].
 - `22`: Central [[Wyrmreach]] dashed mountain zone.
 - `23`: West-central [[Wyrmreach]] highlands.
-- `24`: Large western [[Wyrmreach]] dashed mountain complex.
+- `24`: Large western [[Wyrmreach]] dashed mountain complex (meeting [[Drael]] & northern sorcerers to learn how to reach [[Theron]] — while [[Eterna]] is up north, their longtime early ally is captured and taken to [[Greyhold]]).
 - `25`: Northeast [[Wyrmreach]] cliffside ridge.
 - `26`: Far-northeast headland dashed zone (adjacent to a small offshore islet).
 
 ### Eastern Front & Offshore Strongholds (`27`–`31`)
-- `27`: Eastern [[Greymore]] (with an unnumbered dashed northeast peninsula) — **[[Theron]] Seal Node #2** *(vertex 2 of the 3-node triangle seal, spanning `27`–`28`)*.
+- `27`: Eastern [[Greymore]] (with an unnumbered dashed northeast peninsula) — **[[Theron]] Seal Node #2** *(vertex 2 of the 3-node triangle seal, spanning `27`–`28`; unguarded inside an active conflict/warzone area)*.
 - `28`: Southeast [[Greymore]] dashed zone.
 - `29` → `30`: **[[Greymark]]** (north landing `29` → central dashed stronghold `30`) — **[[Theron]] Seal Node #3** *(final vertex of the triangle)*, defended by **[[Vermillion]]** (*"You don't know what you're doing."*).
-- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone) — mandatory post-seal mission to **rescue [[Eterna]]'s captured friend** before marching on [[Citadel of Solvar]] (also holds optional prisoner **[[Viscount Mordaunt|Mordaunt]]**, whose release triggers his escape to northern [[Hearthshore]]).
+- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone) — mandatory post-seal mission to **rescue [[Eterna]]'s longtime early ally** (captured while [[Eterna]] was up north in [[Wyrmreach]]) before returning to the mainland toward [[Citadel of Solvar]] (also holds optional prisoner **[[Viscount Mordaunt|Mordaunt]]**, whose release triggers his escape to northern [[Hearthshore]]).
 
-### Endgame: [[Citadel of Solvar]] & [[Oldspire|Oathspire]] (`32`–`34`)
-- `32`: Inner southern approach into [[Citadel of Solvar]] (beyond `16`).
-- `33`: Central [[Citadel of Solvar]] dashed throne zone — **[[Lucian]]** boss fight (*Morgott*-style conjured weapons → 50% HP hellscape; defeating him shatters the entire grand-kingdom illusion, revealing the hidden doorway to [[Oldspire|Oathspire]]).
-- `34`: **[[Oldspire|Oathspire]]** (sealed northeast golden island — **[[Theron]]** pocket-dimension fight & **[[Eterna|Older Eterna]]** true final boss).
+### Endgame: [[Citadel of Solvar]] & [[Oathspire]] (`32`–`34`)
+- `32`: Inner southern approach through [[Greymore]] into [[Citadel of Solvar]] (beyond `16`) — **[[Orion]] First Direct Boss Battle** upon returning to the mainland en route to [[Lucian]] ([[Eterna]] leaves Orion near-dead before his later rematch).
+- `33`: Central [[Citadel of Solvar]] dashed throne zone — **[[Lucian]]** boss fight (*Morgott*-style conjured weapons → 50% HP hellscape; defeating him shatters the entire grand-kingdom illusion, revealing the hidden doorway to [[Oathspire]]).
+- `34`: **[[Oathspire]]** (sealed northeast golden island — **[[Theron]]** pocket-dimension fight, [[Orion]]'s later return, & **[[Eterna|Older Eterna]]** true final boss).

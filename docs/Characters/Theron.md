@@ -14,6 +14,9 @@ aliases: [Theron the Forsworn Blade]
 ## Role in the Main Story, The 3-Node Seal & Boss Encounter
 - Because he is the oldest god who saw the origin of everything, **Theron knows the truth** regarding [[Witherfeld]] and [[The Time Loop]].
 - **Two Macro Blockers to Reach Theron**:
-  1. **The 3-Node Triangle Seal**: Revealed early on that Theron is sealed by **3 nodes forming a triangle across [[Witherfeld]]** (with Theron's Seal itself at the triangle's center) — **Node 1** in Southeast [[Hearthshore]] (`11`), **Node 2** in Eastern [[Greymore]] (`27`–`28`), and **Node 3** in [[Greymark]] (`29`–`30`, defended by [[Vermillion]]). All 3 must be destroyed.
-  2. **The Hidden Door**: Beyond breaking the seal, [[Eterna]] must also locate the **unknown doorway into [[Oldspire|Oathspire]]** — ultimately discovered only after defeating [[Lucian]] and shattering the illusion of the [[Citadel of Solvar]].
-- **Pocket Dimension Boss Fight**: [[Eterna]] ultimately confronts and **fights Theron inside his own pocket dimension** during the endgame.
+  1. **The 3-Node Triangle Seal**: Revealed early on that Theron is sealed by **3 nodes forming a triangle across [[Witherfeld]]** (with Theron's Seal itself at the triangle's center). All 3 must be destroyed:
+     - **Node #1 — Southeast [[Hearthshore]] (`11`)**: Guarded by an **ordinary strong soldier** *(nothing remarkable)*.
+     - **Node #2 — Eastern [[Greymore]] (`27`–`28`)**: **Unguarded**, sitting directly inside an active warzone/conflict area.
+     - **Node #3 — [[Greymark]] (`29`–`30`)**: Defended by **[[Vermillion]]** (*"You don't know what you're doing."*).
+  2. **The Hidden Door**: Beyond breaking the seal, [[Eterna]] must also locate the **unknown doorway into [[Oathspire]]** — ultimately discovered only after defeating [[Lucian]] and shattering the illusion of the [[Citadel of Solvar]].
+- **Pocket Dimension Boss Fight**: [[Eterna]] ultimately confronts and **fights Theron inside his own pocket dimension** during the endgame *(exact boss moveset/gimmicks deferred for later)*.
