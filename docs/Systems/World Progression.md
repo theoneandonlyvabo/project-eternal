@@ -24,7 +24,7 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `13`: West-central crossroads.
 - `14`: Western dashed zone.
 - `15`: Far-west peninsula.
-- *(Northeast dashed border buffer south of `16`.)*
+- *(Northeast dashed border buffer south of `16` / northern [[Hearthshore]] — destination of escaped prisoner [[Viscount Mordaunt]] for his optional boss encounter after freeing him from [[Greyhold]].)*
 
 ### Central Borderlands, [[Greymore]] & [[The Crater]] (`16`–`20`)
 - `16`: Southern neck/gate approach to [[Citadel of Solvar]] (chokepoint bordering [[Hearthshore]] & [[Greymore]]).
@@ -45,7 +45,7 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `27`: Eastern [[Greymore]] (with an unnumbered dashed northeast peninsula).
 - `28`: Southeast [[Greymore]] dashed zone.
 - `29` → `30`: **[[Greymark]]** (north landing `29` → central dashed stronghold `30`).
-- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone).
+- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone; holds prisoner **[[Viscount Mordaunt|Mordaunt]]**, whose release triggers his escape to northern [[Hearthshore]]).
 
 ### Endgame: [[Citadel of Solvar]] & [[Oldspire]] (`32`–`34`)
 - `32`: Inner southern approach into [[Citadel of Solvar]] (beyond `16`).

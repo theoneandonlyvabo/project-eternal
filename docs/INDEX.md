@@ -24,6 +24,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Claude]] *(Curator NPC)*
 - [[The Island Keeper]] *(Unnamed Elderly Royal Envoy of [[Theron]] on [[Wakeshore]])*
 - [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Heart Colossus)*
+- [[Viscount Mordaunt]] *(Optional Vampire Boss / [[Greyhold]] Prisoner → Northern [[Hearthshore]])*
 
 ## Region Nodes
 - [[Wakeshore]] → [[Hearthshore]] → [[The Crater]]

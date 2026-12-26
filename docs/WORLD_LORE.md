@@ -17,5 +17,5 @@ Map of Content for the narrative, mythology, characters, and geography of [[With
 
 ## Connected Nodes
 - **Core Lore**: [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Wither Storm]] · [[Dragons]]
-- **Characters & Deities**: [[Eterna]] · [[Theron]] · [[Lucian]] · [[Drael]] · [[Orion]] · [[Claude]] · [[The Island Keeper]] · [[Shard Golem]]
+- **Characters & Deities**: [[Eterna]] · [[Theron]] · [[Lucian]] · [[Drael]] · [[Orion]] · [[Claude]] · [[The Island Keeper]] · [[Shard Golem]] · [[Viscount Mordaunt]]
 - **Regions**: [[Wakeshore]] · [[Hearthshore]] · [[The Crater]] · [[Greymore]] · [[Wyrmreach]] · [[Citadel of Solvar]] · [[Oldspire]] · [[Greyhold]] · [[Greymark]]
