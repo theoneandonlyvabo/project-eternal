@@ -8,7 +8,7 @@ Map of Content for all gameplay mechanics supporting [[GAME_DESIGN]].
 ## Core Modules
 - [[Core Gameplay Loop]] — Unbound exploration → investigation → combat → [[Withershards]]/Coin → missions/upgrades → liberating regions → ascension & finale.
 - [[Controls & Movement]] — Proportional analog controller & KB/M controls, weighty jump gravity, *Elden Ring* `B` tap Roll / hold Sprint, `L3` Crouch, `R3` lock-on/recenter, and upright RPG locomotion.
-- [[Core Stats]] — Locked 3-stat progression (`Attack`, `Defense`, `Arcane`) with intersecting hybrid Skill Trees, escalating [[Withershards]]/Coin costs, and a rare Withershard sub-currency (`[Placeholder: Aspect Core]`) for Core Skills.
+- [[Core Stats]] — Locked 3-stat progression (`Attack`, `Defense`, `Arcane`) with intersecting hybrid Skill Trees, escalating [[Withershards]]/Coin costs, and a sacrifice-themed Withershard sub-currency (`[Working Name: Beating Heart]`) for Core Skills.
 - [[Combat System]] — Soulslike combat enhancement on top of RPG exploration movement (weapon weight, attack commitment, Guard Posture, dodge, lock-on, neutral real-time parry, 2-stage critical riposte, zero stamina bar).
 - [[Equipment & Inventory]] — 6 equipment slots (3 Armor + Armament + Relic + Accessory), Gear vs. World inventory split, consumables.
 - [[Path System]] — Faction/roleplay identity tied directly to build-altering combat rules.

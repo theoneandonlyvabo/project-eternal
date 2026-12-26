@@ -27,7 +27,7 @@ The **3-Stat + Intersecting Skill Tree** RPG progression foundation of **ETERNAF
 
 ## Upgrade Economy & Core Skill Sub-Currency
 - **Escalating Progression Costs**: Both **[[Withershards]]** (stat/skill progression) and **Coin** (shop trading, blacksmithing, and world economy) become progressively more expensive further into the campaign.
-- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: Unlocking **Core Skills** in any tree requires a dedicated rarer sub-currency within the [[Withershards]] family *(final name TBD)*, earned specifically from **milestone blockers — quests and bosses**.
+- **Core Skill Sub-Currency (`[Working Name: Beating Heart]`)**: Unlocking **Core Skills** in any tree requires a visceral, sacrifice-themed sub-currency within the [[Withershards]] family *(serious horror-ish motif; final name TBD)*, earned specifically from **milestone blockers — quests and bosses**.
 
 ## Design Rules
 - **Parry is neutral**: Timing/skill-based in [[Combat System]], not scaled by a stat.

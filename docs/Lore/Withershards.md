@@ -15,5 +15,5 @@ Glowing green reality-enchanting stones scattered across [[Witherfeld]] followin
 
 ## Gameplay Role & Sub-Currency
 - **Progression Currency**: Harvested from defeated enemies and anomalous creatures; spent at [[Soul Shrine|Soul Shrines]] to advance [[Core Stats]] and Skill Trees, with costs escalating the further the player progresses.
-- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: A rarer sub-currency within the Withershard family required specifically to unlock **Core Skills** inside the `Attack`, `Defense`, and `Arcane` Skill Trees *(final name TBD)*. Earned specifically from **progression blockers — quests and bosses** (not common mob drops).
+- **Core Skill Sub-Currency (`[Working Name: Beating Heart]`)**: A rarer visceral sub-currency within the Withershard family required specifically to unlock **Core Skills** inside the `Attack`, `Defense`, and `Arcane` Skill Trees — framed around a serious, horror-tinged sense of **sacrifice** required to ascend *(final name TBD)*. Earned specifically from **progression blockers — quests and bosses** (not common mob drops).
 - **Distinct from Coin**: Mundane **Coin** drives the standard world economy (buying, selling, blacksmithing/upgrades, and [[Hearthshore]] trade in [[Faction System]]), also scaling upward in cost across the campaign.

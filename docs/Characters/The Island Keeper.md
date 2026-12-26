@@ -20,4 +20,4 @@ An elderly royal envoy living in an isolated house on [[Wakeshore]], originally 
 
 ## Open Questions
 - Final name (or whether he remains intentionally unnamed).
-- Identity of **Person X** in the major city of [[Hearthshore]] (whether [[Claude]] or a distinct contact).
+- Final identity & dialogue of **Person X (`[Placeholder: Hearthshore Contact]`)** in the major city of [[Hearthshore]] *(confirmed distinct from [[Claude]]; to be authored manually later)*.
