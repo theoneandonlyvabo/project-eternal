@@ -8,6 +8,7 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
 
 ## Religious & Cultural Lore
 - **Place of Worship**: People across [[Witherfeld]] treat Soul Shrines as sacred sites for prayer and devotion — worshipping [[Eterna|Older Eterna]] as their unseen god and saviour.
+- **Persecution Under [[Lucian]]**: Communities and locations that worship Soul Shrines are **watched and raided by [[Lucian]]'s military and followers** *(faction names TBD)*, who enforce the [[Citadel of Solvar]]'s false white orthodoxy.
 - **The *Lisan al Gaib* Prophecy (*Dune* Vibe)**: Throughout the journey, the player receives glimpses of believers who recognize or suspect [[Eterna]] is the prophesied **Chosen One and saviour** — even while fearing the coming destruction as inevitable destiny.
 
 ## Visual Design (*Hokora* Shrine)

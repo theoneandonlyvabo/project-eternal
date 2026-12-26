@@ -16,9 +16,9 @@ The protagonist of **ETERNAFALL** — and, in an older incarnation outside time,
 
 ## Older Eterna (The Narrator / True Final Boss)
 - Exists **outside [[The Time Loop]]** (like *He Who Remains* in *Loki*).
-- Accidentally became the anchoring god of [[Witherfeld]] trying to curb humanity's destructive nature; cannot die without erasing the world.
-- Worshipped unknowingly across [[Witherfeld]] through [[Soul Shrine|Soul Shrines]].
-- After failing to appoint [[Orion]] as a successor across infinite attempts, Older Eterna guides their own past self to become the replacement — actively pulling them back to the last [[Soul Shrine]] whenever they die (*"Now is not the time to die, arise."*).
+- When [[Theron]] fled reality into a pocket dimension out of fear of [[Eterna]], Older Eterna **stepped in** and became a literal part of reality itself — **linear Time**. Without linear time continuing to flow, all of [[Witherfeld]] collapses; they cannot simply vanish without erasing existence.
+- Worshipped unknowingly across [[Witherfeld]] through [[Soul Shrine|Soul Shrines]] (while [[Lucian]]'s military cracks down on Shrine worshippers).
+- After failing to appoint [[Orion]] as a successor across infinite attempts, Older Eterna guides their own past self to become the replacement — speaking **immediately from [[Wakeshore]]'s cold open** with a **constant guiding echo** *(text-only; zero voiceover in the game)* and pulling them back to the last [[Soul Shrine]] whenever they die (*"Now is not the time to die, arise."*).
 - **Main Plot Twist**: The guiding voice throughout the entire game is the final opponent.
 
 ## Writing Constraint

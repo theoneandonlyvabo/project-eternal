@@ -3,12 +3,10 @@ tags: [lore, magic]
 ---
 # Dragons
 
-Ancient beings tied directly to the mastery of magic in [[Witherfeld]].
+Ancient beings who existed **long before [[The Crater]] and [[Withershards]]**, and the original **creators of magic** in [[Witherfeld]].
 
-## Lore Role
-- Dragons are the original **wielders and bearers of magic**.
-- The sorcerers of [[Wyrmreach]] (northern mountain range) descend from **dragon tamers**, preserving ancient magical traditions against the science-driven military of [[Greymore]].
-- [[Drael]] draws immense raw [[Core Stats|Magicka]] / Arcane power directly from **dragon blood**.
-
-## Open Questions
-- Exact relationship between ancient dragon magic and the alien magic brought by [[The Crater]].
+## Origin & Magic Timeline
+- **Pre-Crater Era**: Way before [[The Crater]] fell and scattered [[Withershards]], Dragons lived across [[Witherfeld]] and **created magic** itself — explaining why magic is a learnable world discipline distinct from the reality/time-enchanting nature of [[Withershards]].
+- **Northern Lineage ([[Wyrmreach]])**: The northern settlers of [[Wyrmreach]] revered the Dragons and followed their ancient teachings, led by **[[Drael]]** and **his pureblood Dragon wife** *(name TBD)*.
+- This draconic magical heritage fuels [[Wyrmreach]]'s ongoing war against the science-driven authoritarian military of [[Greymore]].
+- [[Drael]] draws immense raw [[Core Stats|Arcane]] power directly from **dragon blood**.

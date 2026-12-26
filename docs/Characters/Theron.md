@@ -1,5 +1,5 @@
 ---
-tags: [character, deity, myth]
+tags: [character, deity, myth, boss]
 aliases: [Theron the Forsworn Blade]
 ---
 # Theron
@@ -8,8 +8,10 @@ aliases: [Theron the Forsworn Blade]
 
 ## True Nature vs. Myth
 - **Myth**: Because he vanished from reality, Theron became a figure of legend across [[Witherfeld]]. What inhabitants believe about him does not have to match the truth.
-- **Reality**: Theron is a **coward** who fled reality into a **pocket dimension** out of fear.
+- **Reality**: Theron is a **coward** who fled reality into a **pocket dimension specifically out of fear of [[Eterna]]**.
+- **World Anchor Transfer**: Because Theron abandoned his post out of fear, [[Eterna]] stepped in to keep reality intact — setting [[The Time Loop]] into motion.
 
-## Role in the Main Story
-- Because he is the oldest god who saw the origin of everything, **Theron knows the truth** and is the one who can actually answer/help [[Eterna]] regarding [[The Time Loop]].
+## Role in the Main Story & Boss Encounter
+- Because he is the oldest god who saw the origin of everything, **Theron knows the truth** regarding [[Witherfeld]] and [[The Time Loop]].
 - Finding him is the primary motivation for defeating [[Lucian]] at the [[Citadel of Solvar]] and pushing past the barrier into [[Oldspire]].
+- **Pocket Dimension Boss Fight**: [[Eterna]] ultimately confronts and **fights Theron inside his own pocket dimension** during the endgame.

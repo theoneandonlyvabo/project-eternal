@@ -9,11 +9,11 @@ Map of Content for the narrative, mythology, characters, and geography of [[With
 - **Deliberate Meaning Rule**: Every item, NPC, and location must serve a clear narrative or thematic purpose. If it contributes nothing to the world or story, question whether it should exist.
 
 ## Story Spine
-1. [[Theron|Theron the Forsworn Blade]] names [[Witherfeld]], then flees reality in fear into a pocket dimension and becomes myth.
-2. [[The Crater]] strikes [[Witherfeld]], introducing/redistributing magic and scattering [[Withershards]].
-3. An ordinary human — [[Eterna]] — accidentally becomes the anchoring god of [[Witherfeld]], trapped inside [[The Time Loop]].
-4. Across infinite loops, [[Eterna|Older Eterna]] tries and fails to appoint [[Orion]] as a successor, then steps outside time as the **Narrator** to pave the way for a new-timeline [[Eterna]].
-5. The player spawns in [[Wakeshore]], enters [[Hearthshore]], navigates the war between [[Greymore]] and [[Wyrmreach]] (tied to [[Dragons]] and [[Drael]]), repeatedly clashes with recurring rival [[Orion]], defeats penultimate world boss [[Lucian]] in the [[Citadel of Solvar]], crosses into [[Oldspire]] seeking truth from [[Theron]], and faces the main twist: [[Eterna|Older Eterna]] as the true final boss.
+1. Ages before [[The Crater]], [[Dragons]] inhabit [[Witherfeld]] and **create magic**; northern settlers of [[Wyrmreach]] revere them under [[Drael]] and his pureblood Dragon wife.
+2. [[Theron|Theron the Forsworn Blade]] names [[Witherfeld]] and reigns as first god; later, [[The Crater]] strikes, delivering the concept of power and scattering [[Withershards]].
+3. An ordinary human — [[Eterna]] — gains power from [[The Crater]]. Fearing [[Eterna]], [[Theron]] flees reality into a pocket dimension and becomes myth; [[Eterna]] steps in and becomes a literal part of reality itself (**linear Time**), trapped inside [[The Time Loop]].
+4. Across infinite loops, [[Eterna|Older Eterna]] fails to appoint [[Orion]] (who brute-forced corrupted red time), then steps outside time as the **Narrator** to pave the way for a new-timeline [[Eterna]].
+5. The player cold-opens in [[Wakeshore]], enters [[Hearthshore]], navigates the war between [[Greymore]] and [[Wyrmreach]] ([[Drael]]), repeatedly clashes with recurring rival [[Orion]], defeats penultimate world boss [[Lucian]] (whose military cracks down on [[Soul Shrine]] worshippers) in the [[Citadel of Solvar]], breaches [[Oldspire]] to **fight [[Theron]] in his pocket dimension**, and faces the main twist: [[Eterna|Older Eterna]] as the true final boss.
 
 ## Connected Nodes
 - **Core Lore**: [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Wither Storm]] · [[Dragons]]
