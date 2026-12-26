@@ -90,8 +90,8 @@ func _test_player_hud_layout() -> void:
 
 		var tl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopLeft").get_global_rect()
 		var tr: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopRight/VBox").get_global_rect()
-		var bl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomLeft/VBox").get_global_rect()
-		var br: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel").get_global_rect()
+		var bl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomLeft/QuickStack").get_global_rect()
+		var br: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomRight/CurrencyStack").get_global_rect()
 		var boss_r: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel").get_global_rect()
 		var rects := {"TopLeft": tl, "TopRight": tr, "BottomLeft": bl, "BottomRight": br, "BossBar": boss_r}
 		var keys := rects.keys()

@@ -29,12 +29,12 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
   - **[[Withershards]]**: Earned from defeating enemies and world shard pickups; spent at [[Soul Shrine]] to level [[Core Stats]].
   - **Coin**: Standard world currency spent at the **Blacksmith** (weapon upgrades) and **Merchant Shop** (buying/selling wares; affected by [[Hearthshore]] [[Faction System|barter perks]]).
 
-## Four-Corner HUD + Bottom-Center Boss Bar (`PlayerHUD`)
-- **Top-Left**: `VITALITY` (HP + delayed drain trail + rolling `-XX`/`+XX`), `ARCANE` bar, `◈ ACUITY` bar (`◈ ACUITY · UNBROKEN` pale-gold pulse + `STAGGER+` when full), plus live `EXPLORING` vs. `⚔ IN COMBAT` stance indicator (no Stamina bar clutter).
-- **Bottom-Left**: 4-slot Equipment Cross HUD (Active Arcane Spell with type tag `PROJ`/`AREA`/`CAST`/`CONJ`/`BUFF` + `5/T` cycle hint, Relic, Main-Hand Armament showing live `+N` tier & `ARM`/`BACK`/`HIP` sheath state, Quick Consumable with stack counter) + Inventory shortcut hint.
-- **Bottom-Center (Boss Fight Mode)**: Minimalist *Elden Ring*-style **Boss Health Bar** — shadowed title-case boss name (`Shard Golem`) on top-left, cumulative damage tally on top-right, and a thin 11px deep-crimson HP bar with gold damage trail and tarnished-iron border.
-- **Bottom-Right**: **[[Withershards]]** & **Coins** counters with rolling gain deltas.
-- **Top-Right**: Live 30 TPS North-up **Minimap** (`MinimapWidget`) showing player heading, camera view cone, clamped [[Soul Shrine]] markers, alive enemies, NPCs, loot/chests, and zone name.
+## Four-Corner Medieval HUD + Bottom-Center Boss Bar (`PlayerHUD`)
+- **Top-Left (`MedievalVitalBars`)**: Borderless *Elden Ring* × *Witcher 3* octagonal hammered-iron & brass **Arcane Crest Medallion** united with 3 sleek tapered metallic bars — **Vitality** (deep oxblood crimson + gold damage trail + transient hit delta), **Arcane** (deep twilight sapphire with subtle moonlit edge gleam), and **Acuity** (burnished ochre-gold brightening to `Unbroken` at 100%) — zero outer box border and zero numeric/hint clutter (medallion rune softly illuminates in combat).
+- **Bottom-Left (*The Witcher 3* Quick-Slot Stack)**: Clean borderless 4-row vertical stack (`[Key]` + custom `32×32` medieval item/spell icon + count + title-case name) for Main-Hand Armament (with muted `(Hip)`/`(Back)` when sheathed), Active Arcane Spell, Quick Consumable (stack count ahead of name), and Off-Hand / Relic.
+- **Bottom-Center (Boss Fight Mode — `MedievalBossBar`)**: Minimalist *Elden Ring* **Boss Health Bar** — shadowed `Cinzel` boss name (`Shard Golem`) top-left, cumulative hit damage top-right, and a razor-thin oxblood bar with gold trail and flared tarnished-brass diamond end-caps.
+- **Bottom-Right (*Elden Ring* Currency Ribbons)**: Minimalist dark-ink hairline-brass **[[Withershards]]** & **Coins** strips with custom crystal/coin icons, tabular `Cinzel` numerals, and transient gain deltas.
+- **Top-Right (*The Witcher 3* Circular Minimap — `MinimapWidget`)**: Live 30 TPS North-up circular aged-parchment compass disc framed by an engraved tarnished-brass bezel (cardinal rivets + golden North pointer, warm parchment camera cone, clamped [[Soul Shrine]] & boss markers, enemies, NPCs, loot) above floating borderless serif Zone title, filigree rule, and Active Quest text.
 
 ## Narrative Constraint
 - Per the Deliberate Meaning Rule in [[WORLD_LORE]], every unique item/relic should carry intentional narrative weight tied to [[Witherfeld]].

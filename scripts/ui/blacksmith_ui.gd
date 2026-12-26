@@ -5,6 +5,7 @@ signal blacksmith_closed
 var root_control: Control = null
 var _currency_label: Label = null
 var _list_box: VBoxContainer = null
+var _detail_icon: TextureRect = null
 var _detail_label: RichTextLabel = null
 var _close_btn: Button = null
 var _hint_label: Label = null
@@ -31,56 +32,64 @@ func _build_ui() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.025, 0.02, 0.64)
+	dim.color = MedievalUIStyle.COL_BACKDROP
 	root_control.add_child(dim)
 
 	var safe := MarginContainer.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 42)
-	safe.add_theme_constant_override("margin_right", 42)
+	safe.add_theme_constant_override("margin_left", 56)
+	safe.add_theme_constant_override("margin_right", 56)
 	safe.add_theme_constant_override("margin_top", 34)
-	safe.add_theme_constant_override("margin_bottom", 34)
+	safe.add_theme_constant_override("margin_bottom", 28)
 	root_control.add_child(safe)
 
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	safe.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(780, 460)
-	panel.theme_type_variation = &"HudPanel"
-	center.add_child(panel)
-
 	var main_v := VBoxContainer.new()
-	main_v.add_theme_constant_override("separation", 10)
-	panel.add_child(main_v)
+	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_v.add_theme_constant_override("separation", 12)
+	safe.add_child(main_v)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
 	main_v.add_child(header)
 
 	var title := Label.new()
-	title.text = "⚒ BLACKSMITH FORGE  ·  UPGRADE ARMAMENTS (COINS)"
+	title.text = "BLACKSMITH FORGE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.theme_type_variation = &"SectionLabel"
-	title.add_theme_color_override("font_color", Color(0.98, 0.78, 0.42))
+	title.theme_type_variation = &"TitleLabel"
+	title.add_theme_font_size_override("font_size", 24)
 	header.add_child(title)
+
+	var coin_row := HBoxContainer.new()
+	coin_row.add_theme_constant_override("separation", 7)
+	coin_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(coin_row)
+
+	var coin_ico := TextureRect.new()
+	coin_ico.texture = MedievalUIStyle.get_icon("icon_coin")
+	coin_ico.custom_minimum_size = Vector2(20, 20)
+	coin_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin_row.add_child(coin_ico)
 
 	_currency_label = Label.new()
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_currency_label.theme_type_variation = &"HudHeaderLabel"
-	header.add_child(_currency_label)
+	_currency_label.theme_type_variation = &"CurrencyValueLabel"
+	coin_row.add_child(_currency_label)
+
+	main_v.add_child(MedievalUIStyle.make_filigree_divider(11.0))
 
 	var top_bar := HBoxContainer.new()
 	main_v.add_child(top_bar)
 	var sub := Label.new()
-	sub.text = "Reinforce owned armaments (+14% damage per tier, max +10)"
+	sub.text = "Reinforce owned armaments (+14% damage per tier, maximum +10)"
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.theme_type_variation = &"HintLabel"
 	top_bar.add_child(sub)
 
 	_close_btn = Button.new()
 	_close_btn.text = "Leave Forge"
+	_close_btn.theme_type_variation = &"TabButton"
 	_close_btn.focus_mode = Control.FOCUS_ALL
 	_close_btn.pressed.connect(close_menu)
 	_close_btn.mouse_entered.connect(func(): _close_btn.grab_focus())
@@ -88,35 +97,52 @@ func _build_ui() -> void:
 
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 14)
+	cols.add_theme_constant_override("separation", 24)
 	main_v.add_child(cols)
 
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.custom_minimum_size = Vector2(400, 310)
+	left_scroll.size_flags_stretch_ratio = 1.10
 	cols.add_child(left_scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override("separation", 6)
+	_list_box.add_theme_constant_override("separation", 5)
 	left_scroll.add_child(_list_box)
 
-	var right_panel := PanelContainer.new()
-	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.custom_minimum_size = Vector2(310, 310)
-	right_panel.theme_type_variation = &"HudSlot"
-	cols.add_child(right_panel)
+	cols.add_child(MedievalUIStyle.make_vrule())
+
+	var right_v := VBoxContainer.new()
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_stretch_ratio = 0.90
+	right_v.add_theme_constant_override("separation", 12)
+	cols.add_child(right_v)
+
+	var icon_frame := PanelContainer.new()
+	icon_frame.custom_minimum_size = Vector2(68, 68)
+	icon_frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	icon_frame.theme_type_variation = &"HudSlot"
+	right_v.add_child(icon_frame)
+
+	_detail_icon = TextureRect.new()
+	_detail_icon.custom_minimum_size = Vector2(46, 46)
+	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_frame.add_child(_detail_icon)
 
 	_detail_label = RichTextLabel.new()
 	_detail_label.bbcode_enabled = true
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_child(_detail_label)
+	right_v.add_child(_detail_label)
+
+	main_v.add_child(MedievalUIStyle.make_hrule())
 
 	_hint_label = Label.new()
 	_hint_label.theme_type_variation = &"HintLabel"
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	main_v.add_child(_hint_label)
 
 
@@ -150,17 +176,14 @@ func set_input_mode(using_gamepad: bool) -> void:
 
 
 func _update_hint() -> void:
-	if _using_gamepad:
-		_hint_label.text = "[D-Pad / Stick] Select Armament   ·   [A] Forge Upgrade   ·   [B] Leave Forge"
-	else:
-		_hint_label.text = "[Arrows / Click] Select & Forge Upgrade   ·   [Esc / E] Leave Forge"
+	_hint_label.text = "D-Pad: Select Armament   ·   A: Reinforce   ·   B: Leave" if _using_gamepad else "Click / Enter: Reinforce Armament   ·   Esc / E: Leave Forge"
 
 
 func _refresh_all(focus_idx: int = 0) -> void:
 	if _inventory == null:
 		return
 	_update_hint()
-	_currency_label.text = "● %d Coins" % _inventory.coins
+	_currency_label.text = MedievalUIStyle.format_number(_inventory.coins)
 
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)
@@ -173,26 +196,30 @@ func _refresh_all(focus_idx: int = 0) -> void:
 		lbl.text = "No armaments owned to reinforce."
 		lbl.theme_type_variation = &"HintLabel"
 		_list_box.add_child(lbl)
-		_detail_label.text = "Acquire a weapon from the Merchant or world pickups first."
+		_detail_icon.texture = MedievalUIStyle.get_icon("icon_sword")
+		_detail_label.text = "Acquire a weapon from a merchant or find one in Witherfeld first."
 		_close_btn.grab_focus()
 		return
 
 	for i in range(weapons.size()):
 		var wid: String = weapons[i]
+		var def := _inventory.get_item_def(wid)
 		var lvl := _inventory.get_weapon_upgrade_level(wid)
 		var cost := _inventory.get_weapon_upgrade_cost(wid)
 		var maxed := cost < 0
 		var can_afford := not maxed and _inventory.coins >= cost
 		var dname := _inventory.get_item_display_name(wid)
-		var tag := "  [MAX]" if maxed else ("  [● %d → +%d]" % [cost, lvl + 1])
+		var tag := "   ·   Max Tier" if maxed else ("   ·   %d Coins  (→ +%d)" % [cost, lvl + 1])
 
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.text = "%s%s" % [dname, tag]
-		var col: Color = _inventory.get_item_def(wid).get("color", Color.WHITE)
-		btn.add_theme_color_override("font_color", col if (can_afford or maxed) else Color(0.56, 0.56, 0.56))
+		btn.custom_minimum_size = Vector2(0.0, 36.0)
+		btn.icon = MedievalUIStyle.get_item_icon(wid, def)
+		btn.expand_icon = true
+		btn.text = "  %s%s" % [dname, tag]
+		btn.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT if (can_afford or maxed) else MedievalUIStyle.COL_PARCHMENT_FAINT)
 		var cap_wid: String = wid
 		var cap_i: int = i
 		btn.focus_entered.connect(func(): _show_weapon_detail(cap_wid))
@@ -221,19 +248,20 @@ func _show_weapon_detail(wid: String) -> void:
 	if _inventory == null:
 		return
 	var def := _inventory.get_item_def(wid)
+	_detail_icon.texture = MedievalUIStyle.get_item_icon(wid, def)
 	var lvl := _inventory.get_weapon_upgrade_level(wid)
 	var cost := _inventory.get_weapon_upgrade_cost(wid)
 	var cur_mult := _inventory.get_weapon_damage_mult(wid)
 	var next_mult := 1.0 + float(lvl + 1) * 0.14
 	var base_dmg := float(def.get("stats", {}).get("damage", 20.0))
-	var cost_line := "[color=#88f0b0]Maximum Forging Reached (+10)[/color]" if cost < 0 else (
-		"Forge Cost: [color=#fae078][b]● %d Coins[/b][/color]\nDamage: [b]%.0f → %.0f[/b]  (%d%% → %d%%)" % [
+	var cost_line := "[color=#84b898]Maximum Forging Reached (+10)[/color]" if cost < 0 else (
+		"Reinforcement Cost: [color=#dec894][b]%d Coins[/b][/color]\nDamage: [b]%.0f → %.0f[/b]  (%d%% → %d%%)" % [
 			cost, base_dmg * cur_mult, base_dmg * next_mult, int(roundf(cur_mult * 100.0)), int(roundf(next_mult * 100.0))
 		]
 	)
 	_detail_label.text = (
-		"[color=#f8dc94][b]%s[/b][/color]\n"
-		+ "[color=#8fa4a8]%s  ·  Weight %.1fkg  ·  Value ● %d[/color]\n\n"
+		"[color=#dec894][b]%s[/b][/color]\n"
+		+ "[color=#a69c88]%s   ·   Weight %.1f kg   ·   Value %d[/color]\n\n"
 		+ "%s\n\n"
 		+ "%s"
 	) % [

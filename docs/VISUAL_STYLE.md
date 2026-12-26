@@ -108,3 +108,14 @@ Texture resolution is **never** chosen blindly — always ask the **Single-Patch
 ## Camera & Scale
 - **Perspective**: Centered third-person *Elden Ring*-style framing (`default_zoom = 3.35m`, vertical `FOV = 52°`, `camera_height = 1.58m`, `shoulder_offset = 0.0`, smooth follow, scroll zoom `2.2m–5.5m` — see [[ARCHITECTURE]]).
 - **Scale**: `1 unit = 1 meter`. Humanoid ~`1.78m`, doors ~`2.4m`, bench seat ~`0.46m`, lamp post ~`3.5m`.
+
+## Medieval Dark-Fantasy UI Art Direction (*Elden Ring* × *The Witcher 3* × *Skyrim / SkyUI*)
+- **Core Rule (Zero Web-Dev / Zero Neon)**: Never wrap HUD elements in boxy rounded cards, cyan-slate panels, Unicode emoji glyphs, or neon focus glows. UI uses authentic medieval craftsmanship — **tarnished iron, aged antique brass, smoked parchment-charcoal ink (`#090807`), and alchemical pigments** (oxblood crimson `#7E1919` HP, twilight sapphire `#224878` Arcane, burnished ochre-gold `#A68B44` Acuity, muted spirit-jade `#4C8266` [[Soul Shrine]] / [[Withershards]]).
+- **Typography (`assets/fonts/`)**: Bundled SIL OFL medieval serifs — **`Cinzel`** for display headings, zone names, boss titles, tabs, and currency numerals; **`EB Garamond`** (Regular & Italic) for readable item lists, dialogue, stats, and HUD quick-slot labels.
+- **Bespoke Procedural UI Art (`tools/generate_ui_assets.gd` → `assets/ui/`)**: Octagonal hammered-iron & brass **Arcane Crest Medallion** (`hud_crest.png`), *Witcher 3*-style circular parchment compass disc & bronze bezel (`minimap_parchment.png`, `minimap_bezel.png`), 9-slice recessed iron gear slots (`frame_slot.png`), left-to-right antique-gold row selection washes (`row_focus_wash.png`), hairline filigree dividers (`divider_filigree.png`), feathered banner/currency ribbons, and **28** hand-crafted `32×32` dark-fantasy item/spell/currency icons (`assets/ui/icons/`).
+- **HUD & Menu Layout Pillars (see [[Equipment & Inventory]] & [[ARCHITECTURE]])**:
+  - **Top-Left**: Borderless octagonal Arcane Crest Medallion united with 3 tapered metallic bars (Vitality, Arcane, Acuity) — zero outer card, zero numeric/control clutter.
+  - **Top-Right**: Circular *Witcher 3* cartographic minimap + floating borderless serif zone title, filigree rule, and active quest objective.
+  - **Bottom-Left**: Compact borderless *Witcher 3* quick-slot stack (`[Key]` + medieval icon + count + item name).
+  - **Bottom-Right**: Minimalist *Elden Ring* dark-ink hairline-brass [[Withershards]] & Coins strips.
+  - **Menus**: Full-bleed dark-smoke ledgers separated by hairline bronze rules (`InventoryUI`, `BlacksmithUI`, `ShopUI`, `SoulShrineUI` sub-views) and *Elden Ring*-style left-anchored dark-smoke sidebars (`PauseMenuUI`, `SoulShrineUI` hub) keeping [[Witherfeld]] visible on the right.

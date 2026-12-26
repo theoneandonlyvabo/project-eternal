@@ -4,17 +4,28 @@ signal inventory_closed
 signal consumable_used(item_id: String)
 
 @onready var root_control: Control = $Root
-@onready var equip_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/EquipList
-@onready var stats_label: RichTextLabel = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox/StatsLabel
-@onready var tab_gear_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/GearTabBtn
-@onready var tab_world_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/WorldTabBtn
-@onready var tab_journal_btn: Button = get_node_or_null("Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/JournalTabBtn") as Button
-@onready var item_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll/ItemList
-@onready var detail_title: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailTitle
-@onready var detail_desc: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailDesc
-@onready var detail_stats: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailStats
-@onready var currency_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/CurrencyLabel
-@onready var hint_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HintLabel
+@onready var title_label: Label = $Root/SafeMargin/MainVBox/HeaderRow/TitleLabel
+@onready var shards_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/ShardsBox/Icon
+@onready var shards_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/ShardsBox/Value
+@onready var coins_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/CoinsBox/Icon
+@onready var coins_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/CoinsBox/Value
+@onready var weight_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/WeightBox/Icon
+@onready var weight_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/WeightBox/Value
+@onready var top_rule: TextureRect = $Root/SafeMargin/MainVBox/TopRule
+@onready var detail_rule: TextureRect = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailRule
+
+@onready var equip_list: VBoxContainer = $Root/SafeMargin/MainVBox/Columns/LeftCol/EquipList
+@onready var stats_grid: GridContainer = $Root/SafeMargin/MainVBox/Columns/LeftCol/StatsGrid
+
+@onready var tab_gear_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/GearTabBtn
+@onready var tab_world_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/WorldTabBtn
+@onready var tab_journal_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/JournalTabBtn
+@onready var item_list: VBoxContainer = $Root/SafeMargin/MainVBox/Columns/RightCol/Scroll/ItemList
+@onready var detail_icon: TextureRect = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailIconFrame/DetailIcon
+@onready var detail_title: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailTitle
+@onready var detail_desc: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailDesc
+@onready var detail_stats: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailStats
+@onready var hint_label: Label = $Root/SafeMargin/MainVBox/HintLabel
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
@@ -35,6 +46,19 @@ var _item_buttons: Array[Button] = []
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
+	if top_rule:
+		top_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+	if detail_rule:
+		detail_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+	if shards_icon:
+		shards_icon.texture = MedievalUIStyle.get_icon("icon_withershard")
+	if coins_icon:
+		coins_icon.texture = MedievalUIStyle.get_icon("icon_coin")
+	if weight_icon:
+		weight_icon.texture = MedievalUIStyle.get_icon("icon_weight")
+	if detail_icon:
+		detail_icon.texture = MedievalUIStyle.get_icon("icon_sword")
+
 	if tab_gear_btn:
 		tab_gear_btn.focus_mode = Control.FOCUS_ALL
 		tab_gear_btn.pressed.connect(func(): _switch_tab("gear"))
@@ -110,11 +134,11 @@ func _update_hint() -> void:
 	if hint_label == null:
 		return
 	if _active_tab == "journal":
-		hint_label.text = "[D-Pad] Browse Quests & Factions   ·   [A] Track Quest   ·   [LB/RB] Tab   ·   [B] Close" if _using_gamepad else "[Click] Track Quest   ·   [I / J / Esc] Close"
+		hint_label.text = "D-Pad: Browse   ·   A: Track Quest   ·   LB / RB: Switch Tab   ·   B: Close" if _using_gamepad else "Click: Track Quest   ·   I / J / Esc: Close"
 	elif _using_gamepad:
-		hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Equip/Use   ·   [X] Off-Hand 1H (Dual Wield)   ·   [LB/RB] Tab   ·   [B] Close"
+		hint_label.text = "D-Pad / Stick: Navigate   ·   A: Equip / Use   ·   X: Off-Hand 1H   ·   LB / RB: Tab   ·   B: Close"
 	else:
-		hint_label.text = "[Click] Equip/Use   ·   [RMB / F] Off-Hand 1H (Dual Wield)   ·   [I / J / Esc] Close"
+		hint_label.text = "Click: Equip / Use   ·   Right-Click / F: Off-Hand 1H   ·   I / J / Esc: Close"
 
 
 func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
@@ -122,20 +146,25 @@ func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
 		return
 	_update_hint()
 
-	if currency_label:
-		currency_label.text = "◆ %d Withershards    ● %d Coins    ⚖ %.1f / %.1f" % [
-			_inventory.withershards,
-			_inventory.coins,
-			_inventory.get_equip_load(),
-			_inventory.get_max_equip_load(),
-		]
+	if title_label:
+		match _active_tab:
+			"world": title_label.text = "ITEMS & CONSUMABLES"
+			"journal": title_label.text = "QUESTS & STANDING"
+			_: title_label.text = "EQUIPMENT & INVENTORY"
+
+	if shards_val:
+		shards_val.text = MedievalUIStyle.format_number(_inventory.withershards)
+	if coins_val:
+		coins_val.text = MedievalUIStyle.format_number(_inventory.coins)
+	if weight_val:
+		weight_val.text = "%.1f / %.1f" % [_inventory.get_equip_load(), _inventory.get_max_equip_load()]
 
 	if tab_gear_btn:
-		tab_gear_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "gear" else &""
+		tab_gear_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "gear" else &"TabButton"
 	if tab_world_btn:
-		tab_world_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "world" else &""
+		tab_world_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "world" else &"TabButton"
 	if tab_journal_btn:
-		tab_journal_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "journal" else &""
+		tab_journal_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "journal" else &"TabButton"
 
 	_rebuild_equipment_slots()
 	_rebuild_stats_readout()
@@ -158,14 +187,18 @@ func _rebuild_equipment_slots() -> void:
 		var iid := str(_inventory.equipped.get(slot, ""))
 		var def := _inventory.get_item_def(iid)
 		var slot_title := str(InventorySystem.SLOT_LABELS.get(slot, slot.capitalize()))
-		var item_name := _inventory.get_item_display_name(iid) if not def.is_empty() else ("Unarmed" if slot == "main_hand" else "— Empty —")
+		var item_name := _inventory.get_item_display_name(iid) if not def.is_empty() else ("Unarmed" if slot == "main_hand" else "Empty")
 
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_ALL
+		btn.theme_type_variation = &"GearSlotButton"
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.text = "%-11s | %s" % [slot_title, item_name]
-		var col: Color = def.get("color", Color(0.62, 0.64, 0.62)) if not def.is_empty() else Color(0.58, 0.60, 0.60)
+		btn.icon = MedievalUIStyle.get_item_icon(iid, def) if not def.is_empty() else MedievalUIStyle.get_slot_icon(slot)
+		btn.expand_icon = true
+		btn.custom_minimum_size = Vector2(0.0, 34.0)
+		btn.text = "  %s  —  %s" % [slot_title, item_name]
+		var col := MedievalUIStyle.COL_PARCHMENT if not def.is_empty() else MedievalUIStyle.COL_PARCHMENT_FAINT
 		btn.add_theme_color_override("font_color", col)
 
 		var captured_slot: String = slot
@@ -189,36 +222,48 @@ func _rebuild_equipment_slots() -> void:
 
 
 func _rebuild_stats_readout() -> void:
-	if stats_label == null or _inventory == null:
+	if stats_grid == null or _inventory == null:
 		return
+	for c in stats_grid.get_children():
+		stats_grid.remove_child(c)
+		c.queue_free()
+
 	var st := _inventory.get_effective_stats(_acuity_active)
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
-	var acuity_tag := "  [color=#fae888][b][◈ ACUITY · UNBROKEN][/b][/color]" if _acuity_active else ""
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
 	var arc_pct := int(roundf(float(st["arcane_dmg_mult"]) * 100.0))
 	var guard_stab := int(roundf(float(st.get("max_guard_posture", 85.0))))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
 
-	stats_label.text = (
-		"[color=#e8d290][b]LV.%d CORE STATS[/b][/color]%s\n"
-		+ "Path: [color=#a8e8c8][b]%s[/b][/color]\n"
-		+ "Vitality: [b]%d[/b]   Endurance: [b]%d[/b]\n"
-		+ "Strength: [b]%d[/b]   Magicka: [b]%d[/b]\n"
-		+ "[color=#788a8c]────────────────────────────[/color]\n"
-		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
-		+ "Guard Stability: [b]%d[/b]   Poise: [b]%.0f[/b]\n"
-		+ "Phys Power: [b]%d%%[/b]   Spell Power: [b]%d%%[/b]\n"
-		+ "Defense: [b]%.1f[/b]   Mit: [b]%d%%[/b]   Mass: [b]%.1fkg[/b]"
-	) % [
-		_inventory.get_character_level(), acuity_tag,
-		str(pdef["name"]),
-		_inventory.vitality, _inventory.endurance,
-		_inventory.strength, _inventory.magicka,
-		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
-		guard_stab, float(st["poise"]),
-		dmg_pct, arc_pct,
-		float(st["defense"]), mit_pct, float(st.get("total_weight", 65.0)),
+	var rows := [
+		["Level", str(_inventory.get_character_level()), MedievalUIStyle.COL_GOLD_BRIGHT],
+		["Sworn Path", str(pdef["name"]), MedievalUIStyle.COL_JADE_TEXT],
+		["Vitality / Endurance", "%d  /  %d" % [_inventory.vitality, _inventory.endurance], MedievalUIStyle.COL_PARCHMENT],
+		["Strength / Magicka", "%d  /  %d" % [_inventory.strength, _inventory.magicka], MedievalUIStyle.COL_PARCHMENT],
+		["Max HP / Arcane", "%d  /  %d" % [int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"])))], MedievalUIStyle.COL_PARCHMENT],
+		["Guard / Poise", "%d  /  %.0f" % [guard_stab, float(st["poise"])], MedievalUIStyle.COL_PARCHMENT],
+		["Attack / Spell Power", "%d%%  /  %d%%" % [dmg_pct, arc_pct], MedievalUIStyle.COL_PARCHMENT],
+		["Defense / Mitigation", "%.1f  (%d%%)" % [float(st["defense"]), mit_pct], MedievalUIStyle.COL_PARCHMENT],
+		["Total Mass", "%.1f kg" % float(st.get("total_weight", 65.0)), MedievalUIStyle.COL_PARCHMENT_DIM],
 	]
+	if _acuity_active:
+		rows.insert(2, ["Acuity", "Unbroken", MedievalUIStyle.COL_GOLD_BRIGHT])
+
+	for row_v in rows:
+		var row: Array = row_v
+		var k_lbl := Label.new()
+		k_lbl.text = str(row[0])
+		k_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		k_lbl.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
+		k_lbl.add_theme_font_size_override("font_size", 15)
+		stats_grid.add_child(k_lbl)
+
+		var v_lbl := Label.new()
+		v_lbl.text = str(row[1])
+		v_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		v_lbl.add_theme_color_override("font_color", row[2])
+		v_lbl.add_theme_font_size_override("font_size", 15)
+		stats_grid.add_child(v_lbl)
 
 
 func _rebuild_inventory_list() -> void:
@@ -231,7 +276,7 @@ func _rebuild_inventory_list() -> void:
 
 	if _active_tab == "gear":
 		if _inventory.gear_items.is_empty():
-			_add_empty_row("No gear carried.")
+			_add_empty_row("No equipment carried.")
 			return
 		for i in range(_inventory.gear_items.size()):
 			var iid: String = _inventory.gear_items[i]
@@ -241,15 +286,20 @@ func _rebuild_inventory_list() -> void:
 			var slot := str(def.get("slot", ""))
 			var is_eq_main := str(_inventory.equipped.get(slot, "")) == iid
 			var is_eq_off := (slot == "main_hand" and str(_inventory.equipped.get("off_hand", "")) == iid)
-			var slot_tag := str(InventorySystem.SLOT_LABELS.get(slot, slot)).to_upper()
+			var slot_tag := str(InventorySystem.SLOT_LABELS.get(slot, slot.capitalize()))
 			var eq_mark := ""
 			if is_eq_main and is_eq_off:
-				eq_mark = "  ◆ DUAL PAIRED"
+				eq_mark = "   ·   Paired"
 			elif is_eq_main:
-				eq_mark = "  ◆ EQUIPPED"
+				eq_mark = "   ·   Equipped"
 			elif is_eq_off:
-				eq_mark = "  ◆ OFF-HAND"
-			var btn := _make_item_row("[%s] %s%s" % [slot_tag, _inventory.get_item_display_name(iid), eq_mark], def.get("color", Color.WHITE))
+				eq_mark = "   ·   Off-Hand"
+			var label_col := MedievalUIStyle.COL_GOLD_BRIGHT if (is_eq_main or is_eq_off) else MedievalUIStyle.COL_PARCHMENT
+			var btn := _make_item_row(
+				"  %s   (%s)%s" % [_inventory.get_item_display_name(iid), slot_tag, eq_mark],
+				label_col,
+				MedievalUIStyle.get_item_icon(iid, def)
+			)
 			var captured_id: String = iid
 			var captured_idx: int = i
 			btn.focus_entered.connect(func():
@@ -282,7 +332,7 @@ func _rebuild_inventory_list() -> void:
 	else:
 		var keys := _inventory.world_items.keys()
 		if keys.is_empty():
-			_add_empty_row("No world items or consumables.")
+			_add_empty_row("No consumables or key items carried.")
 			return
 		for i in range(keys.size()):
 			var iid: String = str(keys[i])
@@ -291,9 +341,13 @@ func _rebuild_inventory_list() -> void:
 				continue
 			var cnt := _inventory.get_item_count(iid)
 			var is_cons := str(def.get("slot", "")) == "consumable"
-			var active_mark := "  ◆ QUICK-SLOT" if (is_cons and _inventory.active_consumable_id == iid) else ""
-			var kind_tag := "USE" if is_cons else "KEY"
-			var btn := _make_item_row("[%s] %s  x%d%s" % [kind_tag, str(def.get("name", iid)), cnt, active_mark], def.get("color", Color.WHITE))
+			var active_mark := "   ·   Quick-Slot" if (is_cons and _inventory.active_consumable_id == iid) else ""
+			var col := MedievalUIStyle.COL_GOLD_BRIGHT if not active_mark.is_empty() else MedievalUIStyle.COL_PARCHMENT
+			var btn := _make_item_row(
+				"  %s  ×%d%s" % [str(def.get("name", iid)), cnt, active_mark],
+				col,
+				MedievalUIStyle.get_item_icon(iid, def)
+			)
 			var captured_id: String = iid
 			var captured_idx: int = i
 			btn.focus_entered.connect(func():
@@ -320,10 +374,8 @@ func _rebuild_inventory_list() -> void:
 
 
 func _wire_focus_neighbors() -> void:
-	var first_item: Control = _item_buttons[0] if not _item_buttons.is_empty() else tab_gear_btn
 	var first_equip: Control = _equip_buttons[0] if not _equip_buttons.is_empty() else tab_gear_btn
 
-	# Tabs row wiring
 	if tab_gear_btn and tab_world_btn:
 		tab_gear_btn.focus_neighbor_right = tab_world_btn.get_path()
 		tab_world_btn.focus_neighbor_left = tab_gear_btn.get_path()
@@ -337,7 +389,6 @@ func _wire_focus_neighbors() -> void:
 			if tab_journal_btn:
 				tab_journal_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
 
-	# Left column (Equipment slots): vertical wrap + right jumps into inventory list
 	for i in range(_equip_buttons.size()):
 		var b := _equip_buttons[i]
 		var prev_b := _equip_buttons[wrapi(i - 1, 0, _equip_buttons.size())]
@@ -347,7 +398,6 @@ func _wire_focus_neighbors() -> void:
 		var right_target: Control = _item_buttons[mini(i, _item_buttons.size() - 1)] if not _item_buttons.is_empty() else tab_gear_btn
 		b.focus_neighbor_right = right_target.get_path()
 
-	# Right column (Item list): vertical nav (top goes to active tab, bottom wraps) + left jumps to equipment slots
 	var active_tab_btn := tab_gear_btn
 	if _active_tab == "world" and tab_world_btn:
 		active_tab_btn = tab_world_btn
@@ -377,12 +427,16 @@ func _restore_focus(column: String, idx: int) -> void:
 		target.grab_focus()
 
 
-func _make_item_row(label_text: String, tint: Color) -> Button:
+func _make_item_row(label_text: String, tint: Color, row_icon: Texture2D = null) -> Button:
 	var btn := Button.new()
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.text = label_text
+	btn.custom_minimum_size = Vector2(0.0, 34.0)
+	if row_icon:
+		btn.icon = row_icon
+		btn.expand_icon = true
 	btn.add_theme_color_override("font_color", tint)
 	return btn
 
@@ -398,17 +452,17 @@ func _rebuild_journal_list() -> void:
 	var row_idx := 0
 	if _quests != null and not _quests.quests.is_empty():
 		var q_hdr := Label.new()
-		q_hdr.text = "ACTIVE & COMPLETED QUESTS  (SELECT TO TRACK)"
+		q_hdr.text = "QUESTS"
 		q_hdr.theme_type_variation = &"SectionLabel"
 		item_list.add_child(q_hdr)
 		for q in _quests.quests:
 			var qid := str(q.get("id", ""))
 			var done := bool(q.get("completed", false))
 			var tracked := (not done and _quests.tracked_quest_id == qid)
-			var tag := "DONE" if done else ("TRACK" if tracked else "QUEST")
+			var status := "Completed" if done else ("Tracked" if tracked else "Active")
 			var summary := _quests.get_objective_summary(q)
-			var tint := Color(0.54, 0.88, 0.66) if done else (Color(0.98, 0.88, 0.48) if tracked else Color(0.88, 0.90, 0.86))
-			var btn := _make_item_row("[%s] %s  ·  %s" % [tag, str(q.get("title", qid)), summary], tint)
+			var tint := MedievalUIStyle.COL_JADE_TEXT if done else (MedievalUIStyle.COL_GOLD_BRIGHT if tracked else MedievalUIStyle.COL_PARCHMENT)
+			var btn := _make_item_row("  %s   ·   %s  (%s)" % [str(q.get("title", qid)), summary, status], tint, MedievalUIStyle.get_icon("icon_quest"))
 			var cap_qid: String = qid
 			var cap_idx: int = row_idx
 			btn.focus_entered.connect(func():
@@ -433,7 +487,7 @@ func _rebuild_journal_list() -> void:
 
 	if _factions != null:
 		var f_hdr := Label.new()
-		f_hdr.text = "REGIONAL FACTIONS  (NO NEGATIVE PENALTIES)"
+		f_hdr.text = "REGIONAL STANDING"
 		f_hdr.theme_type_variation = &"SectionLabel"
 		item_list.add_child(f_hdr)
 		for fid_v in FactionSystem.FACTION_ORDER:
@@ -441,7 +495,7 @@ func _rebuild_journal_list() -> void:
 			var fdef := _factions.get_faction_def(fid)
 			var fav := _factions.get_favor(fid)
 			var tier := _factions.get_tier_name(fid)
-			var btn := _make_item_row("[%s] %s  ·  Favor %d" % [tier, str(fdef.get("name", fid)), fav], fdef.get("color", Color.WHITE))
+			var btn := _make_item_row("  %s   ·   %s  (Favor %d)" % [str(fdef.get("name", fid)), tier, fav], MedievalUIStyle.COL_PARCHMENT, MedievalUIStyle.get_icon("icon_faction"))
 			var cap_fid: String = fid
 			btn.focus_entered.connect(func():
 				_selected_journal_kind = "faction"
@@ -462,7 +516,7 @@ func _rebuild_journal_list() -> void:
 			row_idx += 1
 
 	if _item_buttons.is_empty():
-		_add_empty_row("No quests or factions recorded yet.")
+		_add_empty_row("No quests or standing recorded yet.")
 
 
 func _update_detail_panel() -> void:
@@ -472,26 +526,29 @@ func _update_detail_panel() -> void:
 		if _selected_journal_kind == "quest" and _quests != null:
 			var q := _quests.get_quest(_selected_journal_id)
 			if not q.is_empty():
+				if detail_icon:
+					detail_icon.texture = MedievalUIStyle.get_icon("icon_quest")
 				detail_title.text = str(q.get("title", ""))
-				detail_title.add_theme_color_override("font_color", Color(0.98, 0.88, 0.48))
+				detail_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 				var obj_lines: PackedStringArray = PackedStringArray()
 				for o_v in q.get("objectives", []):
 					var o: Dictionary = o_v
 					var cur := int(o.get("current", 0))
 					var tgt := int(o.get("target", 1))
-					var mark := "✓" if cur >= tgt else "○"
-					obj_lines.append("%s %s (%d/%d)" % [mark, str(o.get("label", "")), cur, tgt])
+					obj_lines.append("%s (%d/%d)" % [str(o.get("label", "")), cur, tgt])
 				detail_desc.text = str(q.get("desc", "")) + "\n" + "   ·   ".join(obj_lines)
 				var fname := str(_factions.get_faction_def(str(q.get("faction_id", ""))).get("name", "")) if _factions else str(q.get("faction_id", ""))
-				detail_stats.text = "Reward: ◆ %d Withershards   ·   ● %d Coins   ·   +%d %s Favor" % [
+				detail_stats.text = "Reward: %d Withershards   ·   %d Coins   ·   +%d %s Favor" % [
 					int(q.get("shards_reward", 0)), int(q.get("coins_reward", 0)), int(q.get("favor_reward", 0)), fname
 				]
 				return
 		elif _selected_journal_kind == "faction" and _factions != null:
 			var fdef := _factions.get_faction_def(_selected_journal_id)
 			if not fdef.is_empty():
-				detail_title.text = "%s  ·  %s" % [str(fdef.get("name", "")), _factions.get_tier_name(_selected_journal_id)]
-				detail_title.add_theme_color_override("font_color", fdef.get("color", Color(0.92, 0.88, 0.72)))
+				if detail_icon:
+					detail_icon.texture = MedievalUIStyle.get_icon("icon_faction")
+				detail_title.text = "%s  —  %s" % [str(fdef.get("name", "")), _factions.get_tier_name(_selected_journal_id)]
+				detail_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 				detail_desc.text = str(fdef.get("desc", ""))
 				detail_stats.text = "Favor: %d / %d   ·   %s" % [
 					_factions.get_favor(_selected_journal_id),
@@ -499,34 +556,40 @@ func _update_detail_panel() -> void:
 					_factions.get_active_perk_description(_selected_journal_id),
 				]
 				return
+
 	var def := _inventory.get_item_def(_selected_item_id)
 	if def.is_empty():
-		detail_title.text = "Select an item"
-		detail_desc.text = "Select an equipment slot to unequip, or pick an item on the right."
+		if detail_icon:
+			detail_icon.texture = MedievalUIStyle.get_icon("icon_relic")
+		detail_title.text = "Inspect Item"
+		detail_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
+		detail_desc.text = "Select an equipped slot to unequip, or choose an item to equip or use."
 		detail_stats.text = ""
 		return
 
+	if detail_icon:
+		detail_icon.texture = MedievalUIStyle.get_item_icon(_selected_item_id, def)
 	detail_title.text = _inventory.get_item_display_name(_selected_item_id)
-	detail_title.add_theme_color_override("font_color", def.get("color", Color(0.94, 0.90, 0.76)))
+	detail_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 	detail_desc.text = str(def.get("desc", ""))
 
 	var parts: PackedStringArray = PackedStringArray()
-	parts.append("Value ● %d%s" % [_inventory.get_item_value(_selected_item_id), (" (Quest)" if _inventory.is_quest_item(_selected_item_id) else "")])
+	parts.append("Value %d%s" % [_inventory.get_item_value(_selected_item_id), (" (Quest)" if _inventory.is_quest_item(_selected_item_id) else "")])
 	var stats: Dictionary = def.get("stats", {})
 	for k in stats.keys():
 		var v := float(stats[k])
 		match str(k):
-			"damage": parts.append("Base DMG +%.0f" % (v * _inventory.get_weapon_damage_mult(_selected_item_id)))
-			"defense": parts.append("DEF +%.0f" % v)
+			"damage": parts.append("Damage +%.0f" % (v * _inventory.get_weapon_damage_mult(_selected_item_id)))
+			"defense": parts.append("Defense +%.0f" % v)
 			"max_hp": parts.append("Max HP %+.0f" % v)
-			"guard_stability": parts.append("Guard Stability %+.0f" % v)
+			"guard_stability": parts.append("Guard %+.0f" % v)
 			"max_arcane": parts.append("Max Arcane %+.0f" % v)
 			"poise": parts.append("Poise +%.0f" % v)
 			"damage_mult": parts.append("Attack %+.0f%%" % (v * 100.0))
 			"arcane_dmg_mult": parts.append("Spell %+.0f%%" % (v * 100.0))
-			"acuity_gain_mult": parts.append("Acuity Gain %+.0f%%" % (v * 100.0))
+			"acuity_gain_mult": parts.append("Acuity %+.0f%%" % (v * 100.0))
 	if def.has("weight"):
-		parts.append("Weight %.1fkg" % float(def["weight"]))
+		parts.append("Weight %.1f kg" % float(def["weight"]))
 	detail_stats.text = "   ·   ".join(parts)
 
 

@@ -4,68 +4,57 @@ extends CanvasLayer
 @onready var lock_on_reticle: LockOnReticle = $Root/LockOnReticle
 @onready var safe_margin: MarginContainer = $Root/SafeMargin
 
-# TOP-LEFT: Vitals (HP, Arcane, Acuity) + Combat Stance
-@onready var hp_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/HPValueLabel
-@onready var hp_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/TrailFill
-@onready var hp_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPFrame/Inner/HPFill
-@onready var damage_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/HPHeader/DamageLabel
+# TOP-LEFT: Borderless Elden Ring x Witcher 3 Medallion + Tapered Medieval Bars
+@onready var vital_bars: MedievalVitalBars = $Root/SafeMargin/HudFrame/TopLeft
 
-@onready var arcane_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneHeader/ArcaneValueLabel
-@onready var arcane_trail_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/TrailFill
-@onready var arcane_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/ArcaneFrame/Inner/ArcaneFill
-
-@onready var acuity_title_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/TitleLabel
-@onready var acuity_value_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityHeader/AcuityValueLabel
-@onready var acuity_frame: Panel = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame
-@onready var acuity_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame/Inner/AcuityFill
-@onready var stance_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StanceLabel
-
-# TOP-RIGHT: Minimap & Active Quest Objective Whisper
-@onready var minimap_widget: MinimapWidget = $Root/SafeMargin/HudFrame/TopRight/VBox/MinimapFrame/MinimapWidget
+# TOP-RIGHT: Witcher 3 Circular Minimap + Floating Zone & Quest Text
+@onready var minimap_widget: MinimapWidget = $Root/SafeMargin/HudFrame/TopRight/VBox/MinimapWidget
 @onready var zone_label: Label = $Root/SafeMargin/HudFrame/TopRight/VBox/ZoneLabel
-@onready var objective_panel: PanelContainer = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel") as PanelContainer
-@onready var quest_title_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox/QuestTitle") as Label
-@onready var quest_objective_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox/QuestObjective") as Label
+@onready var objective_box: VBoxContainer = $Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox
+@onready var quest_rule: TextureRect = $Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox/QuestRule
+@onready var quest_title_label: Label = $Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox/QuestTitle
+@onready var quest_objective_label: Label = $Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox/QuestObjective
 
-# BOTTOM-LEFT: Equipments Cross HUD
-@onready var slot_spell_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/KeyLabel
-@onready var slot_spell_tag: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/TagLabel
-@onready var slot_spell_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/NameLabel
-@onready var slot_spell_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/AccentBar
+# BOTTOM-LEFT: Witcher 3 Borderless Quick-Slot Stack
+@onready var weapon_key_badge: PanelContainer = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/KeyBadge
+@onready var weapon_key_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/KeyBadge/KeyLabel
+@onready var weapon_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/Icon
+@onready var weapon_name_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/NameLabel
+@onready var weapon_tag_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/TagLabel
 
-@onready var slot_relic_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/TopRow/KeyLabel
-@onready var slot_relic_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/NameLabel
-@onready var slot_relic_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/RelicSlot/VBox/AccentBar
+@onready var spell_key_badge: PanelContainer = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow/KeyBadge
+@onready var spell_key_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow/KeyBadge/KeyLabel
+@onready var spell_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow/Icon
+@onready var spell_name_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow/NameLabel
 
-@onready var slot_weapon_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/KeyLabel
-@onready var slot_weapon_tag: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/TopRow/TagLabel
-@onready var slot_weapon_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/NameLabel
-@onready var slot_weapon_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/WeaponSlot/VBox/AccentBar
+@onready var item_key_badge: PanelContainer = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/KeyBadge
+@onready var item_key_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/KeyBadge/KeyLabel
+@onready var item_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/Icon
+@onready var item_count_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/CountLabel
+@onready var item_name_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/NameLabel
 
-@onready var slot_item_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/KeyLabel
-@onready var slot_item_count: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/TopRow/CountLabel
-@onready var slot_item_name: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/NameLabel
-@onready var slot_item_bar: ColorRect = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/ItemSlot/VBox/AccentBar
+@onready var relic_key_badge: PanelContainer = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow/KeyBadge
+@onready var relic_key_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow/KeyBadge/KeyLabel
+@onready var relic_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow/Icon
+@onready var relic_name_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow/NameLabel
 
-@onready var equip_hint_label: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/EquipHintLabel
-
-# BOTTOM-RIGHT: Withershards & Coins
-@onready var shards_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow/ValueLabel
-@onready var shards_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/ShardsRow/DeltaLabel
-@onready var coins_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/ValueLabel
-@onready var coins_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyPanel/VBox/CoinsRow/DeltaLabel
+# BOTTOM-RIGHT: Elden Ring Minimalist Currency Strips
+@onready var shards_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/ShardsStrip/Row/Icon
+@onready var shards_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/ShardsStrip/Row/DeltaLabel
+@onready var shards_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/ShardsStrip/Row/ValueLabel
+@onready var coins_icon: TextureRect = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/CoinsStrip/Row/Icon
+@onready var coins_delta_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/CoinsStrip/Row/DeltaLabel
+@onready var coins_value_label: Label = $Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/CoinsStrip/Row/ValueLabel
 
 # BOTTOM-CENTER: Elden Ring Boss Health Bar + TOP-CENTER Atmospheric Event Banner
-@onready var boss_bar_anchor: Control = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor") as Control
-@onready var boss_name_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossNameLabel") as Label
-@onready var boss_damage_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossDamageLabel") as Label
-@onready var boss_hp_frame: Panel = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame") as Panel
-@onready var boss_hp_trail_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/TrailFill") as ColorRect
-@onready var boss_hp_fill: ColorRect = get_node_or_null("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossHPFrame/Inner/BossHPFill") as ColorRect
+@onready var boss_bar_anchor: Control = $Root/SafeMargin/HudFrame/BossBarAnchor
+@onready var boss_name_label: Label = $Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossNameLabel
+@onready var boss_damage_label: Label = $Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow/BossDamageLabel
+@onready var boss_bar: MedievalBossBar = $Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/BossBar
 @onready var banner_panel: PanelContainer = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel
 @onready var banner_label: Label = $Root/SafeMargin/HudFrame/TopCenter/BannerPanel/BannerLabel
 
-const BASE_EDGE_MARGIN: int = 22
+const BASE_EDGE_MARGIN: int = 24
 
 # Vital states
 var _max_hp: float = 100.0
@@ -81,7 +70,6 @@ var _arcane_trail_hold: int = 0
 var _max_acuity: float = 100.0
 var _acuity: float = 0.0
 var _acuity_active: bool = false
-var _pulse_tick: int = 0
 
 # Rolling deltas
 var _delta_accum: float = 0.0
@@ -97,7 +85,7 @@ var _coins_delta_ticks: int = 0
 var _banner_hold_ticks: int = 0
 var _banner_alpha: float = 0.0
 
-# Boss Fight Bar state (Top-Center)
+# Boss bar state
 var _boss_active: bool = false
 var _boss_hp: float = 1000.0
 var _boss_max_hp: float = 1000.0
@@ -111,33 +99,27 @@ var _using_gamepad: bool = false
 var _in_combat: bool = false
 var _weapon_sheathed: bool = false
 var _weapon_sheath_mount: String = "none"
-var _acuity_frame_style: StyleBoxFlat
 var _bound_player: Node = null
 var _bound_quests: QuestSystem = null
 
 
 func _ready() -> void:
-	# Dynamic Acuity border accent override (all other frames come cleanly from project Theme!)
-	if acuity_frame:
-		_acuity_frame_style = StyleBoxFlat.new()
-		_acuity_frame_style.bg_color = Color(0.050, 0.056, 0.066, 0.92)
-		_acuity_frame_style.border_color = Color(0.74, 0.66, 0.36, 0.80)
-		_acuity_frame_style.set_border_width_all(1)
-		_acuity_frame_style.set_corner_radius_all(2)
-		acuity_frame.add_theme_stylebox_override("panel", _acuity_frame_style)
+	# Assign medieval icons & filigree divider textures
+	if quest_rule:
+		quest_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+	if shards_icon:
+		shards_icon.texture = MedievalUIStyle.get_icon("icon_withershard")
+	if coins_icon:
+		coins_icon.texture = MedievalUIStyle.get_icon("icon_coin")
+	if weapon_icon:
+		weapon_icon.texture = MedievalUIStyle.get_icon("icon_sword")
+	if spell_icon:
+		spell_icon.texture = MedievalUIStyle.get_icon("icon_spell_proj")
+	if item_icon:
+		item_icon.texture = MedievalUIStyle.get_icon("icon_vial_crimson")
+	if relic_icon:
+		relic_icon.texture = MedievalUIStyle.get_icon("icon_relic")
 
-	# Sleek Elden Ring tarnished iron frame for the bottom-center Boss HP bar
-	if boss_hp_frame:
-		var boss_style := StyleBoxFlat.new()
-		boss_style.bg_color = Color(0.05, 0.05, 0.06, 0.88)
-		boss_style.border_color = Color(0.56, 0.50, 0.38, 0.90)
-		boss_style.set_border_width_all(1)
-		boss_style.set_corner_radius_all(0)
-		boss_hp_frame.add_theme_stylebox_override("panel", boss_style)
-
-	if damage_label:
-		damage_label.text = ""
-		damage_label.modulate.a = 0.0
 	if shards_delta_label:
 		shards_delta_label.text = ""
 	if coins_delta_label:
@@ -151,18 +133,15 @@ func _ready() -> void:
 		boss_damage_label.text = ""
 		boss_damage_label.modulate.a = 0.0
 
-	# Safe-area inset support on mobile/notched screens (game-ui-ux Pattern 3)
 	if OS.has_feature("mobile"):
 		get_viewport().size_changed.connect(_apply_safe_area)
 		_apply_safe_area.call_deferred()
 
-	_apply_all_bars()
+	_sync_vital_bars()
 	_refresh_key_hints()
-	_apply_combat_state()
 
 
 func bind_player(player: Node, inv: InventorySystem, quests: QuestSystem = null) -> void:
-	# Event-driven HUD binding (game-ui-ux Pattern 5): subscribe once & sync initial state
 	_bound_player = player
 	_bound_quests = quests
 	if player:
@@ -200,24 +179,24 @@ func bind_player(player: Node, inv: InventorySystem, quests: QuestSystem = null)
 
 
 func _refresh_quest_tracker() -> void:
-	if objective_panel == null or _bound_quests == null:
+	if objective_box == null or _bound_quests == null:
 		return
 	var data := _bound_quests.get_hud_tracker_data()
 	var show_q := bool(data.get("visible", false))
-	objective_panel.visible = show_q
+	objective_box.visible = show_q
 	if show_q:
 		if quest_title_label:
-			quest_title_label.text = "◆ " + str(data.get("title", "")).to_upper()
+			quest_title_label.text = str(data.get("title", "")).to_upper()
 		if quest_objective_label:
 			quest_objective_label.text = str(data.get("objective", ""))
 
 
 func set_tracked_objective(title_text: String, objective_text: String, show_panel: bool = true) -> void:
-	if objective_panel == null:
+	if objective_box == null:
 		return
-	objective_panel.visible = show_panel
+	objective_box.visible = show_panel
 	if quest_title_label:
-		quest_title_label.text = "◆ " + title_text.to_upper()
+		quest_title_label.text = title_text.to_upper()
 	if quest_objective_label:
 		quest_objective_label.text = objective_text
 
@@ -259,14 +238,13 @@ func set_input_mode(using_gamepad: bool) -> void:
 		return
 	_using_gamepad = using_gamepad
 	_refresh_key_hints()
-	_apply_combat_state()
 
 
 func set_combat_state(in_combat: bool) -> void:
 	if _in_combat == in_combat:
 		return
 	_in_combat = in_combat
-	_apply_combat_state()
+	_sync_vital_bars()
 
 
 func set_lock_target(target: Node3D, cam: Camera3D) -> void:
@@ -284,25 +262,15 @@ func update_minimap(player: Node3D, visual_yaw: float, cam_fwd_3d: Vector3) -> v
 		minimap_widget.set_tracking_target(player, visual_yaw, cam_fwd_3d)
 
 
-func show_banner(text: String, tint: Color = Color(0.92, 0.86, 0.64), duration_ticks: int = 75) -> void:
+func show_banner(text: String, tint: Color = Color(0.89, 0.80, 0.58), duration_ticks: int = 75) -> void:
 	if banner_panel == null or banner_label == null:
 		return
-	banner_label.text = text
-	banner_label.add_theme_color_override("font_color", tint)
+	banner_label.text = text.to_upper()
+	banner_label.add_theme_color_override("font_color", tint.lerp(MedievalUIStyle.COL_GOLD_BRIGHT, 0.35))
 	_banner_hold_ticks = duration_ticks
 	_banner_alpha = 1.0
 	banner_panel.modulate.a = 1.0
 	banner_panel.visible = true
-
-
-func _format_boss_title(raw_name: String) -> String:
-	var words := raw_name.strip_edges().to_lower().split(" ", false)
-	var out: PackedStringArray = []
-	for w in words:
-		if w.is_empty():
-			continue
-		out.append(w.substr(0, 1).to_upper() + w.substr(1))
-	return " ".join(out)
 
 
 func show_boss_bar(b_name: String, _subtitle: String, current_hp: float, max_hp_val: float) -> void:
@@ -315,7 +283,7 @@ func show_boss_bar(b_name: String, _subtitle: String, current_hp: float, max_hp_
 	_boss_dmg_hold = 0
 	_boss_dmg_alpha = 0.0
 	if boss_name_label:
-		boss_name_label.text = _format_boss_title(b_name)
+		boss_name_label.text = MedievalUIStyle.format_title_case(b_name)
 	if boss_damage_label:
 		boss_damage_label.text = ""
 		boss_damage_label.modulate.a = 0.0
@@ -351,11 +319,9 @@ func hide_boss_bar() -> void:
 
 
 func _apply_boss_bar() -> void:
-	var ratio := clampf(_boss_hp / maxf(1.0, _boss_max_hp), 0.0, 1.0)
-	if boss_hp_fill:
-		boss_hp_fill.anchor_right = ratio
-	if boss_hp_trail_fill:
-		boss_hp_trail_fill.anchor_right = clampf(_boss_trail_ratio, ratio, 1.0)
+	if boss_bar:
+		var ratio := clampf(_boss_hp / maxf(1.0, _boss_max_hp), 0.0, 1.0)
+		boss_bar.set_ratios(ratio, _boss_trail_ratio)
 
 
 func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> void:
@@ -370,9 +336,9 @@ func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> 
 		else:
 			_delta_accum = absf(delta_amount)
 			_delta_is_heal = false
-		_delta_hold_ticks = 48
+		_delta_hold_ticks = 45
 		_delta_alpha = 1.0
-		_update_damage_text()
+		_sync_delta_visual()
 	elif delta_amount > 0.0:
 		_hp_trail_ratio = maxf(_hp_trail_ratio, ratio)
 		if _delta_hold_ticks > 0 and _delta_is_heal:
@@ -380,13 +346,13 @@ func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> 
 		else:
 			_delta_accum = delta_amount
 			_delta_is_heal = true
-		_delta_hold_ticks = 42
+		_delta_hold_ticks = 40
 		_delta_alpha = 1.0
-		_update_damage_text()
+		_sync_delta_visual()
 	else:
 		_hp_trail_ratio = ratio
 
-	_apply_hp_bar()
+	_sync_vital_bars()
 
 
 func set_arcane(current_arcane: float, max_arcane: float, spent: bool = false) -> void:
@@ -397,7 +363,7 @@ func set_arcane(current_arcane: float, max_arcane: float, spent: bool = false) -
 		_arcane_trail_hold = 10
 	elif ratio >= _arcane_trail_ratio:
 		_arcane_trail_ratio = ratio
-	_apply_arcane_bar()
+	_sync_vital_bars()
 	_on_inventory_quick_slots_changed()
 
 
@@ -405,14 +371,14 @@ func set_acuity(current_acuity: float, max_acuity: float, active: bool) -> void:
 	_max_acuity = maxf(1.0, max_acuity)
 	_acuity = clampf(current_acuity, 0.0, _max_acuity)
 	_acuity_active = active
-	_apply_acuity_bar()
+	_sync_vital_bars()
 
 
 func set_currencies(withershards: int, coins: int, delta_shards: int = 0, delta_coins: int = 0) -> void:
 	if shards_value_label:
-		shards_value_label.text = str(withershards)
+		shards_value_label.text = MedievalUIStyle.format_number(withershards)
 	if coins_value_label:
-		coins_value_label.text = str(coins)
+		coins_value_label.text = MedievalUIStyle.format_number(coins)
 
 	if delta_shards != 0:
 		_shards_delta_accum = (_shards_delta_accum + delta_shards) if _shards_delta_ticks > 0 else delta_shards
@@ -436,145 +402,113 @@ func set_weapon_sheathed(sheathed: bool, mount_type: String = "none") -> void:
 
 
 func _apply_weapon_sheathe_visual() -> void:
-	if slot_weapon_name:
-		slot_weapon_name.modulate.a = 0.56 if _weapon_sheathed else 1.0
-	if slot_weapon_tag:
+	if weapon_name_label:
+		weapon_name_label.modulate.a = 0.62 if _weapon_sheathed else 1.0
+	if weapon_icon:
+		weapon_icon.modulate.a = 0.62 if _weapon_sheathed else 1.0
+	if weapon_tag_label:
 		if _weapon_sheathed:
-			slot_weapon_tag.text = "BACK" if _weapon_sheath_mount == "back" else "HIP"
+			weapon_tag_label.text = "(Back)" if _weapon_sheath_mount == "back" else "(Hip)"
 		else:
-			slot_weapon_tag.text = "ARM"
+			weapon_tag_label.text = ""
 
 
 func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) -> void:
-	if slot_spell_name:
-		var cost := float(slot_state.get("spell_cost", 20.0))
-		slot_spell_name.text = str(slot_state.get("spell_name", "NONE"))
-		if slot_spell_tag:
-			slot_spell_tag.text = "◈ " + str(slot_state.get("spell_type_tag", "ARC"))
-		var can_cast := current_arcane >= cost
-		slot_spell_name.modulate.a = 1.0 if can_cast else 0.45
-		if slot_spell_bar:
-			slot_spell_bar.color = slot_state.get("spell_color", Color(0.32, 0.88, 0.96))
+	# Main-Hand Armament
+	var main_id := str(slot_state.get("main_hand_id", ""))
+	if weapon_name_label:
+		weapon_name_label.text = MedievalUIStyle.format_title_case(str(slot_state.get("main_hand_name", "Unarmed")))
+	if weapon_icon:
+		weapon_icon.texture = MedievalUIStyle.get_item_icon(main_id, {"slot": "main_hand"})
+	_apply_weapon_sheathe_visual()
 
-	if slot_relic_name:
-		var rname := str(slot_state.get("off_hand_name", "NONE"))
-		slot_relic_name.text = rname
-		slot_relic_name.modulate.a = 1.0 if rname != "NONE" else 0.50
-		if slot_relic_bar:
-			slot_relic_bar.color = slot_state.get("off_hand_color", Color(0.46, 0.50, 0.52))
+	# Active Arcane Spell
+	var cost := float(slot_state.get("spell_cost", 20.0))
+	var can_cast := current_arcane >= cost
+	if spell_name_label:
+		spell_name_label.text = MedievalUIStyle.format_title_case(str(slot_state.get("spell_name", "None")))
+		spell_name_label.modulate.a = 1.0 if can_cast else 0.48
+	if spell_icon:
+		spell_icon.texture = MedievalUIStyle.get_spell_icon(str(slot_state.get("spell_type_tag", "PROJ")))
+		spell_icon.modulate.a = 1.0 if can_cast else 0.48
 
-	if slot_weapon_name:
-		slot_weapon_name.text = str(slot_state.get("main_hand_name", "UNARMED"))
-		if slot_weapon_bar:
-			slot_weapon_bar.color = slot_state.get("main_hand_color", Color(0.76, 0.74, 0.68))
-		_apply_weapon_sheathe_visual()
+	# Quick Consumable (Witcher 3 rhythm: count + item name)
+	var cons_id := str(slot_state.get("consumable_id", ""))
+	var cnt := int(slot_state.get("consumable_count", 0))
+	if item_name_label:
+		item_name_label.text = MedievalUIStyle.format_title_case(str(slot_state.get("consumable_name", "None")))
+		item_name_label.modulate.a = 1.0 if cnt > 0 else 0.45
+	if item_icon:
+		item_icon.texture = MedievalUIStyle.get_item_icon(cons_id, {"slot": "consumable"})
+		item_icon.modulate.a = 1.0 if cnt > 0 else 0.45
+	if item_count_label:
+		item_count_label.text = str(cnt)
+		item_count_label.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE if cnt > 0 else MedievalUIStyle.COL_CRIMSON_TEXT)
 
-	if slot_item_name:
-		var cnt := int(slot_state.get("consumable_count", 0))
-		slot_item_name.text = str(slot_state.get("consumable_name", "NONE"))
-		slot_item_name.modulate.a = 1.0 if cnt > 0 else 0.44
-		if slot_item_count:
-			slot_item_count.text = "x%d" % cnt
-			slot_item_count.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82) if cnt > 0 else Color(0.84, 0.36, 0.32))
-		if slot_item_bar:
-			slot_item_bar.color = slot_state.get("consumable_color", Color(0.86, 0.30, 0.28))
+	# Off-Hand / Relic
+	var off_id := str(slot_state.get("off_hand_id", ""))
+	var off_raw := str(slot_state.get("off_hand_name", "NONE"))
+	var has_off := not off_id.is_empty() and off_raw != "NONE"
+	if relic_name_label:
+		relic_name_label.text = MedievalUIStyle.format_title_case(off_raw) if has_off else "—"
+		relic_name_label.modulate.a = 0.96 if has_off else 0.42
+	if relic_icon:
+		relic_icon.texture = MedievalUIStyle.get_item_icon(off_id, {"slot": "off_hand"}) if has_off else MedievalUIStyle.get_icon("icon_relic")
+		relic_icon.modulate.a = 0.96 if has_off else 0.36
 
 
 func _refresh_key_hints() -> void:
-	if slot_spell_key:
-		slot_spell_key.text = "↑" if _using_gamepad else "1 / 5"
-	if slot_weapon_key:
-		slot_weapon_key.text = "→" if _using_gamepad else "2"
-	if slot_item_key:
-		slot_item_key.text = "↓ / X" if _using_gamepad else "3 / R"
-	if slot_relic_key:
-		slot_relic_key.text = "←" if _using_gamepad else "4"
-	if equip_hint_label:
-		equip_hint_label.text = "[Start] Menu  ·  [Hold ↑] Cycle Spell" if _using_gamepad else "[I] Gear · [J] Quests · [Esc] Pause"
+	var badge_var := &"KeyBadgePad" if _using_gamepad else &"KeyBadgeKB"
+	for b in [weapon_key_badge, spell_key_badge, item_key_badge, relic_key_badge]:
+		if b:
+			b.theme_type_variation = badge_var
+	if weapon_key_label:
+		weapon_key_label.text = "→" if _using_gamepad else "2"
+	if spell_key_label:
+		spell_key_label.text = "↑" if _using_gamepad else "1"
+	if item_key_label:
+		item_key_label.text = "↓" if _using_gamepad else "R"
+	if relic_key_label:
+		relic_key_label.text = "←" if _using_gamepad else "4"
 
 
-func _apply_combat_state() -> void:
-	if stance_label == null:
+func _sync_vital_bars() -> void:
+	if vital_bars == null:
 		return
-	var roll_hint := "[B] Roll/Sprint · [L3] Crouch" if _using_gamepad else "[Shift] Roll/Sprint · [C] Crouch"
-	if _in_combat:
-		stance_label.text = "⚔ IN COMBAT  ·  %s" % roll_hint
-		stance_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.34, 0.98))
-	else:
-		stance_label.text = "◎ EXPLORING  ·  %s" % roll_hint
-		stance_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.78, 0.88))
+	vital_bars.set_values(
+		_hp / maxf(1.0, _max_hp),
+		_hp_trail_ratio,
+		_arcane / maxf(1.0, _max_arcane),
+		_arcane_trail_ratio,
+		_acuity / maxf(1.0, _max_acuity),
+		_acuity_active,
+		_in_combat
+	)
 
 
-func _update_damage_text() -> void:
-	if damage_label == null:
+func _sync_delta_visual() -> void:
+	if vital_bars == null:
 		return
-	var amt := int(roundf(_delta_accum))
-	if _delta_is_heal:
-		damage_label.text = "+%d" % amt
-		damage_label.add_theme_color_override("font_color", Color(0.42, 0.96, 0.64))
+	if _delta_alpha <= 0.005:
+		vital_bars.set_delta("", false, 0.0)
 	else:
-		damage_label.text = "-%d" % amt
-		damage_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.34))
-	damage_label.modulate.a = _delta_alpha
-
-
-func _apply_all_bars() -> void:
-	_apply_hp_bar()
-	_apply_arcane_bar()
-	_apply_acuity_bar()
-
-
-func _apply_hp_bar() -> void:
-	var ratio := clampf(_hp / maxf(1.0, _max_hp), 0.0, 1.0)
-	if hp_fill:
-		hp_fill.anchor_right = ratio
-	if hp_trail_fill:
-		hp_trail_fill.anchor_right = clampf(_hp_trail_ratio, ratio, 1.0)
-	if hp_value_label:
-		hp_value_label.text = "%d / %d" % [int(ceilf(_hp)), int(roundf(_max_hp))]
-
-
-func _apply_arcane_bar() -> void:
-	var ratio := clampf(_arcane / maxf(1.0, _max_arcane), 0.0, 1.0)
-	if arcane_fill:
-		arcane_fill.anchor_right = ratio
-	if arcane_trail_fill:
-		arcane_trail_fill.anchor_right = clampf(_arcane_trail_ratio, ratio, 1.0)
-	if arcane_value_label:
-		arcane_value_label.text = "%d / %d" % [int(floorf(_arcane)), int(roundf(_max_arcane))]
-
-
-func _apply_acuity_bar() -> void:
-	var ratio := clampf(_acuity / maxf(1.0, _max_acuity), 0.0, 1.0)
-	if acuity_fill:
-		acuity_fill.anchor_right = ratio
-		if _acuity_active:
-			var pulse := 0.5 + 0.5 * sin(float(_pulse_tick) * 0.42)
-			acuity_fill.color = Color(0.88, 0.78, 0.38).lerp(Color(1.0, 0.97, 0.80), pulse)
-		else:
-			acuity_fill.color = Color(0.84, 0.74, 0.36, 1.0)
-	if _acuity_frame_style:
-		_acuity_frame_style.border_color = Color(1.0, 0.94, 0.62, 0.98) if _acuity_active else Color(0.74, 0.66, 0.36, 0.80)
-	if acuity_title_label:
-		acuity_title_label.text = "◈ ACUITY · UNBROKEN" if _acuity_active else "◈ ACUITY"
-		acuity_title_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.64) if _acuity_active else Color(0.92, 0.86, 0.62, 0.94))
-	if acuity_value_label:
-		acuity_value_label.text = "STAGGER+" if _acuity_active else "%d%%" % int(roundf(ratio * 100.0))
+		var amt := int(roundf(_delta_accum))
+		var txt := ("+%d" % amt) if _delta_is_heal else ("-%d" % amt)
+		vital_bars.set_delta(txt, _delta_is_heal, _delta_alpha)
 
 
 func _physics_process(delta: float) -> void:
-	_pulse_tick += 1
-
+	var dirty_vitals := false
 	var hp_r := clampf(_hp / maxf(1.0, _max_hp), 0.0, 1.0)
 	if _hp_trail_ratio > hp_r:
 		if _hp_trail_hold > 0:
 			_hp_trail_hold -= 1
 		else:
 			_hp_trail_ratio = move_toward(_hp_trail_ratio, hp_r, 0.55 * delta)
-			_apply_hp_bar()
+			dirty_vitals = true
 	elif _hp_trail_ratio < hp_r:
 		_hp_trail_ratio = hp_r
-		_apply_hp_bar()
+		dirty_vitals = true
 
 	var arc_r := clampf(_arcane / maxf(1.0, _max_arcane), 0.0, 1.0)
 	if _arcane_trail_ratio > arc_r:
@@ -582,23 +516,22 @@ func _physics_process(delta: float) -> void:
 			_arcane_trail_hold -= 1
 		else:
 			_arcane_trail_ratio = move_toward(_arcane_trail_ratio, arc_r, 0.70 * delta)
-			_apply_arcane_bar()
+			dirty_vitals = true
 	elif _arcane_trail_ratio < arc_r:
 		_arcane_trail_ratio = arc_r
-		_apply_arcane_bar()
+		dirty_vitals = true
 
-	if _acuity_active:
-		_apply_acuity_bar()
+	if dirty_vitals:
+		_sync_vital_bars()
 
 	if _delta_hold_ticks > 0:
 		_delta_hold_ticks -= 1
 	elif _delta_alpha > 0.0:
 		_delta_alpha = move_toward(_delta_alpha, 0.0, 2.4 * delta)
-		if damage_label:
-			damage_label.modulate.a = _delta_alpha
-			if _delta_alpha <= 0.001:
-				damage_label.text = ""
-				_delta_accum = 0.0
+		if _delta_alpha <= 0.001:
+			_delta_alpha = 0.0
+			_delta_accum = 0.0
+		_sync_delta_visual()
 
 	if _shards_delta_ticks > 0:
 		_shards_delta_ticks -= 1

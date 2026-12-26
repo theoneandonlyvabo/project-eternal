@@ -8,6 +8,7 @@ var _tab_buy_btn: Button = null
 var _tab_sell_btn: Button = null
 var _close_btn: Button = null
 var _list_box: VBoxContainer = null
+var _detail_icon: TextureRect = null
 var _detail_label: RichTextLabel = null
 var _hint_label: Label = null
 
@@ -35,52 +36,60 @@ func _build_ui() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.025, 0.03, 0.64)
+	dim.color = MedievalUIStyle.COL_BACKDROP
 	root_control.add_child(dim)
 
 	var safe := MarginContainer.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 42)
-	safe.add_theme_constant_override("margin_right", 42)
+	safe.add_theme_constant_override("margin_left", 56)
+	safe.add_theme_constant_override("margin_right", 56)
 	safe.add_theme_constant_override("margin_top", 34)
-	safe.add_theme_constant_override("margin_bottom", 34)
+	safe.add_theme_constant_override("margin_bottom", 28)
 	root_control.add_child(safe)
 
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	safe.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(820, 480)
-	panel.theme_type_variation = &"HudPanel"
-	center.add_child(panel)
-
 	var main_v := VBoxContainer.new()
-	main_v.add_theme_constant_override("separation", 10)
-	panel.add_child(main_v)
+	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_v.add_theme_constant_override("separation", 12)
+	safe.add_child(main_v)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
 	main_v.add_child(header)
 
 	var title := Label.new()
-	title.text = "● HEARTHSHORE MERCHANT  ·  BUY & SELL"
+	title.text = "MERCHANT WARES"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.theme_type_variation = &"SectionLabel"
-	title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.44))
+	title.theme_type_variation = &"TitleLabel"
+	title.add_theme_font_size_override("font_size", 24)
 	header.add_child(title)
+
+	var coin_row := HBoxContainer.new()
+	coin_row.add_theme_constant_override("separation", 7)
+	coin_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(coin_row)
+
+	var coin_ico := TextureRect.new()
+	coin_ico.texture = MedievalUIStyle.get_icon("icon_coin")
+	coin_ico.custom_minimum_size = Vector2(20, 20)
+	coin_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin_row.add_child(coin_ico)
 
 	_currency_label = Label.new()
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_currency_label.theme_type_variation = &"HudHeaderLabel"
-	header.add_child(_currency_label)
+	_currency_label.theme_type_variation = &"CurrencyValueLabel"
+	coin_row.add_child(_currency_label)
+
+	main_v.add_child(MedievalUIStyle.make_filigree_divider(11.0))
 
 	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 8)
+	tab_row.add_theme_constant_override("separation", 12)
 	main_v.add_child(tab_row)
 
 	_tab_buy_btn = Button.new()
 	_tab_buy_btn.text = "BUY WARES"
+	_tab_buy_btn.theme_type_variation = &"TabButton"
 	_tab_buy_btn.focus_mode = Control.FOCUS_ALL
 	_tab_buy_btn.pressed.connect(func(): _switch_tab("buy"))
 	_tab_buy_btn.mouse_entered.connect(func(): _tab_buy_btn.grab_focus())
@@ -88,6 +97,7 @@ func _build_ui() -> void:
 
 	_tab_sell_btn = Button.new()
 	_tab_sell_btn.text = "SELL ITEMS"
+	_tab_sell_btn.theme_type_variation = &"TabButton"
 	_tab_sell_btn.focus_mode = Control.FOCUS_ALL
 	_tab_sell_btn.pressed.connect(func(): _switch_tab("sell"))
 	_tab_sell_btn.mouse_entered.connect(func(): _tab_sell_btn.grab_focus())
@@ -99,6 +109,7 @@ func _build_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.text = "Leave Shop"
+	_close_btn.theme_type_variation = &"TabButton"
 	_close_btn.focus_mode = Control.FOCUS_ALL
 	_close_btn.pressed.connect(close_menu)
 	_close_btn.mouse_entered.connect(func(): _close_btn.grab_focus())
@@ -106,35 +117,52 @@ func _build_ui() -> void:
 
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 14)
+	cols.add_theme_constant_override("separation", 24)
 	main_v.add_child(cols)
 
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.custom_minimum_size = Vector2(440, 320)
+	left_scroll.size_flags_stretch_ratio = 1.15
 	cols.add_child(left_scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override("separation", 5)
+	_list_box.add_theme_constant_override("separation", 4)
 	left_scroll.add_child(_list_box)
 
-	var right_panel := PanelContainer.new()
-	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.custom_minimum_size = Vector2(310, 320)
-	right_panel.theme_type_variation = &"HudSlot"
-	cols.add_child(right_panel)
+	cols.add_child(MedievalUIStyle.make_vrule())
+
+	var right_v := VBoxContainer.new()
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_stretch_ratio = 0.85
+	right_v.add_theme_constant_override("separation", 12)
+	cols.add_child(right_v)
+
+	var icon_frame := PanelContainer.new()
+	icon_frame.custom_minimum_size = Vector2(68, 68)
+	icon_frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	icon_frame.theme_type_variation = &"HudSlot"
+	right_v.add_child(icon_frame)
+
+	_detail_icon = TextureRect.new()
+	_detail_icon.custom_minimum_size = Vector2(46, 46)
+	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_frame.add_child(_detail_icon)
 
 	_detail_label = RichTextLabel.new()
 	_detail_label.bbcode_enabled = true
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_child(_detail_label)
+	right_v.add_child(_detail_label)
+
+	main_v.add_child(MedievalUIStyle.make_hrule())
 
 	_hint_label = Label.new()
 	_hint_label.theme_type_variation = &"HintLabel"
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	main_v.add_child(_hint_label)
 
 
@@ -180,10 +208,7 @@ func _switch_tab(tab_name: String) -> void:
 
 
 func _update_hint() -> void:
-	if _using_gamepad:
-		_hint_label.text = "[D-Pad / Stick] Browse   ·   [A] Buy / Sell   ·   [LB / RB] Buy/Sell Tab   ·   [B] Leave Shop"
-	else:
-		_hint_label.text = "[Arrows / Click] Buy or Sell Item   ·   [Esc / E] Leave Shop"
+	_hint_label.text = "D-Pad: Browse   ·   A: Buy / Sell   ·   LB / RB: Tab   ·   B: Leave" if _using_gamepad else "Click / Enter: Buy or Sell   ·   Esc / E: Leave Shop"
 
 
 func _refresh_all(focus_idx: int = 0) -> void:
@@ -192,11 +217,11 @@ func _refresh_all(focus_idx: int = 0) -> void:
 	_update_hint()
 	var disc := _get_discount_pct()
 	if disc > 0.001 and _factions != null:
-		_currency_label.text = "HEARTHSHORE: %s (-%d%%)   ·   ● %d Coins" % [_factions.get_tier_name("hearthshore"), int(roundf(disc * 100.0)), _inventory.coins]
+		_currency_label.text = "%s (-%d%%)   ·   %s" % [_factions.get_tier_name("hearthshore"), int(roundf(disc * 100.0)), MedievalUIStyle.format_number(_inventory.coins)]
 	else:
-		_currency_label.text = "● %d Coins" % _inventory.coins
-	_tab_buy_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "buy" else &""
-	_tab_sell_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "sell" else &""
+		_currency_label.text = MedievalUIStyle.format_number(_inventory.coins)
+	_tab_buy_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "buy" else &"TabButton"
+	_tab_sell_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "sell" else &"TabButton"
 
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)
@@ -215,14 +240,16 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			var is_gear := str(def.get("category", "")) == "gear"
 			var owned := is_gear and _inventory.gear_items.has(iid)
 			var can_buy := (not owned) and _inventory.coins >= price
-			var badge := _short_tag_for(def)
-			var right_txt := " [OWNED]" if owned else (" [● %d]" % price)
+			var right_txt := "   ·   Owned" if owned else ("   ·   %d Coins" % price)
 			var btn := Button.new()
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.focus_mode = Control.FOCUS_ALL
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.text = "[%s] %s%s" % [badge, str(def.get("name", iid)), right_txt]
-			btn.add_theme_color_override("font_color", def.get("color", Color.WHITE) if can_buy else Color(0.52, 0.54, 0.54))
+			btn.custom_minimum_size = Vector2(0.0, 34.0)
+			btn.icon = MedievalUIStyle.get_item_icon(iid, def)
+			btn.expand_icon = true
+			btn.text = "  %s%s" % [str(def.get("name", iid)), right_txt]
+			btn.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT if can_buy else MedievalUIStyle.COL_PARCHMENT_FAINT)
 			var cap_id: String = iid
 			var cap_i: int = shown_ids.size()
 			btn.focus_entered.connect(func(): _show_item_detail(cap_id, true))
@@ -235,7 +262,6 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			_row_buttons.append(btn)
 			shown_ids.append(iid)
 	else:
-		# Sell tab: owned gear + owned consumables + quest items (shown at value 1, protected!)
 		var sell_pool: Array[String] = []
 		for gid in _inventory.gear_items:
 			sell_pool.append(gid)
@@ -248,14 +274,17 @@ func _refresh_all(focus_idx: int = 0) -> void:
 				continue
 			var is_q := _inventory.is_quest_item(iid)
 			var sp := _inventory.get_sell_price(iid)
-			var cnt_str := " x%d" % _inventory.get_item_count(iid) if str(def.get("category", "")) == "world" else ""
-			var right_txt := "  [QUEST · ● 1]" if is_q else ("  [SELL ● %d]" % sp)
+			var cnt_str := " ×%d" % _inventory.get_item_count(iid) if str(def.get("category", "")) == "world" else ""
+			var right_txt := "   ·   Quest Item" if is_q else ("   ·   Sell %d" % sp)
 			var btn := Button.new()
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.focus_mode = Control.FOCUS_ALL
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.text = "%s%s%s" % [_inventory.get_item_display_name(iid), cnt_str, right_txt]
-			btn.add_theme_color_override("font_color", Color(0.56, 0.68, 0.62) if is_q else def.get("color", Color.WHITE))
+			btn.custom_minimum_size = Vector2(0.0, 34.0)
+			btn.icon = MedievalUIStyle.get_item_icon(iid, def)
+			btn.expand_icon = true
+			btn.text = "  %s%s%s" % [_inventory.get_item_display_name(iid), cnt_str, right_txt]
+			btn.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_FAINT if is_q else MedievalUIStyle.COL_PARCHMENT)
 			var cap_id: String = iid
 			var cap_i: int = shown_ids.size()
 			btn.focus_entered.connect(func(): _show_item_detail(cap_id, false))
@@ -275,28 +304,9 @@ func _refresh_all(focus_idx: int = 0) -> void:
 		if _row_buttons[idx].is_inside_tree():
 			_row_buttons[idx].grab_focus()
 	else:
+		_detail_icon.texture = MedievalUIStyle.get_icon("icon_coin")
 		_detail_label.text = "No items available."
 		_close_btn.grab_focus()
-
-
-func _short_tag_for(def: Dictionary) -> String:
-	var slot := str(def.get("slot", ""))
-	if slot == "main_hand":
-		var g := str(def.get("grip_type", "2h"))
-		match g:
-			"1h":
-				return "1H"
-			"2h":
-				return "2H"
-			"1h_magic":
-				return "MAG 1H"
-			"2h_magic":
-				return "MAG 2H"
-	elif slot == "consumable":
-		return "ITEM"
-	elif slot == "key":
-		return "QUEST"
-	return slot.to_upper()
 
 
 func _show_item_detail(iid: String, is_buy_mode: bool) -> void:
@@ -305,28 +315,29 @@ func _show_item_detail(iid: String, is_buy_mode: bool) -> void:
 	var def := _inventory.get_item_def(iid)
 	if def.is_empty():
 		return
+	_detail_icon.texture = MedievalUIStyle.get_item_icon(iid, def)
 	var is_q := _inventory.is_quest_item(iid)
 	var val := _inventory.get_item_value(iid)
 	var price_line := ""
 	if is_buy_mode:
 		var disc := _get_discount_pct()
 		var p_final := _inventory.get_buy_price(iid, disc)
-		var disc_txt := " [color=#88f0b0](-%d%% Hearthshore)[/color]" % int(roundf(disc * 100.0)) if disc > 0.001 else ""
-		price_line = "Buy Price: [color=#fae078][b]● %d Coins[/b][/color]%s" % [p_final, disc_txt]
+		var disc_txt := " [color=#84b898](-%d%% Standing)[/color]" % int(roundf(disc * 100.0)) if disc > 0.001 else ""
+		price_line = "Price: [color=#dec894][b]%d Coins[/b][/color]%s" % [p_final, disc_txt]
 	elif is_q:
-		price_line = "Quest Item Value: [color=#92d6b6][b]● 1 Coin[/b][/color] (Protected from sale)"
+		price_line = "Quest Item  (Protected from sale)"
 	else:
-		price_line = "Item Value: ● %d   ·   Sell For: [color=#88f0b0][b]+● %d Coins[/b][/color]" % [val, _inventory.get_sell_price(iid)]
+		price_line = "Value: %d   ·   Sell For: [color=#dec894][b]%d Coins[/b][/color]" % [val, _inventory.get_sell_price(iid)]
 
 	var extra := ""
 	if str(def.get("slot", "")) == "main_hand":
 		var mount := "Back" if InventorySystem.is_weapon_back_sheathed(iid) else "Hip"
-		extra = "\nClass: [b]%s[/b]  ·  Sheath: [b]%s[/b]\nWeight: %.1fkg  ·  Poise Break: %.0f  ·  Riposte: %.2fx" % [
-			str(def.get("weapon_class", "")), mount, float(def.get("weight", 0.0)), float(def.get("poise_dmg", 18.0)), float(def.get("riposte_mult", 1.0))
+		extra = "\n[color=#a69c88]%s   ·   Sheath: %s   ·   Weight %.1f kg   ·   Poise %.0f[/color]" % [
+			str(def.get("weapon_class", "")), mount, float(def.get("weight", 0.0)), float(def.get("poise_dmg", 18.0))
 		]
 
 	_detail_label.text = (
-		"[color=#f8dc94][b]%s[/b][/color]\n"
+		"[color=#dec894][b]%s[/b][/color]\n"
 		+ "%s%s\n\n"
 		+ "%s"
 	) % [_inventory.get_item_display_name(iid), price_line, extra, str(def.get("desc", ""))]

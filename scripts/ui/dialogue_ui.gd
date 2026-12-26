@@ -3,9 +3,10 @@ extends CanvasLayer
 signal dialogue_closed
 
 @onready var root_control: Control = $Root
-@onready var name_label: Label = $Root/TopRightMargin/NameLabel
+@onready var name_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/NameLabel
 @onready var speech_panel: PanelContainer = $Root/BottomMargin/Centerer/DialogueColumn/SpeechPanel
 @onready var speech_label: RichTextLabel = $Root/BottomMargin/Centerer/DialogueColumn/SpeechPanel/SpeechLabel
+@onready var mid_rule: TextureRect = $Root/BottomMargin/Centerer/DialogueColumn/MidRule
 @onready var choices_panel: PanelContainer = $Root/BottomMargin/Centerer/DialogueColumn/ChoicesPanel
 @onready var choices_list: VBoxContainer = $Root/BottomMargin/Centerer/DialogueColumn/ChoicesPanel/ChoicesList
 @onready var hint_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/HintLabel
@@ -30,6 +31,8 @@ var _stick_nav_cooldown: int = 0
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
+	if mid_rule:
+		mid_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
 
 
 func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: bool) -> void:
@@ -39,7 +42,7 @@ func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: b
 	_open_guard_ticks = 5
 	_stick_nav_cooldown = 0
 	if name_label:
-		name_label.text = npc_name
+		name_label.text = npc_name.to_upper()
 	if root_control:
 		root_control.visible = true
 	_update_hint()
@@ -71,9 +74,9 @@ func _update_hint() -> void:
 	if hint_label == null:
 		return
 	if _using_gamepad:
-		hint_label.text = "[Stick / D-Pad] Select   ·   [A / Y] Confirm   ·   [B] Leave"
+		hint_label.text = "Stick / D-Pad: Select   ·   A / Y: Confirm   ·   B: Leave"
 	else:
-		hint_label.text = "[W / S / Arrows] Select   ·   [E / Enter / Click] Confirm   ·   [Esc] Leave"
+		hint_label.text = "W / S / Arrows: Select   ·   E / Enter / Click: Confirm   ·   Esc: Leave"
 
 
 func _enter_node(node_id: String) -> void:
@@ -119,7 +122,6 @@ func _rebuild_choice_buttons() -> void:
 		choices_list.add_child(btn)
 		_choice_buttons.append(btn)
 
-	# Wire explicit wrap-around vertical focus neighbors (godot-ui-control Pattern)
 	for i in range(_choice_buttons.size()):
 		var b := _choice_buttons[i]
 		b.focus_neighbor_top = _choice_buttons[wrapi(i - 1, 0, _choice_buttons.size())].get_path()
@@ -156,9 +158,9 @@ func _refresh_choice_labels() -> void:
 		var label_txt := str(c.get("text", "..."))
 		btn.text = "%s%s%s" % [prefix, (tag + " " if not tag.is_empty() else ""), label_txt]
 
-		var col := Color(0.98, 0.88, 0.60) if is_sel else (Color(0.58, 0.62, 0.60, 0.66) if visited else Color(0.90, 0.88, 0.82))
+		var col := MedievalUIStyle.COL_GOLD_BRIGHT if is_sel else (MedievalUIStyle.COL_PARCHMENT_FAINT if visited else MedievalUIStyle.COL_PARCHMENT)
 		if bool(c.get("failed", false)):
-			col = Color(0.92, 0.44, 0.36) if is_sel else Color(0.72, 0.40, 0.36, 0.82)
+			col = MedievalUIStyle.COL_CRIMSON_TEXT if is_sel else Color(0.64, 0.34, 0.30, 0.80)
 		btn.add_theme_color_override("font_color", col)
 		btn.add_theme_color_override("font_focus_color", col)
 		btn.add_theme_color_override("font_hover_color", col)
@@ -231,7 +233,6 @@ func _physics_process(delta: float) -> void:
 	if _open_guard_ticks > 0:
 		_open_guard_ticks -= 1
 
-	# 30 TPS typewriter text reveal (~60 chars/sec)
 	if not _speech_finished and speech_label:
 		_visible_chars += 60.0 * delta
 		if int(_visible_chars) >= _full_speech_text.length():
@@ -239,7 +240,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			speech_label.visible_characters = int(_visible_chars)
 
-	# Controller Left Stick vertical navigation at 30 TPS
 	if _stick_nav_cooldown > 0:
 		_stick_nav_cooldown -= 1
 	else:

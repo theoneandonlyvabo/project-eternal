@@ -35,28 +35,25 @@ float fbm(vec2 p) {
 }
 
 void fragment() {
-	// Quantized PSX resolution UV + 30 TPS stepped mist swirl (clean color bands, zero dither!)
 	vec2 q_uv = floor(UV * vec2(320.0, 180.0)) / vec2(320.0, 180.0);
 	float t = floor(fog_time * 30.0) / 30.0;
 	vec2 swirl1 = q_uv * 3.4 + vec2(t * 0.18, -t * 0.11);
 	vec2 swirl2 = q_uv * 5.2 + vec2(-t * 0.13, t * 0.09);
 	float m = fbm(swirl1) * 0.65 + fbm(swirl2) * 0.35;
 
-	// Edge-inward engulfing mask: edges fill first, then center becomes 100% opaque at fog_intensity=1.0
 	float dist_c = length((q_uv - vec2(0.5)) * vec2(1.25, 1.0));
 	float reveal = smoothstep(0.0, 0.92, fog_intensity * 1.38 + (m - 0.42) * 0.55 + dist_c * 0.32 - 0.25);
 	float alpha = clamp(mix(reveal, 1.0, smoothstep(0.76, 0.96, fog_intensity)), 0.0, 1.0);
 	alpha *= smoothstep(0.0, 0.08, fog_intensity);
 
-	// Emerald-green Soul Shrine palette with clean stepped bands (no Bayer checker!)
+	// Atmospheric verdigris spirit-jade mist (painterly dark-fantasy tone, zero neon)
 	float band = clamp(floor(m * 7.0 + 0.5) / 6.0, 0.0, 1.0);
-	vec3 deep_green = vec3(0.03, 0.15, 0.10);
-	vec3 mid_emerald = vec3(0.10, 0.44, 0.28);
-	vec3 bright_wisp = vec3(0.32, 0.88, 0.56);
-	vec3 col = mix(deep_green, mid_emerald, clamp(band * 1.35, 0.0, 1.0));
-	col = mix(col, bright_wisp, smoothstep(0.58, 1.0, band) * 0.72);
-	// Soft inner shrine glow bloom near center during peak veil
-	col += vec3(0.10, 0.34, 0.20) * (1.0 - clamp(dist_c * 1.4, 0.0, 1.0)) * fog_intensity;
+	vec3 deep_moss = vec3(0.025, 0.08, 0.06);
+	vec3 mid_jade = vec3(0.08, 0.27, 0.19);
+	vec3 pale_wisp = vec3(0.28, 0.56, 0.42);
+	vec3 col = mix(deep_moss, mid_jade, clamp(band * 1.35, 0.0, 1.0));
+	col = mix(col, pale_wisp, smoothstep(0.58, 1.0, band) * 0.68);
+	col += vec3(0.08, 0.22, 0.15) * (1.0 - clamp(dist_c * 1.4, 0.0, 1.0)) * fog_intensity;
 
 	COLOR = vec4(col, alpha);
 }
@@ -106,85 +103,102 @@ func _build_ui() -> void:
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root_control)
 
-	# Soft dim overlay (only shown during Level Up / Path sub-panels so Hub lets you see Eterna sitting!)
 	_dim_bg = ColorRect.new()
 	_dim_bg.name = "DimBG"
 	_dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim_bg.color = Color(0.02, 0.035, 0.03, 0.62)
+	_dim_bg.color = MedievalUIStyle.COL_BACKDROP
 	_dim_bg.visible = false
 	root_control.add_child(_dim_bg)
 
 	# =========================================================================
-	# 1. DARK SOULS-STYLE LEFT-SIDE HUB COMMAND MENU (Level Up / Path / Inventory / Resume)
+	# 1. ELDEN RING SITE-OF-GRACE STYLE LEFT-SIDE SHRINE COMMAND STRIP
 	# =========================================================================
-	_hub_container = MarginContainer.new()
+	_hub_container = Control.new()
 	_hub_container.name = "HubContainer"
-	_hub_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hub_container.add_theme_constant_override("margin_left", 42)
-	_hub_container.add_theme_constant_override("margin_right", 42)
-	_hub_container.add_theme_constant_override("margin_top", 44)
-	_hub_container.add_theme_constant_override("margin_bottom", 44)
-	_hub_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hub_container.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_hub_container.offset_right = 376.0
 	root_control.add_child(_hub_container)
 
-	var hub_align := HBoxContainer.new()
-	hub_align.alignment = BoxContainer.ALIGNMENT_BEGIN
-	hub_align.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hub_align.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hub_align.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hub_container.add_child(hub_align)
+	var hub_bg := ColorRect.new()
+	hub_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hub_bg.color = MedievalUIStyle.COL_SIDEBAR
+	_hub_container.add_child(hub_bg)
 
-	var hub_vcenter := CenterContainer.new()
-	hub_vcenter.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hub_vcenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hub_align.add_child(hub_vcenter)
+	var hub_edge := ColorRect.new()
+	hub_edge.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	hub_edge.offset_left = -1.0
+	hub_edge.color = MedievalUIStyle.COL_BRASS_RULE
+	_hub_container.add_child(hub_edge)
 
-	var hub_panel := PanelContainer.new()
-	hub_panel.name = "HubPanel"
-	hub_panel.custom_minimum_size = Vector2(310, 0)
-	hub_panel.theme_type_variation = &"HudPanel"
-	hub_vcenter.add_child(hub_panel)
+	var hub_margin := MarginContainer.new()
+	hub_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hub_margin.add_theme_constant_override("margin_left", 42)
+	hub_margin.add_theme_constant_override("margin_right", 34)
+	hub_margin.add_theme_constant_override("margin_top", 56)
+	hub_margin.add_theme_constant_override("margin_bottom", 38)
+	_hub_container.add_child(hub_margin)
 
 	var hub_v := VBoxContainer.new()
-	hub_v.add_theme_constant_override("separation", 8)
-	hub_panel.add_child(hub_v)
+	hub_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hub_v.add_theme_constant_override("separation", 10)
+	hub_margin.add_child(hub_v)
 
 	var hub_title := Label.new()
-	hub_title.text = "◈ SOUL SHRINE"
-	hub_title.theme_type_variation = &"SectionLabel"
-	hub_title.add_theme_color_override("font_color", Color(0.46, 0.96, 0.72))
+	hub_title.text = "SOUL SHRINE"
+	hub_title.theme_type_variation = &"TitleLabel"
+	hub_title.add_theme_font_size_override("font_size", 24)
+	hub_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 	hub_v.add_child(hub_title)
 
-	_hub_status_label = Label.new()
-	_hub_status_label.theme_type_variation = &"HudHeaderLabel"
-	_hub_status_label.add_theme_color_override("font_color", Color(0.82, 0.92, 0.86, 0.92))
-	hub_v.add_child(_hub_status_label)
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 7)
+	hub_v.add_child(status_row)
 
-	var sep := ColorRect.new()
-	sep.custom_minimum_size = Vector2(0, 1)
-	sep.color = Color(0.32, 0.78, 0.56, 0.45)
-	hub_v.add_child(sep)
+	var ws_ico := TextureRect.new()
+	ws_ico.texture = MedievalUIStyle.get_icon("icon_withershard")
+	ws_ico.custom_minimum_size = Vector2(18, 18)
+	ws_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ws_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ws_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_row.add_child(ws_ico)
+
+	_hub_status_label = Label.new()
+	_hub_status_label.theme_type_variation = &"HintLabel"
+	_hub_status_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
+	status_row.add_child(_hub_status_label)
+
+	hub_v.add_child(MedievalUIStyle.make_filigree_divider(11.0))
+
+	var hub_sp := Control.new()
+	hub_sp.custom_minimum_size = Vector2(0.0, 10.0)
+	hub_v.add_child(hub_sp)
 
 	var hub_defs := [
-		{"id": "level", "label": "Level Up", "col": Color(0.54, 0.96, 0.74)},
-		{"id": "path", "label": "Walk a Path", "col": Color(0.94, 0.84, 0.52)},
-		{"id": "inventory", "label": "Open Inventory", "col": Color(0.84, 0.90, 0.94)},
-		{"id": "resume", "label": "Resume", "col": Color(0.92, 0.86, 0.78)},
+		{"id": "level", "label": "Level Up", "col": MedievalUIStyle.COL_PARCHMENT},
+		{"id": "path", "label": "Walk a Path", "col": MedievalUIStyle.COL_PARCHMENT},
+		{"id": "inventory", "label": "Equipment & Inventory", "col": MedievalUIStyle.COL_PARCHMENT},
+		{"id": "resume", "label": "Rise from Shrine", "col": MedievalUIStyle.COL_PARCHMENT_DIM},
 	]
 	_hub_buttons.clear()
+	var hub_btn_box := VBoxContainer.new()
+	hub_btn_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hub_btn_box.add_theme_constant_override("separation", 6)
+	hub_v.add_child(hub_btn_box)
+
 	for hd_v in hub_defs:
 		var hd: Dictionary = hd_v
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.theme_type_variation = &"MenuActionButton"
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.custom_minimum_size = Vector2(276, 36)
-		btn.text = "  " + str(hd["label"])
+		btn.custom_minimum_size = Vector2(280, 40)
+		btn.text = str(hd["label"])
 		btn.add_theme_color_override("font_color", hd["col"])
 		var action_id: String = str(hd["id"])
 		btn.mouse_entered.connect(func(): btn.grab_focus())
 		btn.pressed.connect(func(): _on_hub_action(action_id))
-		hub_v.add_child(btn)
+		hub_btn_box.add_child(btn)
 		_hub_buttons.append(btn)
 
 	for i in range(_hub_buttons.size()):
@@ -193,59 +207,69 @@ func _build_ui() -> void:
 		_hub_buttons[i].focus_neighbor_top = prev_b.get_path()
 		_hub_buttons[i].focus_neighbor_bottom = next_b.get_path()
 
+	hub_v.add_child(MedievalUIStyle.make_hrule())
+
 	_hub_hint_label = Label.new()
 	_hub_hint_label.theme_type_variation = &"HintLabel"
 	_hub_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hub_v.add_child(_hub_hint_label)
 
 	# =========================================================================
-	# 2. SUB-PANEL (Level Up / Walk a Path)
+	# 2. FULL-BLEED MEDIEVAL SUB-VIEW (Level Up / Walk a Path)
 	# =========================================================================
 	_sub_container = MarginContainer.new()
 	_sub_container.name = "SubContainer"
 	_sub_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sub_container.add_theme_constant_override("margin_left", 42)
-	_sub_container.add_theme_constant_override("margin_right", 42)
+	_sub_container.add_theme_constant_override("margin_left", 56)
+	_sub_container.add_theme_constant_override("margin_right", 56)
 	_sub_container.add_theme_constant_override("margin_top", 34)
-	_sub_container.add_theme_constant_override("margin_bottom", 34)
+	_sub_container.add_theme_constant_override("margin_bottom", 28)
 	_sub_container.visible = false
 	root_control.add_child(_sub_container)
 
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sub_container.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(780, 470)
-	panel.theme_type_variation = &"HudPanel"
-	center.add_child(panel)
-
 	var main_v := VBoxContainer.new()
-	main_v.add_theme_constant_override("separation", 10)
-	panel.add_child(main_v)
+	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_v.add_theme_constant_override("separation", 12)
+	_sub_container.add_child(main_v)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
 	main_v.add_child(header)
 
 	_title_label = Label.new()
-	_title_label.text = "◈ SOUL SHRINE  ·  COMMUNE & ASCEND"
+	_title_label.text = "SOUL SHRINE  —  ASCENSION"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.theme_type_variation = &"SectionLabel"
-	_title_label.add_theme_color_override("font_color", Color(0.46, 0.96, 0.74))
+	_title_label.theme_type_variation = &"TitleLabel"
+	_title_label.add_theme_font_size_override("font_size", 24)
 	header.add_child(_title_label)
+
+	var cur_row := HBoxContainer.new()
+	cur_row.add_theme_constant_override("separation", 7)
+	cur_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(cur_row)
+
+	var ws_sub_ico := TextureRect.new()
+	ws_sub_ico.texture = MedievalUIStyle.get_icon("icon_withershard")
+	ws_sub_ico.custom_minimum_size = Vector2(20, 20)
+	ws_sub_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ws_sub_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cur_row.add_child(ws_sub_ico)
 
 	_currency_label = Label.new()
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_currency_label.theme_type_variation = &"HudHeaderLabel"
-	header.add_child(_currency_label)
+	_currency_label.theme_type_variation = &"CurrencyValueLabel"
+	cur_row.add_child(_currency_label)
+
+	main_v.add_child(MedievalUIStyle.make_filigree_divider(11.0))
 
 	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 8)
+	tab_row.add_theme_constant_override("separation", 12)
 	main_v.add_child(tab_row)
 
 	_tab_level_btn = Button.new()
-	_tab_level_btn.text = "LEVEL UP (WITHERSHARDS)"
+	_tab_level_btn.text = "LEVEL UP"
+	_tab_level_btn.theme_type_variation = &"TabButton"
 	_tab_level_btn.focus_mode = Control.FOCUS_ALL
 	_tab_level_btn.pressed.connect(func(): _switch_tab("level"))
 	_tab_level_btn.mouse_entered.connect(func(): _tab_level_btn.grab_focus())
@@ -253,6 +277,7 @@ func _build_ui() -> void:
 
 	_tab_path_btn = Button.new()
 	_tab_path_btn.text = "WALK A PATH"
+	_tab_path_btn.theme_type_variation = &"TabButton"
 	_tab_path_btn.focus_mode = Control.FOCUS_ALL
 	_tab_path_btn.pressed.connect(func(): _switch_tab("path"))
 	_tab_path_btn.mouse_entered.connect(func(): _tab_path_btn.grab_focus())
@@ -263,7 +288,8 @@ func _build_ui() -> void:
 	tab_row.add_child(spacer)
 
 	_back_btn = Button.new()
-	_back_btn.text = "← Back to Shrine"
+	_back_btn.text = "Return to Shrine"
+	_back_btn.theme_type_variation = &"TabButton"
 	_back_btn.focus_mode = Control.FOCUS_ALL
 	_back_btn.pressed.connect(func(): _set_view_mode("hub"))
 	_back_btn.mouse_entered.connect(func(): _back_btn.grab_focus())
@@ -271,13 +297,13 @@ func _build_ui() -> void:
 
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", 14)
+	cols.add_theme_constant_override("separation", 24)
 	main_v.add_child(cols)
 
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.custom_minimum_size = Vector2(390, 310)
+	left_scroll.size_flags_stretch_ratio = 1.05
 	cols.add_child(left_scroll)
 
 	_list_box = VBoxContainer.new()
@@ -285,26 +311,25 @@ func _build_ui() -> void:
 	_list_box.add_theme_constant_override("separation", 6)
 	left_scroll.add_child(_list_box)
 
-	var right_panel := PanelContainer.new()
-	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.custom_minimum_size = Vector2(320, 310)
-	right_panel.theme_type_variation = &"HudSlot"
-	cols.add_child(right_panel)
+	cols.add_child(MedievalUIStyle.make_vrule())
 
 	_detail_label = RichTextLabel.new()
 	_detail_label.bbcode_enabled = true
 	_detail_label.fit_content = false
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_child(_detail_label)
+	_detail_label.size_flags_stretch_ratio = 0.95
+	cols.add_child(_detail_label)
+
+	main_v.add_child(MedievalUIStyle.make_hrule())
 
 	_hint_label = Label.new()
 	_hint_label.theme_type_variation = &"HintLabel"
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	main_v.add_child(_hint_label)
 
 	# =========================================================================
-	# 3. DARK SOULS EMERALD-GREEN SWIRLING FOG OVERLAY (Independent of Root visibility!)
+	# 3. EMERALD-JADE SWIRLING FOG OVERLAY (Independent of Root visibility!)
 	# =========================================================================
 	_fog_overlay = ColorRect.new()
 	_fog_overlay.name = "GreenFogOverlay"
@@ -428,15 +453,9 @@ func _set_view_mode(mode: String, hub_focus_idx: int = 0) -> void:
 
 func _update_hint() -> void:
 	if _hub_hint_label:
-		if _using_gamepad:
-			_hub_hint_label.text = "[D-Pad / Stick] Choose   ·   [A] Select   ·   [B] Resume"
-		else:
-			_hub_hint_label.text = "[Arrows / Click] Choose   ·   [Esc] Resume"
+		_hub_hint_label.text = "A: Select   ·   B: Rise" if _using_gamepad else "Click / Enter: Select   ·   Esc: Rise"
 	if _hint_label:
-		if _using_gamepad:
-			_hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Confirm   ·   [LB / RB] Tab   ·   [B] Back"
-		else:
-			_hint_label.text = "[Arrows / Click] Select & Confirm   ·   [Esc] Back to Shrine"
+		_hint_label.text = "D-Pad: Navigate   ·   A: Confirm   ·   LB / RB: Tab   ·   B: Back" if _using_gamepad else "Click / Enter: Confirm   ·   Esc: Return to Shrine"
 
 
 func _refresh_hub(focus_idx: int = 0) -> void:
@@ -446,7 +465,9 @@ func _refresh_hub(focus_idx: int = 0) -> void:
 	var lvl := _inventory.get_character_level()
 	var cost := _inventory.get_level_up_cost()
 	if _hub_status_label:
-		_hub_status_label.text = "LV.%d  ·  ◆ %d Withershards (Next ◆ %d)" % [lvl, _inventory.withershards, cost]
+		_hub_status_label.text = "Level %d   ·   %s Shards  (Next: %s)" % [
+			lvl, MedievalUIStyle.format_number(_inventory.withershards), MedievalUIStyle.format_number(cost)
+		]
 	if not _hub_buttons.is_empty():
 		var target := _hub_buttons[clampi(focus_idx, 0, _hub_buttons.size() - 1)]
 		if target and target.is_inside_tree():
@@ -460,10 +481,12 @@ func _refresh_all(focus_idx: int = 0) -> void:
 	var lvl := _inventory.get_character_level()
 	var cost := _inventory.get_level_up_cost()
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
-	_currency_label.text = "LV.%d  ·  ◆ %d Withershards  ·  Next: ◆ %d" % [lvl, _inventory.withershards, cost]
+	_currency_label.text = "Level %d   ·   %s   (Next: %s)" % [
+		lvl, MedievalUIStyle.format_number(_inventory.withershards), MedievalUIStyle.format_number(cost)
+	]
 
-	_tab_level_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "level" else &""
-	_tab_path_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "path" else &""
+	_tab_level_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "level" else &"TabButton"
+	_tab_path_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "path" else &"TabButton"
 
 	for c in _list_box.get_children():
 		_list_box.remove_child(c)
@@ -472,10 +495,10 @@ func _refresh_all(focus_idx: int = 0) -> void:
 
 	if _active_tab == "level":
 		var stats_rows := [
-			{"key": "vitality", "label": "Vitality", "val": _inventory.vitality, "desc": "Raises Max HP (+2) & resilience.", "col": Color(0.94, 0.44, 0.44)},
-			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Defense (+0.8), Poise (+1.5), Guard Stability (+3) & Carry Load.", "col": Color(0.44, 0.88, 0.56)},
-			{"key": "strength", "label": "Strength", "val": _inventory.strength, "desc": "Raises Physical Weapon Damage (+4% per point).", "col": Color(0.96, 0.78, 0.42)},
-			{"key": "magicka", "label": "Magicka", "val": _inventory.magicka, "desc": "Raises Max Arcane (+4) & Spell Power (+5% per point).", "col": Color(0.42, 0.86, 0.98)},
+			{"key": "vitality", "label": "Vitality", "val": _inventory.vitality, "desc": "Raises Max HP (+2) and physical resilience."},
+			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Defense (+0.8), Poise (+1.5), Guard Stability (+3), and Carry Load."},
+			{"key": "strength", "label": "Strength", "val": _inventory.strength, "desc": "Raises Physical Weapon Damage (+4% per point)."},
+			{"key": "magicka", "label": "Magicka", "val": _inventory.magicka, "desc": "Raises Max Arcane (+4) and Spell Power (+5% per point)."},
 		]
 		var can_afford := _inventory.withershards >= cost
 		for i in range(stats_rows.size()):
@@ -484,9 +507,9 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.focus_mode = Control.FOCUS_ALL
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			var affordable_tag := "  [◆ %d]" % cost if can_afford else "  [NEED ◆ %d]" % cost
-			btn.text = "+1  %-11s  (%d → %d)%s" % [str(row["label"]), int(row["val"]), int(row["val"]) + 1, affordable_tag]
-			btn.add_theme_color_override("font_color", row["col"] if can_afford else Color(0.54, 0.54, 0.54))
+			btn.custom_minimum_size = Vector2(0.0, 38.0)
+			btn.text = "%s   (%d → %d)   ·   %d Shards" % [str(row["label"]), int(row["val"]), int(row["val"]) + 1, cost]
+			btn.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT if can_afford else MedievalUIStyle.COL_PARCHMENT_FAINT)
 			var skey: String = str(row["key"])
 			var sdesc: String = str(row["desc"])
 			var idx_cap: int = i
@@ -508,8 +531,11 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.focus_mode = Control.FOCUS_ALL
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.text = "%s%s" % [str(pd["name"]), ("  ◆ ACTIVE" if is_active else "")]
-			btn.add_theme_color_override("font_color", pd.get("color", Color.WHITE))
+			btn.custom_minimum_size = Vector2(0.0, 38.0)
+			btn.icon = MedievalUIStyle.get_icon("icon_quest")
+			btn.expand_icon = true
+			btn.text = "  %s%s" % [str(pd["name"]), ("   ·   Sworn" if is_active else "")]
+			btn.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_BRIGHT if is_active else MedievalUIStyle.COL_PARCHMENT)
 			var cap_pid: String = pid
 			var idx_cap: int = i
 			btn.focus_entered.connect(func(): _show_path_detail(cap_pid))
@@ -534,14 +560,13 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 	var st := _inventory.get_effective_stats(false, false)
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
 	_detail_label.text = (
-		"[color=#72f0b8][b]ASCENSION PREVIEW (%s)[/b][/color]\n"
-		+ "%s\n"
-		+ "[color=#66787a]─────────────────────────[/color]\n"
-		+ "Path: [b]%s[/b]\n"
-		+ "Max HP: [b]%d[/b]   Max Arcane: [b]%d[/b]\n"
-		+ "Guard Stability: [b]%d[/b]   Equip Load: [b]%.1f / %.1f[/b]\n"
-		+ "Attack Power: [b]%d%%[/b]   Spell Power: [b]%d%%[/b]\n"
-		+ "Defense: [b]%.1f[/b]   Poise: [b]%.0f[/b]"
+		"[color=#dec894][b]%s[/b][/color]\n"
+		+ "%s\n\n"
+		+ "[color=#a69c88]Sworn Path[/color]    %s\n"
+		+ "[color=#a69c88]Max HP[/color]          %d       [color=#a69c88]Max Arcane[/color]    %d\n"
+		+ "[color=#a69c88]Guard[/color]            %d       [color=#a69c88]Equip Load[/color]    %.1f / %.1f\n"
+		+ "[color=#a69c88]Attack Power[/color]  %d%%    [color=#a69c88]Spell Power[/color]   %d%%\n"
+		+ "[color=#a69c88]Defense[/color]          %.1f     [color=#a69c88]Poise[/color]             %.0f"
 	) % [
 		stat_key.to_upper(),
 		stat_desc,
@@ -558,12 +583,12 @@ func _show_path_detail(path_id: String) -> void:
 		return
 	var pd := PathSystem.get_path_def(path_id)
 	var is_cur := _inventory != null and _inventory.active_path_id == path_id
-	var tag := "\n\n[color=#80f2b0][b]Currently Sworn Path[/b][/color]" if is_cur else "\n\n[color=#d8c88a]Select to swear this Path (switch freely at any Soul Shrine).[/color]"
+	var tag := "\n\n[color=#84b898][b]Currently Sworn Path[/b][/color]" if is_cur else "\n\n[color=#a69c88]Select to swear this Path (changeable at any Soul Shrine).[/color]"
 	_detail_label.text = (
-		"[color=#f2dfa0][b]%s[/b][/color]\n"
-		+ "[color=#8fa4a8]%s[/color]\n\n"
+		"[color=#dec894][b]%s[/b][/color]\n"
+		+ "[color=#a69c88]%s[/color]\n\n"
 		+ "%s\n\n"
-		+ "[color=#f6a86a][b]Combat Rules:[/b][/color]\n%s%s"
+		+ "[color=#d6bc82][b]Combat Rules[/b][/color]\n%s%s"
 	) % [str(pd["name"]), str(pd["faction_tie"]), str(pd["summary"]), str(pd["rule_note"]), tag]
 
 

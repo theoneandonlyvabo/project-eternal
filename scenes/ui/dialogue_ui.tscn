@@ -16,23 +16,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
 
-[node name="TopRightMargin" type="MarginContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_constants/margin_top = 42
-theme_override_constants/margin_right = 52
-
-[node name="NameLabel" type="Label" parent="Root/TopRightMargin"]
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 26
-text = "NPC Name"
-horizontal_alignment = 2
-
 [node name="BottomMargin" type="MarginContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 12
@@ -42,8 +25,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/margin_left = 48
-theme_override_constants/margin_right = 48
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_right = 56
 theme_override_constants/margin_bottom = 32
 
 [node name="Centerer" type="CenterContainer" parent="Root/BottomMargin"]
@@ -51,9 +34,16 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="DialogueColumn" type="VBoxContainer" parent="Root/BottomMargin/Centerer"]
-custom_minimum_size = Vector2(760, 0)
+custom_minimum_size = Vector2(780, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="Root/BottomMargin/Centerer/DialogueColumn"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(0.89, 0.79, 0.56, 0.98)
+theme_override_font_sizes/font_size = 20
+text = "Claude"
 
 [node name="SpeechPanel" type="PanelContainer" parent="Root/BottomMargin/Centerer/DialogueColumn"]
 layout_mode = 2
@@ -61,11 +51,18 @@ theme_type_variation = &"DialogueSpeech"
 
 [node name="SpeechLabel" type="RichTextLabel" parent="Root/BottomMargin/Centerer/DialogueColumn/SpeechPanel"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 18
+theme_override_colors/default_color = Color(0.91, 0.88, 0.81, 0.98)
+theme_override_font_sizes/normal_font_size = 19
 bbcode_enabled = false
 text = "Dialogue text..."
 fit_content = true
 scroll_active = false
+
+[node name="MidRule" type="TextureRect" parent="Root/BottomMargin/Centerer/DialogueColumn"]
+custom_minimum_size = Vector2(0, 9)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 0
 
 [node name="ChoicesPanel" type="PanelContainer" parent="Root/BottomMargin/Centerer/DialogueColumn"]
 layout_mode = 2
@@ -73,10 +70,10 @@ theme_type_variation = &"DialogueChoices"
 
 [node name="ChoicesList" type="VBoxContainer" parent="Root/BottomMargin/Centerer/DialogueColumn/ChoicesPanel"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="HintLabel" type="Label" parent="Root/BottomMargin/Centerer/DialogueColumn"]
 layout_mode = 2
 theme_type_variation = &"HintLabel"
-text = "[W / S / Arrows] Select   ·   [E / Enter / Click] Confirm   ·   [Esc] Leave"
+text = "W / S: Select   ·   E / Enter / Click: Confirm   ·   Esc: Leave"
 horizontal_alignment = 2

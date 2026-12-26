@@ -9,20 +9,19 @@ const ETERNA_DEATH_LINES := [
 	"\"Witherfeld still waits for its reckoning. Return to the green flame.\"",
 ]
 
-# Deterministic 30 TPS timeline milestones
-const TICK_COLLAPSE_END: int = 38        # 1.27s: watch player collapse (MeleeLib/Die1)
-const TICK_FADE_BLACK_END: int = 72      # +1.13s: screen reaches deep black
-const TICK_YOU_DIED_HOLD_END: int = 136  # +2.13s: "YOU DIED" holds clearly
-const TICK_YOU_DIED_FADE_END: int = 172  # +1.20s: "YOU DIED" fades out completely
-const TICK_CAPTION_SHOW_START: int = 180 # brief beat of silence on pure black
+const TICK_COLLAPSE_END: int = 38
+const TICK_FADE_BLACK_END: int = 72
+const TICK_YOU_DIED_HOLD_END: int = 136
+const TICK_YOU_DIED_FADE_END: int = 172
+const TICK_CAPTION_SHOW_START: int = 180
 const TICK_CAPTION_SKIP_READY: int = 230
 const TICK_CAPTION_FADE_START: int = 285
-const TICK_RESPAWN_TRIGGER: int = 308    # teleport + reset world behind solid black
-const TICK_SEQUENCE_END: int = 353       # 1.50s fade-in at Soul Shrine
+const TICK_RESPAWN_TRIGGER: int = 308
+const TICK_SEQUENCE_END: int = 353
 
 @onready var root_control: Control = $Root
 @onready var black_veil: ColorRect = $Root/BlackVeil
-@onready var died_band: ColorRect = $Root/DiedBand
+@onready var died_band: TextureRect = $Root/DiedBand
 @onready var died_label: Label = $Root/DiedBand/DiedLabel
 @onready var caption_box: VBoxContainer = $Root/CaptionAnchor/CaptionBox
 @onready var speaker_label: Label = $Root/CaptionAnchor/CaptionBox/SpeakerLabel
@@ -38,14 +37,18 @@ var _current_line: String = ""
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
+	if died_band:
+		died_band.texture = MedievalUIStyle.get_tex("res://assets/ui/banner_band.png")
 	if died_label:
 		died_label.offset_transform_enabled = true
+	if caption_label:
+		caption_label.add_theme_font_override("font", MedievalUIStyle.get_italic_font())
 	_reset_visuals()
 
 
 func _reset_visuals() -> void:
 	if black_veil:
-		black_veil.color = Color(0.0, 0.0, 0.0, 0.0)
+		black_veil.color = Color(0.015, 0.012, 0.010, 0.0)
 	if died_band:
 		died_band.modulate.a = 0.0
 	if died_label:
@@ -67,7 +70,7 @@ func start_death_sequence() -> void:
 
 	_reset_visuals()
 	if speaker_label:
-		speaker_label.text = "— ETERNA —"
+		speaker_label.text = "ETERNA"
 	if caption_label:
 		caption_label.text = _current_line
 		caption_label.visible_characters = 0
@@ -89,7 +92,6 @@ func _physics_process(_delta: float) -> void:
 		return
 	_tick += 1
 
-	# 1. Collapse beat -> Fade to black + "YOU DIED"
 	if _tick <= TICK_COLLAPSE_END:
 		var t := float(_tick) / float(TICK_COLLAPSE_END)
 		if black_veil:
@@ -108,7 +110,6 @@ func _physics_process(_delta: float) -> void:
 			died_label.offset_transform_scale = Vector2(expand, expand)
 		return
 
-	# 2. "YOU DIED" fades out completely onto pure black
 	if _tick <= TICK_YOU_DIED_FADE_END:
 		if black_veil:
 			black_veil.color.a = 1.0
@@ -117,7 +118,6 @@ func _physics_process(_delta: float) -> void:
 			died_band.modulate.a = 1.0 - out_t
 		return
 
-	# 3. Older Eterna dialogue caption appears after "YOU DIED" has faded out
 	if _tick < TICK_RESPAWN_TRIGGER:
 		if black_veil:
 			black_veil.color.a = 1.0
@@ -139,7 +139,6 @@ func _physics_process(_delta: float) -> void:
 					caption_label.visible_characters = -1
 		return
 
-	# 4. Trigger respawn behind solid black curtain, then fade smoothly back into world
 	if not _respawn_emitted:
 		_respawn_emitted = true
 		if caption_box:
