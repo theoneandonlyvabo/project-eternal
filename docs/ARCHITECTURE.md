@@ -11,7 +11,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
 - **3D Physics**: `Jolt Physics`
 - **Simulation, Animation & Event Rate**: Locked to deterministic **30 TPS** across the whole game (`run/max_fps = 30`, `physics_ticks_per_second = 30`, `AnimationPlayer.callback_mode_process = PHYSICS`, `CPUParticles3D.fixed_fps = 30`, all gameplay/world events on `_physics_process`, sky shader time quantized to 30 TPS).
 - **UI Scaling & Shared Theme**: Reference viewport `1280×720` (`window/stretch/mode = "canvas_items"`, `window/stretch/aspect = "expand"`), styled by one project-wide `Theme` (`resources/ui/eternafall_theme.tres`, generated via `tools/generate_ui_theme.gd`), verified across `16:9`, `21:9`, and `4:3` via `tests/test_ui_layout.gd`.
-- **Main Scene**: `res://scenes/levels/test_level.tscn` (expanded `96×96m` greybox mechanic & combat test gym assembled from modular prefabs in `scenes/modular/`; `res://scenes/levels/yves_isles.tscn` holds the active Chapter 1 [[Yves Isles]] biome prototype)
+- **Main Scene**: `res://scenes/levels/yves_isles.tscn` (active Chapter 1 [[Yves Isles]] `640m × 580m` open-world scene; `res://scenes/levels/test_level.tscn` remains available as the `96×96m` greybox mechanic & combat test gym)
 - **World Scale**: `1 unit = 1 meter`
 
 ## Directory Layout
