@@ -1,13 +1,18 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/modular/atmosphere/psx_light_shaft.tscn" id="1_shaft"]
+[ext_resource type="Texture2D" path="res://assets/textures/psx/metal_rust/dark_riveted_iron.png" id="2_iron_tex"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iron"]
 shading_mode = 2
 specular_mode = 2
-albedo_color = Color(0.15, 0.16, 0.18, 1)
+albedo_color = Color(1.38, 1.42, 1.5, 1)
+albedo_texture = ExtResource("2_iron_tex")
 metallic = 0.0
 roughness = 1.0
+uv1_scale = Vector3(0.95, 0.95, 0.95)
+uv1_triplanar = true
+texture_filter = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lantern_glow"]
 shading_mode = 0

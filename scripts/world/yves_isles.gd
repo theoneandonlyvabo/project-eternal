@@ -9,7 +9,7 @@ extends Node3D
 @export var grass_count: int = 58000
 @export var world_seed: int = 1337
 
-const GENERATED_CONTAINER_NAME := "_GeneratedHearthshore"
+const GENERATED_CONTAINER_NAME := "_GeneratedYvesIsles"
 
 @onready var _world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
 @onready var _moon_light: DirectionalLight3D = get_node_or_null("DirectionalLight3D")
@@ -200,7 +200,15 @@ func _build_terrain(parent: Node3D) -> void:
 			_add_flat_triangle(st, p00, p11, p01)
 
 	var mesh := st.commit()
-	mesh.surface_set_material(0, PsxTexturePalette.make_terrain_splat_material())
+	# Yves Isles curated 32x32 PSX terrain splat: deep island moss, coastal sandstone dirt, fractured cliff rock
+	mesh.surface_set_material(0, PsxTexturePalette.make_terrain_splat_material(
+		"psx_moss_ground",
+		"psx_sandstone_dirt",
+		"psx_cliff_rock",
+		Color(2.15, 2.25, 1.85),
+		Color(1.05, 1.00, 0.94),
+		Color(1.38, 1.44, 1.54)
+	))
 
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
@@ -252,17 +260,20 @@ func _build_road_flagstones(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "RoadFlagstones"
 	parent.add_child(root)
 
-	var stone_mat := PsxTexturePalette.make_psx_material(Color(0.86, 0.84, 0.78), "cobblestone", 0.55)
+	var cobble_mat := PsxTexturePalette.make_psx_material(Color(1.65, 1.60, 1.48), "psx_mossy_cobble", 0.55)
+	var flag_mat := PsxTexturePalette.make_psx_material(Color(1.22, 1.28, 1.20), "psx_mossy_flagstone", 0.52)
 	var slab_mesh := BoxMesh.new()
 	slab_mesh.size = Vector3(1.4, 0.14, 1.1)
 
 	var z := 14.0
+	var slab_idx := 0
 	while z > -64.0:
 		var rx := get_road_x(z) + rng.randf_range(-1.1, 1.1)
 		var ry := get_terrain_height(rx, z)
 		var slab := MeshInstance3D.new()
 		slab.mesh = slab_mesh
-		slab.material_override = stone_mat
+		slab.material_override = cobble_mat if (slab_idx % 2 == 0) else flag_mat
+		slab_idx += 1
 		slab.position = Vector3(rx, ry - 0.02, z)
 		slab.rotation = Vector3(rng.randf_range(-0.06, 0.06), rng.randf_range(0.0, TAU), rng.randf_range(-0.06, 0.06))
 		slab.scale = Vector3(rng.randf_range(0.7, 1.35), 1.0, rng.randf_range(0.7, 1.35))
@@ -279,9 +290,14 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 	ruins.name = "Ruins"
 	parent.add_child(ruins)
 
-	var stone_light := PsxTexturePalette.make_psx_material(Color(0.46, 0.45, 0.42), "ashlar_stone", 0.34)
-	var stone_dark := PsxTexturePalette.make_psx_material(Color(0.28, 0.30, 0.34), "ashlar_stone", 0.34)
-	var stone_moss := PsxTexturePalette.make_psx_material(Color(0.32, 0.38, 0.32), "ashlar_stone", 0.36)
+	# Curated 32x32 repeating masonry & 64x64 focal gothic reliefs (calibrated for moonlit twilight)
+	var stone_light := PsxTexturePalette.make_psx_material(Color(1.78, 1.74, 1.66), "psx_cracked_ashlar", 0.36)
+	var stone_dark := PsxTexturePalette.make_psx_material(Color(1.38, 1.44, 1.54), "psx_slate_bricks", 0.36)
+	var stone_moss := PsxTexturePalette.make_psx_material(Color(1.48, 1.56, 1.50), "psx_mossy_teal_bricks", 0.38)
+	var stone_parapet := PsxTexturePalette.make_psx_material(Color(1.56, 1.55, 1.40), "psx_mossy_ashlar", 0.38)
+	var stair_step_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.78, 0.76), "psx_stair_stone", 0.45)
+	var gothic_frieze_mat := PsxTexturePalette.make_psx_material(Color(2.35, 2.30, 2.18), "psx_gothic_frieze", 0.42)
+	var crypt_skull_mat := PsxTexturePalette.make_psx_prop_material(Color(1.95, 1.90, 1.78), "psx_crypt_skull")
 	var ember_mat := StandardMaterial3D.new()
 	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ember_mat.albedo_color = Color(1.0, 0.62, 0.22)
@@ -299,8 +315,9 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 		var pillar_h := 13.5 if idx != 2 else 11.5
 		_add_static_box(arch_root, Vector3(-4.2, pillar_h * 0.5, 0.0), Vector3(2.4, pillar_h, 2.8), stone_dark)
 		_add_static_box(arch_root, Vector3(4.2, pillar_h * 0.5, 0.0), Vector3(2.4, pillar_h, 2.8), stone_dark)
-		# Pointed gothic-style lintel span & crumbling parapet
+		# Pointed gothic-style lintel span & crumbling parapet with 64x64 gothic arch frieze cap
 		_add_static_box(arch_root, Vector3(0.0, pillar_h + 1.0, 0.0), Vector3(11.4, 2.4, 3.0), stone_light)
+		_add_mesh_box(arch_root, Vector3(0.0, pillar_h + 1.0, 1.56), Vector3(10.6, 1.6, 0.14), gothic_frieze_mat)
 		_add_static_box(arch_root, Vector3(-2.6, pillar_h - 1.3, 0.0), Vector3(2.2, 2.2, 2.6), stone_dark, Vector3(0.0, 0.0, -0.55))
 		_add_static_box(arch_root, Vector3(2.6, pillar_h - 1.3, 0.0), Vector3(2.2, 2.2, 2.6), stone_dark, Vector3(0.0, 0.0, 0.55))
 		if idx % 2 == 0:
@@ -398,11 +415,11 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 	for si in range(step_count):
 		var sy := si * 0.30
 		var sz := si * 0.72
-		_add_static_box(stair_root, Vector3(0.0, sy, sz), Vector3(3.8, 0.34, 0.82), stone_light)
+		_add_static_box(stair_root, Vector3(0.0, sy, sz), Vector3(3.8, 0.34, 0.82), stair_step_mat)
 
 	# Low crumbling stone parapet walls flanking the stairs
-	_add_static_box(stair_root, Vector3(-2.15, 1.8, 4.0), Vector3(0.55, 3.8, 9.2), stone_moss, Vector3(-0.38, 0.0, 0.0))
-	_add_static_box(stair_root, Vector3(2.15, 1.8, 4.0), Vector3(0.55, 3.8, 9.2), stone_moss, Vector3(-0.38, 0.0, 0.0))
+	_add_static_box(stair_root, Vector3(-2.15, 1.8, 4.0), Vector3(0.55, 3.8, 9.2), stone_parapet, Vector3(-0.38, 0.0, 0.0))
+	_add_static_box(stair_root, Vector3(2.15, 1.8, 4.0), Vector3(0.55, 3.8, 9.2), stone_parapet, Vector3(-0.38, 0.0, 0.0))
 
 	# Warm glowing stone braziers at the foot of the stairs
 	for side_x in [-2.2, 2.2]:
@@ -446,6 +463,10 @@ func _build_ruins_and_landmarks(parent: Node3D, rng: RandomNumberGenerator) -> v
 	ring_beam.position = Vector3(-1.2, 13.0, -0.8)
 	ring_beam.rotation = Vector3(-0.24, 0.0, -0.18)
 	ring_root.add_child(ring_beam)
+
+	# Central carved crypt stele on the ruined plateau using 64x64 focal skull relief
+	_add_static_box(ring_root, Vector3(0.0, 0.85, -1.6), Vector3(1.5, 1.7, 0.85), stone_dark)
+	_add_mesh_box(ring_root, Vector3(0.0, 0.92, -1.14), Vector3(1.15, 1.25, 0.08), crypt_skull_mat)
 
 	var pillar_count := 9
 	var ring_r := 7.6
@@ -492,7 +513,7 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	trees_root.name = "Trees"
 	parent.add_child(trees_root)
 
-	var trunk_mat := PsxTexturePalette.make_psx_material(Color(0.84, 0.78, 0.72), "wood", 0.75)
+	var trunk_mat := PsxTexturePalette.make_psx_material(Color(0.95, 0.90, 0.82), "psx_mossy_wood", 0.72)
 	# Warm Limgrave / Altus golden-amber autumn canopies + deep Stormveil mossy pine canopies!
 	var gold_a := PsxTexturePalette.make_psx_material(Color(1.08, 0.78, 0.34), "leaves", 0.55)
 	var gold_b := PsxTexturePalette.make_psx_material(Color(0.96, 0.66, 0.28), "leaves", 0.55)
@@ -668,8 +689,8 @@ func _build_rocks_and_slabs(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "Rocks"
 	parent.add_child(root)
 
-	var rock_dark := PsxTexturePalette.make_psx_material(Color(0.72, 0.75, 0.80), "bedrock", 0.42)
-	var rock_moss := PsxTexturePalette.make_psx_material(Color(0.68, 0.76, 0.68), "bedrock", 0.38)
+	var rock_dark := PsxTexturePalette.make_psx_material(Color(1.36, 1.42, 1.52), "psx_cliff_rock", 0.44)
+	var rock_moss := PsxTexturePalette.make_psx_material(Color(1.42, 1.48, 1.36), "psx_mossy_ashlar", 0.40)
 
 	var boulder_mesh := SphereMesh.new()
 	boulder_mesh.radius = 1.0
@@ -716,9 +737,9 @@ func _build_wooden_props(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "WoodenProps"
 	parent.add_child(root)
 
-	var wood_dark := PsxTexturePalette.make_psx_material(Color(0.78, 0.70, 0.64), "wood", 0.66)
-	var wood_weathered := PsxTexturePalette.make_psx_material(Color(0.92, 0.86, 0.78), "wood_planks", 0.62)
-	var iron_band := _make_mat(Color(0.16, 0.16, 0.17), 1.0)
+	var wood_dark := PsxTexturePalette.make_psx_material(Color(0.92, 0.86, 0.78), "psx_mossy_wood", 0.66)
+	var wood_weathered := PsxTexturePalette.make_psx_material(Color(0.96, 0.92, 0.86), "psx_old_planks", 0.62)
+	var iron_band := PsxTexturePalette.make_psx_material(Color(1.45, 1.48, 1.55), "psx_riveted_iron", 0.85)
 
 	# 1. Fallen mossy logs across the plains
 	var log_spots := [

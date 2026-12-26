@@ -20,5 +20,9 @@ tags: [region, spawn, chapter-1]
   - `5`–`6` — Large central-west **dashed zone** (primary onboarding dungeon/cave/encounter basin; exact beat breakdown & boss TBD).
   - `7` — Northeast headland departure point crossing into [[Hearthshore]] (`8`).
 
+## Implementation Notes
+- Active playable Chapter 1 prototype scene: `scenes/levels/yves_isles.tscn` (`scripts/world/yves_isles.gd`, repurposed from the earlier `hearthshore_plains` prototype — see [[ARCHITECTURE]]).
+- Dressed with the curated `assets/textures/psx/` library (`32×32` mossy ground, sandstone dirt, cracked cliff rock, dark slate/mossy teal/cracked ashlar ruins, mossy cobble/flagstones, weathered wood/plaster/brick/iron, plus `64×64` gothic arch friezes & crypt skull reliefs — see [[VISUAL_STYLE]]).
+
 ## Connections
 - Exits from node `7` directly into southwest [[Hearthshore]] (node `8` — see [[World Progression]]).

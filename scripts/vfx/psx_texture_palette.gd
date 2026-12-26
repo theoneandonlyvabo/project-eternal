@@ -29,6 +29,30 @@ const NATURE_TEX_PATHS := {
 	"shield_kite": "res://assets/textures/props/psx_shield_kite.png",
 	"armor_plate": "res://assets/textures/props/psx_armor_plate.png",
 	"tunic_cloth": "res://assets/textures/props/psx_tunic_cloth.png",
+	# Curated PSX texture library (assets/textures/psx/ — 32x32 repeated world, 64x64 focal gothic detail)
+	"psx_moss_ground": "res://assets/textures/psx/ground_organic/dark_moss_forest_ground.png",
+	"psx_sandstone_dirt": "res://assets/textures/psx/ground_organic/rough_sandstone_dirt.png",
+	"psx_cliff_rock": "res://assets/textures/psx/stone_brick/cracked_cliff_rock.png",
+	"psx_cracked_ashlar": "res://assets/textures/psx/stone_brick/cracked_grey_ashlar.png",
+	"psx_slate_bricks": "res://assets/textures/psx/stone_brick/dark_slate_dungeon_bricks.png",
+	"psx_mossy_teal_bricks": "res://assets/textures/psx/stone_brick/mossy_teal_bricks.png",
+	"psx_mossy_ashlar": "res://assets/textures/psx/stone_brick/mossy_stone_ashlar.png",
+	"psx_mossy_cobble": "res://assets/textures/psx/stone_brick/mossy_cobblestone.png",
+	"psx_mossy_flagstone": "res://assets/textures/psx/stone_brick/mossy_green_flagstone.png",
+	"psx_stair_stone": "res://assets/textures/psx/stairs/examples/stone_01.png",
+	"psx_dirty_brick": "res://assets/textures/psx/stone_brick/dirty_red_brick.png",
+	"psx_old_planks": "res://assets/textures/psx/wood_planks/old_weathered_planks.png",
+	"psx_medieval_wood": "res://assets/textures/psx/wood_planks/medieval_generic_wood.png",
+	"psx_dark_planks": "res://assets/textures/psx/wood_planks/dark_dungeon_planks.png",
+	"psx_mossy_wood": "res://assets/textures/psx/wood_planks/derelict_mossy_wood.png",
+	"psx_damp_plaster": "res://assets/textures/psx/plaster_concrete/damp_moldy_plaster.png",
+	"psx_cracked_plaster": "res://assets/textures/psx/plaster_concrete/cracked_plaster_brick.png",
+	"psx_riveted_iron": "res://assets/textures/psx/metal_rust/dark_riveted_iron.png",
+	"psx_ornate_rug": "res://assets/textures/psx/ground_organic/ornate_crimson_rug.png",
+	"psx_worn_curtain": "res://assets/textures/psx/ground_organic/worn_dark_curtain.png",
+	"psx_stained_linen": "res://assets/textures/psx/ground_organic/derelict_stained_linen.png",
+	"psx_gothic_frieze": "res://assets/textures/psx/gothic_detail/gothic_arch_frieze.png",
+	"psx_crypt_skull": "res://assets/textures/psx/gothic_detail/crypt_skull_arch.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
@@ -100,14 +124,24 @@ static func set_grass_interactor_pos(world_pos: Vector3) -> void:
 			m.set_shader_parameter("player_world_pos", world_pos)
 
 
-static func make_terrain_splat_material() -> ShaderMaterial:
+static func make_terrain_splat_material(
+	grass_pat: String = "grass",
+	dirt_pat: String = "dirt",
+	stone_pat: String = "bedrock",
+	grass_tint: Color = Color(0.76, 0.74, 0.58),
+	dirt_tint: Color = Color(0.78, 0.74, 0.68),
+	stone_tint: Color = Color(0.56, 0.62, 0.68)
+) -> ShaderMaterial:
 	var sh := load(TERRAIN_SPLAT_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()
 	if sh != null:
 		mat.shader = sh
-		mat.set_shader_parameter("tex_grass", get_texture("grass"))
-		mat.set_shader_parameter("tex_dirt", get_texture("dirt"))
-		mat.set_shader_parameter("tex_stone", get_texture("bedrock"))
+		mat.set_shader_parameter("tex_grass", get_texture(grass_pat))
+		mat.set_shader_parameter("tex_dirt", get_texture(dirt_pat))
+		mat.set_shader_parameter("tex_stone", get_texture(stone_pat))
+		mat.set_shader_parameter("grass_tint", Vector3(grass_tint.r, grass_tint.g, grass_tint.b))
+		mat.set_shader_parameter("dirt_tint", Vector3(dirt_tint.r, dirt_tint.g, dirt_tint.b))
+		mat.set_shader_parameter("stone_tint", Vector3(stone_tint.r, stone_tint.g, stone_tint.b))
 	return mat
 
 

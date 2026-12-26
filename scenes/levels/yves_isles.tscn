@@ -1,6 +1,6 @@
 [gd_scene load_steps=11 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/hearthshore_plains.gd" id="1_plains_script"]
+[ext_resource type="Script" path="res://scripts/world/yves_isles.gd" id="1_plains_script"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="3_bench"]
 [ext_resource type="PackedScene" path="res://scenes/props/lamp_post.tscn" id="4_lamp_post"]
@@ -33,12 +33,12 @@ shader_parameter/lightning_strength = 0.0
 shader_parameter/lightning_dir = Vector3(0.45, 0.38, -0.8)
 shader_parameter/lightning_color = Color(0.62, 0.89, 1, 1)
 
-[sub_resource type="Sky" id="Sky_hearthshore"]
+[sub_resource type="Sky" id="Sky_yves"]
 sky_material = SubResource("ShaderMaterial_ominous_sky")
 
-[sub_resource type="Environment" id="Environment_hearthshore"]
+[sub_resource type="Environment" id="Environment_yves"]
 background_mode = 2
-sky = SubResource("Sky_hearthshore")
+sky = SubResource("Sky_yves")
 ambient_light_source = 2
 ambient_light_color = Color(0.16, 0.24, 0.34, 1)
 ambient_light_energy = 0.68
@@ -56,11 +56,11 @@ fog_depth_curve = 1.0
 fog_depth_begin = 14.0
 fog_depth_end = 74.0
 
-[node name="HearthshorePlains" type="Node3D"]
+[node name="YvesIsles" type="Node3D"]
 script = ExtResource("1_plains_script")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_hearthshore")
+environment = SubResource("Environment_yves")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.906308, 0.191889, -0.376572, 0, 0.891007, 0.45399, 0.422618, 0.411455, -0.807526, 0, 24, 0)
