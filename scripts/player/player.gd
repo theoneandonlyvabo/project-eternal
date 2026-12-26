@@ -246,6 +246,7 @@ var _attack_acuity_gain: float = 5.5
 var _attack_lunge_speed: float = 0.0
 var _attack_is_heavy: bool = false
 var _attack_hand_mode: String = "main" # "main" | "off" | "both"
+var _attack_trail_started: bool = false
 var _attack_hit_targets: Array[int] = []
 var _combo_window_ticks: int = 0
 var _offhand_combo_step: int = 0
@@ -1203,8 +1204,9 @@ func _physics_process(delta: float) -> void:
 			if _anim_ctrl:
 				_anim_ctrl.abort_full_action(0.14)
 
-	# Execute Roll on buffered B-tap (cancels attack recovery cleanly on cancel_tick and breaks out of guard block — zero stamina gating!)
-	var can_roll_cancel := _attack_tick < 0 or _attack_tick >= _attack_cancel_tick
+	# Execute Roll on buffered B-tap (cancels attack recovery cleanly at IASA cancel window and breaks out of guard block — zero stamina gating!)
+	var pacing_roll_ok := _anim_ctrl != null and _anim_ctrl.is_attack_pacing_active() and _anim_ctrl.is_attack_past_cancel()
+	var can_roll_cancel := _attack_tick < 0 or pacing_roll_ok or _attack_tick >= _attack_cancel_tick
 	if _buffered_roll_ticks > 0 and on_floor and not _is_rolling and _action_lock_ticks <= 0 and can_roll_cancel:
 		_buffered_roll_ticks = 0
 		_attack_tick = -1
@@ -1279,42 +1281,49 @@ func _physics_process(delta: float) -> void:
 		if _pending_spell_ticks == 0:
 			_spawn_arcane_bolt()
 
-	# Active full-body weapon attack (Elden Ring commitment + direct ActionXFade combo chain + move-cancel tail!)
+	# Active full-body weapon attack (Sakurai 4-Phase Pacing: Frame-1 Snap -> Coil -> Explosive Strike -> Follow-Through Hold -> IASA Cancels)
 	if _attack_tick >= 0:
 		_is_guarding = false
 		_attack_tick += 1
 
-		# Continuous windup steering toward live L3 input (or Lock-On target)
-		var aim_yaw := _get_attack_aim_yaw()
-		if _attack_tick < _attack_active_start:
-			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(20.0 * delta, 0.0, 1.0))
-		elif _attack_tick <= _attack_active_end:
-			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.5 * delta, 0.0, 1.0))
+		var use_sakurai := _anim_ctrl != null and _anim_ctrl.is_attack_pacing_active()
+		var phase := _anim_ctrl.get_attack_phase() if use_sakurai else ""
+		var in_windup := (phase == "snap" or phase == "windup") if use_sakurai else (_attack_tick < _attack_active_start)
+		var in_active := _anim_ctrl.is_attack_in_active_window() if use_sakurai else (_attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end)
+		var past_cancel := _anim_ctrl.is_attack_past_cancel() if use_sakurai else (_attack_tick >= _attack_cancel_tick)
+		var past_move_cancel := _anim_ctrl.is_attack_past_move_cancel() if use_sakurai else (_attack_tick >= _attack_move_cancel_tick)
+		var past_unlock := _anim_ctrl.is_attack_past_unlock() if use_sakurai else (_attack_tick >= _attack_total_ticks)
 
-		# Emit Weapon Slash Trail ribbon across active blade sweep window!
-		var trail_start := maxi(1, _attack_active_start - 1)
-		if _attack_tick == trail_start:
-			_begin_slash_trails_for_current_attack()
-		elif _attack_tick == _attack_active_end + 1:
+		# Continuous windup steering toward live L3 input (or Lock-On target); locked crisp during follow-through hold!
+		var aim_yaw := _get_attack_aim_yaw()
+		if in_windup:
+			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(22.0 * delta, 0.0, 1.0))
+		elif in_active:
+			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.0 * delta, 0.0, 1.0))
+
+		# Lock Weapon Slash Trail ribbon strictly to the real active strike window (zero early/late ghost trails!)
+		if in_active:
+			if not _attack_trail_started:
+				_attack_trail_started = true
+				_begin_slash_trails_for_current_attack()
+			_check_blade_sweep_hits(_attack_damage, _attack_acuity_gain)
+		elif _attack_trail_started:
 			_end_slash_trails()
 
-		if _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end:
-			_check_blade_sweep_hits(_attack_damage, _attack_acuity_gain)
-
-		# Carry entry momentum into forward step-in lunge rather than braking to a dead stop
+		# Sakurai Kinetic Lunge Curve: compact coil step-in -> explosive active surge -> decisive boot-plant on follow-through!
 		var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
-		if _attack_tick < _attack_active_start - 3:
-			velocity.x = lerpf(velocity.x, fwd.x * maxf(1.4, _attack_lunge_speed * 0.48), clampf(6.5 * delta, 0.0, 1.0))
-			velocity.z = lerpf(velocity.z, fwd.z * maxf(1.4, _attack_lunge_speed * 0.48), clampf(6.5 * delta, 0.0, 1.0))
-		elif _attack_tick <= _attack_active_end:
-			velocity.x = lerpf(velocity.x, fwd.x * _attack_lunge_speed, clampf(13.0 * delta, 0.0, 1.0))
-			velocity.z = lerpf(velocity.z, fwd.z * _attack_lunge_speed, clampf(13.0 * delta, 0.0, 1.0))
+		if in_windup:
+			velocity.x = lerpf(velocity.x, fwd.x * maxf(1.3, _attack_lunge_speed * 0.42), clampf(7.0 * delta, 0.0, 1.0))
+			velocity.z = lerpf(velocity.z, fwd.z * maxf(1.3, _attack_lunge_speed * 0.42), clampf(7.0 * delta, 0.0, 1.0))
+		elif in_active:
+			velocity.x = lerpf(velocity.x, fwd.x * (_attack_lunge_speed * 1.12), clampf(15.0 * delta, 0.0, 1.0))
+			velocity.z = lerpf(velocity.z, fwd.z * (_attack_lunge_speed * 1.12), clampf(15.0 * delta, 0.0, 1.0))
 		else:
-			velocity.x = lerpf(velocity.x, 0.0, clampf(9.5 * delta, 0.0, 1.0))
-			velocity.z = lerpf(velocity.z, 0.0, clampf(9.5 * delta, 0.0, 1.0))
+			velocity.x = lerpf(velocity.x, 0.0, clampf(11.5 * delta, 0.0, 1.0))
+			velocity.z = lerpf(velocity.z, 0.0, clampf(11.5 * delta, 0.0, 1.0))
 
-		# 1. Elden Ring Combo-Chain Cancel: at cancel_tick, immediately crossfade DIRECTLY into buffered combo!
-		if on_floor and _attack_tick >= _attack_cancel_tick and not _buffered_attack_type.is_empty():
+		# 1. IASA Combo-Chain Cancel: right after follow-through impact pose registers, crossfade cleanly into next swing!
+		if on_floor and past_cancel and not _buffered_attack_type.is_empty():
 			var next_atk := _buffered_attack_type
 			_buffered_attack_type = ""
 			_buffered_attack_ticks = 0
@@ -1335,20 +1344,23 @@ func _physics_process(delta: float) -> void:
 				_update_hitbox_visuals()
 				return
 
-		# 2. Elden Ring Move-Cancel Tail: pushing movement during trailing recovery smoothly walks out of stance!
-		if on_floor and _attack_tick >= _attack_move_cancel_tick and move_strength > 0.28:
+		# 2. IASA Move-Cancel Tail: pushing movement during trailing recovery smoothly walks out of stance!
+		if on_floor and past_move_cancel and move_strength > 0.28:
 			_attack_tick = -1
 			_end_slash_trails()
 			_combo_window_ticks = COMBO_CHAIN_WINDOW_TICKS
 			if _anim_ctrl:
 				_anim_ctrl.abort_full_action(0.14)
-		elif _attack_tick >= _attack_total_ticks:
+		elif past_unlock:
+			# Unlock controls while letting the remaining graceful follow-through return-to-idle tail finish naturally!
 			_attack_tick = -1
 			_end_slash_trails()
 			_combo_window_ticks = COMBO_CHAIN_WINDOW_TICKS
 		else:
 			move_and_slide()
 			_update_locomotion_blend(delta, Vector3(velocity.x, 0.0, velocity.z), false, false, false)
+			if use_sakurai and _attack_trail_started and not _anim_ctrl.is_attack_in_active_window():
+				_end_slash_trails()
 			_update_camera(delta, false)
 			_update_hitbox_visuals()
 			return
@@ -2647,6 +2659,7 @@ func _begin_slash_trails_for_current_attack() -> void:
 
 
 func _end_slash_trails() -> void:
+	_attack_trail_started = false
 	if _main_slash_trail:
 		_main_slash_trail.end_swing()
 	if _off_slash_trail:
@@ -2882,7 +2895,7 @@ func _trigger_main_hand_normal() -> bool:
 
 	# Steer toward live L3 input direction (or Lock-On target; neutral stick keeps current facing)
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.78)
 
 	# A. 1H Melee & Magic 1H (UAL2 4-hit arcade-snappy, weighty chain: Regular_A -> Regular_B -> Regular_C -> Sword_Dash!)
 	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
@@ -2966,30 +2979,39 @@ func _trigger_main_hand_normal() -> bool:
 		velocity.z = lerpf(velocity.z, aim_fwd.z * 2.2, 0.55)
 
 	if _combo_step == 1:
-		_upper_action_ticks = 14
-		_pending_hit_ticks = 6
+		_upper_action_ticks = 11
+		_pending_hit_ticks = 4
 		_pending_hit_damage = 14.0 * dmg_mult
 		_pending_hit_acuity = 4.5
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
-			_anim_ctrl.play_upper_action(&"UAL/Punch_Jab", 1.22, 0.08, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Jab", 1.18, 0.16)
+			if not est.is_empty():
+				_pending_hit_ticks = maxi(2, int(est["active_start"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 4, int(est["cancel_tick"]))
 	elif _combo_step == 2:
-		_upper_action_ticks = 17
-		_pending_hit_ticks = 7
+		_upper_action_ticks = 15
+		_pending_hit_ticks = 6
 		_pending_hit_damage = 19.0 * dmg_mult
 		_pending_hit_acuity = 5.2
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
 			var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
-			_anim_ctrl.play_upper_action(hook_clip, 1.18, 0.07, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.16, 0.16)
+			if not est.is_empty():
+				_pending_hit_ticks = maxi(3, int(est["active_start"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
 	else:
-		_upper_action_ticks = 17
-		_pending_hit_ticks = 7
+		_upper_action_ticks = 15
+		_pending_hit_ticks = 5
 		_pending_hit_damage = 22.0 * dmg_mult
 		_pending_hit_acuity = 5.8
 		_pending_hit_is_heavy = true
 		if _anim_ctrl:
-			_anim_ctrl.play_upper_action(&"UAL/Punch_Cross", 1.10, 0.08, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Cross", 1.08, 0.18)
+			if not est.is_empty():
+				_pending_hit_ticks = maxi(3, int(est["active_start"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
 	return true
 
 
@@ -3016,7 +3038,7 @@ func _trigger_main_hand_power() -> bool:
 	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.78)
 
 	if drawn_sword and grip == "1h":
 		_combo_step = 0
@@ -3036,12 +3058,12 @@ func _trigger_main_hand_power() -> bool:
 		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 46, 14, 22, 32, 38, base_dmg * 1.58 * dmg_mult, 8.0, 4.5, spd, true)
 		return true
 
-	# Fluid Upper-Body Unarmed Heavy Hook (UAL2/Melee_Hook_Full)
+	# Fluid Upper-Body Unarmed Heavy Hook (UAL2/Melee_Hook_Full — Sakurai 4-phase snap + haymaker follow-through)
 	_combo_step = 0
 	_upper_is_punch = true
 	_upper_move_mult = 0.60
-	_upper_action_ticks = 21
-	_pending_hit_ticks = 8
+	_upper_action_ticks = 19
+	_pending_hit_ticks = 7
 	_pending_hit_damage = 28.0 * dmg_mult
 	_pending_hit_acuity = 6.2
 	_pending_hit_is_heavy = true
@@ -3050,7 +3072,10 @@ func _trigger_main_hand_power() -> bool:
 	velocity.z = lerpf(velocity.z, aim_fwd.z * 3.0, 0.55)
 	if _anim_ctrl:
 		var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
-		_anim_ctrl.play_upper_action(hook_clip, 0.96, 0.08, 0.18)
+		var est := _anim_ctrl.play_upper_attack_action(hook_clip, 0.96, 0.20)
+		if not est.is_empty():
+			_pending_hit_ticks = maxi(4, int(est["active_start"]))
+			_upper_action_ticks = maxi(_pending_hit_ticks + 7, int(est["cancel_tick"]))
 	return true
 
 
@@ -3075,7 +3100,7 @@ func _trigger_offhand_attack() -> bool:
 	var off_dmg_mult := dmg_mult * (off_upg / maxf(0.1, main_upg))
 
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.65)
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.78)
 
 	# A. PAIRED POWERSTANCE (matched 1H weapon class in both hands!)
 	if is_powerstancing_drawn():
@@ -3126,10 +3151,17 @@ func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: in
 	_attack_lunge_speed = lunge
 	_attack_is_heavy = is_heavy
 	_attack_hand_mode = hand_mode
+	_attack_trail_started = false
 	_attack_hit_targets.clear()
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
-		_anim_ctrl.play_full_action(anim_name, anim_spd, 0.10, 0.16)
+		var est := _anim_ctrl.play_attack_action(anim_name, anim_spd, 0.22)
+		if not est.is_empty():
+			_attack_active_start = int(est["active_start"])
+			_attack_active_end = int(est["active_end"])
+			_attack_cancel_tick = int(est["cancel_tick"])
+			_attack_move_cancel_tick = int(est["move_cancel_tick"])
+			_attack_total_ticks = int(est["total_ticks"])
 
 
 func get_blade_pill_world_segment() -> Dictionary:
