@@ -17,10 +17,10 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - **Main Isle (`3` → `7`, ~`310×270m`)**: Coastal valley hamlet, broken Gothic Chapel & isolated house (`3`–`4`) where [[The Island Keeper]] (elderly envoy of [[Theron]], guarding the island from [[The Crater]]-linked disasters for 45+ years) explains [[The Crater]], [[Withershards]], and mainland tension under [[Lucian]] before pointing [[Eterna]] toward the bridge-power stone → Twin-Towered Cliffside Gatehouse & subterranean mountain dungeon with mobs, loot, and **puzzles** (`5`) → `44m`-wide shattered-dome **[[Shard Golem]]** cavern (`6`, dashed complex) where the glowing stone reveals itself as the Golem's heart; defeating it yields the **Golem Heart** + `160m` northern cliff shortcut → fortified sealed **Sacred Bridge Gatehouse** (`7`) where [[The Island Keeper]] delivers his final testament (*wasiat*) and literally vanishes before [[Eterna]] crosses the `86m` 6-arch Great Bridge onto [[Hearthshore]] (`8`, **Chapter 1 End**).
 
 ### Heartland: [[Hearthshore]] (`8`–`15`)
-- `8`: Southwest coastal landing (dashed zone, entry from [[Wakeshore]] `7`).
-- `9` & `12`: Large central dashed heartland hub.
+- `8`: Southwest coastal landing (dashed zone, entry from [[Wakeshore]] `7`) → leads into the **wrecked carriage road conflict** (first organic glimpse of the royal regime).
+- `9` & `12`: Large central dashed heartland hub (houses **Major City Contact `Person X`** from [[The Island Keeper]]'s testament, distinct from [[Claude]]).
 - `10`: South-central dashed zone.
-- `11`: Southeast coastal peninsula (dashed zone).
+- `11`: Southeast coastal peninsula (dashed zone) — **[[Theron]] Seal Node #1** *(vertex 1 of the 3-node triangle seal)*.
 - `13`: West-central crossroads.
 - `14`: Western dashed zone.
 - `15`: Far-west peninsula.
@@ -29,9 +29,9 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 ### Central Borderlands, [[Greymore]] & [[The Crater]] (`16`–`20`)
 - `16`: Southern neck/gate approach to [[Citadel of Solvar]] (chokepoint bordering [[Hearthshore]] & [[Greymore]]).
 - `17`: Eastern [[Greymore]] approach.
-- `18`: Central [[Greymore]] dashed zone.
+- `18`: Central [[Greymore]] dashed zone (commanded by [[Lucian]]'s formidable "Holy Knight" military subordinate).
 - `19`: Southwest [[Greymore]].
-- `20`: **[[The Crater]]** basin (at the tri-border of [[Hearthshore]], [[Greymore]], and [[Wyrmreach]]).
+- `20`: **[[The Crater]]** basin (at the tri-border of [[Hearthshore]], [[Greymore]], and [[Wyrmreach]]) — compact surface lore landmark hiding a **deep, branching subterranean dungeon** (no mandatory main boss).
 
 ### Northern Mountains: [[Wyrmreach]] (`21`–`26`)
 - `21`: Southeast mountain pass entry from [[Greymore]].
@@ -42,12 +42,12 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `26`: Far-northeast headland dashed zone (adjacent to a small offshore islet).
 
 ### Eastern Front & Offshore Strongholds (`27`–`31`)
-- `27`: Eastern [[Greymore]] (with an unnumbered dashed northeast peninsula).
+- `27`: Eastern [[Greymore]] (with an unnumbered dashed northeast peninsula) — **[[Theron]] Seal Node #2** *(vertex 2 of the 3-node triangle seal, spanning `27`–`28`)*.
 - `28`: Southeast [[Greymore]] dashed zone.
-- `29` → `30`: **[[Greymark]]** (north landing `29` → central dashed stronghold `30`).
-- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone; holds prisoner **[[Viscount Mordaunt|Mordaunt]]**, whose release triggers his escape to northern [[Hearthshore]]).
+- `29` → `30`: **[[Greymark]]** (north landing `29` → central dashed stronghold `30`) — **[[Theron]] Seal Node #3** *(final vertex of the triangle)*, defended by **[[Vermillion]]** (*"You don't know what you're doing."*).
+- `31`: **[[Greyhold]]** (eastern prison island, full dashed zone) — mandatory post-seal mission to **rescue [[Eterna]]'s captured friend** before marching on [[Citadel of Solvar]] (also holds optional prisoner **[[Viscount Mordaunt|Mordaunt]]**, whose release triggers his escape to northern [[Hearthshore]]).
 
-### Endgame: [[Citadel of Solvar]] & [[Oldspire]] (`32`–`34`)
+### Endgame: [[Citadel of Solvar]] & [[Oldspire|Oathspire]] (`32`–`34`)
 - `32`: Inner southern approach into [[Citadel of Solvar]] (beyond `16`).
-- `33`: Central [[Citadel of Solvar]] dashed throne zone ([[Lucian]] penultimate boss).
-- `34`: **[[Oldspire]]** (sealed northeast golden island — [[Theron]] & [[Eterna|Older Eterna]] finale).
+- `33`: Central [[Citadel of Solvar]] dashed throne zone — **[[Lucian]]** boss fight (*Morgott*-style conjured weapons → 50% HP hellscape; defeating him shatters the entire grand-kingdom illusion, revealing the hidden doorway to [[Oldspire|Oathspire]]).
+- `34`: **[[Oldspire|Oathspire]]** (sealed northeast golden island — **[[Theron]]** pocket-dimension fight & **[[Eterna|Older Eterna]]** true final boss).

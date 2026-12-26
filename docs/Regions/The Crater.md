@@ -12,6 +12,9 @@ aliases: [The Grater]
 - Its lingering power radiates anomalies outward — even linking to distant [[Wakeshore]], which continuously suffers disasters because of it (explained by [[The Island Keeper]]).
 - Direct catalyst for [[Eterna]] accidentally gaining godlike power and falling into [[The Time Loop]], as well as the scattering of [[Withershards]].
 
+## Exploration & Level Design Role
+- **Compact Surface, Deep Branching Dungeon (Node `20`)**: Functions primarily as a **major lore landmark** rather than a boss-rush arena — relatively **compact on the surface**, yet opening downward into a **deep, branching subterranean dungeon** built for dense exploration and discovery.
+
 ## Borders & Visuals
 - Borders [[Hearthshore]], [[Greymore]], and [[Wyrmreach]].
 - Palette: Charcoal/obsidian terrain with an ominous, surreal sky (see [[VISUAL_STYLE]]).
