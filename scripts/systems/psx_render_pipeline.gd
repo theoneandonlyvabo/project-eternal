@@ -8,9 +8,12 @@ extends CanvasLayer
 #        - No PBR specular/metallic/normal/clearcoat/rim (forces Gouraud SHADING_MODE_PER_VERTEX + SPECULAR_DISABLED + NEAREST)
 #        - No HDR bloom/glow, no SSAO/SSIL/SSR/SDFGI, no Sky IBL ambient, no Filmic/ACES tonemap (forces TONE_MAPPER_LINEAR)
 #        - No MSAA / Screen-Space AA
-#   2. DEFAULT TO NATIVE RESOLUTION (razor-sharp low-poly edges + crisp Nearest PSX textures, just like ULTRAKILL!)
-#   3. Optional F6 toggle cycles screen-space PSX downscale/dither overlay strictly beneath UI layers (>= 8):
-#        NATIVE (default OFF) -> CRISP 360p -> RETRO 270p -> RAW 240p
+#   2. DEFAULT = AUTHENTIC PS1 CRISP 360p (640x360, 15-bit RGB555 + 4x4 Bayer dither, subtle GTE vertex snap)
+#      Refs: pwnisher "100% Accurate PS1 Graphics", Jaybee "Overview of PS1 Aesthetics", Punga Godot 4 PS1/VHS.
+#   3. F6 / Pause Menu cycles the screen-space pass strictly beneath UI layers (>= 8):
+#        PS1 CRISP 360p (default) -> PS1 CLASSIC 270p -> PS1 RAW 240p -> NATIVE (OFF)
+#   4. Vertex snap is a project shader global (`psx_vertex_snap`, see psx_vertex_snap.gdshaderinc)
+#      so every PSX shader (world shapes, terrain splat, grass, surface) updates live per preset.
 
 signal preset_changed(preset_id: String, preset_label: String)
 
@@ -19,10 +22,48 @@ const PSX_WORLD_SHAPE_SHADER_PATH := "res://assets/shaders/psx_world_shape.gdsha
 const EDGE_SHADOW_STRENGTH := 0.38
 const EDGE_SHADOW_WIDTH := 0.44
 
+const VERTEX_SNAP_GLOBAL := &"psx_vertex_snap"
+
 const PRESETS: Array[Dictionary] = [
 	{
+		"id": "ps1_crisp_360p",
+		"label": "PS1 CRISP 360p · 15-BIT",
+		"enabled": true,
+		"virtual_height": 360.0,
+		"color_levels": 32.0, # RGB555 = 32 levels per channel
+		"dither_strength": 0.56,
+		"contrast": 1.04,
+		"saturation": 1.05,
+		"shadow_crush": 0.010,
+		"vertex_snap": 320.0,
+	},
+	{
+		"id": "ps1_classic_270p",
+		"label": "PS1 CLASSIC 270p",
+		"enabled": true,
+		"virtual_height": 270.0,
+		"color_levels": 24.0,
+		"dither_strength": 0.70,
+		"contrast": 1.08,
+		"saturation": 1.06,
+		"shadow_crush": 0.026,
+		"vertex_snap": 220.0,
+	},
+	{
+		"id": "ps1_raw_240p",
+		"label": "PS1 RAW 240p",
+		"enabled": true,
+		"virtual_height": 240.0,
+		"color_levels": 16.0,
+		"dither_strength": 0.85,
+		"contrast": 1.10,
+		"saturation": 1.08,
+		"shadow_crush": 0.032,
+		"vertex_snap": 160.0,
+	},
+	{
 		"id": "native",
-		"label": "NATIVE · PURE PSX",
+		"label": "NATIVE · NO FILTER",
 		"enabled": false,
 		"virtual_height": 0.0,
 		"color_levels": 256.0,
@@ -30,39 +71,7 @@ const PRESETS: Array[Dictionary] = [
 		"contrast": 1.0,
 		"saturation": 1.0,
 		"shadow_crush": 0.0,
-	},
-	{
-		"id": "crisp_360p",
-		"label": "CRISP 360p (640x360)",
-		"enabled": true,
-		"virtual_height": 360.0,
-		"color_levels": 28.0,
-		"dither_strength": 0.55,
-		"contrast": 1.08,
-		"saturation": 1.06,
-		"shadow_crush": 0.022,
-	},
-	{
-		"id": "retro_270p",
-		"label": "RETRO 270p (480x270)",
-		"enabled": true,
-		"virtual_height": 270.0,
-		"color_levels": 20.0,
-		"dither_strength": 0.72,
-		"contrast": 1.10,
-		"saturation": 1.08,
-		"shadow_crush": 0.028,
-	},
-	{
-		"id": "raw_240p",
-		"label": "RAW 240p (15-BIT PSX)",
-		"enabled": true,
-		"virtual_height": 240.0,
-		"color_levels": 16.0,
-		"dither_strength": 0.85,
-		"contrast": 1.12,
-		"saturation": 1.08,
-		"shadow_crush": 0.032,
+		"vertex_snap": 0.0,
 	},
 ]
 
@@ -78,7 +87,7 @@ func _ready() -> void:
 	_world_shape_shader = load(PSX_WORLD_SHAPE_SHADER_PATH) as Shader
 	_enforce_crisp_viewport_aa()
 	_build_overlay()
-	apply_preset_index(0, false) # Default: NATIVE · PURE PSX (no forced screen-blur filter!)
+	apply_preset_index(0, false) # Default: PS1 CRISP 360p · 15-bit + Bayer dither + vertex snap
 
 	# Enforce Pure PSX lighting globally on all existing & dynamically spawned nodes!
 	var tree := get_tree()
@@ -316,6 +325,7 @@ func apply_preset_index(idx: int, emit_signal_flag: bool = true) -> void:
 		_mat.set_shader_parameter("contrast", float(p["contrast"]))
 		_mat.set_shader_parameter("saturation", float(p["saturation"]))
 		_mat.set_shader_parameter("shadow_crush", float(p["shadow_crush"]))
+	RenderingServer.global_shader_parameter_set(VERTEX_SNAP_GLOBAL, float(p["vertex_snap"]))
 	if emit_signal_flag:
 		preset_changed.emit(str(p["id"]), str(p["label"]))
 
@@ -330,6 +340,10 @@ func get_preset_label() -> String:
 
 func is_psx_pass_enabled() -> bool:
 	return bool(PRESETS[_preset_index]["enabled"])
+
+
+func get_vertex_snap() -> float:
+	return float(PRESETS[_preset_index]["vertex_snap"])
 
 
 func get_shader_param(param_name: String) -> Variant:

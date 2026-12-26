@@ -266,7 +266,7 @@ func _get_psx_preset_label() -> String:
 	var pipe := get_node_or_null("/root/PsxRenderPipeline")
 	if pipe != null and pipe.has_method("get_preset_label"):
 		return str(pipe.get_preset_label())
-	return "Native PSX"
+	return "PS1 CRISP 360p"
 
 
 func _cycle_psx_preset() -> void:

@@ -718,7 +718,7 @@ func _build_terrain_fast(parent: Node3D) -> void:
 		Color(0.84, 0.88, 0.90),
 		"psx_mossy_cobble",
 		Color(1.66, 1.60, 1.44),
-		0.34
+		0.26 # 128x128 PS1 ground textures -> ~3.8m tile (~33 texels/m, matches 360p screen density)
 	))
 
 	var body := StaticBody3D.new()

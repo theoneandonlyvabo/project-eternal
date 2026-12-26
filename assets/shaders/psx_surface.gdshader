@@ -3,7 +3,9 @@ render_mode vertex_lighting, specular_disabled, cull_back;
 
 // ETERNAFALL — Reusable ULTRAKILL / PSX Low-Poly Surface Shader (GL Compatibility)
 // Crisp Nearest albedo sampling, flat/vertex lighting, zero glossy plastic specular,
-// optional subtle clip-space vertex snapping (default 0.0 = off for long RPG comfort).
+// PS1 clip-space vertex snapping follows the global `psx_vertex_snap` preset (0 = off).
+
+#include "res://assets/shaders/psx_vertex_snap.gdshaderinc"
 
 uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
@@ -17,12 +19,9 @@ uniform float emission_energy : hint_range(0.0, 8.0) = 0.0;
 
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
-	if (vertex_snap_res > 1.0) {
-		vec4 clip_pos = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-		vec2 snap_grid = vec2(vertex_snap_res * 1.7778, vertex_snap_res);
-		clip_pos.xy = floor((clip_pos.xy / max(clip_pos.w, 0.001)) * snap_grid + 0.5) / snap_grid * clip_pos.w;
-		POSITION = clip_pos;
-	}
+	// Per-material override (> 1.0) wins; otherwise follow the global PsxRenderPipeline preset snap.
+	float snap_res = vertex_snap_res > 1.0 ? vertex_snap_res : psx_vertex_snap;
+	POSITION = psx_snap_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), snap_res, VIEWPORT_SIZE);
 }
 
 void fragment() {

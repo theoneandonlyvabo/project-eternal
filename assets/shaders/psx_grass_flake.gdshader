@@ -6,6 +6,8 @@ render_mode vertex_lighting, specular_disabled, cull_disabled;
 // via oversized bounding UVs (-0.5,1), (1.5,1), (0.5,-1), with 30 TPS rolling wind waves and radial
 // player-parting bend when Eterna walks/rolls through tall Elden Ring meadows (ref: ozHPii3C9AU).
 
+#include "res://assets/shaders/psx_vertex_snap.gdshaderinc"
+
 uniform sampler2D flake_texture : source_color, filter_nearest, repeat_disable;
 uniform float alpha_scissor : hint_range(0.1, 0.9) = 0.42;
 uniform float wind_strength : hint_range(0.0, 0.4) = 0.14;
@@ -58,6 +60,9 @@ void vertex() {
 		1.0 / max(length(MODEL_MATRIX[2].xyz), 0.05)
 	);
 	VERTEX += local_push * inv_scale;
+	// POSITION must be written unconditionally (Godot leaves it undefined in untaken branches);
+	// psx_snap_clip() passes the clip position through untouched when snap is off.
+	POSITION = psx_snap_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), psx_vertex_snap, VIEWPORT_SIZE);
 }
 
 void fragment() {

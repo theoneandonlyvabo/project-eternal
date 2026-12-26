@@ -157,7 +157,7 @@ static func make_terrain_splat_material(
 	stone_tint: Color = Color(0.84, 0.88, 0.90),
 	pavement_pat: String = "psx_mossy_cobble",
 	pavement_tint: Color = Color(1.66, 1.60, 1.44),
-	uv_scale: float = 0.34
+	uv_scale: float = 0.26
 ) -> ShaderMaterial:
 	var sh := load(TERRAIN_SPLAT_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()
@@ -261,23 +261,23 @@ static func _qcol(c: Color, _x: int = 0, _y: int = 0) -> Color:
 
 
 static func _gen_mossy_ashlar_stone() -> ImageTexture:
-	# 32x32 low-internal-contrast painterly stone masonry (world block budget, calm under Nearest + Zero AA!)
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in range(32):
-		var row_idx := y / 8
-		var ly := y % 8
-		var row_off := 8 if (row_idx % 2 == 1) else 0
-		for x in range(32):
-			var sx := (x + row_off) % 32
-			var col_idx := sx / 16
-			var lx := sx % 16
-			var is_mortar := (ly == 0 or lx == 0)
-			var is_shadow_seam := (ly == 7 or lx == 15)
-			var is_bevel_hi := (ly == 1 or lx == 1) and not is_mortar
+	# 64x64 PS1 masonry fallback (4 courses x 2 blocks, 2px mortar, bevel + seam shading)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		var row_idx := y / 16
+		var ly := y % 16
+		var row_off := 16 if (row_idx % 2 == 1) else 0
+		for x in range(64):
+			var sx := (x + row_off) % 64
+			var col_idx := sx / 32
+			var lx := sx % 32
+			var is_mortar := (ly <= 1 or lx <= 1)
+			var is_shadow_seam := (ly >= 14 or lx >= 30)
+			var is_bevel_hi := (ly == 2 or lx == 2) and not is_mortar
 
 			var block_warm := (_hash(col_idx, row_idx, 11) - 0.5) * 0.07
 			var block_val := 0.80 + (_hash(col_idx, row_idx, 23) - 0.5) * 0.11
-			var grain := (_hash(x, y, 29) - 0.5) * 0.06
+			var grain := (_hash(x / 2, y / 2, 29) - 0.5) * 0.05 + (_hash(x, y, 31) - 0.5) * 0.03
 			var c := Color(
 				block_val + grain + block_warm * 0.5,
 				block_val + grain + block_warm * 0.2,
@@ -289,38 +289,41 @@ static func _gen_mossy_ashlar_stone() -> ImageTexture:
 				c = Color(c.r * 0.78, c.g * 0.80, c.b * 0.83)
 			elif is_bevel_hi:
 				c = Color(c.r * 1.08, c.g * 1.06, c.b * 1.03)
+			# Hairline crack through some blocks
+			if not is_mortar and _hash(col_idx, row_idx, 97) > 0.6 and absi(lx - 8 - ly) == 0:
+				c = Color(c.r * 0.74, c.g * 0.76, c.b * 0.80)
 
-			var moss_n := _hash(x / 2, y / 2, 71)
-			if (ly <= 1 or ly >= 7) and moss_n > 0.78:
-				c = c.lerp(Color(0.64, 0.70, 0.56), 0.28)
+			var moss_n := _hash(x / 3, y / 3, 71)
+			if (ly <= 3 or ly >= 13) and moss_n > 0.76:
+				c = c.lerp(Color(0.64, 0.70, 0.56), 0.30)
 
 			img.set_pixel(x, y, _qcol(c, x, y))
 	return ImageTexture.create_from_image(img)
 
 
 static func _gen_weathered_flagstone() -> ImageTexture:
-	# 32x32 low-internal-contrast weathered flagstones (world block budget, anti-shimmer!)
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in range(32):
-		var ty := y / 16
-		var ly := y % 16
-		var off := 8 if (ty == 1) else 0
-		for x in range(32):
-			var sx := (x + off) % 32
-			var tx := sx / 16
-			var lx := sx % 16
-			var is_grout := (ly == 0 or lx == 0 or (ly == 8 and tx == 0))
-			var is_edge_dark := (ly == 15 or lx == 15)
-			var is_edge_hi := (ly == 1 or lx == 1) and not is_grout
+	# 64x64 PS1 weathered flagstone fallback (2x2 offset slabs, mossy grout)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		var ty := y / 32
+		var ly := y % 32
+		var off := 16 if (ty == 1) else 0
+		for x in range(64):
+			var sx := (x + off) % 64
+			var tx := sx / 32
+			var lx := sx % 32
+			var is_grout := (ly <= 1 or lx <= 1 or (ly >= 16 and ly <= 17 and tx == 0))
+			var is_edge_dark := (ly >= 30 or lx >= 30)
+			var is_edge_hi := (ly == 2 or lx == 2) and not is_grout
 
 			var tile_base := 0.80 + (_hash(tx, ty, 3) - 0.5) * 0.10
 			var warm_bias := (_hash(tx, ty, 37) - 0.5) * 0.06
-			var blotch := (_hash(x / 2, y / 2, 19) - 0.5) * 0.07
+			var blotch := (_hash(x / 4, y / 4, 19) - 0.5) * 0.07 + (_hash(x, y, 21) - 0.5) * 0.03
 			var v := tile_base + blotch
 			var c := Color(v + warm_bias * 0.5, v + warm_bias * 0.25, v - warm_bias * 0.3)
 
 			if is_grout:
-				var mossy := _hash(x / 2, y / 2, 61) > 0.45
+				var mossy := _hash(x / 3, y / 3, 61) > 0.45
 				c = Color(0.46, 0.53, 0.44) if mossy else Color(0.48, 0.50, 0.53)
 			elif is_edge_dark:
 				c = Color(c.r * 0.80, c.g * 0.82, c.b * 0.84)
@@ -332,30 +335,30 @@ static func _gen_weathered_flagstone() -> ImageTexture:
 
 
 static func _gen_carved_ruin_steps() -> ImageTexture:
-	# 32x32 low-internal-contrast ancient carved stone steps (world block budget, anti-shimmer!)
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in range(32):
-		var slab_y := y % 8
-		var slab_row := y / 8
-		for x in range(32):
-			var seam_x := ((x + slab_row * 10) % 16) == 0
-			var border_x := (x == 0 or x == 31)
-			var grain := (_hash(x, y, 83) - 0.5) * 0.065
-			var warm := (_hash(slab_row, x / 8, 13) - 0.5) * 0.055
+	# 64x64 PS1 carved stone steps fallback (4 treads, offset slab seams, lit nosing + shadowed riser)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		var slab_y := y % 16
+		var slab_row := y / 16
+		for x in range(64):
+			var seam_x := ((x + slab_row * 20) % 32) <= 1
+			var border_x := (x <= 1 or x >= 62)
+			var grain := (_hash(x / 2, y / 2, 83) - 0.5) * 0.05 + (_hash(x, y, 85) - 0.5) * 0.03
+			var warm := (_hash(slab_row, x / 16, 13) - 0.5) * 0.055
 			var v := 0.80 + grain
 			var c := Color(v + warm * 0.5, v + warm * 0.25, v - warm * 0.25)
 
 			if border_x or seam_x:
 				c = Color(0.48, 0.50, 0.53)
-			elif slab_y == 0:
+			elif slab_y <= 1:
 				c = Color(0.50, 0.53, 0.52)
-			elif slab_y == 1:
+			elif slab_y <= 3:
 				c = Color(c.r * 1.08, c.g * 1.07, c.b * 1.04)
-			elif slab_y == 7:
+			elif slab_y >= 13:
 				c = Color(c.r * 0.80, c.g * 0.82, c.b * 0.84)
 
-			if (slab_y <= 1 or seam_x) and _hash(x / 2, y / 2, 59) > 0.82:
-				c = c.lerp(Color(0.62, 0.68, 0.56), 0.24)
+			if (slab_y <= 3 or seam_x) and _hash(x / 3, y / 3, 59) > 0.80:
+				c = c.lerp(Color(0.62, 0.68, 0.56), 0.26)
 
 			img.set_pixel(x, y, _qcol(c, x, y))
 	return ImageTexture.create_from_image(img)

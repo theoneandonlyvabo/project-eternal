@@ -1,17 +1,18 @@
 extends SceneTree
 
-# ETERNAFALL — Photo-Sampled PSX Nature Texture Generator (32x32 World Nearest, Seamless, CLUT-Quantized)
-# Enforces the global PSX texture budget:
-#   - World / environment / simple block & grass flake textures: 32x32 Nearest (balanced anti-shimmer, 4x4 Bayer dither)
-#   - Detailed items (weapons, faces, clothing): max 64x64
+# ETERNAFALL — Photo-Sampled PS1 Nature Texture Generator (128x128 World Nearest, Seamless, 4-bit 16-Color CLUT)
+# Follows authentic PlayStation 1 hardware limits (pwnisher / Jaybee):
+#   - Max PS1 VRAM texture page: 256x256 (atlases/trimsheets/characters)
+#   - Primary world/terrain/architecture surfaces: 128x128 Nearest (4-bit 16-color CLUT, zero mipmaps)
+#   - Small props & micro foliage cards: 32x32 - 64x64 Nearest
 #
 # Run:
 #   godot --headless --path . -s res://tools/generate_psx_nature_textures.gd
 
 const SRC_DIR := "/Users/bytedance/.gemini/antigravity/brain/5bc0ff86-425a-4a21-a768-532a56ce9dcb/.user_uploaded"
 const OUT_DIR := "res://assets/textures/nature"
-const SHEET_OUT := "/Users/bytedance/.gemini/antigravity/brain/5bc0ff86-425a-4a21-a768-532a56ce9dcb/scratch/psx_nature_contact_sheet.png"
-const TEX_SIZE := 32
+const SHEET_OUT := "/Users/bytedance/.gemini/antigravity/brain/ee5cd532-147a-406d-ba27-26893ca037c3/scratch/psx_nature_contact_sheet.png"
+const TEX_SIZE := 128
 const GRASS_FLAKE_SRC := "media_1798213240924_bcf766ac.png"
 
 const BAYER4 := [
@@ -256,18 +257,20 @@ func _initialize() -> void:
 		# 3. Make 100% seamless tileable (exact-period roof grids skip half-shift so tiles never ghost!)
 		var seamless_128: Image = _make_edge_seamless(flattened, 4) if is_exact_grid else _make_seamless_tile(flattened, float(spec.get("blend_sharp", 1.25)))
 
-		# 4. Downscale to authentic PSX 32x32 world resolution (+ gentle painterly pre-smooth)
-		seamless_128.resize(TEX_SIZE, TEX_SIZE, Image.INTERPOLATE_LANCZOS)
-		var base_32 := _apply_periodic_smooth(seamless_128, float(spec.get("pre_smooth", 0.0)) * 0.65)
+		# 4. Keep crisp authentic PS1 128x128 resolution (+ very gentle anti-noise pre-smooth)
+		if seamless_128.get_width() != TEX_SIZE or seamless_128.get_height() != TEX_SIZE:
+			seamless_128.resize(TEX_SIZE, TEX_SIZE, Image.INTERPOLATE_LANCZOS)
+		var base_tex := _apply_periodic_smooth(seamless_128, float(spec.get("pre_smooth", 0.0)) * 0.22)
 
-		# 5. Optional subtle crevice definition (kept at 0.0 for calm anti-shimmer world surfaces)
-		var sharpened := _apply_periodic_unsharp(base_32, float(spec["sharpen"]))
+		# 5. Crisp PS1 tactile surface micro-detail (readable stone cracks, bark furrows, grass blades!)
+		var sharpened := _apply_periodic_unsharp(base_tex, maxf(0.11, float(spec["sharpen"]) * 1.45))
 
 		# 6. Harmonize colors to ETERNAFALL Elden Ring / Ghibli twilight palette
 		var graded := _apply_mood_grade(sharpened, spec)
 
-		# 7. Extract crisp 12..14-color PS1 CLUT palette & apply 4x4 Bayer ordered dithering!
-		var psx_tex := _quantize_ps1_bayer(graded, int(spec["palette_size"]), float(spec["dither"]))
+		# 7. Extract authentic 16-color (4-bit) PS1 CLUT palette!
+		var clut_n := maxi(16, int(spec["palette_size"]))
+		var psx_tex := _quantize_ps1_bayer(graded, clut_n, 0.18)
 
 		var out_path := OUT_DIR + "/psx_" + name_id + ".png"
 		var err := psx_tex.save_png(ProjectSettings.globalize_path(out_path))

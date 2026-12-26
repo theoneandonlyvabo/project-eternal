@@ -10,12 +10,14 @@ render_mode vertex_lighting, specular_disabled, cull_back;
 //   Baked Depth    : COLOR.b carries per-vertex crevice AO, cliff-foot shadow & wet shoreline darkening!
 // Transitions use PSX-snapped organic noise + texture luminance height breakup (zero jagged triangle steps!).
 
+#include "res://assets/shaders/psx_vertex_snap.gdshaderinc"
+
 uniform sampler2D tex_stone : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_dirt : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_pavement : source_color, filter_nearest, repeat_enable;
 
-uniform float uv_scale = 0.34;
+uniform float uv_scale = 0.26;
 uniform vec3 stone_tint : source_color = vec3(0.84, 0.88, 0.90);
 uniform vec3 grass_tint : source_color = vec3(0.84, 0.88, 0.62);
 uniform vec3 dirt_tint : source_color = vec3(0.96, 0.86, 0.72);
@@ -44,6 +46,9 @@ float vnoise(vec2 p) {
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_layers = COLOR;
+	// POSITION must be written unconditionally (Godot leaves it undefined in untaken branches);
+	// psx_snap_clip() passes the clip position through untouched when snap is off.
+	POSITION = psx_snap_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), psx_vertex_snap, VIEWPORT_SIZE);
 }
 
 void fragment() {

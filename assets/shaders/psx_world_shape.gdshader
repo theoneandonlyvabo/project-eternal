@@ -7,6 +7,8 @@ render_mode vertex_lighting, specular_disabled, cull_back;
 // Darkens smoothly toward each face's outer edges & corners in local object space to give
 // authentic PS1 baked architectural depth WITHOUT modern SSAO, shadow maps, or extra geometry.
 
+#include "res://assets/shaders/psx_vertex_snap.gdshaderinc"
+
 uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
 uniform bool use_texture = false;
@@ -30,6 +32,9 @@ void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_nrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_uv = UV;
+	// POSITION must be written unconditionally (Godot leaves it undefined in untaken branches);
+	// psx_snap_clip() passes the clip position through untouched when snap is off.
+	POSITION = psx_snap_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), psx_vertex_snap, VIEWPORT_SIZE);
 }
 
 vec3 sample_triplanar_nearest(vec3 wpos, vec3 wnrm) {
