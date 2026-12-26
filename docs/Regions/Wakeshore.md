@@ -12,7 +12,10 @@ aliases: [Yves Isles]
 3. **The Isolated House ([[The Island Keeper]])**: After defeating several enemies, [[Eterna]] discovers a single isolated house belonging to an unnamed elderly royal envoy sent decades ago by [[Theron]] to watch over [[Wakeshore]] — because the island continuously draws disasters via power linked from [[The Crater]].
    - First lore introduction to **[[The Crater]]**, **[[Withershards]]**, and the **[[Wither Storm]]**.
    - Shocked that someone emerged from the storm after **45 years**, he initially refuses to let [[Eterna]] cross to the mainland, then relents — believing [[Eterna]] is the answer to his prayers as mainland tensions escalate after [[Theron]] vanished and [[Lucian]] seized the throne, and recalling the legend that anyone emerging from the [[Wither Storm]] can endure its power.
-4. **The Dungeon & Bridge Power**: He explains how to cross to the mainland and directs [[Eterna]] into the island dungeon (filled with mobs, loot, and **puzzles**) to retrieve a glowing green stone last seen in the final chamber capable of powering the sealed bridge gate.
+4. **The Dungeon & Bridge Power**: He explains how to cross to the mainland and directs [[Eterna]] into the island dungeon (filled with mobs, loot, and **2 core puzzles**) to retrieve a glowing green stone last seen in the final chamber capable of powering the sealed bridge gate:
+   - **Puzzle A — Escort / Carry (CTF Point A → Point B)**: Transport/escort an objective object from Point A to Point B across the dungeon wing.
+   - **Puzzle B — Symbol / Pattern-Match Door Lock**: Match environmental glyphs/patterns with the door lock mechanism to unlock passage forward.
+   *(Scoped strictly to these 2 puzzles for Dungeon 1.)*
 5. **The [[Shard Golem]] Twist**: Fighting through mobs and puzzles to the final chamber, [[Eterna]] finds the glowing green stone — only for it to awaken as the **[[Shard Golem]]**, forcing [[Eterna]] to defeat it and claim its **heart** (demonstrating how anomalous monsters are powered by [[Withershards]] that imbue into [[Eterna]]'s spirit upon slaying).
 6. **Unsealing the Bridge & Final Testament**: Using the Golem's heart, [[Eterna]] opens the bridge seal to cross to [[Hearthshore]]. Just before crossing, [[The Island Keeper]] approaches, delivers his final testament (*wasiat*), and **literally vanishes** shortly afterward.
 

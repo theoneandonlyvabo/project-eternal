@@ -41,5 +41,5 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 ## Open Decisions
 - Finalize names for Core Skill sub-currency (`[Placeholder: Aspect Core]` in [[Withershards]]), placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`; [[Oldspire]] vs. `Oathspire` variant).
 - Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
-- Break down [[Core Stats]] skill tree nodes (`Attack` / `Defense` / `Arcane` + hybrid bridges), [[Wakeshore]] dungeon puzzles & Wraith enemy spec, and [[The Island Keeper]]'s testament/vanishing.
+- Break down [[Core Stats]] skill tree nodes (`Attack` / `Defense` / `Arcane` + hybrid bridges), [[The Island Keeper]]'s testament/vanishing, and Wakeshore NPC/magic onboarding.
 - Deferred until after [[Wakeshore]] vertical slice: Audio & Sound Design, Save/Load, Full World Map, [[Oldspire]] contents, and [[Hearthshore]] (`8`–`15`) regional questlines.
