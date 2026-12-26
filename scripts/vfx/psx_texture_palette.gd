@@ -43,6 +43,8 @@ const NATURE_TEX_PATHS := {
 	"psx_dirty_brick": "res://assets/textures/psx/stone_brick/dirty_red_brick.png",
 	"psx_old_planks": "res://assets/textures/psx/wood_planks/old_weathered_planks.png",
 	"psx_medieval_wood": "res://assets/textures/psx/wood_planks/medieval_generic_wood.png",
+	"psx_medieval_planks": "res://assets/textures/psx/wood_planks/medieval_wood_planks.png",
+	"psx_dirty_wood": "res://assets/textures/psx/wood_planks/dirty_rough_wood.png",
 	"psx_dark_planks": "res://assets/textures/psx/wood_planks/dark_dungeon_planks.png",
 	"psx_mossy_wood": "res://assets/textures/psx/wood_planks/derelict_mossy_wood.png",
 	"psx_damp_plaster": "res://assets/textures/psx/plaster_concrete/damp_moldy_plaster.png",
@@ -107,6 +109,22 @@ static func make_psx_prop_material(tint: Color, pattern: String) -> StandardMate
 	return mat
 
 
+static func make_psx_uv_material(tint: Color, pattern: String, uv_repeat: Vector2 = Vector2(2.0, 2.0)) -> StandardMaterial3D:
+	# Seamless UV-mapped Gouraud PSX material for cylindrical bark trunks, timber logs & organic foliage canopies
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = tint
+	mat.albedo_texture = get_texture(pattern)
+	mat.metallic = 0.0
+	mat.roughness = 1.0
+	mat.uv1_triplanar = false
+	mat.uv1_scale = Vector3(uv_repeat.x, uv_repeat.y, 1.0)
+	return mat
+
+
 static func make_grass_flake_material(wind_strength: float = 0.14, wind_speed: float = 2.1) -> ShaderMaterial:
 	var sh := load(GRASS_FLAKE_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()
@@ -134,9 +152,12 @@ static func make_terrain_splat_material(
 	grass_pat: String = "grass",
 	dirt_pat: String = "dirt",
 	stone_pat: String = "bedrock",
-	grass_tint: Color = Color(0.76, 0.74, 0.58),
-	dirt_tint: Color = Color(0.78, 0.74, 0.68),
-	stone_tint: Color = Color(0.56, 0.62, 0.68)
+	grass_tint: Color = Color(0.84, 0.88, 0.62),
+	dirt_tint: Color = Color(0.96, 0.86, 0.72),
+	stone_tint: Color = Color(0.84, 0.88, 0.90),
+	pavement_pat: String = "psx_mossy_cobble",
+	pavement_tint: Color = Color(1.66, 1.60, 1.44),
+	uv_scale: float = 0.34
 ) -> ShaderMaterial:
 	var sh := load(TERRAIN_SPLAT_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()
@@ -145,9 +166,12 @@ static func make_terrain_splat_material(
 		mat.set_shader_parameter("tex_grass", get_texture(grass_pat))
 		mat.set_shader_parameter("tex_dirt", get_texture(dirt_pat))
 		mat.set_shader_parameter("tex_stone", get_texture(stone_pat))
+		mat.set_shader_parameter("tex_pavement", get_texture(pavement_pat))
 		mat.set_shader_parameter("grass_tint", Vector3(grass_tint.r, grass_tint.g, grass_tint.b))
 		mat.set_shader_parameter("dirt_tint", Vector3(dirt_tint.r, dirt_tint.g, dirt_tint.b))
 		mat.set_shader_parameter("stone_tint", Vector3(stone_tint.r, stone_tint.g, stone_tint.b))
+		mat.set_shader_parameter("pavement_tint", Vector3(pavement_tint.r, pavement_tint.g, pavement_tint.b))
+		mat.set_shader_parameter("uv_scale", uv_scale)
 	return mat
 
 

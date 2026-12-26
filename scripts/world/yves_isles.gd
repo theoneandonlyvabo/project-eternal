@@ -198,56 +198,64 @@ static func _smooth_max(a: float, b: float, k: float = 0.18) -> float:
 
 static func _starter_islet_mask(x: float, z: float) -> float:
 	# ~155m x 135m Scottish Highland islet with organic fingers, sheltered NE cove & NW bridgehead spit
+	var p := Vector2(x, z)
 	var rel := Vector2((x - 56.0) / 72.0, (z - 166.0) / 62.0)
 	var ang := atan2(rel.y, rel.x)
 	var warp := 0.11 * sin(ang * 2.0 + 0.5) + 0.07 * cos(ang * 3.0 - 0.9) + 0.045 * sin(ang * 5.0 + 0.4)
 	var m_core := 1.0 - smoothstep(0.58 + warp, 1.08 + warp, rel.length())
 
-	# Natural rocky bridgehead spit tapering out toward (10, 102)
-	var m_spit := 1.0 - smoothstep(10.0, 26.0, Vector2(x - 14.0, z - 106.0).length())
+	# Natural rocky bridgehead spit tapering cleanly to (10, 102) without jutting under Bridge 1
+	var m_spit := 1.0 - smoothstep(10.0, 21.0, Vector2(x - 16.0, z - 108.0).length())
 	var m := maxf(m_core, m_spit)
 
-	# Sheltered sandy cove cut on NE shore around (98, 128)
+	# Sheltered sandy cove cut on NE shore around (98, 128) & clean Bridge 1 sea channel cut
 	var cove := 1.0 - smoothstep(14.0, 28.0, Vector2(x - 98.0, z - 128.0).length())
-	return clampf(m * (1.0 - cove * 0.85), 0.0, 1.0)
+	var ch1_cut := 1.0 - smoothstep(4.0, 9.0, _seg_dist(p, Vector2(3.0, 95.0), Vector2(-17.0, 75.0)))
+	return clampf(m * (1.0 - cove * 0.85) * (1.0 - ch1_cut), 0.0, 1.0)
 
 
 static func _main_isle_mask(x: float, z: float) -> float:
-	# ~310m x 270m Main Yves Isle: organic coastal bays + eastern chapel headland + massive western mountain + NE promontory
+	# ~310m x 270m Main Yves Isle: organic coastal bays + eastern chapel headland + massive western mountain + solid NE ridge
+	var p := Vector2(x, z)
 	var rel := Vector2((x + 92.0) / 138.0, (z + 52.0) / 120.0)
 	var ang := atan2(rel.y, rel.x)
 	var warp := 0.09 * sin(ang * 2.0 - 0.8) + 0.07 * cos(ang * 3.0 + 0.6) + 0.04 * sin(ang * 5.0 - 0.3)
 	var m_core := 1.0 - smoothstep(0.62 + warp, 1.08 + warp, rel.length())
 
-	# SE Bridgehead Landing Peninsula around (-24, 64)
-	var m_se := 1.0 - smoothstep(14.0, 30.0, Vector2(x + 24.0, z - 64.0).length())
+	# SE Bridgehead Landing Peninsula ending cleanly at (-24, 68) + solid valley bridge into Hamlet
+	var m_se := 1.0 - smoothstep(12.0, 24.0, Vector2(x + 28.0, z - 64.0).length())
+	var m_se_road := 1.0 - smoothstep(18.0, 32.0, _seg_dist(p, Vector2(-24.0, 68.0), Vector2(-54.0, 34.0)))
 	# Eastern Chapel Headland around (-14, 24)
 	var m_chapel := 1.0 - smoothstep(20.0, 38.0, Vector2(x + 14.0, z - 24.0).length())
 	# Massive NW Boss Mountain Crag around (-148, -118)
 	var m_boss := 1.0 - smoothstep(38.0, 62.0, Vector2(x + 148.0, z + 118.0).length())
-	# NE Sacred Bridge Promontory tapering out to (34, -124)
-	var m_ne := 1.0 - smoothstep(14.0, 32.0, Vector2(x - 30.0, z + 124.0).length())
+	# Continuous NE Highland Ridges connecting Point 4 & Point 6 Shortcut solidly to Point 7 (ZERO sea chasms!)
+	var m_ridge_p4_p7 := 1.0 - smoothstep(22.0, 40.0, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(30.0, -124.0)))
+	var m_ridge_p6_p7 := 1.0 - smoothstep(18.0, 36.0, _seg_dist(p, Vector2(-124.0, -118.0), Vector2(30.0, -124.0)))
+	# NE Sacred Bridge Promontory ending cleanly behind Gatehouse (34, -124)
+	var m_ne := 1.0 - smoothstep(12.0, 20.0, Vector2(x - 28.0, z + 124.0).length())
 
-	var m := maxf(maxf(m_core, m_se), maxf(maxf(m_chapel, m_boss), m_ne))
-	# Carve natural sheltered curving sea bays on east & south flanks (Image 1!)
-	var east_bay := 1.0 - smoothstep(18.0, 36.0, Vector2(x - 24.0, z + 26.0).length())
+	var m := maxf(maxf(m_core, maxf(m_se, m_se_road)), maxf(maxf(m_chapel, m_boss), maxf(m_ne, maxf(m_ridge_p4_p7, m_ridge_p6_p7))))
+	# Carve natural sheltered curving sea bays on east & south flanks + clean Bridge 1 & Bridge 2 ocean channels!
+	var east_bay := 1.0 - smoothstep(16.0, 32.0, Vector2(x - 24.0, z + 26.0).length())
 	var south_cove := 1.0 - smoothstep(16.0, 32.0, Vector2(x + 76.0, z - 74.0).length())
-	return clampf(m * (1.0 - east_bay * 0.88) * (1.0 - south_cove * 0.82), 0.0, 1.0)
+	var ch1_cut := 1.0 - smoothstep(4.0, 9.0, _seg_dist(p, Vector2(3.0, 95.0), Vector2(-17.0, 75.0)))
+	var ch2_cut := smoothstep(37.0, 42.0, x) * (1.0 - smoothstep(18.0, 34.0, absf(z + 124.0)))
+	return clampf(m * (1.0 - east_bay * 0.88) * (1.0 - south_cove * 0.82) * (1.0 - ch1_cut) * (1.0 - ch2_cut), 0.0, 1.0)
 
 
 static func _mainland_coast_mask(x: float, z: float) -> float:
 	# Continuous Eastern Continental Coastline (Hearthshore) spanning ALL Z in [-300, +280]!
-	# Organic curving shoreline meandering around X ~ 126..164 with a broad sheltered harbor bay north of Point 8!
 	var coast_x := 142.0 + sin(z * 0.017) * 24.0 + cos(z * 0.041 + 0.9) * 11.0
-	# Pull coastal headland cleanly west to receive Great Bridge at (124, -124)
 	var bridge_pull := 1.0 - smoothstep(18.0, 48.0, absf(z + 124.0))
-	coast_x = lerpf(coast_x, 120.0, bridge_pull * 0.85)
-	# Broad calm Harbor Bay indent north of Hearthshore Village around (148, -166) (Image 1!)
+	coast_x = lerpf(coast_x, 122.0, bridge_pull * 0.88)
 	var bay_d := Vector2((x - 144.0) / 34.0, (z + 168.0) / 30.0).length()
 	var bay_cut := 1.0 - smoothstep(0.65, 1.15, bay_d)
 
-	var m := smoothstep(coast_x - 22.0, coast_x + 14.0, x)
-	return clampf(m * (1.0 - bay_cut * 0.95), 0.0, 1.0)
+	var m := smoothstep(coast_x - 16.0, coast_x + 12.0, x)
+	# Keep Bridge 2 Strait cleanly deep ocean west of X = 122 so Great Bridge never clips terrain
+	var ch2_cut := (1.0 - smoothstep(118.0, 123.0, x)) * (1.0 - smoothstep(18.0, 34.0, absf(z + 124.0)))
+	return clampf(m * (1.0 - bay_cut * 0.95) * (1.0 - ch2_cut), 0.0, 1.0)
 
 
 static func get_dungeon_excavation_mask(x: float, z: float) -> float:
@@ -308,7 +316,7 @@ static func is_in_cleared_playzone(x: float, z: float, extra_pad: float = 0.0) -
 		return true
 	if x >= (-73.0 - extra_pad) and x <= (-56.0 + extra_pad) and z >= (27.0 - extra_pad) and z <= (41.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(-48.0, 44.0)) < (7.0 + extra_pad) or p.distance_to(Vector2(-54.0, 16.0)) < (7.0 + extra_pad):
+	if p.distance_to(Vector2(-62.0, 48.0)) < (7.0 + extra_pad) or p.distance_to(Vector2(-54.0, 16.0)) < (7.0 + extra_pad):
 		return true
 	if p.distance_to(Vector2(-16.0, 24.0)) < (11.0 + extra_pad):
 		return true
@@ -373,10 +381,11 @@ static func get_terrain_height(x: float, z: float) -> float:
 		var f_t2 := 1.0 - smoothstep(6.0, 16.0, _seg_dist(p, Vector2(56.0, 152.0), Vector2(34.0, 126.0)))
 		land_h = lerpf(land_h, lerpf(8.5, 7.0, _seg_t(p, Vector2(56.0, 152.0), Vector2(34.0, 126.0))), f_t2)
 
-		var f_t3 := 1.0 - smoothstep(6.0, 15.0, _seg_dist(p, Vector2(34.0, 126.0), Vector2(10.0, 102.0)))
-		land_h = lerpf(land_h, lerpf(7.0, 6.0, _seg_t(p, Vector2(34.0, 126.0), Vector2(10.0, 102.0))), f_t3)
+		var f_t3 := 1.0 - smoothstep(6.0, 15.0, _seg_dist(p, Vector2(34.0, 126.0), Vector2(20.0, 112.0)))
+		land_h = lerpf(land_h, lerpf(7.0, 6.0, _seg_t(p, Vector2(34.0, 126.0), Vector2(20.0, 112.0))), f_t3)
 
-		var f_br_a := 1.0 - smoothstep(7.0, 14.0, p.distance_to(Vector2(10.0, 102.0)))
+		# Flat Y=6.0m terrace from Crouch Undercroft (20, 112) straight onto Bridgehead A (10, 102)
+		var f_br_a := 1.0 - smoothstep(6.5, 14.0, _seg_dist(p, Vector2(20.0, 112.0), Vector2(10.0, 102.0)))
 		land_h = lerpf(land_h, 6.0, f_br_a)
 
 		# Natural Scottish gradual shoreline slope (NOT a boxy pancake cliff!)
@@ -441,13 +450,13 @@ static func get_terrain_height(x: float, z: float) -> float:
 		var f_col := 1.0 - smoothstep(7.0, 18.0, _seg_dist(p, Vector2(-50.0, 32.0), Vector2(-34.0, -16.0)))
 		land_h = lerpf(land_h, lerpf(8.0, 15.0, _seg_t(p, Vector2(-50.0, 32.0), Vector2(-34.0, -16.0))), f_col)
 
-		# Grand Brazier Stairway ramp: (-34, -16) Y=15.0 -> (-32, -34) Y=22.0
-		var f_stairs := 1.0 - smoothstep(5.0, 13.0, _seg_dist(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0)))
-		land_h = lerpf(land_h, lerpf(15.0, 22.0, _seg_t(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0))), f_stairs)
-
 		# Point 4 Hilltop Crossroads & West Approach to Cliffside Gatehouse (Y=22.0m)
-		var f_p4 := 1.0 - smoothstep(16.0, 32.0, p.distance_to(Vector2(-32.0, -48.0)))
+		var f_p4 := 1.0 - smoothstep(14.0, 26.0, p.distance_to(Vector2(-32.0, -48.0)))
 		land_h = lerpf(land_h, 22.0, f_p4)
+
+		# Grand Brazier Stairway ramp applied AFTER f_p4, depressed 0.45m cleanly beneath all 24 stone steps (ZERO clip!)
+		var f_stairs := 1.0 - smoothstep(4.5, 11.0, _seg_dist(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0)))
+		land_h = lerpf(land_h, lerpf(14.55, 21.55, _seg_t(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0))), f_stairs)
 
 		var f_gh_rd := 1.0 - smoothstep(7.0, 16.0, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(-83.0, -48.0)))
 		land_h = lerpf(land_h, 22.0, f_gh_rd)
@@ -518,7 +527,6 @@ func _rebuild_world() -> void:
 
 	_build_terrain_fast(container)
 	_build_sea_water_and_stacks(container, rng, mats)
-	_build_road_flagstones(container, rng, mats)
 	_build_point1_awakening_altar(container, rng, mats)
 	_build_point2_ruined_watchpost(container, rng, mats)
 	_build_bridge_2_to_3(container, mats)
@@ -559,11 +567,11 @@ func _create_palette_materials() -> Dictionary:
 		"stone_dark": PsxTexturePalette.make_psx_material(Color(1.26, 1.32, 1.35), "psx_slate_bricks", 0.34),
 		"stone_moss": PsxTexturePalette.make_psx_material(Color(1.46, 1.52, 1.38), "psx_mossy_teal_bricks", 0.36),
 		"stone_parapet": PsxTexturePalette.make_psx_material(Color(1.56, 1.52, 1.34), "psx_mossy_ashlar", 0.36),
-		"cliff_rock": PsxTexturePalette.make_psx_material(Color(1.20, 1.26, 1.24), "psx_cliff_rock", 0.24),
-		"granite_pale": PsxTexturePalette.make_psx_material(Color(1.52, 1.50, 1.44), "psx_cliff_rock", 0.32),
+		"cliff_rock": PsxTexturePalette.make_psx_material(Color(0.84, 0.88, 0.90), "bedrock", 0.28),
+		"granite_pale": PsxTexturePalette.make_psx_material(Color(1.06, 1.08, 1.04), "bedrock", 0.34),
 		"cobble": PsxTexturePalette.make_psx_material(Color(1.62, 1.56, 1.40), "psx_mossy_cobble", 0.52),
 		"flagstone": PsxTexturePalette.make_psx_material(Color(1.22, 1.24, 1.12), "psx_mossy_flagstone", 0.48),
-		"stair_stone": PsxTexturePalette.make_psx_material(Color(0.80, 0.78, 0.72), "psx_stair_stone", 0.46),
+		"stair_stone": PsxTexturePalette.make_psx_material(Color(0.76, 0.78, 0.74), "psx_stair_stone", 0.48),
 		"dungeon_wall": PsxTexturePalette.make_psx_material(Color(1.16, 1.20, 1.24), "psx_slate_bricks", 0.36),
 		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(1.35, 1.34, 1.28), "psx_mossy_cobble", 0.46),
 		"gothic_frieze": PsxTexturePalette.make_psx_material(Color(2.20, 2.12, 1.92), "psx_gothic_frieze", 0.42),
@@ -574,8 +582,9 @@ func _create_palette_materials() -> Dictionary:
 		"iron_door": PsxTexturePalette.make_psx_prop_material(Color(1.50, 1.50, 1.52), "psx_iron_door"),
 		"prison_bars": PsxTexturePalette.make_psx_prop_material(Color(1.45, 1.48, 1.52), "psx_prison_bars"),
 		"blood_wall": PsxTexturePalette.make_psx_prop_material(Color(1.55, 1.38, 1.32), "psx_blood_wall"),
-		"wood_dark": PsxTexturePalette.make_psx_material(Color(0.95, 0.88, 0.78), "psx_mossy_wood", 0.64),
-		"wood_planks": PsxTexturePalette.make_psx_material(Color(1.04, 0.96, 0.84), "psx_old_planks", 0.58),
+		"wood_dark": PsxTexturePalette.make_psx_material(Color(1.10, 1.02, 0.90), "psx_dirty_wood", 0.58),
+		"wood_planks": PsxTexturePalette.make_psx_material(Color(1.14, 1.06, 0.94), "psx_medieval_planks", 0.54),
+		"wood_bark": PsxTexturePalette.make_psx_uv_material(Color(1.04, 0.96, 0.86), "wood", Vector2(2.0, 2.6)),
 		"wood_dungeon": PsxTexturePalette.make_psx_material(Color(1.25, 1.15, 1.05), "psx_dark_planks", 0.56),
 		"plaster": PsxTexturePalette.make_psx_material(Color(1.18, 1.12, 1.00), "psx_cracked_plaster", 0.45),
 		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.74, 0.78, 0.82), "roof", 0.52),
@@ -599,10 +608,11 @@ func _build_terrain_fast(parent: Node3D) -> void:
 	var cols_z := int((terrain_max_z - terrain_min_z) / cell_size)
 	var vx_count := cols_x + 1
 	var vz_count := cols_z + 1
+	var grid_n := vx_count * vz_count
 
-	# Precompute height grid once (eliminates 4x redundant terrain evaluations!)
+	# 1. Precompute height grid once
 	var heights := PackedFloat32Array()
-	heights.resize(vx_count * vz_count)
+	heights.resize(grid_n)
 	for gz in range(vz_count):
 		var wz := terrain_min_z + float(gz) * cell_size
 		var row_off := gz * vx_count
@@ -610,6 +620,34 @@ func _build_terrain_fast(parent: Node3D) -> void:
 			var wx := terrain_min_x + float(gx) * cell_size
 			heights[row_off + gx] = get_terrain_height(wx, wz)
 
+	# 2. Precompute smooth per-vertex normals AND per-vertex 4-layer splat weights + baked crevice AO!
+	#    (Eliminates harsh per-triangle sawtooth seams — GPU smoothly interpolates Stone -> Grass -> Dirt -> Cobble!)
+	var v_normals := PackedVector3Array()
+	var v_colors := PackedColorArray()
+	v_normals.resize(grid_n)
+	v_colors.resize(grid_n)
+	var two_cell := cell_size * 2.0
+	for gz in range(vz_count):
+		var wz := terrain_min_z + float(gz) * cell_size
+		var gz_m := maxi(0, gz - 1)
+		var gz_p := mini(vz_count - 1, gz + 1)
+		var row_off := gz * vx_count
+		for gx in range(vx_count):
+			var wx := terrain_min_x + float(gx) * cell_size
+			var gx_m := maxi(0, gx - 1)
+			var gx_p := mini(vx_count - 1, gx + 1)
+			var h_c := heights[row_off + gx]
+			var h_l := heights[row_off + gx_m]
+			var h_r := heights[row_off + gx_p]
+			var h_u := heights[gz_m * vx_count + gx]
+			var h_d := heights[gz_p * vx_count + gx]
+			var n := Vector3(h_l - h_r, two_cell, h_u - h_d).normalized()
+			var avg_nb := (h_l + h_r + h_u + h_d) * 0.25
+			var concavity := avg_nb - h_c # > 0 in valleys/cliff-foots/crevices, < 0 on exposed ridges
+			v_normals[row_off + gx] = n
+			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, concavity)
+
+	# 3. Assemble indexed triangles using true per-vertex normals & 4-layer colors
 	var tri_count := cols_x * cols_z * 2
 	var vert_count := tri_count * 3
 	var verts := PackedVector3Array()
@@ -628,38 +666,38 @@ func _build_terrain_fast(parent: Node3D) -> void:
 		for gx in range(cols_x):
 			var x0 := terrain_min_x + float(gx) * cell_size
 			var x1 := x0 + cell_size
+			var i00 := r0 + gx
+			var i10 := r0 + gx + 1
+			var i01 := r1 + gx
+			var i11 := r1 + gx + 1
 
-			var p00 := Vector3(x0, heights[r0 + gx], z0)
-			var p10 := Vector3(x1, heights[r0 + gx + 1], z0)
-			var p01 := Vector3(x0, heights[r1 + gx], z1)
-			var p11 := Vector3(x1, heights[r1 + gx + 1], z1)
+			var p00 := Vector3(x0, heights[i00], z0)
+			var p10 := Vector3(x1, heights[i10], z0)
+			var p01 := Vector3(x0, heights[i01], z1)
+			var p11 := Vector3(x1, heights[i11], z1)
 
 			# Triangle 1: p00, p10, p11
-			var n1 := (p11 - p00).cross(p10 - p00).normalized()
-			var c1 := _sample_terrain_color((p00 + p10 + p11) * 0.3333333, n1)
 			verts[vi] = p00
 			verts[vi + 1] = p10
 			verts[vi + 2] = p11
-			normals[vi] = n1
-			normals[vi + 1] = n1
-			normals[vi + 2] = n1
-			colors[vi] = c1
-			colors[vi + 1] = c1
-			colors[vi + 2] = c1
+			normals[vi] = v_normals[i00]
+			normals[vi + 1] = v_normals[i10]
+			normals[vi + 2] = v_normals[i11]
+			colors[vi] = v_colors[i00]
+			colors[vi + 1] = v_colors[i10]
+			colors[vi + 2] = v_colors[i11]
 			vi += 3
 
 			# Triangle 2: p00, p11, p01
-			var n2 := (p01 - p00).cross(p11 - p00).normalized()
-			var c2 := _sample_terrain_color((p00 + p11 + p01) * 0.3333333, n2)
 			verts[vi] = p00
 			verts[vi + 1] = p11
 			verts[vi + 2] = p01
-			normals[vi] = n2
-			normals[vi + 1] = n2
-			normals[vi + 2] = n2
-			colors[vi] = c2
-			colors[vi + 1] = c2
-			colors[vi + 2] = c2
+			normals[vi] = v_normals[i00]
+			normals[vi + 1] = v_normals[i11]
+			normals[vi + 2] = v_normals[i01]
+			colors[vi] = v_colors[i00]
+			colors[vi + 1] = v_colors[i11]
+			colors[vi + 2] = v_colors[i01]
 			vi += 3
 
 	var arrays := []
@@ -670,13 +708,17 @@ func _build_terrain_fast(parent: Node3D) -> void:
 
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# True 4-Layer Geological Stack: Base Slate Rock -> Mossy Grass -> Damp Earth/Clay -> Weathered Cobble Pavement
 	mesh.surface_set_material(0, PsxTexturePalette.make_terrain_splat_material(
-		"psx_moss_ground",
-		"psx_sandstone_dirt",
-		"psx_cliff_rock",
-		Color(2.22, 2.18, 1.52),
-		Color(1.08, 1.00, 0.86),
-		Color(1.26, 1.32, 1.30)
+		"grass",
+		"dirt",
+		"bedrock",
+		Color(0.86, 0.90, 0.60),
+		Color(0.98, 0.88, 0.72),
+		Color(0.84, 0.88, 0.90),
+		"psx_mossy_cobble",
+		Color(1.66, 1.60, 1.44),
+		0.34
 	))
 
 	var body := StaticBody3D.new()
@@ -695,24 +737,46 @@ func _build_terrain_fast(parent: Node3D) -> void:
 	body.add_child(col_shape)
 
 
-func _sample_terrain_color(pos: Vector3, normal: Vector3) -> Color:
-	# R = sandy beach & worn highland dirt paths
-	# G = mossy Scottish Highland / Limgrave moorland turf
-	# B = exposed granite bedrock outcrops, steep coastal cliffs & mountain massifs
-	var road_t := 1.0 - smoothstep(2.4, 5.8, get_road_distance(pos.x, pos.z))
-	var beach_t := (1.0 - smoothstep(0.0, 2.3, absf(pos.y - 0.55))) * smoothstep(0.84, 0.96, normal.y)
-	var dirt_w := clampf(maxf(road_t, beach_t * 0.88), 0.0, 1.0)
+func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> Color:
+	# Encodes per-vertex 4-layer stack for psx_terrain_splat.gdshader:
+	#   Layer 0 (Base): Slate Bedrock / Cliff Stone (always underneath)
+	#   G (Layer 1): Mossy Highland Grass over Stone
+	#   R (Layer 2): Damp Dirt / Clay / Sandy Beach Verge over Grass & Stone
+	#   A (Layer 3): Weathered Cobblestone Road / Plaza Pavement over Dirt & Grass
+	#   B (AO)     : Baked per-vertex crevice / cliff-foot / wet-shoreline depth shading!
+	var road_d := get_road_distance(pos.x, pos.z)
+	var p := Vector2(pos.x, pos.z)
 
-	# Exposed granite bedrock pockets poking through mossy highland hills (Image 1!)
-	var granite_n := sin(pos.x * 0.085) * cos(pos.z * 0.075) + 0.5 * sin((pos.x + pos.z) * 0.045)
-	var outcrop_w := smoothstep(0.75, 1.15, granite_n) * 0.72
-	var slope_w := smoothstep(0.07, 0.24, 1.0 - normal.y) * 0.98
-	var peak_rock := smoothstep(28.0, 42.0, pos.y) * 0.88
-	var wet_shore_rock := (1.0 - smoothstep(-1.5, 1.6, pos.y)) * (1.0 - beach_t) * 0.85
-	var cliff_w := clampf(maxf(maxf(slope_w, peak_rock), maxf(outcrop_w, wet_shore_rock)), 0.0, 1.0)
+	# 1. Layer 1 — Mossy Grass over Base Stone (tapers cleanly off steep rock, granite outcrops, high peaks & surf)
+	var flat_enough := smoothstep(0.76, 0.93, normal.y)
+	var above_shore := smoothstep(0.6, 2.8, pos.y)
+	var below_peak := 1.0 - smoothstep(25.0, 38.0, pos.y)
+	var granite_n := sin(pos.x * 0.082) * cos(pos.z * 0.074) + 0.45 * sin((pos.x + pos.z) * 0.042)
+	var outcrop_clear := 1.0 - smoothstep(0.72, 1.12, granite_n) * 0.92
+	var grass_w := clampf(flat_enough * above_shore * below_peak * outcrop_clear, 0.0, 1.0)
 
-	var grass_w := clampf(1.0 - maxf(dirt_w, cliff_w), 0.05, 1.0)
-	return Color(dirt_w, grass_w, cliff_w, 1.0)
+	# 2. Layer 2 — Damp Dirt / Clay / Coastal Sand over Grass & Stone
+	var road_dirt := 1.0 - smoothstep(2.0, 6.6, road_d)
+	var beach_sand := (1.0 - smoothstep(0.0, 2.5, absf(pos.y - 0.65))) * smoothstep(0.80, 0.94, normal.y)
+	var hamlet_earth := (1.0 - smoothstep(10.0, 22.0, p.distance_to(Vector2(-54.0, 34.0)))) * 0.62
+	var village_earth := (1.0 - smoothstep(14.0, 26.0, p.distance_to(Vector2(166.0, -124.0)))) * 0.72
+	var dirt_w := clampf(maxf(maxf(road_dirt, beach_sand * 0.92), maxf(hamlet_earth, village_earth)), 0.0, 1.0)
+
+	# 3. Layer 3 — Weathered Cobblestone Pavement nestled inside the center of roads, plazas & altar terraces
+	var road_pave := (1.0 - smoothstep(1.3, 3.6, road_d)) * 0.88
+	var plaza_p4 := (1.0 - smoothstep(6.0, 14.0, p.distance_to(Vector2(-32.0, -48.0)))) * 0.85
+	var plaza_p8 := (1.0 - smoothstep(8.0, 17.0, p.distance_to(Vector2(166.0, -124.0)))) * 0.85
+	var altar_p1 := (1.0 - smoothstep(5.5, 11.5, p.distance_to(Vector2(80.0, 184.0)))) * 0.82
+	var pave_w := clampf(maxf(maxf(road_pave, plaza_p4), maxf(plaza_p8, altar_p1)), 0.0, 1.0)
+
+	# 4. Baked Per-Vertex AO / Crevice Shadow & Wet Coastal Shoreline Darkening (Tomb Raider Image 1 + Image 2!)
+	var ao := clampf(1.0 - concavity * 0.14, 0.60, 1.06)
+	var wet_shore := 1.0 - smoothstep(-0.8, 1.9, pos.y)
+	ao *= lerpf(1.0, 0.70, wet_shore)
+	# Subtle grounded darkening along damp road/grass shoulder transitions
+	ao *= lerpf(1.0, 0.90, clampf(road_dirt * (1.0 - road_pave), 0.0, 1.0))
+
+	return Color(dirt_w, grass_w, ao, pave_w)
 
 
 # ---------------------------------------------------------------------------
@@ -1027,19 +1091,19 @@ func _build_point2_ruined_watchpost(parent: Node3D, rng: RandomNumberGenerator, 
 	_add_static_box(rubble_arch, Vector3(2.4, 1.35, 0.0), Vector3(2.2, 2.8, 1.6), mats["stone_dark"], Vector3(0.0, 0.0, 0.22))
 	_add_static_box(rubble_arch, Vector3(0.0, 2.75, 0.0), Vector3(6.8, 0.85, 1.8), mats["stone_moss"], Vector3(0.0, 0.0, 0.07))
 
-	# 5. Ancient Collapsed Bridge-Watch Undercroft / Culvert (1.44m Crouch Clearance) at (18, 110)
-	var w4_y := get_terrain_height(18.0, 110.0)
+	# 5. Ancient Collapsed Bridge-Watch Undercroft / Culvert (1.50m Crouch Clearance on flat Y=6.0m pad!) at (18, 110)
 	var undercroft := Node3D.new()
 	undercroft.name = "BridgeWatchUndercroft"
-	undercroft.position = Vector3(18.0, w4_y, 110.0)
+	undercroft.position = Vector3(18.0, 6.0, 110.0)
 	undercroft.rotation.y = trail_yaw
 	zone.add_child(undercroft)
+	_add_static_box(undercroft, Vector3(0.0, -0.14, 0.0), Vector3(4.6, 0.28, 7.0), mats["flagstone"])
 	var tunnel := CROUCH_TUNNEL_SCENE.instantiate()
 	tunnel.name = "OnboardingCrouchTunnel"
-	tunnel.set("clearance_height", 1.44)
-	tunnel.set("opening_width", 3.0)
+	tunnel.set("clearance_height", 1.50)
+	tunnel.set("opening_width", 3.2)
 	tunnel.set("tunnel_length", 5.2)
-	tunnel.set("total_height", 3.2)
+	tunnel.set("total_height", 3.25)
 	tunnel.set("wall_color", Color(0.54, 0.56, 0.50))
 	tunnel.set("lintel_color", Color(0.72, 0.66, 0.54))
 	undercroft.add_child(tunnel)
@@ -1089,7 +1153,7 @@ func _build_point3_ruined_hamlet(parent: Node3D, rng: RandomNumberGenerator, mat
 	cottage.rotation.y = PI * 0.5 # Front porch opens east toward meadow road
 	zone.add_child(cottage)
 
-	_build_ruined_cottage_shell(zone, "RuinedCottage_South", Vector3(-48.0, 8.0, 44.0), deg_to_rad(-22.0), mats, rng)
+	_build_ruined_cottage_shell(zone, "RuinedCottage_South", Vector3(-62.0, get_terrain_height(-62.0, 48.0), 48.0), deg_to_rad(-22.0), mats, rng)
 	_build_ruined_cottage_shell(zone, "RuinedCottage_North", Vector3(-54.0, 8.4, 16.0), deg_to_rad(18.0), mats, rng)
 
 	# Low weathered dry-stone pasture walls framing the valley hamlet organically
@@ -1250,7 +1314,7 @@ func _build_point4_hilltop_and_npc(parent: Node3D, mats: Dictionary) -> void:
 	_add_static_box(zone, Vector3(8.5, 0.65, 8.2), Vector3(9.5, 1.3, 0.8), mats["stone_parapet"], Vector3(0.0, -0.35, 0.0))
 	_add_static_box(zone, Vector3(13.0, 0.70, 0.5), Vector3(0.8, 1.4, 9.5), mats["stone_moss"], Vector3(0.0, 0.12, 0.0))
 	# Weathered timber crossroads signpost (purely physical, no arcade text clutter)
-	_add_static_box(zone, Vector3(-1.5, 1.55, -4.5), Vector3(0.36, 3.1, 0.36), mats["wood_dark"])
+	_add_static_box(zone, Vector3(-1.5, 1.55, -4.5), Vector3(0.36, 3.1, 0.36), mats["wood_bark"])
 	_add_mesh_box(zone, Vector3(-2.3, 2.65, -4.5), Vector3(1.6, 0.28, 0.10), mats["wood_planks"])
 	_add_mesh_box(zone, Vector3(-0.7, 2.20, -4.5), Vector3(1.6, 0.28, 0.10), mats["wood_planks"], Vector3(0.0, -0.62, 0.0))
 
@@ -1849,7 +1913,7 @@ func _build_point8_hearthshore_coast(parent: Node3D, rng: RandomNumberGenerator,
 	_add_static_box(pier, Vector3(-5.0, 0.0, -15.5), Vector3(10.0, 0.32, 4.4), mats["wood_planks"])
 	for px: float in [-2.0, 2.0]:
 		for pz: float in [-2.0, -7.0, -12.0, -17.0]:
-			_add_static_cylinder(pier, Vector3(px, -3.5, pz), 0.26, 0.30, 7.2, 6, mats["wood_dark"])
+			_add_static_cylinder(pier, Vector3(px, -3.5, pz), 0.26, 0.30, 7.2, 6, mats["wood_bark"])
 	var pier_lamp := LAMP_POST_SCENE.instantiate()
 	pier_lamp.position = Vector3(1.8, 0.16, -16.8)
 	pier.add_child(pier_lamp)
@@ -2149,11 +2213,17 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	trees_root.name = "Trees"
 	parent.add_child(trees_root)
 
-	var trunk_mat := PsxTexturePalette.make_psx_material(Color(0.92, 0.86, 0.76), "psx_mossy_wood", 0.72)
-	var gold_a := PsxTexturePalette.make_psx_material(Color(1.16, 0.82, 0.28), "leaves", 0.55)
-	var gold_b := PsxTexturePalette.make_psx_material(Color(1.04, 0.68, 0.22), "leaves", 0.55)
-	var olive_a := PsxTexturePalette.make_psx_material(Color(0.54, 0.70, 0.52), "leaves", 0.55)
-	var olive_b := PsxTexturePalette.make_psx_material(Color(0.72, 0.82, 0.54), "leaves", 0.55)
+	# Authentic furrowed vertical oak bark (UV-mapped psx_wood.png — zero mossy plank mush!)
+	var trunk_mat := PsxTexturePalette.make_psx_uv_material(Color(0.96, 0.88, 0.78), "wood", Vector2(2.0, 2.8))
+	var branch_mat := PsxTexturePalette.make_psx_uv_material(Color(0.84, 0.76, 0.68), "wood", Vector2(1.5, 2.0))
+	# Rich layered PS1/PS2 dark-fantasy foliage (darker shaded understory + warm sunlit upper crowns!)
+	var gold_crown := PsxTexturePalette.make_psx_uv_material(Color(1.08, 0.76, 0.26), "leaves", Vector2(2.4, 1.8))
+	var gold_under := PsxTexturePalette.make_psx_uv_material(Color(0.68, 0.44, 0.16), "leaves", Vector2(2.2, 1.6))
+	var amber_crown := PsxTexturePalette.make_psx_uv_material(Color(0.94, 0.58, 0.22), "leaves", Vector2(2.4, 1.8))
+	var olive_crown := PsxTexturePalette.make_psx_uv_material(Color(0.62, 0.74, 0.48), "leaves", Vector2(2.4, 1.8))
+	var olive_under := PsxTexturePalette.make_psx_uv_material(Color(0.36, 0.48, 0.34), "leaves", Vector2(2.2, 1.6))
+	var pine_crown := PsxTexturePalette.make_psx_uv_material(Color(0.46, 0.62, 0.46), "leaves", Vector2(2.6, 1.8))
+	var pine_under := PsxTexturePalette.make_psx_uv_material(Color(0.28, 0.40, 0.34), "leaves", Vector2(2.4, 1.6))
 
 	# Hero golden-oak groves framing the Gothic Chapel, Hamlet Meadow & Starter Islet Hills
 	var hero_trees := [
@@ -2167,7 +2237,8 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		var hy := get_terrain_height(hp.x, hp.y)
 		if hy < 2.2:
 			continue
-		_place_tree(trees_root, Vector3(hp.x, hy - 0.25, hp.y), rng.randf_range(1.15, 1.70), rng.randf_range(0.0, TAU), false, trunk_mat, gold_a if rng.randf() < 0.6 else gold_b)
+		var top_m: Material = gold_crown if rng.randf() < 0.6 else amber_crown
+		_place_tree(trees_root, Vector3(hp.x, hy - 0.28, hp.y), rng.randf_range(1.15, 1.70), rng.randf_range(0.0, TAU), false, trunk_mat, branch_mat, top_m, gold_under)
 
 	var placed := 0
 	var attempts := 0
@@ -2185,12 +2256,23 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 
 		var is_golden := rng.randf() < 0.48
 		var is_pine := (not is_golden) and (rng.randf() < 0.58)
-		var lmat: Material = (gold_a if rng.randf() < 0.55 else gold_b) if is_golden else (olive_a if is_pine else olive_b)
-		_place_tree(trees_root, Vector3(x, y - 0.25, z), rng.randf_range(0.95, 1.85), rng.randf_range(0.0, TAU), is_pine, trunk_mat, lmat)
+		var top_m: Material = (gold_crown if rng.randf() < 0.55 else amber_crown) if is_golden else (pine_crown if is_pine else olive_crown)
+		var bot_m: Material = gold_under if is_golden else (pine_under if is_pine else olive_under)
+		_place_tree(trees_root, Vector3(x, y - 0.28, z), rng.randf_range(0.95, 1.85), rng.randf_range(0.0, TAU), is_pine, trunk_mat, branch_mat, top_m, bot_m)
 		placed += 1
 
 
-func _place_tree(parent: Node3D, pos: Vector3, scale_f: float, yaw: float, is_pine: bool, trunk_mat: Material, leaf_mat: Material) -> void:
+func _place_tree(
+	parent: Node3D,
+	pos: Vector3,
+	scale_f: float,
+	yaw: float,
+	is_pine: bool,
+	trunk_mat: Material,
+	branch_mat: Material,
+	crown_mat: Material,
+	under_mat: Material
+) -> void:
 	var tree_body := StaticBody3D.new()
 	tree_body.position = pos
 	tree_body.rotation.y = yaw
@@ -2206,69 +2288,111 @@ func _place_tree(parent: Node3D, pos: Vector3, scale_f: float, yaw: float, is_pi
 	tree_body.add_child(trunk_col)
 
 	if is_pine:
-		_populate_pine_tree(tree_body, trunk_mat, leaf_mat)
+		_populate_pine_tree(tree_body, trunk_mat, crown_mat, under_mat)
 	else:
-		_populate_canopy_tree(tree_body, trunk_mat, leaf_mat)
+		_populate_canopy_tree(tree_body, trunk_mat, branch_mat, crown_mat, under_mat)
 
 
-func _populate_pine_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material) -> void:
+func _populate_pine_tree(tree: Node3D, trunk_mat: Material, crown_mat: Material, under_mat: Material) -> void:
+	# Tapered gnarled pine trunk with root flare (Bark_ prefix skips box-edge shader)
 	var trunk := MeshInstance3D.new()
+	trunk.name = "Bark_PineTrunk"
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.14
-	tm.bottom_radius = 0.28
-	tm.height = 2.6
+	tm.top_radius = 0.12
+	tm.bottom_radius = 0.34
+	tm.height = 3.6
 	tm.radial_segments = 6
 	tm.rings = 1
 	trunk.mesh = tm
 	trunk.material_override = trunk_mat
-	trunk.position.y = 1.3
+	trunk.position.y = 1.75
 	tree.add_child(trunk)
 
-	for tier in [{"y": 3.0, "r": 1.75, "h": 2.6}, {"y": 4.5, "r": 1.32, "h": 2.2}, {"y": 5.8, "r": 0.82, "h": 1.8}]:
-		var cone := MeshInstance3D.new()
+	# 4 staggered tilted overhanging pine bough skirts (darker shadowed lower tiers -> sunlit crown)
+	var tiers := [
+		{"y": 2.55, "r": 2.05, "h": 1.65, "tilt": Vector3(0.06, 0.2, -0.05), "dark": true},
+		{"y": 3.65, "r": 1.68, "h": 1.75, "tilt": Vector3(-0.05, 0.9, 0.06), "dark": true},
+		{"y": 4.80, "r": 1.24, "h": 1.70, "tilt": Vector3(0.05, 1.8, -0.04), "dark": false},
+		{"y": 5.95, "r": 0.78, "h": 1.65, "tilt": Vector3(-0.03, 2.5, 0.03), "dark": false},
+	]
+	for ti in range(tiers.size()):
+		var tier: Dictionary = tiers[ti]
+		var bough := MeshInstance3D.new()
+		bough.name = "Foliage_PineTier_%d" % ti
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.03
+		cm.top_radius = 0.06
 		cm.bottom_radius = float(tier["r"])
 		cm.height = float(tier["h"])
-		cm.radial_segments = 6
+		cm.radial_segments = 7
 		cm.rings = 1
-		cone.mesh = cm
-		cone.material_override = leaf_mat
-		cone.position.y = float(tier["y"])
-		tree.add_child(cone)
+		bough.mesh = cm
+		bough.material_override = under_mat if bool(tier["dark"]) else crown_mat
+		bough.position.y = float(tier["y"])
+		bough.rotation = tier["tilt"]
+		tree.add_child(bough)
 
 
-func _populate_canopy_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material) -> void:
+func _populate_canopy_tree(tree: Node3D, trunk_mat: Material, branch_mat: Material, crown_mat: Material, under_mat: Material) -> void:
+	# Flared dark-bark oak trunk + 3 splayed branching limbs (zero smooth plastic spheres!)
 	var trunk := MeshInstance3D.new()
+	trunk.name = "Bark_OakTrunk"
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.19
-	tm.bottom_radius = 0.36
-	tm.height = 3.2
+	tm.top_radius = 0.22
+	tm.bottom_radius = 0.48
+	tm.height = 3.1
 	tm.radial_segments = 6
 	tm.rings = 1
 	trunk.mesh = tm
 	trunk.material_override = trunk_mat
-	trunk.position.y = 1.6
-	trunk.rotation.z = 0.08
+	trunk.position.y = 1.50
+	trunk.rotation.z = 0.07
 	tree.add_child(trunk)
 
-	var puffs := [
-		{"pos": Vector3(0.15, 4.0, 0.0), "r": 1.75},
-		{"pos": Vector3(1.20, 3.45, 0.55), "r": 1.20},
-		{"pos": Vector3(-0.90, 3.65, -0.55), "r": 1.25},
-		{"pos": Vector3(-0.25, 4.65, 0.45), "r": 1.10},
+	var limbs := [
+		{"pos": Vector3(0.55, 3.05, 0.30), "rot": Vector3(0.32, 0.4, -0.58), "h": 1.75},
+		{"pos": Vector3(-0.52, 2.95, -0.25), "rot": Vector3(-0.28, -0.6, 0.55), "h": 1.65},
+		{"pos": Vector3(-0.10, 3.25, 0.45), "rot": Vector3(0.52, 0.2, 0.14), "h": 1.55},
 	]
-	for puff in puffs:
-		var crown := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = float(puff["r"])
-		sphere.height = float(puff["r"]) * 1.55
-		sphere.radial_segments = 6
-		sphere.rings = 3
-		crown.mesh = sphere
-		crown.material_override = leaf_mat
-		crown.position = puff["pos"]
-		tree.add_child(crown)
+	for li in range(limbs.size()):
+		var lb: Dictionary = limbs[li]
+		var br := MeshInstance3D.new()
+		br.name = "Bark_Limb_%d" % li
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.09
+		bm.bottom_radius = 0.18
+		bm.height = float(lb["h"])
+		bm.radial_segments = 5
+		bm.rings = 1
+		br.mesh = bm
+		br.material_override = branch_mat
+		br.position = lb["pos"]
+		br.rotation = lb["rot"]
+		tree.add_child(br)
+
+	# Layered faceted polygonal umbrella boughs (flattened irregular 7-sided canopies, darker underneath!)
+	var boughs := [
+		{"pos": Vector3(0.25, 3.70, 0.15), "r_top": 1.35, "r_bot": 2.35, "h": 1.15, "rot": Vector3(0.08, 0.3, -0.06), "dark": true},
+		{"pos": Vector3(-1.05, 3.50, -0.55), "r_top": 0.95, "r_bot": 1.65, "h": 0.95, "rot": Vector3(-0.12, 1.2, 0.14), "dark": true},
+		{"pos": Vector3(1.15, 3.55, 0.55), "r_top": 0.90, "r_bot": 1.55, "h": 0.92, "rot": Vector3(0.10, 2.1, -0.14), "dark": true},
+		{"pos": Vector3(0.15, 4.45, 0.05), "r_top": 0.55, "r_bot": 2.05, "h": 1.25, "rot": Vector3(-0.06, 0.8, 0.05), "dark": false},
+		{"pos": Vector3(-0.65, 4.25, 0.55), "r_top": 0.45, "r_bot": 1.42, "h": 0.98, "rot": Vector3(0.10, 1.9, 0.08), "dark": false},
+		{"pos": Vector3(0.85, 4.20, -0.45), "r_top": 0.42, "r_bot": 1.38, "h": 0.95, "rot": Vector3(-0.08, 2.7, -0.09), "dark": false},
+	]
+	for bi in range(boughs.size()):
+		var bg: Dictionary = boughs[bi]
+		var canopy := MeshInstance3D.new()
+		canopy.name = "Foliage_OakBough_%d" % bi
+		var cm := CylinderMesh.new()
+		cm.top_radius = float(bg["r_top"])
+		cm.bottom_radius = float(bg["r_bot"])
+		cm.height = float(bg["h"])
+		cm.radial_segments = 7
+		cm.rings = 1
+		canopy.mesh = cm
+		canopy.material_override = under_mat if bool(bg["dark"]) else crown_mat
+		canopy.position = bg["pos"]
+		canopy.rotation = bg["rot"]
+		tree.add_child(canopy)
 
 
 # ---------------------------------------------------------------------------
@@ -2280,15 +2404,16 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "Bushes"
 	parent.add_child(root)
 
-	var bush_dark := PsxTexturePalette.make_psx_material(Color(0.54, 0.68, 0.50), "leaves", 0.75)
-	var bush_mid := PsxTexturePalette.make_psx_material(Color(0.76, 0.84, 0.56), "leaves", 0.75)
-	var bush_gold := PsxTexturePalette.make_psx_material(Color(1.08, 0.78, 0.28), "leaves", 0.75)
+	var bush_dark := PsxTexturePalette.make_psx_uv_material(Color(0.42, 0.56, 0.40), "leaves", Vector2(2.0, 1.6))
+	var bush_mid := PsxTexturePalette.make_psx_uv_material(Color(0.64, 0.74, 0.48), "leaves", Vector2(2.0, 1.6))
+	var bush_gold := PsxTexturePalette.make_psx_uv_material(Color(0.96, 0.68, 0.24), "leaves", Vector2(2.0, 1.6))
 
-	var puff_mesh := SphereMesh.new()
-	puff_mesh.radius = 0.65
-	puff_mesh.height = 0.92
-	puff_mesh.radial_segments = 6
-	puff_mesh.rings = 2
+	var mound_mesh := CylinderMesh.new()
+	mound_mesh.top_radius = 0.24
+	mound_mesh.bottom_radius = 0.78
+	mound_mesh.height = 0.78
+	mound_mesh.radial_segments = 6
+	mound_mesh.rings = 1
 
 	var placed := 0
 	var attempts := 0
@@ -2305,19 +2430,22 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 			continue
 
 		var bush := Node3D.new()
-		bush.position = Vector3(x, y + 0.16, z)
+		bush.position = Vector3(x, y + 0.14, z)
 		bush.rotation.y = rng.randf_range(0.0, TAU)
-		var s := rng.randf_range(0.70, 1.55)
+		var s := rng.randf_range(0.75, 1.55)
 		bush.scale = Vector3(s, s * rng.randf_range(0.75, 1.05), s)
 		root.add_child(bush)
 
 		var mat := bush_gold if rng.randf() < 0.26 else (bush_dark if rng.randf() < 0.52 else bush_mid)
-		for off in [Vector3.ZERO, Vector3(0.45, -0.08, 0.20), Vector3(-0.38, -0.10, -0.22)]:
+		for oi in range(3):
+			var off: Vector3 = [Vector3.ZERO, Vector3(0.45, -0.06, 0.22), Vector3(-0.38, -0.08, -0.24)][oi]
 			var m := MeshInstance3D.new()
-			m.mesh = puff_mesh
+			m.name = "Foliage_Bush_%d" % oi
+			m.mesh = mound_mesh
 			m.material_override = mat
 			m.position = off
-			m.scale = Vector3.ONE * rng.randf_range(0.65, 1.0)
+			m.rotation = Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(0.0, TAU), rng.randf_range(-0.14, 0.14))
+			m.scale = Vector3.ONE * rng.randf_range(0.65, 1.05)
 			bush.add_child(m)
 		placed += 1
 

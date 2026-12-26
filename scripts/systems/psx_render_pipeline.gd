@@ -200,9 +200,9 @@ func _should_apply_edge_shadow(mi: MeshInstance3D) -> bool:
 	# Skip skinned characters/enemies/NPCs (keep clean Gouraud skinning)
 	if mi.skin != null or mi.get_parent() is Skeleton3D:
 		return false
-	# Skip terrain, flat decal grids/swatches, and debug hitbox/hurtbox overlays
+	# Skip terrain, flat decal grids/swatches, organic tree bark/foliage, and debug hitbox/hurtbox overlays
 	var n: String = mi.name
-	if n == "TerrainMesh" or n == "FloorGrid" or n == "ShrineMeadowBase" or n.begins_with("Swatch_"):
+	if n == "TerrainMesh" or n == "FloorGrid" or n == "ShrineMeadowBase" or n.begins_with("Swatch_") or n.begins_with("Foliage_") or n.begins_with("Bark_"):
 		return false
 	if n.contains("Terrain") or n.contains("Hitbox") or n.contains("Hurtbox") or n.contains("VisionCone"):
 		return false
