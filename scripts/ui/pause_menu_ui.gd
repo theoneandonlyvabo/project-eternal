@@ -36,70 +36,66 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	MedievalUIStyle.apply_ps1_nearest(root_control)
 	add_child(root_control)
 
-	# Soft atmospheric dim across world
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.025, 0.022, 0.018, 0.52)
+	dim.color = Color(0.02, 0.018, 0.035, 0.45)
 	root_control.add_child(dim)
 
-	# Left-side smoked charcoal menu column (Elden Ring System Menu layout)
-	var sidebar := Control.new()
-	sidebar.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	sidebar.offset_right = 376.0
-	root_control.add_child(sidebar)
+	# Classic PS1 left-docked carved gold-bevel RPG command window
+	var safe := MarginContainer.new()
+	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe.add_theme_constant_override("margin_left", 36)
+	safe.add_theme_constant_override("margin_right", 36)
+	safe.add_theme_constant_override("margin_top", 36)
+	safe.add_theme_constant_override("margin_bottom", 36)
+	root_control.add_child(safe)
 
-	var side_bg := ColorRect.new()
-	side_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	side_bg.color = MedievalUIStyle.COL_SIDEBAR
-	sidebar.add_child(side_bg)
+	var hbox := HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	safe.add_child(hbox)
 
-	var right_edge := ColorRect.new()
-	right_edge.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	right_edge.offset_left = -1.0
-	right_edge.color = MedievalUIStyle.COL_BRASS_RULE
-	sidebar.add_child(right_edge)
+	var vcenter := CenterContainer.new()
+	vcenter.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hbox.add_child(vcenter)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 42)
-	margin.add_theme_constant_override("margin_right", 34)
-	margin.add_theme_constant_override("margin_top", 56)
-	margin.add_theme_constant_override("margin_bottom", 38)
-	sidebar.add_child(margin)
+	var win := PanelContainer.new()
+	win.custom_minimum_size = Vector2(344, 0)
+	win.theme_type_variation = &"ModalWindow"
+	vcenter.add_child(win)
 
 	var vbox := VBoxContainer.new()
-	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 12)
-	margin.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 10)
+	win.add_child(vbox)
 
 	_title_label = Label.new()
 	_title_label.text = "ETERNAFALL"
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.theme_type_variation = &"TitleLabel"
 	_title_label.add_theme_font_size_override("font_size", 26)
 	vbox.add_child(_title_label)
 
 	_subtitle_label = Label.new()
-	_subtitle_label.text = "PAUSED"
+	_subtitle_label.text = "SYSTEM"
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_label.theme_type_variation = &"SectionLabel"
 	_subtitle_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
 	vbox.add_child(_subtitle_label)
 
-	vbox.add_child(MedievalUIStyle.make_filigree_divider(11.0))
-
-	var top_sp := Control.new()
-	top_sp.custom_minimum_size = Vector2(0.0, 10.0)
-	vbox.add_child(top_sp)
+	vbox.add_child(MedievalUIStyle.make_filigree_divider(14.0))
 
 	_button_box = VBoxContainer.new()
-	_button_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_button_box.add_theme_constant_override("separation", 6)
+	_button_box.add_theme_constant_override("separation", 5)
 	vbox.add_child(_button_box)
 
 	vbox.add_child(MedievalUIStyle.make_hrule())
 
 	_hint_label = Label.new()
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.theme_type_variation = &"HintLabel"
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_hint_label)

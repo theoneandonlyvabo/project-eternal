@@ -32,26 +32,31 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	MedievalUIStyle.apply_ps1_nearest(root_control)
 	add_child(root_control)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = MedievalUIStyle.COL_BACKDROP
+	dim.color = Color(0.025, 0.02, 0.04, 0.72)
 	root_control.add_child(dim)
 
 	var safe := MarginContainer.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
-	safe.add_theme_constant_override("margin_left", 56)
-	safe.add_theme_constant_override("margin_right", 56)
-	safe.add_theme_constant_override("margin_top", 34)
-	safe.add_theme_constant_override("margin_bottom", 28)
+	safe.add_theme_constant_override("margin_left", 44)
+	safe.add_theme_constant_override("margin_right", 44)
+	safe.add_theme_constant_override("margin_top", 28)
+	safe.add_theme_constant_override("margin_bottom", 26)
 	root_control.add_child(safe)
+
+	var win := PanelContainer.new()
+	win.theme_type_variation = &"ModalWindow"
+	safe.add_child(win)
 
 	var main_v := VBoxContainer.new()
 	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_v.add_theme_constant_override("separation", 12)
-	safe.add_child(main_v)
+	main_v.add_theme_constant_override("separation", 10)
+	win.add_child(main_v)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
@@ -120,25 +125,35 @@ func _build_ui() -> void:
 	cols.add_theme_constant_override("separation", 24)
 	main_v.add_child(cols)
 
+	var left_frame := PanelContainer.new()
+	left_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_frame.size_flags_stretch_ratio = 1.15
+	left_frame.theme_type_variation = &"SubPanel"
+	cols.add_child(left_frame)
+
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.size_flags_stretch_ratio = 1.15
-	cols.add_child(left_scroll)
+	left_frame.add_child(left_scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 4)
 	left_scroll.add_child(_list_box)
 
-	cols.add_child(MedievalUIStyle.make_vrule())
+	var right_frame := PanelContainer.new()
+	right_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_frame.size_flags_stretch_ratio = 0.85
+	right_frame.theme_type_variation = &"SubPanel"
+	cols.add_child(right_frame)
 
 	var right_v := VBoxContainer.new()
 	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_v.size_flags_stretch_ratio = 0.85
 	right_v.add_theme_constant_override("separation", 12)
-	cols.add_child(right_v)
+	right_frame.add_child(right_v)
 
 	var icon_frame := PanelContainer.new()
 	icon_frame.custom_minimum_size = Vector2(68, 68)

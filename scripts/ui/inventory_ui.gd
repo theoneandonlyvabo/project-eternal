@@ -4,28 +4,27 @@ signal inventory_closed
 signal consumable_used(item_id: String)
 
 @onready var root_control: Control = $Root
-@onready var title_label: Label = $Root/SafeMargin/MainVBox/HeaderRow/TitleLabel
-@onready var shards_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/ShardsBox/Icon
-@onready var shards_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/ShardsBox/Value
-@onready var coins_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/CoinsBox/Icon
-@onready var coins_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/CoinsBox/Value
-@onready var weight_icon: TextureRect = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/WeightBox/Icon
-@onready var weight_val: Label = $Root/SafeMargin/MainVBox/HeaderRow/StatusChips/WeightBox/Value
-@onready var top_rule: TextureRect = $Root/SafeMargin/MainVBox/TopRule
-@onready var detail_rule: TextureRect = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailRule
+@onready var title_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/TitleLabel
+@onready var shards_icon: TextureRect = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/ShardsBox/Icon
+@onready var shards_val: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/ShardsBox/Value
+@onready var coins_icon: TextureRect = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/CoinsBox/Icon
+@onready var coins_val: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/CoinsBox/Value
+@onready var weight_icon: TextureRect = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/WeightBox/Icon
+@onready var weight_val: Label = $Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/WeightBox/Value
+@onready var top_rule_diamond: TextureRect = $Root/SafeMargin/WindowPanel/MainVBox/TopRule/Diamond
 
-@onready var equip_list: VBoxContainer = $Root/SafeMargin/MainVBox/Columns/LeftCol/EquipList
-@onready var stats_grid: GridContainer = $Root/SafeMargin/MainVBox/Columns/LeftCol/StatsGrid
+@onready var equip_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftCol/EquipList
+@onready var stats_grid: GridContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftCol/StatsPanel/StatsVBox/StatsGrid
 
-@onready var tab_gear_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/GearTabBtn
-@onready var tab_world_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/WorldTabBtn
-@onready var tab_journal_btn: Button = $Root/SafeMargin/MainVBox/Columns/RightCol/TabRow/JournalTabBtn
-@onready var item_list: VBoxContainer = $Root/SafeMargin/MainVBox/Columns/RightCol/Scroll/ItemList
-@onready var detail_icon: TextureRect = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailIconFrame/DetailIcon
-@onready var detail_title: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailTitle
-@onready var detail_desc: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailDesc
-@onready var detail_stats: Label = $Root/SafeMargin/MainVBox/Columns/RightCol/DetailArea/DetailVBox/DetailStats
-@onready var hint_label: Label = $Root/SafeMargin/MainVBox/HintLabel
+@onready var tab_gear_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/TabRow/GearTabBtn
+@onready var tab_world_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/TabRow/WorldTabBtn
+@onready var tab_journal_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/TabRow/JournalTabBtn
+@onready var item_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/ListFrame/Scroll/ItemList
+@onready var detail_icon: TextureRect = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailIconFrame/DetailIcon
+@onready var detail_title: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailVBox/DetailTitle
+@onready var detail_desc: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailVBox/DetailDesc
+@onready var detail_stats: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailVBox/DetailStats
+@onready var hint_label: Label = $Root/SafeMargin/WindowPanel/MainVBox/HintLabel
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
@@ -46,10 +45,9 @@ var _item_buttons: Array[Button] = []
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
-	if top_rule:
-		top_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
-	if detail_rule:
-		detail_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+		MedievalUIStyle.apply_ps1_nearest(root_control)
+	if top_rule_diamond:
+		top_rule_diamond.texture = MedievalUIStyle.get_icon("icon_quest")
 	if shards_icon:
 		shards_icon.texture = MedievalUIStyle.get_icon("icon_withershard")
 	if coins_icon:

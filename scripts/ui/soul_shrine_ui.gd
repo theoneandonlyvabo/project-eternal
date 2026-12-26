@@ -101,62 +101,66 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	MedievalUIStyle.apply_ps1_nearest(root_control)
 	add_child(root_control)
 
 	_dim_bg = ColorRect.new()
 	_dim_bg.name = "DimBG"
 	_dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim_bg.color = MedievalUIStyle.COL_BACKDROP
+	_dim_bg.color = Color(0.025, 0.02, 0.04, 0.72)
 	_dim_bg.visible = false
 	root_control.add_child(_dim_bg)
 
 	# =========================================================================
-	# 1. ELDEN RING SITE-OF-GRACE STYLE LEFT-SIDE SHRINE COMMAND STRIP
+	# 1. CLASSIC PS1 LEFT-DOCKED CARVED GOLD SHRINE COMMAND WINDOW
 	# =========================================================================
-	_hub_container = Control.new()
+	_hub_container = MarginContainer.new()
 	_hub_container.name = "HubContainer"
-	_hub_container.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	_hub_container.offset_right = 376.0
+	_hub_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hub_container.add_theme_constant_override("margin_left", 36)
+	_hub_container.add_theme_constant_override("margin_right", 36)
+	_hub_container.add_theme_constant_override("margin_top", 36)
+	_hub_container.add_theme_constant_override("margin_bottom", 36)
+	_hub_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(_hub_container)
 
-	var hub_bg := ColorRect.new()
-	hub_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hub_bg.color = MedievalUIStyle.COL_SIDEBAR
-	_hub_container.add_child(hub_bg)
+	var hub_align := HBoxContainer.new()
+	hub_align.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hub_align.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hub_align.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hub_align.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hub_container.add_child(hub_align)
 
-	var hub_edge := ColorRect.new()
-	hub_edge.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	hub_edge.offset_left = -1.0
-	hub_edge.color = MedievalUIStyle.COL_BRASS_RULE
-	_hub_container.add_child(hub_edge)
+	var hub_vcenter := CenterContainer.new()
+	hub_vcenter.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hub_vcenter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hub_align.add_child(hub_vcenter)
 
-	var hub_margin := MarginContainer.new()
-	hub_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hub_margin.add_theme_constant_override("margin_left", 42)
-	hub_margin.add_theme_constant_override("margin_right", 34)
-	hub_margin.add_theme_constant_override("margin_top", 56)
-	hub_margin.add_theme_constant_override("margin_bottom", 38)
-	_hub_container.add_child(hub_margin)
+	var hub_win := PanelContainer.new()
+	hub_win.custom_minimum_size = Vector2(336, 0)
+	hub_win.theme_type_variation = &"ModalWindow"
+	hub_vcenter.add_child(hub_win)
 
 	var hub_v := VBoxContainer.new()
-	hub_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hub_v.add_theme_constant_override("separation", 10)
-	hub_margin.add_child(hub_v)
+	hub_win.add_child(hub_v)
 
 	var hub_title := Label.new()
 	hub_title.text = "SOUL SHRINE"
+	hub_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hub_title.theme_type_variation = &"TitleLabel"
 	hub_title.add_theme_font_size_override("font_size", 24)
 	hub_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 	hub_v.add_child(hub_title)
 
 	var status_row := HBoxContainer.new()
+	status_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	status_row.add_theme_constant_override("separation", 7)
 	hub_v.add_child(status_row)
 
 	var ws_ico := TextureRect.new()
 	ws_ico.texture = MedievalUIStyle.get_icon("icon_withershard")
-	ws_ico.custom_minimum_size = Vector2(18, 18)
+	ws_ico.custom_minimum_size = Vector2(22, 22)
 	ws_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ws_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ws_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -167,11 +171,7 @@ func _build_ui() -> void:
 	_hub_status_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
 	status_row.add_child(_hub_status_label)
 
-	hub_v.add_child(MedievalUIStyle.make_filigree_divider(11.0))
-
-	var hub_sp := Control.new()
-	hub_sp.custom_minimum_size = Vector2(0.0, 10.0)
-	hub_v.add_child(hub_sp)
+	hub_v.add_child(MedievalUIStyle.make_filigree_divider(14.0))
 
 	var hub_defs := [
 		{"id": "level", "label": "Level Up", "col": MedievalUIStyle.COL_PARCHMENT},
@@ -181,8 +181,7 @@ func _build_ui() -> void:
 	]
 	_hub_buttons.clear()
 	var hub_btn_box := VBoxContainer.new()
-	hub_btn_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hub_btn_box.add_theme_constant_override("separation", 6)
+	hub_btn_box.add_theme_constant_override("separation", 5)
 	hub_v.add_child(hub_btn_box)
 
 	for hd_v in hub_defs:
@@ -192,7 +191,7 @@ func _build_ui() -> void:
 		btn.theme_type_variation = &"MenuActionButton"
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		btn.custom_minimum_size = Vector2(280, 40)
+		btn.custom_minimum_size = Vector2(280, 38)
 		btn.text = str(hd["label"])
 		btn.add_theme_color_override("font_color", hd["col"])
 		var action_id: String = str(hd["id"])
@@ -210,28 +209,33 @@ func _build_ui() -> void:
 	hub_v.add_child(MedievalUIStyle.make_hrule())
 
 	_hub_hint_label = Label.new()
+	_hub_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hub_hint_label.theme_type_variation = &"HintLabel"
 	_hub_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hub_v.add_child(_hub_hint_label)
 
 	# =========================================================================
-	# 2. FULL-BLEED MEDIEVAL SUB-VIEW (Level Up / Walk a Path)
+	# 2. CLASSIC PS1 CARVED GOLD SUB-WINDOW (Level Up / Walk a Path)
 	# =========================================================================
 	_sub_container = MarginContainer.new()
 	_sub_container.name = "SubContainer"
 	_sub_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sub_container.add_theme_constant_override("margin_left", 56)
-	_sub_container.add_theme_constant_override("margin_right", 56)
-	_sub_container.add_theme_constant_override("margin_top", 34)
-	_sub_container.add_theme_constant_override("margin_bottom", 28)
+	_sub_container.add_theme_constant_override("margin_left", 44)
+	_sub_container.add_theme_constant_override("margin_right", 44)
+	_sub_container.add_theme_constant_override("margin_top", 28)
+	_sub_container.add_theme_constant_override("margin_bottom", 26)
 	_sub_container.visible = false
 	root_control.add_child(_sub_container)
+
+	var sub_win := PanelContainer.new()
+	sub_win.theme_type_variation = &"ModalWindow"
+	_sub_container.add_child(sub_win)
 
 	var main_v := VBoxContainer.new()
 	main_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_v.add_theme_constant_override("separation", 12)
-	_sub_container.add_child(main_v)
+	main_v.add_theme_constant_override("separation", 10)
+	sub_win.add_child(main_v)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
@@ -300,26 +304,36 @@ func _build_ui() -> void:
 	cols.add_theme_constant_override("separation", 24)
 	main_v.add_child(cols)
 
+	var left_frame := PanelContainer.new()
+	left_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_frame.size_flags_stretch_ratio = 1.05
+	left_frame.theme_type_variation = &"SubPanel"
+	cols.add_child(left_frame)
+
 	var left_scroll := ScrollContainer.new()
 	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_scroll.size_flags_stretch_ratio = 1.05
-	cols.add_child(left_scroll)
+	left_frame.add_child(left_scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override("separation", 6)
+	_list_box.add_theme_constant_override("separation", 5)
 	left_scroll.add_child(_list_box)
 
-	cols.add_child(MedievalUIStyle.make_vrule())
+	var right_frame := PanelContainer.new()
+	right_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_frame.size_flags_stretch_ratio = 0.95
+	right_frame.theme_type_variation = &"SubPanel"
+	cols.add_child(right_frame)
 
 	_detail_label = RichTextLabel.new()
 	_detail_label.bbcode_enabled = true
 	_detail_label.fit_content = false
 	_detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_label.size_flags_stretch_ratio = 0.95
-	cols.add_child(_detail_label)
+	right_frame.add_child(_detail_label)
 
 	main_v.add_child(MedievalUIStyle.make_hrule())
 

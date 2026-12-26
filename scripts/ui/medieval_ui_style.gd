@@ -1,46 +1,43 @@
 extends RefCounted
 class_name MedievalUIStyle
 
-# Centralized Medieval Dark-Fantasy visual tokens, font accessors, icon resolution,
-# and ornamental divider factories shared across HUD & all menus.
+# Centralized Vintage PS1 Dark-Fantasy UI visual tokens, aliased serif font accessors,
+# 16x16 pixel-art icon resolver, and crisp Nearest pixel helpers.
 
-# --- Core Dark-Fantasy Palette (ZERO neon, ZERO cold web-dev teal) ---
-const COL_BACKDROP := Color(0.036, 0.032, 0.028, 0.84)
-const COL_SIDEBAR := Color(0.038, 0.033, 0.028, 0.88)
-const COL_PARCHMENT := Color(0.88, 0.85, 0.78, 1.0)
-const COL_PARCHMENT_DIM := Color(0.64, 0.60, 0.52, 0.90)
-const COL_PARCHMENT_FAINT := Color(0.56, 0.52, 0.45, 0.82)
-const COL_GOLD_TITLE := Color(0.87, 0.78, 0.58, 1.0)
-const COL_GOLD_BRIGHT := Color(0.95, 0.88, 0.70, 1.0)
-const COL_BRASS_RULE := Color(0.56, 0.48, 0.33, 0.55)
-const COL_BRASS_FAINT := Color(0.42, 0.36, 0.25, 0.36)
-const COL_CRIMSON_TEXT := Color(0.84, 0.34, 0.30, 1.0)
-const COL_SAPPHIRE_TEXT := Color(0.56, 0.72, 0.86, 1.0)
-const COL_JADE_TEXT := Color(0.52, 0.78, 0.64, 1.0)
-const COL_AMBER_TEXT := Color(0.86, 0.72, 0.42, 1.0)
-const COL_SHADOW := Color(0.0, 0.0, 0.0, 0.92)
+# --- Clean 15-bit PS1 RPG Palette (Castlevania SotN / Vagrant Story / King's Field) ---
+const COL_BACKDROP := Color(0.03, 0.025, 0.045, 0.78)
+const COL_SIDEBAR := Color(0.06, 0.055, 0.09, 0.94)
+const COL_PARCHMENT := Color(0.94, 0.91, 0.82, 1.0)
+const COL_PARCHMENT_DIM := Color(0.72, 0.69, 0.62, 1.0)
+const COL_PARCHMENT_FAINT := Color(0.56, 0.54, 0.52, 0.90)
+const COL_GOLD_TITLE := Color(0.94, 0.84, 0.50, 1.0)
+const COL_GOLD_BRIGHT := Color(0.99, 0.94, 0.72, 1.0)
+const COL_BRASS_RULE := Color(0.74, 0.58, 0.26, 1.0)
+const COL_BRASS_FAINT := Color(0.48, 0.35, 0.14, 0.85)
+const COL_CRIMSON_TEXT := Color(0.90, 0.34, 0.30, 1.0)
+const COL_SAPPHIRE_TEXT := Color(0.56, 0.76, 0.96, 1.0)
+const COL_JADE_TEXT := Color(0.52, 0.84, 0.62, 1.0)
+const COL_AMBER_TEXT := Color(0.94, 0.80, 0.42, 1.0)
+const COL_SHADOW := Color(0.03, 0.025, 0.04, 1.0)
 
 static var _display_font: FontVariation = null
-static var _display_bold_font: FontVariation = null
 static var _body_font: FontVariation = null
 static var _italic_font: FontVariation = null
 static var _tex_cache: Dictionary = {}
 
 
-static func get_display_font(bold: bool = false) -> Font:
+static func apply_ps1_nearest(ctrl: Control) -> void:
+	if ctrl:
+		ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+static func get_display_font(_bold: bool = false) -> Font:
 	if _display_font == null:
-		var ts := TextServerManager.get_primary_interface()
-		var wght_tag: int = ts.name_to_tag("wght") if ts else 2003265652
-		var f: FontFile = load("res://assets/fonts/Cinzel.ttf")
+		var f: FontFile = load("res://assets/fonts/Almendra-Bold.ttf")
 		_display_font = FontVariation.new()
 		_display_font.base_font = f
-		_display_font.variation_opentype = { wght_tag: 550 }
 		_display_font.spacing_glyph = 1
-		_display_bold_font = FontVariation.new()
-		_display_bold_font.base_font = f
-		_display_bold_font.variation_opentype = { wght_tag: 650 }
-		_display_bold_font.spacing_glyph = 2
-	return _display_bold_font if bold else _display_font
+	return _display_font
 
 
 static func get_body_font() -> Font:
@@ -50,7 +47,7 @@ static func get_body_font() -> Font:
 		var f: FontFile = load("res://assets/fonts/EBGaramond.ttf")
 		_body_font = FontVariation.new()
 		_body_font.base_font = f
-		_body_font.variation_opentype = { wght_tag: 500 }
+		_body_font.variation_opentype = { wght_tag: 550 }
 	return _body_font
 
 
@@ -103,22 +100,14 @@ static func get_item_icon(item_id: String, def: Dictionary = {}) -> Texture2D:
 
 	var slot := str(def.get("slot", ""))
 	match slot:
-		"head":
-			return get_icon("icon_helm")
-		"chest":
-			return get_icon("icon_armor")
-		"legs":
-			return get_icon("icon_greaves")
-		"off_hand":
-			return get_icon("icon_relic")
-		"accessory":
-			return get_icon("icon_ring")
-		"consumable":
-			return get_icon("icon_vial_crimson")
-		"key":
-			return get_icon("icon_key")
-		"main_hand":
-			return get_icon("icon_sword")
+		"head": return get_icon("icon_helm")
+		"chest": return get_icon("icon_armor")
+		"legs": return get_icon("icon_greaves")
+		"off_hand": return get_icon("icon_relic")
+		"accessory": return get_icon("icon_ring")
+		"consumable": return get_icon("icon_vial_crimson")
+		"key": return get_icon("icon_key")
+		"main_hand": return get_icon("icon_sword")
 	return get_icon("icon_relic")
 
 
@@ -143,20 +132,48 @@ static func get_spell_icon(type_tag: String) -> Texture2D:
 	return get_icon("icon_spell_proj")
 
 
-static func make_filigree_divider(min_height: float = 11.0) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = get_tex("res://assets/ui/divider_filigree.png")
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.custom_minimum_size = Vector2(0.0, min_height)
-	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return tr
+static func make_filigree_divider(min_height: float = 14.0) -> Control:
+	# 3-part pixel-exact divider so the center gold diamond never stretches on wide windows!
+	var hb := HBoxContainer.new()
+	hb.custom_minimum_size = Vector2(0.0, min_height)
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_theme_constant_override("separation", 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	for side in range(2):
+		var line_v := VBoxContainer.new()
+		line_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line_v.add_theme_constant_override("separation", 0)
+		line_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var top_r := ColorRect.new()
+		top_r.custom_minimum_size = Vector2(0.0, 2.0)
+		top_r.color = COL_BRASS_RULE
+		top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bot_r := ColorRect.new()
+		bot_r.custom_minimum_size = Vector2(0.0, 2.0)
+		bot_r.color = Color(0.26, 0.18, 0.08, 1.0)
+		bot_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line_v.add_child(top_r)
+		line_v.add_child(bot_r)
+		hb.add_child(line_v)
+		if side == 0:
+			var dia := TextureRect.new()
+			dia.texture = get_icon("icon_quest")
+			dia.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			dia.custom_minimum_size = Vector2(14.0, 14.0)
+			dia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			dia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			dia.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.add_child(dia)
+	return hb
 
 
 static func make_hrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 	var r := ColorRect.new()
-	r.custom_minimum_size = Vector2(0.0, 1.0)
+	r.custom_minimum_size = Vector2(0.0, 2.0)
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.color = col
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,7 +182,7 @@ static func make_hrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 
 static func make_vrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 	var r := ColorRect.new()
-	r.custom_minimum_size = Vector2(1.0, 0.0)
+	r.custom_minimum_size = Vector2(2.0, 0.0)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.color = col
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -199,9 +216,3 @@ static func format_number(val: int) -> String:
 		out = s[i] + out
 		cnt += 1
 	return ("-" + out) if neg else out
-
-
-static func mute_item_color(raw: Color) -> Color:
-	# Desaturates any overly bright neon/cyan item colors from data tables so UI stays
-	# cohesive in warm parchment/iron dark-fantasy tones.
-	return raw.lerp(COL_PARCHMENT, 0.58)

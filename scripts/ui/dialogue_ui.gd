@@ -3,10 +3,9 @@ extends CanvasLayer
 signal dialogue_closed
 
 @onready var root_control: Control = $Root
-@onready var name_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/NameLabel
+@onready var name_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/NamePlaque/NameLabel
 @onready var speech_panel: PanelContainer = $Root/BottomMargin/Centerer/DialogueColumn/SpeechPanel
 @onready var speech_label: RichTextLabel = $Root/BottomMargin/Centerer/DialogueColumn/SpeechPanel/SpeechLabel
-@onready var mid_rule: TextureRect = $Root/BottomMargin/Centerer/DialogueColumn/MidRule
 @onready var choices_panel: PanelContainer = $Root/BottomMargin/Centerer/DialogueColumn/ChoicesPanel
 @onready var choices_list: VBoxContainer = $Root/BottomMargin/Centerer/DialogueColumn/ChoicesPanel/ChoicesList
 @onready var hint_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/HintLabel
@@ -31,8 +30,7 @@ var _stick_nav_cooldown: int = 0
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
-	if mid_rule:
-		mid_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+		MedievalUIStyle.apply_ps1_nearest(root_control)
 
 
 func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: bool) -> void:
@@ -153,10 +151,9 @@ func _refresh_choice_labels() -> void:
 		var visit_key := "%s:%d" % [_current_node_id, i]
 		var visited := _visited_choices.has(visit_key) and str(c.get("next", "")) != ""
 
-		var prefix := "◆  " if is_sel else "    "
 		var tag := str(c.get("tag", ""))
 		var label_txt := str(c.get("text", "..."))
-		btn.text = "%s%s%s" % [prefix, (tag + " " if not tag.is_empty() else ""), label_txt]
+		btn.text = "%s%s" % [(tag + " " if not tag.is_empty() else ""), label_txt]
 
 		var col := MedievalUIStyle.COL_GOLD_BRIGHT if is_sel else (MedievalUIStyle.COL_PARCHMENT_FAINT if visited else MedievalUIStyle.COL_PARCHMENT)
 		if bool(c.get("failed", false)):

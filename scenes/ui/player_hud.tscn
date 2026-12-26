@@ -11,6 +11,7 @@ layer = 8
 script = ExtResource("1_hud_script")
 
 [node name="Root" type="Control" parent="."]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -37,21 +38,21 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 26
+theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
 
 [node name="HudFrame" type="Control" parent="Root/SafeMargin"]
 layout_mode = 2
 mouse_filter = 2
 
 [node name="TopLeft" type="Control" parent="Root/SafeMargin/HudFrame"]
-custom_minimum_size = Vector2(336, 62)
+custom_minimum_size = Vector2(340, 64)
 layout_mode = 1
 anchors_preset = 0
-offset_right = 336.0
-offset_bottom = 62.0
+offset_right = 340.0
+offset_bottom = 64.0
 mouse_filter = 2
 script = ExtResource("4_vital_bars_script")
 
@@ -73,7 +74,7 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 
 [node name="MinimapWidget" type="Control" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]
-custom_minimum_size = Vector2(162, 162)
+custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
@@ -84,21 +85,21 @@ custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 8
 theme_type_variation = &"HudHeaderLabel"
-theme_override_colors/font_color = Color(0.88, 0.84, 0.74, 0.96)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.94, 0.88, 0.72, 1)
+theme_override_font_sizes/font_size = 15
 text = "YVES ISLES"
 horizontal_alignment = 2
 
 [node name="ObjectiveBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]
 visible = false
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(214, 0)
 layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
 theme_override_constants/separation = 3
 
 [node name="QuestRule" type="TextureRect" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox"]
-custom_minimum_size = Vector2(180, 9)
+custom_minimum_size = Vector2(180, 14)
 layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
@@ -108,16 +109,16 @@ stretch_mode = 0
 [node name="QuestTitle" type="Label" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox"]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
-theme_override_colors/font_color = Color(0.86, 0.76, 0.52, 0.96)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 14
 text = "ACTIVE QUEST"
 horizontal_alignment = 2
 autowrap_mode = 3
 
 [node name="QuestObjective" type="Label" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectiveBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.85, 0.78, 0.94)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.94, 0.91, 0.82, 1)
+theme_override_font_sizes/font_size = 15
 text = "Defeat hostile foes: 0/3"
 horizontal_alignment = 2
 autowrap_mode = 3
@@ -137,7 +138,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="WeaponRow" type="HBoxContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack"]
 layout_mode = 2
@@ -145,7 +146,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="KeyBadge" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow"]
-custom_minimum_size = Vector2(24, 22)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -154,13 +155,13 @@ theme_type_variation = &"KeyBadgeKB"
 [node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow/KeyBadge"]
 layout_mode = 2
 theme_type_variation = &"HudHeaderLabel"
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "2"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -176,7 +177,7 @@ text = "Regular Broadsword"
 [node name="TagLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/WeaponRow"]
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.64, 0.60, 0.52, 0.88)
+theme_override_colors/font_color = Color(0.72, 0.69, 0.62, 1)
 theme_override_font_sizes/font_size = 13
 text = ""
 
@@ -186,7 +187,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="KeyBadge" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow"]
-custom_minimum_size = Vector2(24, 22)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -195,13 +196,13 @@ theme_type_variation = &"KeyBadgeKB"
 [node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow/KeyBadge"]
 layout_mode = 2
 theme_type_variation = &"HudHeaderLabel"
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/SpellRow"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -220,7 +221,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="KeyBadge" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow"]
-custom_minimum_size = Vector2(24, 22)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -229,13 +230,13 @@ theme_type_variation = &"KeyBadgeKB"
 [node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow/KeyBadge"]
 layout_mode = 2
 theme_type_variation = &"HudHeaderLabel"
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "R"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -246,8 +247,8 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"HudHeaderLabel"
-theme_override_colors/font_color = Color(0.87, 0.78, 0.58, 0.98)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 15
 text = "3"
 
 [node name="NameLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/ItemRow"]
@@ -262,7 +263,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="KeyBadge" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow"]
-custom_minimum_size = Vector2(24, 22)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -271,13 +272,13 @@ theme_type_variation = &"KeyBadgeKB"
 [node name="KeyLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow/KeyBadge"]
 layout_mode = 2
 theme_type_variation = &"HudHeaderLabel"
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 14
 text = "4"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomLeft/QuickStack/RelicRow"]
-custom_minimum_size = Vector2(24, 24)
+custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -288,7 +289,7 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"SlotNameLabel"
-text = "Empty"
+text = "—"
 
 [node name="BottomRight" type="Control" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
@@ -311,10 +312,10 @@ anchor_bottom = 1.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
 [node name="ShardsStrip" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack"]
-custom_minimum_size = Vector2(148, 28)
+custom_minimum_size = Vector2(150, 30)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"CurrencyStrip"
@@ -325,7 +326,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/ShardsStrip/Row"]
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -335,7 +336,7 @@ stretch_mode = 5
 [node name="DeltaLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/ShardsStrip/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.54, 0.80, 0.66, 0.96)
+theme_override_colors/font_color = Color(0.52, 0.84, 0.62, 1)
 theme_override_font_sizes/font_size = 13
 text = ""
 
@@ -346,7 +347,7 @@ text = "0"
 horizontal_alignment = 2
 
 [node name="CoinsStrip" type="PanelContainer" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack"]
-custom_minimum_size = Vector2(148, 28)
+custom_minimum_size = Vector2(150, 30)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"CurrencyStrip"
@@ -357,7 +358,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="Icon" type="TextureRect" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/CoinsStrip/Row"]
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -367,7 +368,7 @@ stretch_mode = 5
 [node name="DeltaLabel" type="Label" parent="Root/SafeMargin/HudFrame/BottomRight/CurrencyStack/CoinsStrip/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.88, 0.76, 0.46, 0.96)
+theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
 theme_override_font_sizes/font_size = 13
 text = ""
 
@@ -384,7 +385,7 @@ anchor_left = 0.25
 anchor_top = 1.0
 anchor_right = 0.75
 anchor_bottom = 1.0
-offset_top = -66.0
+offset_top = -70.0
 offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -413,20 +414,20 @@ theme_override_constants/separation = 10
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TitleLabel"
-theme_override_colors/font_color = Color(0.90, 0.86, 0.78, 0.98)
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.94, 0.91, 0.82, 1)
+theme_override_font_sizes/font_size = 18
 text = "Shard Golem"
 
 [node name="BossDamageLabel" type="Label" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox/HeaderRow"]
 layout_mode = 2
 theme_type_variation = &"HudHeaderLabel"
-theme_override_colors/font_color = Color(0.88, 0.78, 0.56, 0.96)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
+theme_override_font_sizes/font_size = 15
 text = ""
 horizontal_alignment = 2
 
 [node name="BossBar" type="Control" parent="Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel/VBox"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("5_boss_bar_script")
@@ -436,7 +437,7 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 18.0
-offset_bottom = 72.0
+offset_bottom = 74.0
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -449,6 +450,6 @@ theme_type_variation = &"BannerPanel"
 [node name="BannerLabel" type="Label" parent="Root/SafeMargin/HudFrame/TopCenter/BannerPanel"]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "SOUL SHRINE KINDLED"
 horizontal_alignment = 1
