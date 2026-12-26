@@ -10,9 +10,10 @@ Glowing green reality-enchanting stones scattered across [[Witherfeld]] followin
 - **Origin & Remnants**: Born alongside the concept of power at [[The Crater]]; as noted by [[Claude]], common folk treat them like coin, unaware they are remnants left behind when something dies and does not fully disappear.
 - **Monster Power Source**: Every unnatural or anomalous monster across [[Witherfeld]] (including the [[Shard Golem]] on [[Wakeshore]]) is powered by Withershards.
 - **Spirit Imbuement**: Slaying anomalous monsters allows [[Eterna]] to claim their Withershards. Absorbing them **imbues into [[Eterna]]'s spirit**, reshaping what they know and comprehend — explaining both character progression ([[Core Stats]] & Skill Trees) and [[Soul Shrine]] Fast Travel (perceiving the future destination to skip the journey).
+- **Projections & Embodiments**: Strong lingering vows or echoes bound to Withershards can manifest as corporeal projections/embodiments — such as [[The Island Keeper]] on [[Wakeshore]], who literally vanishes once his final testament is delivered.
 - **Chapter 1 Hook**: [[Eterna]] awakens on [[Wakeshore]] already holding a glowing green Withershard with no memory of where it came from.
 
 ## Gameplay Role & Sub-Currency
 - **Progression Currency**: Harvested from defeated enemies and anomalous creatures; spent at [[Soul Shrine|Soul Shrines]] to advance [[Core Stats]] and Skill Trees, with costs escalating the further the player progresses.
-- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: A rarer sub-currency within the Withershard family required specifically to unlock **Core Skills** inside the `Attack`, `Defense`, and `Arcane` Skill Trees *(final name TBD)*.
+- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: A rarer sub-currency within the Withershard family required specifically to unlock **Core Skills** inside the `Attack`, `Defense`, and `Arcane` Skill Trees *(final name TBD)*. Earned specifically from **progression blockers — quests and bosses** (not common mob drops).
 - **Distinct from Coin**: Mundane **Coin** drives the standard world economy (buying, selling, blacksmithing/upgrades, and [[Hearthshore]] trade in [[Faction System]]), also scaling upward in cost across the campaign.
