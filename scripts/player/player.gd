@@ -11,6 +11,7 @@ const WeaponSlashTrailScript := preload("res://scripts/vfx/weapon_slash_trail.gd
 const SoulShrineUIScript := preload("res://scripts/ui/soul_shrine_ui.gd")
 const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
 const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
+const PauseMenuUIScript := preload("res://scripts/ui/pause_menu_ui.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -71,6 +72,8 @@ signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 
 @export_group("Third-Person Camera")
 @export var mouse_sensitivity: float = 0.0028
+@export var camera_sensitivity_mult: float = 1.0
+@export var invert_camera_y: bool = false
 @export var stick_look_yaw_speed: float = 2.8
 @export var stick_look_pitch_speed: float = 2.1
 @export var stick_deadzone: float = 0.12
@@ -144,8 +147,12 @@ var _using_gamepad: bool = false
 var _current_interactable: Node3D = null
 var _in_dialogue: bool = false
 var _in_inventory: bool = false
+var _in_pause_menu: bool = false
 var _in_shrine_menu: bool = false
 var _in_service_menu: bool = false
+var factions: FactionSystem = null
+var quests: QuestSystem = null
+var _pause_ui: CanvasLayer = null
 var _is_sitting_at_shrine: bool = false
 var _shrine_phase: String = "" # "" | "sitting_down" | "seated_menu" | "seated_inventory" | "standing_up"
 var _shrine_phase_ticks: int = 0
@@ -328,15 +335,27 @@ func _ready() -> void:
 			_two_hand_ik.hand_pivot_local_xform = hand_pivot.transform
 		skeleton.add_child(_two_hand_ik)
 
+	# Mount FactionSystem & QuestSystem as child nodes on Player
+	factions = FactionSystem.new()
+	factions.name = "Factions"
+	add_child(factions)
+	factions.favor_changed.connect(_on_faction_favor_changed)
+
+	quests = QuestSystem.new()
+	quests.name = "Quests"
+	add_child(quests)
+	quests.bind_context(self, factions)
+	quests.quest_completed.connect(_on_quest_completed)
+
 	# Wire InventorySystem signals & event-driven PlayerHUD subscription (game-ui-ux Pattern 5)
 	if inventory:
 		inventory.equipment_changed.connect(_on_equipment_changed)
 		inventory.stats_changed.connect(_recalculate_stats)
 		inventory.path_changed.connect(_on_path_changed)
 	if player_hud and player_hud.has_method("bind_player"):
-		player_hud.bind_player(self, inventory)
+		player_hud.bind_player(self, inventory, quests)
 
-	# Instantiate Soul Shrine, Blacksmith & Shop modal overlays dynamically so player.tscn stays lean
+	# Instantiate Soul Shrine, Blacksmith, Shop & Pause modal overlays dynamically so player.tscn stays lean
 	_shrine_ui = SoulShrineUIScript.new()
 	_shrine_ui.name = "SoulShrineUI"
 	add_child(_shrine_ui)
@@ -353,12 +372,20 @@ func _ready() -> void:
 	add_child(_shop_ui)
 	_shop_ui.shop_closed.connect(_on_service_menu_closed)
 
-	# Spawn starter equipped weapon visuals since Inventory._ready ran before signal hookup
+	_pause_ui = PauseMenuUIScript.new()
+	_pause_ui.name = "PauseMenuUI"
+	add_child(_pause_ui)
+	_pause_ui.pause_resumed.connect(_on_pause_menu_closed)
+	_pause_ui.open_inventory_requested.connect(_on_pause_open_inventory_requested)
+	_pause_ui.respawn_at_shrine_requested.connect(_on_pause_respawn_requested)
+
+	# Spawn starter equipped weapon & armor visuals since Inventory._ready ran before signal hookup
 	if inventory:
 		if not str(inventory.equipped.get("main_hand", "")).is_empty():
 			_apply_equipped_weapon_visual(str(inventory.equipped["main_hand"]))
 		if InventorySystem.is_weapon_one_handed(str(inventory.equipped.get("off_hand", ""))):
 			_apply_equipped_offhand_visual(str(inventory.equipped["off_hand"]))
+	_refresh_player_armor_visual()
 
 	# Derive initial stats from Core Stats + starter gear
 	_recalculate_stats(true)
@@ -426,6 +453,15 @@ func _recalculate_stats(snap_vitals_to_max: bool = false) -> void:
 			"move_speed_mult": 1.0,
 			"acuity_gain_mult": 1.0,
 		}
+	if factions != null:
+		var fbon := factions.get_stat_bonuses()
+		_effective_stats["max_hp"] = float(_effective_stats.get("max_hp", 100.0)) + float(fbon.get("max_hp_bonus", 0.0))
+		_effective_stats["defense"] = float(_effective_stats.get("defense", 8.0)) + float(fbon.get("defense_bonus", 0.0))
+		_effective_stats["poise"] = float(_effective_stats.get("poise", 15.0)) + float(fbon.get("poise_bonus", 0.0))
+		_effective_stats["arcane_dmg_mult"] = float(_effective_stats.get("arcane_dmg_mult", 1.0)) + float(fbon.get("arcane_dmg_mult_bonus", 0.0))
+		_effective_stats["acuity_gain_mult"] = float(_effective_stats.get("acuity_gain_mult", 1.0)) + float(fbon.get("acuity_gain_mult_bonus", 0.0))
+		var base_mit := maxf(0.35, 1.0 - float(_effective_stats["defense"]) * 0.012)
+		_effective_stats["damage_taken_mult"] = base_mit * (0.75 if _arcane_buff_ticks > 0 else 1.0)
 	max_hp = float(_effective_stats.get("max_hp", 100.0))
 	max_arcane = float(_effective_stats.get("max_arcane", 80.0))
 	max_guard_posture = float(_effective_stats.get("max_guard_posture", 85.0))
@@ -454,6 +490,44 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		_apply_equipped_weapon_visual(item_id)
 	elif slot == "off_hand":
 		_apply_equipped_offhand_visual(item_id if InventorySystem.is_weapon_one_handed(item_id) else "")
+	elif slot == "chest" or slot == "legs" or slot == "head":
+		_refresh_player_armor_visual()
+
+
+func _refresh_player_armor_visual() -> void:
+	if model_root == null:
+		return
+	var chest_id := str(inventory.equipped.get("chest", "")) if inventory != null else ""
+	var legs_id := str(inventory.equipped.get("legs", "")) if inventory != null else ""
+	var use_plate := (chest_id == "greymore_plate") or (not chest_id.is_empty() and "plate" in chest_id) or (chest_id.is_empty() and legs_id == "iron_greaves")
+	var tex_key := "armor_plate" if use_plate else "tunic_cloth"
+	var tint := Color(0.80, 0.78, 0.74)
+	if not chest_id.is_empty() and inventory != null:
+		var cdef := inventory.get_item_def(chest_id)
+		var ccol: Color = cdef.get("color", Color(0.72, 0.74, 0.78))
+		tint = Color(0.92, 0.92, 0.94).lerp(ccol, 0.42) if use_plate else Color(0.86, 0.80, 0.72).lerp(ccol, 0.55)
+	var body_mat := PsxTexturePalette.make_psx_material(tint, tex_key, 1.15 if use_plate else 0.90)
+	for child in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.name.contains("Hitbox") or mi.name.contains("Hurtbox"):
+			continue
+		for s_idx in range(mi.mesh.get_surface_count()):
+			mi.set_surface_override_material(s_idx, body_mat)
+
+
+func _on_faction_favor_changed(_faction_id: String, _new_favor: int, _delta: int, _tier_name: String) -> void:
+	_recalculate_stats(false)
+
+
+func _on_quest_completed(_quest_id: String, title: String, reward_summary: String) -> void:
+	banner_requested.emit("QUEST COMPLETE  ·  %s  (%s)" % [title.to_upper(), reward_summary], Color(0.98, 0.88, 0.46), 96)
+
+
+func on_enemy_defeated(enemy: Node) -> void:
+	if quests != null:
+		quests.on_enemy_defeated(enemy)
 
 
 func _on_path_changed(path_id: String) -> void:
@@ -522,11 +596,15 @@ func _set_using_gamepad(flag: bool) -> void:
 		_blacksmith_ui.set_input_mode(_using_gamepad)
 	if _shop_ui and _shop_ui.has_method("set_input_mode"):
 		_shop_ui.set_input_mode(_using_gamepad)
+	if _pause_ui and _pause_ui.has_method("set_input_mode"):
+		_pause_ui.set_input_mode(_using_gamepad)
 
 
 func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dictionary) -> void:
-	if _in_dialogue or _in_inventory or _is_dead or dialogue_ui == null:
+	if _in_dialogue or _in_inventory or _in_pause_menu or _is_dead or dialogue_ui == null:
 		return
+	if quests != null:
+		quests.on_npc_talked(npc_name)
 	_in_dialogue = true
 	_dialogue_npc = npc
 	_clear_combat_states()
@@ -589,8 +667,8 @@ func _on_dialogue_closed() -> void:
 	_update_hitbox_visuals()
 
 
-func _open_inventory_menu() -> void:
-	if _in_inventory or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or inventory_ui == null or inventory == null:
+func _open_inventory_menu(initial_tab: String = "") -> void:
+	if _in_inventory or _in_pause_menu or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or inventory_ui == null or inventory == null:
 		return
 	_in_inventory = true
 	_clear_combat_states()
@@ -599,9 +677,48 @@ func _open_inventory_menu() -> void:
 	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
 		interact_prompt_ui.hide_prompt()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad)
+	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad, quests, factions, initial_tab)
 	if screen_stack and inventory_ui.root_control:
 		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
+
+
+func _open_pause_menu() -> void:
+	if _in_pause_menu or _in_inventory or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or _pause_ui == null:
+		return
+	_in_pause_menu = true
+	_clear_combat_states()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_pause_ui.open_menu(self, _using_gamepad, "main")
+	if screen_stack and _pause_ui.root_control:
+		screen_stack.push_screen("pause_menu", _pause_ui.root_control, _pause_ui.get_default_focus_control())
+
+
+func _on_pause_menu_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("pause_menu")
+	_in_pause_menu = false
+	_dialogue_exit_cooldown_ticks = 4
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_pause_open_inventory_requested(initial_tab: String) -> void:
+	if screen_stack:
+		screen_stack.pop_screen("pause_menu")
+	_in_pause_menu = false
+	_open_inventory_menu(initial_tab)
+
+
+func _on_pause_respawn_requested() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("pause_menu")
+	_in_pause_menu = false
+	_perform_soul_shrine_respawn()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	banner_requested.emit("RETURNED TO SOUL SHRINE", Color(0.46, 0.94, 0.72), 54)
 
 
 func _on_inventory_closed() -> void:
@@ -644,7 +761,7 @@ func open_shop_menu(_npc: Node3D = null) -> void:
 	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
 		interact_prompt_ui.hide_prompt()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	_shop_ui.open_menu(inventory, _using_gamepad)
+	_shop_ui.open_menu(inventory, _using_gamepad, factions)
 	if screen_stack and _shop_ui.root_control:
 		screen_stack.push_screen("shop", _shop_ui.root_control, _shop_ui.get_default_focus_control())
 
@@ -668,7 +785,7 @@ func _on_shrine_inventory_requested() -> void:
 	_shrine_phase = "seated_inventory"
 	_in_inventory = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad)
+	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad, quests, factions)
 	if screen_stack and inventory_ui.root_control:
 		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
 
@@ -772,11 +889,26 @@ func _buffer_attack(atk_type: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_dead or _in_dialogue or _in_inventory or _in_shrine_menu or _in_service_menu:
+	if _is_dead or _in_dialogue or _in_inventory or _in_pause_menu or _in_shrine_menu or _in_service_menu:
+		return
+
+	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START:
+		_open_pause_menu()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("ui_cancel"):
+		_open_pause_menu()
+		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("toggle_inventory"):
-		_open_inventory_menu()
+		_open_inventory_menu("gear")
+		get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_J:
+		_open_inventory_menu("journal")
 		get_viewport().set_input_as_handled()
 		return
 
@@ -807,9 +939,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		_recentering_camera = false
 		if _lock_target == null:
-			camera_yaw.rotate_y(-event.relative.x * mouse_sensitivity)
+			var sens := mouse_sensitivity * camera_sensitivity_mult
+			var y_sign := -1.0 if invert_camera_y else 1.0
+			camera_yaw.rotate_y(-event.relative.x * sens)
 			camera_pitch.rotation.x = clamp(
-				camera_pitch.rotation.x - event.relative.y * mouse_sensitivity,
+				camera_pitch.rotation.x - event.relative.y * sens * y_sign,
 				deg_to_rad(min_pitch_deg),
 				deg_to_rad(max_pitch_deg)
 			)
@@ -838,12 +972,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			take_hit(40.0, null)
 	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_BACK:
 		HitboxDebug.enabled = not HitboxDebug.enabled
-
-	if event.is_action_pressed("ui_cancel"):
-		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		else:
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _physics_process(delta: float) -> void:
@@ -876,7 +1004,7 @@ func _physics_process(delta: float) -> void:
 		_step_soul_shrine_rest(delta)
 		return
 
-	if _in_inventory or _in_service_menu:
+	if _in_inventory or _in_pause_menu or _in_service_menu:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -1821,6 +1949,8 @@ func _step_soul_shrine_rest(delta: float) -> void:
 			health_changed.emit(hp, max_hp, healed if healed > 0.5 else 0.0)
 			arcane_changed.emit(arcane, max_arcane, false)
 			_reset_world_enemies()
+			if quests != null:
+				quests.on_shrine_rested()
 
 		if _shrine_phase_ticks >= SHRINE_FOG_CLEAR_TICKS:
 			_apply_shrine_green_fog(0.0, delta)
@@ -1865,6 +1995,11 @@ func _begin_death_sequence() -> void:
 		dialogue_ui.close_dialogue()
 	if _in_inventory and inventory_ui:
 		inventory_ui.close_menu()
+	if _in_pause_menu and _pause_ui:
+		_pause_ui.close_menu(false)
+		if screen_stack:
+			screen_stack.pop_screen("pause_menu")
+		_in_pause_menu = false
 	if _in_shrine_menu and _shrine_ui:
 		_apply_shrine_green_fog(0.0, 0.0333)
 		_shrine_phase = ""
@@ -2192,6 +2327,8 @@ func _on_active_boss_health_changed(cur_hp: float, max_hp_val: float, delta_amou
 func on_boss_defeated(boss: Node3D) -> void:
 	if _active_boss == boss:
 		on_boss_encounter_ended(boss)
+	if quests != null:
+		quests.on_boss_defeated(boss)
 
 
 func on_boss_encounter_ended(boss: Node3D) -> void:
@@ -3156,7 +3293,7 @@ func _setup_hitbox_visuals() -> void:
 
 
 func _update_hitbox_visuals() -> void:
-	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _in_shrine_menu and not _in_service_menu and not _is_dead
+	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _in_pause_menu and not _in_shrine_menu and not _in_service_menu and not _is_dead
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = show_dbg
 		if show_dbg:
@@ -3369,9 +3506,10 @@ func _process_stick_camera(delta: float) -> void:
 
 	var curved := lerpf(look_mag, look_mag * look_mag, 0.65)
 	var scaled := (look_vec / look_mag) * curved
-	camera_yaw.rotate_y(-scaled.x * stick_look_yaw_speed * delta)
+	var y_sign := -1.0 if invert_camera_y else 1.0
+	camera_yaw.rotate_y(-scaled.x * stick_look_yaw_speed * camera_sensitivity_mult * delta)
 	camera_pitch.rotation.x = clamp(
-		camera_pitch.rotation.x - scaled.y * stick_look_pitch_speed * delta,
+		camera_pitch.rotation.x - scaled.y * stick_look_pitch_speed * camera_sensitivity_mult * y_sign * delta,
 		deg_to_rad(min_pitch_deg),
 		deg_to_rad(max_pitch_deg)
 	)

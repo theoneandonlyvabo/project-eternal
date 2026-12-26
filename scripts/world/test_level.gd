@@ -19,6 +19,9 @@ const DRAGONSLAYER_SCENE: PackedScene = preload("res://scenes/modular/interactab
 const BROADSWORD_SCENE: PackedScene = preload("res://scenes/modular/interactables/weapon_broadsword_pickup.tscn")
 
 const GUARD_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_sparring_guard.tscn")
+const ACOLYTE_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_arcane_acolyte.tscn")
+const SHIELD_KNIGHT_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_shield_knight.tscn")
+const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_wither_hound.tscn")
 const DUMMY_SCENE: PackedScene = preload("res://scenes/modular/entities/enemy_training_dummy.tscn")
 const BOSS_SHARD_GOLEM_SCENE: PackedScene = preload("res://scenes/modular/entities/boss_shard_golem.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/modular/entities/npc_story.tscn")
@@ -263,6 +266,31 @@ func _build_entities_zone(parent: Node3D) -> void:
 		skel_enemy.set("initial_patrol_dir", sp["dir"])
 		skel_enemy.set("initial_facing_yaw", sp["yaw"])
 		zone.add_child(skel_enemy)
+
+	# 3 Distinct Enemy Archetypes right in the Eastern Combat Yard:
+	var hound := WITHER_HOUND_SCENE.instantiate()
+	hound.name = "WitherHound_1"
+	hound.position = Vector3(20.5, 0.1, -6.2)
+	hound.set("patrol_radius", 3.4)
+	hound.set("initial_patrol_dir", 1.0)
+	hound.set("initial_facing_yaw", -PI * 0.55)
+	zone.add_child(hound)
+
+	var shield_knight := SHIELD_KNIGHT_SCENE.instantiate()
+	shield_knight.name = "ShieldKnight_1"
+	shield_knight.position = Vector3(28.5, 0.1, 2.2)
+	shield_knight.set("patrol_radius", 2.4)
+	shield_knight.set("initial_patrol_dir", -1.0)
+	shield_knight.set("initial_facing_yaw", -PI * 0.50)
+	zone.add_child(shield_knight)
+
+	var acolyte := ACOLYTE_SCENE.instantiate()
+	acolyte.name = "ArcaneAcolyte_1"
+	acolyte.position = Vector3(36.0, 0.1, 2.2)
+	acolyte.set("patrol_radius", 2.8)
+	acolyte.set("initial_patrol_dir", 1.0)
+	acolyte.set("initial_facing_yaw", -PI * 0.50)
+	zone.add_child(acolyte)
 
 	var npc := NPC_STORY_SCENE.instantiate()
 	npc.name = "TestNPC_Claude"

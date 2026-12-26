@@ -8,6 +8,7 @@ signal consumable_used(item_id: String)
 @onready var stats_label: RichTextLabel = $Root/SafeMargin/WindowPanel/MainVBox/Columns/LeftPanel/LeftVBox/StatsBox/StatsLabel
 @onready var tab_gear_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/GearTabBtn
 @onready var tab_world_btn: Button = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/WorldTabBtn
+@onready var tab_journal_btn: Button = get_node_or_null("Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow/JournalTabBtn") as Button
 @onready var item_list: VBoxContainer = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/Scroll/ItemList
 @onready var detail_title: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailTitle
 @onready var detail_desc: Label = $Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/DetailBox/DetailVBox/DetailDesc
@@ -17,10 +18,14 @@ signal consumable_used(item_id: String)
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
+var _quests: QuestSystem = null
+var _factions: FactionSystem = null
 var _acuity_active: bool = false
 var _using_gamepad: bool = false
-var _active_tab: String = "gear" # "gear" | "world"
+var _active_tab: String = "gear" # "gear" | "world" | "journal"
 var _selected_item_id: String = ""
+var _selected_journal_kind: String = "" # "" | "quest" | "faction"
+var _selected_journal_id: String = ""
 var _open_guard_ticks: int = 0
 
 var _equip_buttons: Array[Button] = []
@@ -38,12 +43,20 @@ func _ready() -> void:
 		tab_world_btn.focus_mode = Control.FOCUS_ALL
 		tab_world_btn.pressed.connect(func(): _switch_tab("world"))
 		tab_world_btn.mouse_entered.connect(func(): tab_world_btn.grab_focus())
+	if tab_journal_btn:
+		tab_journal_btn.focus_mode = Control.FOCUS_ALL
+		tab_journal_btn.pressed.connect(func(): _switch_tab("journal"))
+		tab_journal_btn.mouse_entered.connect(func(): tab_journal_btn.grab_focus())
 
 
-func open_menu(inv: InventorySystem, acuity_active: bool, using_gamepad: bool) -> void:
+func open_menu(inv: InventorySystem, acuity_active: bool, using_gamepad: bool, quests: QuestSystem = null, factions: FactionSystem = null, initial_tab: String = "") -> void:
 	_inventory = inv
+	_quests = quests
+	_factions = factions
 	_acuity_active = acuity_active
 	_using_gamepad = using_gamepad
+	if not initial_tab.is_empty():
+		_active_tab = initial_tab
 	is_open = true
 	_open_guard_ticks = 4
 	if root_control:
@@ -80,16 +93,28 @@ func _switch_tab(tab_name: String) -> void:
 		return
 	_active_tab = tab_name
 	_selected_item_id = ""
+	_selected_journal_kind = ""
+	_selected_journal_id = ""
 	_refresh_all("items", 0)
+
+
+func _cycle_tab(step: int) -> void:
+	var order := ["gear", "world", "journal"]
+	var idx := order.find(_active_tab)
+	if idx < 0:
+		idx = 0
+	_switch_tab(str(order[posmod(idx + step, order.size())]))
 
 
 func _update_hint() -> void:
 	if hint_label == null:
 		return
-	if _using_gamepad:
+	if _active_tab == "journal":
+		hint_label.text = "[D-Pad] Browse Quests & Factions   ·   [A] Track Quest   ·   [LB/RB] Tab   ·   [B] Close" if _using_gamepad else "[Click] Track Quest   ·   [I / J / Esc] Close"
+	elif _using_gamepad:
 		hint_label.text = "[D-Pad / Stick] Navigate   ·   [A] Equip/Use   ·   [X] Off-Hand 1H (Dual Wield)   ·   [LB/RB] Tab   ·   [B] Close"
 	else:
-		hint_label.text = "[Click] Equip/Use   ·   [RMB / F] Off-Hand 1H (Dual Wield)   ·   [I / Esc] Close"
+		hint_label.text = "[Click] Equip/Use   ·   [RMB / F] Off-Hand 1H (Dual Wield)   ·   [I / J / Esc] Close"
 
 
 func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
@@ -105,10 +130,12 @@ func _refresh_all(focus_column: String = "items", focus_idx: int = 0) -> void:
 			_inventory.get_max_equip_load(),
 		]
 
-	if tab_gear_btn and tab_world_btn:
-		var g_active := _active_tab == "gear"
-		tab_gear_btn.theme_type_variation = &"TabActiveButton" if g_active else &""
-		tab_world_btn.theme_type_variation = &"" if g_active else &"TabActiveButton"
+	if tab_gear_btn:
+		tab_gear_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "gear" else &""
+	if tab_world_btn:
+		tab_world_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "world" else &""
+	if tab_journal_btn:
+		tab_journal_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "journal" else &""
 
 	_rebuild_equipment_slots()
 	_rebuild_stats_readout()
@@ -226,6 +253,7 @@ func _rebuild_inventory_list() -> void:
 			var captured_id: String = iid
 			var captured_idx: int = i
 			btn.focus_entered.connect(func():
+				_selected_journal_kind = ""
 				_selected_item_id = captured_id
 				_update_detail_panel()
 			)
@@ -249,6 +277,8 @@ func _rebuild_inventory_list() -> void:
 			_item_buttons.append(btn)
 			if _selected_item_id.is_empty():
 				_selected_item_id = iid
+	elif _active_tab == "journal":
+		_rebuild_journal_list()
 	else:
 		var keys := _inventory.world_items.keys()
 		if keys.is_empty():
@@ -267,6 +297,7 @@ func _rebuild_inventory_list() -> void:
 			var captured_id: String = iid
 			var captured_idx: int = i
 			btn.focus_entered.connect(func():
+				_selected_journal_kind = ""
 				_selected_item_id = captured_id
 				_update_detail_panel()
 			)
@@ -297,9 +328,14 @@ func _wire_focus_neighbors() -> void:
 		tab_gear_btn.focus_neighbor_right = tab_world_btn.get_path()
 		tab_world_btn.focus_neighbor_left = tab_gear_btn.get_path()
 		tab_gear_btn.focus_neighbor_left = first_equip.get_path()
+		if tab_journal_btn:
+			tab_world_btn.focus_neighbor_right = tab_journal_btn.get_path()
+			tab_journal_btn.focus_neighbor_left = tab_world_btn.get_path()
 		if not _item_buttons.is_empty():
 			tab_gear_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
 			tab_world_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
+			if tab_journal_btn:
+				tab_journal_btn.focus_neighbor_bottom = _item_buttons[0].get_path()
 
 	# Left column (Equipment slots): vertical wrap + right jumps into inventory list
 	for i in range(_equip_buttons.size()):
@@ -312,7 +348,11 @@ func _wire_focus_neighbors() -> void:
 		b.focus_neighbor_right = right_target.get_path()
 
 	# Right column (Item list): vertical nav (top goes to active tab, bottom wraps) + left jumps to equipment slots
-	var active_tab_btn := tab_gear_btn if _active_tab == "gear" else tab_world_btn
+	var active_tab_btn := tab_gear_btn
+	if _active_tab == "world" and tab_world_btn:
+		active_tab_btn = tab_world_btn
+	elif _active_tab == "journal" and tab_journal_btn:
+		active_tab_btn = tab_journal_btn
 	for i in range(_item_buttons.size()):
 		var b := _item_buttons[i]
 		b.focus_neighbor_top = active_tab_btn.get_path() if i == 0 else _item_buttons[i - 1].get_path()
@@ -354,9 +394,111 @@ func _add_empty_row(msg: String) -> void:
 	item_list.add_child(lbl)
 
 
+func _rebuild_journal_list() -> void:
+	var row_idx := 0
+	if _quests != null and not _quests.quests.is_empty():
+		var q_hdr := Label.new()
+		q_hdr.text = "ACTIVE & COMPLETED QUESTS  (SELECT TO TRACK)"
+		q_hdr.theme_type_variation = &"SectionLabel"
+		item_list.add_child(q_hdr)
+		for q in _quests.quests:
+			var qid := str(q.get("id", ""))
+			var done := bool(q.get("completed", false))
+			var tracked := (not done and _quests.tracked_quest_id == qid)
+			var tag := "DONE" if done else ("TRACK" if tracked else "QUEST")
+			var summary := _quests.get_objective_summary(q)
+			var tint := Color(0.54, 0.88, 0.66) if done else (Color(0.98, 0.88, 0.48) if tracked else Color(0.88, 0.90, 0.86))
+			var btn := _make_item_row("[%s] %s  ·  %s" % [tag, str(q.get("title", qid)), summary], tint)
+			var cap_qid: String = qid
+			var cap_idx: int = row_idx
+			btn.focus_entered.connect(func():
+				_selected_journal_kind = "quest"
+				_selected_journal_id = cap_qid
+				_update_detail_panel()
+			)
+			btn.mouse_entered.connect(func(): btn.grab_focus())
+			btn.pressed.connect(func():
+				if not done and _quests != null:
+					_quests.set_tracked_quest(cap_qid)
+				_selected_journal_kind = "quest"
+				_selected_journal_id = cap_qid
+				_refresh_all("items", cap_idx)
+			)
+			item_list.add_child(btn)
+			_item_buttons.append(btn)
+			if _selected_journal_id.is_empty():
+				_selected_journal_kind = "quest"
+				_selected_journal_id = qid
+			row_idx += 1
+
+	if _factions != null:
+		var f_hdr := Label.new()
+		f_hdr.text = "REGIONAL FACTIONS  (NO NEGATIVE PENALTIES)"
+		f_hdr.theme_type_variation = &"SectionLabel"
+		item_list.add_child(f_hdr)
+		for fid_v in FactionSystem.FACTION_ORDER:
+			var fid: String = str(fid_v)
+			var fdef := _factions.get_faction_def(fid)
+			var fav := _factions.get_favor(fid)
+			var tier := _factions.get_tier_name(fid)
+			var btn := _make_item_row("[%s] %s  ·  Favor %d" % [tier, str(fdef.get("name", fid)), fav], fdef.get("color", Color.WHITE))
+			var cap_fid: String = fid
+			btn.focus_entered.connect(func():
+				_selected_journal_kind = "faction"
+				_selected_journal_id = cap_fid
+				_update_detail_panel()
+			)
+			btn.mouse_entered.connect(func(): btn.grab_focus())
+			btn.pressed.connect(func():
+				_selected_journal_kind = "faction"
+				_selected_journal_id = cap_fid
+				_update_detail_panel()
+			)
+			item_list.add_child(btn)
+			_item_buttons.append(btn)
+			if _selected_journal_id.is_empty():
+				_selected_journal_kind = "faction"
+				_selected_journal_id = fid
+			row_idx += 1
+
+	if _item_buttons.is_empty():
+		_add_empty_row("No quests or factions recorded yet.")
+
+
 func _update_detail_panel() -> void:
 	if _inventory == null or detail_title == null:
 		return
+	if _active_tab == "journal" and not _selected_journal_kind.is_empty():
+		if _selected_journal_kind == "quest" and _quests != null:
+			var q := _quests.get_quest(_selected_journal_id)
+			if not q.is_empty():
+				detail_title.text = str(q.get("title", ""))
+				detail_title.add_theme_color_override("font_color", Color(0.98, 0.88, 0.48))
+				var obj_lines: PackedStringArray = PackedStringArray()
+				for o_v in q.get("objectives", []):
+					var o: Dictionary = o_v
+					var cur := int(o.get("current", 0))
+					var tgt := int(o.get("target", 1))
+					var mark := "✓" if cur >= tgt else "○"
+					obj_lines.append("%s %s (%d/%d)" % [mark, str(o.get("label", "")), cur, tgt])
+				detail_desc.text = str(q.get("desc", "")) + "\n" + "   ·   ".join(obj_lines)
+				var fname := str(_factions.get_faction_def(str(q.get("faction_id", ""))).get("name", "")) if _factions else str(q.get("faction_id", ""))
+				detail_stats.text = "Reward: ◆ %d Withershards   ·   ● %d Coins   ·   +%d %s Favor" % [
+					int(q.get("shards_reward", 0)), int(q.get("coins_reward", 0)), int(q.get("favor_reward", 0)), fname
+				]
+				return
+		elif _selected_journal_kind == "faction" and _factions != null:
+			var fdef := _factions.get_faction_def(_selected_journal_id)
+			if not fdef.is_empty():
+				detail_title.text = "%s  ·  %s" % [str(fdef.get("name", "")), _factions.get_tier_name(_selected_journal_id)]
+				detail_title.add_theme_color_override("font_color", fdef.get("color", Color(0.92, 0.88, 0.72)))
+				detail_desc.text = str(fdef.get("desc", ""))
+				detail_stats.text = "Favor: %d / %d   ·   %s" % [
+					_factions.get_favor(_selected_journal_id),
+					_factions.get_next_tier_threshold(_selected_journal_id),
+					_factions.get_active_perk_description(_selected_journal_id),
+				]
+				return
 	var def := _inventory.get_item_def(_selected_item_id)
 	if def.is_empty():
 		detail_title.text = "Select an item"
@@ -394,6 +536,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_inventory") or event.is_action_pressed("ui_cancel"):
 		close_menu()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_J:
+		close_menu()
+		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F:
 		if _active_tab == "gear" and not _selected_item_id.is_empty() and InventorySystem.is_weapon_one_handed(_selected_item_id):
 			_inventory.equip_offhand_weapon(_selected_item_id)
@@ -410,10 +555,10 @@ func _input(event: InputEvent) -> void:
 				_refresh_all("items", maxi(0, _inventory.gear_items.find(_selected_item_id)))
 				get_viewport().set_input_as_handled()
 		elif jb == JOY_BUTTON_LEFT_SHOULDER:
-			_switch_tab("gear")
+			_cycle_tab(-1)
 			get_viewport().set_input_as_handled()
 		elif jb == JOY_BUTTON_RIGHT_SHOULDER:
-			_switch_tab("world")
+			_cycle_tab(1)
 			get_viewport().set_input_as_handled()
 
 

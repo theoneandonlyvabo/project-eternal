@@ -266,6 +266,32 @@ theme_type_variation = &"HudHeaderLabel"
 text = "TEST GYM"
 horizontal_alignment = 1
 
+[node name="ObjectivePanel" type="PanelContainer" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]
+visible = false
+custom_minimum_size = Vector2(174, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="QuestTitle" type="Label" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.86, 0.52, 0.98)
+theme_override_font_sizes/font_size = 11
+text = "◆ ACTIVE QUEST"
+autowrap_mode = 3
+
+[node name="QuestObjective" type="Label" parent="Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.84, 0.94)
+theme_override_font_sizes/font_size = 10
+text = "Defeat hostile foes: 0/3"
+autowrap_mode = 3
+
 [node name="BottomLeft" type="Control" parent="Root/SafeMargin/HudFrame"]
 layout_mode = 1
 anchors_preset = 2

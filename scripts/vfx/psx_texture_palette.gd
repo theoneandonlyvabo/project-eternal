@@ -24,6 +24,11 @@ const NATURE_TEX_PATHS := {
 	"crate_medieval": "res://assets/textures/props/psx_crate_medieval.png",
 	"barrel_medieval": "res://assets/textures/props/psx_barrel_medieval.png",
 	"window_medieval": "res://assets/textures/props/psx_window_medieval.png",
+	"blade_steel": "res://assets/textures/props/psx_blade_steel.png",
+	"hilt_wrapped": "res://assets/textures/props/psx_hilt_wrapped.png",
+	"shield_kite": "res://assets/textures/props/psx_shield_kite.png",
+	"armor_plate": "res://assets/textures/props/psx_armor_plate.png",
+	"tunic_cloth": "res://assets/textures/props/psx_tunic_cloth.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"

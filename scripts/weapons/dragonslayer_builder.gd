@@ -211,12 +211,10 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 		st.add_vertex(v)
 
 
-static func _make_mat(col: Color, rough: float, metal: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = rough
-	m.metallic = metal
-	return m
+static func _make_mat(col: Color, _rough: float, metal: float) -> StandardMaterial3D:
+	var pat := "blade_steel" if metal >= 0.45 else "hilt_wrapped"
+	var sc := 1.6 if metal >= 0.45 else 3.8
+	return PsxTexturePalette.make_psx_material(col, pat, sc)
 
 
 static func _add_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:

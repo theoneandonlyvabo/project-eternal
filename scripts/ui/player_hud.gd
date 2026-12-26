@@ -20,9 +20,12 @@ extends CanvasLayer
 @onready var acuity_fill: ColorRect = $Root/SafeMargin/HudFrame/TopLeft/VBox/AcuityFrame/Inner/AcuityFill
 @onready var stance_label: Label = $Root/SafeMargin/HudFrame/TopLeft/VBox/StanceLabel
 
-# TOP-RIGHT: Minimap
+# TOP-RIGHT: Minimap & Active Quest Objective Whisper
 @onready var minimap_widget: MinimapWidget = $Root/SafeMargin/HudFrame/TopRight/VBox/MinimapFrame/MinimapWidget
 @onready var zone_label: Label = $Root/SafeMargin/HudFrame/TopRight/VBox/ZoneLabel
+@onready var objective_panel: PanelContainer = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel") as PanelContainer
+@onready var quest_title_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox/QuestTitle") as Label
+@onready var quest_objective_label: Label = get_node_or_null("Root/SafeMargin/HudFrame/TopRight/VBox/ObjectivePanel/VBox/QuestObjective") as Label
 
 # BOTTOM-LEFT: Equipments Cross HUD
 @onready var slot_spell_key: Label = $Root/SafeMargin/HudFrame/BottomLeft/VBox/CrossGrid/SpellSlot/VBox/TopRow/KeyLabel
@@ -110,6 +113,7 @@ var _weapon_sheathed: bool = false
 var _weapon_sheath_mount: String = "none"
 var _acuity_frame_style: StyleBoxFlat
 var _bound_player: Node = null
+var _bound_quests: QuestSystem = null
 
 
 func _ready() -> void:
@@ -157,9 +161,10 @@ func _ready() -> void:
 	_apply_combat_state()
 
 
-func bind_player(player: Node, inv: InventorySystem) -> void:
+func bind_player(player: Node, inv: InventorySystem, quests: QuestSystem = null) -> void:
 	# Event-driven HUD binding (game-ui-ux Pattern 5): subscribe once & sync initial state
 	_bound_player = player
+	_bound_quests = quests
 	if player:
 		if player.has_signal("health_changed") and not player.health_changed.is_connected(set_health):
 			player.health_changed.connect(set_health)
@@ -188,6 +193,33 @@ func bind_player(player: Node, inv: InventorySystem) -> void:
 			inv.quick_slots_changed.connect(_on_inventory_quick_slots_changed)
 		set_currencies(inv.withershards, inv.coins, 0, 0)
 		set_equipment_slots(inv.get_hud_quick_slot_state(), _arcane)
+	if _bound_quests:
+		if not _bound_quests.quests_changed.is_connected(_refresh_quest_tracker):
+			_bound_quests.quests_changed.connect(_refresh_quest_tracker)
+		_refresh_quest_tracker()
+
+
+func _refresh_quest_tracker() -> void:
+	if objective_panel == null or _bound_quests == null:
+		return
+	var data := _bound_quests.get_hud_tracker_data()
+	var show_q := bool(data.get("visible", false))
+	objective_panel.visible = show_q
+	if show_q:
+		if quest_title_label:
+			quest_title_label.text = "◆ " + str(data.get("title", "")).to_upper()
+		if quest_objective_label:
+			quest_objective_label.text = str(data.get("objective", ""))
+
+
+func set_tracked_objective(title_text: String, objective_text: String, show_panel: bool = true) -> void:
+	if objective_panel == null:
+		return
+	objective_panel.visible = show_panel
+	if quest_title_label:
+		quest_title_label.text = "◆ " + title_text.to_upper()
+	if quest_objective_label:
+		quest_objective_label.text = objective_text
 
 
 func _on_inventory_quick_slots_changed() -> void:
@@ -458,7 +490,7 @@ func _refresh_key_hints() -> void:
 	if slot_relic_key:
 		slot_relic_key.text = "←" if _using_gamepad else "4"
 	if equip_hint_label:
-		equip_hint_label.text = "[Start] Inventory  ·  [Hold ↑] Cycle Spell" if _using_gamepad else "[I] Inventory  ·  [5/T] Cycle Spell"
+		equip_hint_label.text = "[Start] Menu  ·  [Hold ↑] Cycle Spell" if _using_gamepad else "[I] Gear · [J] Quests · [Esc] Pause"
 
 
 func _apply_combat_state() -> void:

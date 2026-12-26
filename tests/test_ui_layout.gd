@@ -27,6 +27,7 @@ func _run_tests() -> void:
 	await _test_soul_shrine_ui_layout_and_focus()
 	await _test_blacksmith_ui_layout_and_focus()
 	await _test_shop_ui_layout_and_focus()
+	await _test_pause_menu_ui_layout_and_focus()
 	await _test_modular_prefabs_load()
 
 	print("UI Layout & Focus Test Results: %d failed" % _failed)
@@ -81,10 +82,11 @@ func _test_player_hud_layout() -> void:
 			_fail("PlayerHUD Root must use MOUSE_FILTER_IGNORE")
 		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD", sz)
 
-		# Verify 4 corners + Top-Center Boss Bar NEVER overlap each other at any resolution!
+		# Verify 4 corners + Active Objective Whisper + Bottom-Center Boss Bar NEVER overlap each other at any resolution!
+		hud.set_tracked_objective("Trial of the Proving Grounds", "Defeat hostile foes: 1/3", true)
 		hud.show_boss_bar("SHARD GOLEM", "COLOSSUS OF WITHERED STONE", 1000.0, 1000.0)
 		await process_frame
-		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD+BossBar", sz)
+		_check_all_visible_inside_screen(vp, hud_root, "PlayerHUD+BossBar+Quest", sz)
 
 		var tl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopLeft").get_global_rect()
 		var tr: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopRight/VBox").get_global_rect()
@@ -114,11 +116,16 @@ func _test_inventory_ui_layout_and_focus() -> void:
 		root.add_child(vp)
 		var inv := InventorySystem.new()
 		vp.add_child(inv)
+		var fac := FactionSystem.new()
+		vp.add_child(fac)
+		var qst := QuestSystem.new()
+		vp.add_child(qst)
+		qst.bind_context(null, fac)
 		var ui := packed.instantiate()
 		vp.add_child(ui)
 		await process_frame
 
-		ui.open_menu(inv, false, true)
+		ui.open_menu(inv, false, true, qst, fac)
 		await process_frame
 		await process_frame
 
@@ -126,11 +133,17 @@ func _test_inventory_ui_layout_and_focus() -> void:
 		if vp.gui_get_focus_owner() == null:
 			_fail("InventoryUI has NULL focus owner on open at %s (gamepad stranded!)" % [sz])
 
-		# Switch tab & verify focus stays non-null
+		# Switch tabs & verify focus stays non-null across World AND Quests/Factions Journal tab
 		ui._switch_tab("world")
 		await process_frame
 		if vp.gui_get_focus_owner() == null:
 			_fail("InventoryUI lost focus after switching to World tab at %s" % [sz])
+
+		ui._switch_tab("journal")
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI(journal)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("InventoryUI lost focus after switching to Journal tab at %s" % [sz])
 
 		vp.queue_free()
 		await process_frame
@@ -308,6 +321,37 @@ func _test_shop_ui_layout_and_focus() -> void:
 	print("OK: ShopUI (Buy & Sell) layout & gamepad focus verified across 16:9, 21:9, 4:3")
 
 
+func _test_pause_menu_ui_layout_and_focus() -> void:
+	var pause_script := load("res://scripts/ui/pause_menu_ui.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var ui: CanvasLayer = pause_script.new()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.open_menu(null, true, "main")
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "PauseMenuUI(main)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("PauseMenuUI has NULL focus owner on MAIN view at %s" % [sz])
+
+		ui._view = "settings"
+		ui._rebuild_view(0)
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "PauseMenuUI(settings)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("PauseMenuUI lost focus on SETTINGS view at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: PauseMenuUI (Main & Settings) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
 func _test_modular_prefabs_load() -> void:
 	var prefabs := [
 		"res://scenes/modular/architecture/modular_block.tscn",
@@ -326,6 +370,9 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/interactables/weapon_dragonslayer_pickup.tscn",
 		"res://scenes/modular/interactables/weapon_broadsword_pickup.tscn",
 		"res://scenes/modular/entities/enemy_sparring_guard.tscn",
+		"res://scenes/modular/entities/enemy_arcane_acolyte.tscn",
+		"res://scenes/modular/entities/enemy_shield_knight.tscn",
+		"res://scenes/modular/entities/enemy_wither_hound.tscn",
 		"res://scenes/modular/entities/enemy_training_dummy.tscn",
 		"res://scenes/modular/entities/boss_shard_golem.tscn",
 		"res://scenes/modular/entities/npc_story.tscn",

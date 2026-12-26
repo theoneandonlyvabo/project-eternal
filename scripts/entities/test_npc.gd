@@ -54,13 +54,11 @@ func _build_npc() -> void:
 	model.name = "Model"
 	_visual.add_child(model)
 
-	var body_mat := StandardMaterial3D.new()
-	body_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	body_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
-	body_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	body_mat.roughness = 1.0
-	body_mat.metallic = 0.0
-	body_mat.albedo_color = Color(0.76, 0.62, 0.48).lerp(tunic_color, 0.42)
+	var body_mat := PsxTexturePalette.make_psx_material(
+		Color(0.84, 0.76, 0.66).lerp(tunic_color, 0.45),
+		"tunic_cloth",
+		0.85
+	)
 	for mi_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_node as MeshInstance3D
 		mi.material_override = body_mat

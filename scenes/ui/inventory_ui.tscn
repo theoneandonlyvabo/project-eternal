@@ -116,12 +116,17 @@ theme_override_constants/separation = 8
 [node name="GearTabBtn" type="Button" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "GEAR INVENTORY"
+text = "GEAR"
 
 [node name="WorldTabBtn" type="Button" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "WORLD & CONSUMABLES"
+text = "WORLD & ITEMS"
+
+[node name="JournalTabBtn" type="Button" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox/TabRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "QUESTS & FACTIONS"
 
 [node name="Scroll" type="ScrollContainer" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightPanel/RightVBox"]
 layout_mode = 2

@@ -292,6 +292,19 @@ const ITEM_DB: Dictionary = {
 		"desc": "Layered dark wool and riveted leather stitched for long marches beyond the Crater.",
 		"stats": {"defense": 8.0, "max_hp": 15.0, "poise": 8.0},
 	},
+	"greymore_plate": {
+		"id": "greymore_plate",
+		"name": "Greymore Iron Cuirass",
+		"short_name": "IRON CUIRASS",
+		"slot": "chest",
+		"category": "gear",
+		"weight": 12.5,
+		"value": 145,
+		"is_quest": false,
+		"color": Color(0.76, 0.78, 0.84),
+		"desc": "Riveted steel cuirass over dark chainmail forged by Greymore siege-smiths. High defense, mass, and poise.",
+		"stats": {"defense": 14.0, "max_hp": 25.0, "poise": 18.0},
+	},
 	"iron_greaves": {
 		"id": "iron_greaves",
 		"name": "Ashen Iron Greaves",
@@ -570,11 +583,13 @@ func is_quest_item(item_id: String) -> bool:
 	return bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key"
 
 
-func get_buy_price(item_id: String) -> int:
+func get_buy_price(item_id: String, discount_pct: float = 0.0) -> int:
 	var def := get_item_def(item_id)
 	if def.is_empty():
 		return 0
-	return maxi(1, int(def.get("value", 25)))
+	var base := maxi(1, int(def.get("value", 25)))
+	var mult := clampf(1.0 - discount_pct, 0.50, 1.0)
+	return maxi(1, int(roundf(float(base) * mult)))
 
 
 func get_sell_price(item_id: String) -> int:
@@ -589,18 +604,18 @@ func get_shop_catalog() -> Array[String]:
 		"broadsword", "knight_longsword", "ashen_katana", "iron_mace", "greataxe", "dragonslayer",
 		"crater_wand", "elder_staff",
 		"crimson_vial", "arcane_draught", "lucid_shard",
-		"iron_relic", "ember_talisman", "iron_greaves", "shrine_sigil",
+		"greymore_plate", "iron_relic", "ember_talisman", "iron_greaves", "shrine_sigil",
 	]
 
 
-func buy_item(item_id: String) -> bool:
+func buy_item(item_id: String, discount_pct: float = 0.0) -> bool:
 	var def := get_item_def(item_id)
 	if def.is_empty():
 		return false
 	var cat := str(def.get("category", ""))
 	if cat == "gear" and gear_items.has(item_id):
 		return false # Already owned unique gear
-	var price := get_buy_price(item_id)
+	var price := get_buy_price(item_id, discount_pct)
 	if coins < price:
 		return false
 	if cat == "world":

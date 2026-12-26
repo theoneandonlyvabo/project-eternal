@@ -1,0 +1,24 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/test_enemy.gd" id="1_enemy"]
+
+[node name="EnemyArcaneAcolyte" type="CharacterBody3D"]
+script = ExtResource("1_enemy")
+enemy_archetype = "arcane_acolyte"
+entity_name = "Arcane Acolyte"
+is_sparring_ai = true
+has_vision_cone = true
+max_hp = 75.0
+max_poise = 35.0
+parries_required = 1
+body_weight = 62.0
+gear_weight = 4.0
+move_speed = 2.55
+vision_range = 14.0
+alert_radius = 15.0
+attack_range = 11.0
+attack_damage = 16.0
+cloak_color = Color(0.46, 0.36, 0.70, 1)
+armor_visible = false
+reward_withershards = 95
+reward_coins = 30

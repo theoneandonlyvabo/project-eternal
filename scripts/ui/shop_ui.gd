@@ -13,6 +13,7 @@ var _hint_label: Label = null
 
 var is_open: bool = false
 var _inventory: InventorySystem = null
+var _factions: FactionSystem = null
 var _using_gamepad: bool = false
 var _active_tab: String = "buy" # "buy" | "sell"
 var _open_guard_ticks: int = 0
@@ -137,13 +138,20 @@ func _build_ui() -> void:
 	main_v.add_child(_hint_label)
 
 
-func open_menu(inv: InventorySystem, using_gamepad: bool) -> void:
+func open_menu(inv: InventorySystem, using_gamepad: bool, factions: FactionSystem = null) -> void:
 	_inventory = inv
+	_factions = factions
 	_using_gamepad = using_gamepad
 	is_open = true
 	_open_guard_ticks = 5
 	root_control.visible = true
 	_refresh_all(0)
+
+
+func _get_discount_pct() -> float:
+	if _factions != null:
+		return _factions.get_shop_discount_pct()
+	return 0.0
 
 
 func close_menu() -> void:
@@ -182,7 +190,11 @@ func _refresh_all(focus_idx: int = 0) -> void:
 	if _inventory == null:
 		return
 	_update_hint()
-	_currency_label.text = "● %d Coins" % _inventory.coins
+	var disc := _get_discount_pct()
+	if disc > 0.001 and _factions != null:
+		_currency_label.text = "HEARTHSHORE: %s (-%d%%)   ·   ● %d Coins" % [_factions.get_tier_name("hearthshore"), int(roundf(disc * 100.0)), _inventory.coins]
+	else:
+		_currency_label.text = "● %d Coins" % _inventory.coins
 	_tab_buy_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "buy" else &""
 	_tab_sell_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "sell" else &""
 
@@ -199,7 +211,7 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			var def := _inventory.get_item_def(iid)
 			if def.is_empty():
 				continue
-			var price := _inventory.get_buy_price(iid)
+			var price := _inventory.get_buy_price(iid, disc)
 			var is_gear := str(def.get("category", "")) == "gear"
 			var owned := is_gear and _inventory.gear_items.has(iid)
 			var can_buy := (not owned) and _inventory.coins >= price
@@ -216,7 +228,7 @@ func _refresh_all(focus_idx: int = 0) -> void:
 			btn.focus_entered.connect(func(): _show_item_detail(cap_id, true))
 			btn.mouse_entered.connect(func(): btn.grab_focus())
 			btn.pressed.connect(func():
-				if _inventory.buy_item(cap_id):
+				if _inventory.buy_item(cap_id, _get_discount_pct()):
 					_refresh_all(cap_i)
 			)
 			_list_box.add_child(btn)
@@ -297,7 +309,10 @@ func _show_item_detail(iid: String, is_buy_mode: bool) -> void:
 	var val := _inventory.get_item_value(iid)
 	var price_line := ""
 	if is_buy_mode:
-		price_line = "Buy Price: [color=#fae078][b]● %d Coins[/b][/color]" % _inventory.get_buy_price(iid)
+		var disc := _get_discount_pct()
+		var p_final := _inventory.get_buy_price(iid, disc)
+		var disc_txt := " [color=#88f0b0](-%d%% Hearthshore)[/color]" % int(roundf(disc * 100.0)) if disc > 0.001 else ""
+		price_line = "Buy Price: [color=#fae078][b]● %d Coins[/b][/color]%s" % [p_final, disc_txt]
 	elif is_q:
 		price_line = "Quest Item Value: [color=#92d6b6][b]● 1 Coin[/b][/color] (Protected from sale)"
 	else:

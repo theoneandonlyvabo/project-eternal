@@ -264,11 +264,10 @@ static func _build_staff() -> Node3D:
 
 
 static func _mat(col: Color, rough: float, metal: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = rough
-	m.metallic = metal
-	return m
+	# 64x64 Nearest forged steel & leather-wrapped hilt textures (zero modern specular!)
+	var pat := "blade_steel" if metal >= 0.45 else "hilt_wrapped"
+	var sc := 2.0 if metal >= 0.45 else 4.2
+	return PsxTexturePalette.make_psx_material(col, pat, sc)
 
 
 static func _emissive(col: Color, energy: float) -> StandardMaterial3D:

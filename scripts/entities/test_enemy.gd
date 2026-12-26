@@ -1,18 +1,24 @@
 extends CharacterBody3D
 
 const DEFAULT_ENEMY_SCENE: PackedScene = preload("res://assets/characters/low_poly_psx_skeleton.glb")
+const MALE_BODY_SCENE: PackedScene = preload("res://assets/models/player_male_body.glb")
+const CLASSIC_HUMANOID_SCENE: PackedScene = preload("res://assets/models/player_humanoid.glb")
 const MELEE_LIB: AnimationLibrary = preload("res://assets/animations/MeleeLib.res")
 const UAL_LIB: AnimationLibrary = preload("res://assets/animations/UAL_Standard.res")
 const UAL2_LIB: AnimationLibrary = preload("res://assets/animations/UAL2_Standard.res")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
+const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd")
+const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 
+@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound") var enemy_archetype: String = "skeleton"
 @export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
 @export var entity_name: String = "Skeleton"
 @export var is_sparring_ai: bool = false
 @export var has_vision_cone: bool = false
 @export var max_hp: float = 100.0
 @export var max_poise: float = 65.0
+@export var parries_required: int = 1
 @export var body_weight: float = 78.0
 @export var gear_weight: float = 0.0
 @export var move_speed: float = 2.4
@@ -22,6 +28,7 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 @export var detect_time_ticks: int = 60   # 2.0s in vision cone -> Alerted / In Combat
 @export var deaggro_time_ticks: int = 150 # 5.0s outside radius & vision cone -> Out of Combat
 @export var attack_range: float = 2.3
+@export var attack_damage: float = 15.0
 @export var post_hit_attack_delay_ticks: int = 34 # ~1.13s @ 30 TPS cooldown AFTER hitstun ends so player can combo cleanly!
 @export var patrol_radius: float = 4.5
 @export var initial_patrol_dir: float = 1.0
@@ -38,7 +45,14 @@ var hp: float = 100.0
 var poise: float = 65.0
 var _poise_regen_delay: int = 0
 var _riposte_open_ticks: int = 0
+var _parry_count: int = 0
+var _last_hit_was_shield_blocked: bool = false
 var _riposte_orb: MeshInstance3D = null
+var _hound_rig: Node3D = null
+var _hound_body_pivot: Node3D = null
+var _hound_head_pivot: Node3D = null
+var _hound_legs: Array[Node3D] = []
+var _hound_anim_phase: float = 0.0
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _body_col: CollisionShape3D = null
 var _is_dead: bool = false
@@ -187,8 +201,48 @@ func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary)
 
 
 func on_parried_by_player(_actor: Node3D = null) -> void:
-	# Normal enemy: 1 clean parry immediately opens for Riposte Counter!
-	enter_riposte_vulnerable("PARRIED! [R1] RIPOSTE", 90)
+	# Normal enemies open on 1 parry; heavy elites (Shield Knight) require parries_required parries!
+	var req := maxi(1, parries_required)
+	if req <= 1:
+		enter_riposte_vulnerable("PARRIED! [R1] RIPOSTE", 90)
+		return
+	_parry_count += 1
+	_telegraph_orb.visible = false
+	if _parry_count >= req:
+		_parry_count = 0
+		enter_riposte_vulnerable("GUARD SHATTERED! [R1] RIPOSTE", 96)
+	else:
+		_state = "staggered"
+		_state_ticks = 22
+		_cooldown_ticks = 28
+		_set_status("PARRIED (%d/%d)" % [_parry_count, req], Color(1.0, 0.86, 0.36), 36)
+		var p_clip: StringName = &"MeleeLib/Parried" if (_anim_player and _anim_player.has_animation(&"MeleeLib/Parried")) else &"MeleeLib/Hurt2"
+		_play_anim(p_clip, 0.06, 0.90, true)
+
+
+func get_parry_count() -> int:
+	return _parry_count
+
+
+func was_last_hit_shield_blocked() -> bool:
+	return _last_hit_was_shield_blocked
+
+
+func is_shield_blocking_from(attacker: Node3D, impact: Dictionary) -> bool:
+	if enemy_archetype != "shield_knight" or _is_dead:
+		return false
+	if _state == "riposte_open" or _state == "riposte_locked" or _state == "staggered" or _state == "strike":
+		return false
+	if bool(impact.get("is_riposte", false)) or bool(impact.get("is_heavy", false)):
+		return false
+	if attacker == null:
+		return false
+	var to_atk := attacker.global_position - global_position
+	to_atk.y = 0.0
+	if to_atk.length_squared() < 0.001:
+		return true
+	var fwd := Vector3(sin(get_facing_yaw()), 0.0, cos(get_facing_yaw())).normalized()
+	return fwd.dot(to_atk.normalized()) >= 0.35
 
 
 func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary, total_crit_display: float = -1.0) -> void:
@@ -281,8 +335,18 @@ func get_facing_yaw() -> float:
 
 
 func get_lock_on_position() -> Vector3:
+	if enemy_archetype == "wither_hound":
+		return global_position + Vector3(0.0, 0.68, 0.0)
 	# Upper chest / sternum on 1.78m humanoid
 	return global_position + Vector3(0.0, 1.32, 0.0)
+
+
+func get_hurtbox_radius() -> float:
+	if enemy_archetype == "wither_hound":
+		return 0.44
+	if enemy_archetype == "shield_knight":
+		return 0.46
+	return 0.42
 
 
 func _can_see_player() -> bool:
@@ -391,6 +455,8 @@ func reset_for_shrine_respawn() -> void:
 	poise = max_poise
 	_poise_regen_delay = 0
 	_riposte_open_ticks = 0
+	_parry_count = 0
+	_last_hit_was_shield_blocked = false
 	if _riposte_orb:
 		_riposte_orb.visible = false
 	_trail_ratio = 1.0
@@ -434,12 +500,13 @@ func reset_for_shrine_respawn() -> void:
 
 
 func _build_body() -> void:
+	var is_hound := (enemy_archetype == "wither_hound")
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.36
-	cap.height = 1.78
+	cap.radius = 0.40 if is_hound else 0.36
+	cap.height = 0.94 if is_hound else 1.78
 	col.shape = cap
-	col.position.y = 0.89
+	col.position.y = cap.height * 0.5
 	add_child(col)
 	_body_col = col
 
@@ -448,28 +515,100 @@ func _build_body() -> void:
 	_visual.rotation.y = _spawn_yaw
 	add_child(_visual)
 
-	var scene_res: PackedScene = model_scene if model_scene != null else DEFAULT_ENEMY_SCENE
+	_flash_meshes.clear()
+	_flash_emission_mats.clear()
+	_init_hit_flash_material()
+
+	if is_hound:
+		_build_wither_hound_mesh()
+	else:
+		_build_humanoid_or_skeleton_mesh()
+
+	# High-contrast emissive combat telegraph cue (per VISUAL_STYLE spec!)
+	_telegraph_orb = MeshInstance3D.new()
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.18
+	orb_mesh.height = 0.36
+	orb_mesh.radial_segments = 8
+	orb_mesh.rings = 4
+	_telegraph_orb.mesh = orb_mesh
+	var tele_mat := StandardMaterial3D.new()
+	if enemy_archetype == "arcane_acolyte":
+		tele_mat.albedo_color = Color(0.42, 0.88, 1.0)
+		tele_mat.emission = Color(0.32, 0.72, 1.0)
+	else:
+		tele_mat.albedo_color = Color(1.0, 0.32, 0.18)
+		tele_mat.emission = Color(1.0, 0.25, 0.12)
+	tele_mat.emission_enabled = true
+	tele_mat.emission_energy_multiplier = 3.2
+	tele_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_telegraph_orb.material_override = tele_mat
+	_telegraph_orb.position = Vector3(0.0, 0.86 if is_hound else 1.55, 0.65 if is_hound else 0.45)
+	_telegraph_orb.visible = false
+	_visual.add_child(_telegraph_orb)
+
+	# Bright golden Riposte / Stance-Break glint right on enemy chest!
+	_riposte_orb = MeshInstance3D.new()
+	var rm := SphereMesh.new()
+	rm.radius = 0.22
+	rm.height = 0.44
+	rm.radial_segments = 8
+	rm.rings = 4
+	_riposte_orb.mesh = rm
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.92, 0.42)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.82, 0.22)
+	rmat.emission_energy_multiplier = 4.2
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_riposte_orb.material_override = rmat
+	_riposte_orb.position = Vector3(0.0, 0.68 if is_hound else 1.24, 0.48 if is_hound else 0.26)
+	_riposte_orb.visible = false
+	_visual.add_child(_riposte_orb)
+
+	# Ground-projected Vision Cone wedge for readable stealth / 2s detection zone
+	if has_vision_cone:
+		_build_vision_cone_mesh()
+
+	# Visual hurtbox capsule & forward attack hitbox sphere (toggled via F3 / Select)
+	_hurtbox_vis = HitboxDebug.create_capsule_mesh(cap.radius, cap.height, HitboxDebug.COL_HURTBOX_ENEMY)
+	_hurtbox_vis.name = "EnemyHurtboxVis"
+	_hurtbox_vis.position.y = cap.height * 0.5
+	add_child(_hurtbox_vis)
+
+	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(0.95 if is_hound else 1.10, HitboxDebug.COL_HITBOX_ACTIVE)
+	_attack_hitbox_vis.name = "EnemyAttackHitboxVis"
+	_attack_hitbox_vis.position = Vector3(0.0, 0.68 if is_hound else 1.10, 1.05 if is_hound else 1.20)
+	_attack_hitbox_vis.visible = false
+	_visual.add_child(_attack_hitbox_vis)
+
+	# World-space 3D Health Bar + delayed gold trail + "-XX" damage text directly underneath
+	_build_health_bar()
+	if is_hound and _hp_bar_pivot:
+		_hp_bar_pivot.position.y = 1.44
+
+
+func _build_humanoid_or_skeleton_mesh() -> void:
+	var scene_res: PackedScene = model_scene
+	if enemy_archetype == "arcane_acolyte":
+		scene_res = CLASSIC_HUMANOID_SCENE
+	elif enemy_archetype == "shield_knight":
+		scene_res = MALE_BODY_SCENE
+	elif scene_res == null:
+		scene_res = DEFAULT_ENEMY_SCENE
+
 	var model := scene_res.instantiate()
 	model.name = "Model"
 	_visual.add_child(model)
 
-	_flash_meshes.clear()
-	_flash_emission_mats.clear()
-	_init_hit_flash_material()
 	var legacy_skel := model.get_node_or_null("godot_rig/GeneralSkeleton")
 	if legacy_skel:
 		var skin_mat := StandardMaterial3D.new()
 		skin_mat.albedo_color = Color(0.55, 0.52, 0.48) if not is_sparring_ai else Color(0.66, 0.56, 0.48)
 		skin_mat.roughness = 0.90
 
-		var cloth_mat := StandardMaterial3D.new()
-		cloth_mat.albedo_color = cloak_color
-		cloth_mat.roughness = 0.92
-
-		var armor_mat := StandardMaterial3D.new()
-		armor_mat.albedo_color = Color(0.22, 0.24, 0.27)
-		armor_mat.metallic = 0.40
-		armor_mat.roughness = 0.68
+		var cloth_mat := PsxTexturePalette.make_psx_material(cloak_color, "tunic_cloth", 0.90)
+		var armor_mat := PsxTexturePalette.make_psx_material(Color(0.52, 0.55, 0.60), "armor_plate", 1.10)
 
 		for child_name in ["Hair", "Lashes"]:
 			var n := legacy_skel.get_node_or_null(child_name) as Node3D
@@ -494,9 +633,20 @@ func _build_body() -> void:
 			if body_mesh.get_surface_override_material_count() > 1:
 				body_mesh.set_surface_override_material(1, cloth_mat)
 			_flash_meshes.append(body_mesh)
+	elif enemy_archetype == "arcane_acolyte" or enemy_archetype == "shield_knight":
+		var body_tex := "armor_plate" if enemy_archetype == "shield_knight" else "tunic_cloth"
+		var body_col := Color(0.76, 0.78, 0.84) if enemy_archetype == "shield_knight" else Color(0.46, 0.36, 0.70)
+		var body_mat := PsxTexturePalette.make_psx_material(body_col, body_tex, 1.15 if enemy_archetype == "shield_knight" else 0.95)
+		for child in model.find_children("*", "MeshInstance3D", true, false):
+			var mi := child as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			for s_idx in range(mi.mesh.get_surface_count()):
+				mi.set_surface_override_material(s_idx, body_mat)
+			_flash_meshes.append(mi)
+		_attach_archetype_equipment(model)
 	else:
-		# Default rigged PSX Skeleton (or custom GLB): preserve alpha-scissored PSX texture
-		# with crisp Nearest filtering and per-instance emission hit-flash so rib cutouts stay clean.
+		# Default rigged PSX Skeleton: preserve alpha-scissored PSX texture with crisp Nearest filtering
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := child as MeshInstance3D
 			if mi == null or mi.mesh == null:
@@ -532,62 +682,198 @@ func _build_body() -> void:
 		_anim_player.playback_default_blend_time = 0.16
 		_play_anim(&"UAL/Idle", 0.0, 1.0)
 
-	# High-contrast emissive combat telegraph cue (per VISUAL_STYLE spec!)
-	_telegraph_orb = MeshInstance3D.new()
-	var orb_mesh := SphereMesh.new()
-	orb_mesh.radius = 0.18
-	orb_mesh.height = 0.36
-	orb_mesh.radial_segments = 8
-	orb_mesh.rings = 4
-	_telegraph_orb.mesh = orb_mesh
-	var tele_mat := StandardMaterial3D.new()
-	tele_mat.albedo_color = Color(1.0, 0.32, 0.18)
-	tele_mat.emission_enabled = true
-	tele_mat.emission = Color(1.0, 0.25, 0.12)
-	tele_mat.emission_energy_multiplier = 3.2
-	tele_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_telegraph_orb.material_override = tele_mat
-	_telegraph_orb.position = Vector3(0.0, 1.55, 0.45)
-	_telegraph_orb.visible = false
-	_visual.add_child(_telegraph_orb)
 
-	# Bright golden Riposte / Stance-Break glint right on enemy chest!
-	_riposte_orb = MeshInstance3D.new()
-	var rm := SphereMesh.new()
-	rm.radius = 0.22
-	rm.height = 0.44
-	rm.radial_segments = 8
-	rm.rings = 4
-	_riposte_orb.mesh = rm
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(1.0, 0.92, 0.42)
-	rmat.emission_enabled = true
-	rmat.emission = Color(1.0, 0.82, 0.22)
-	rmat.emission_energy_multiplier = 4.2
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_riposte_orb.material_override = rmat
-	_riposte_orb.position = Vector3(0.0, 1.24, 0.26)
-	_riposte_orb.visible = false
-	_visual.add_child(_riposte_orb)
+func _attach_archetype_equipment(model: Node) -> void:
+	var skel := model.get_node_or_null("HumanoidRoot/GeneralSkeleton") as Skeleton3D
+	var rh_parent: Node3D = _visual
+	var lh_parent: Node3D = _visual
+	if skel != null:
+		var rh_idx := skel.find_bone("RightHand")
+		if rh_idx >= 0:
+			var rh := BoneAttachment3D.new()
+			rh.name = "EnemyRightHandSocket"
+			rh.bone_name = "RightHand"
+			rh.bone_idx = rh_idx
+			skel.add_child(rh)
+			var hp := Node3D.new()
+			hp.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Vector3(0.0, 0.085, 0.025))
+			rh.add_child(hp)
+			rh_parent = hp
+		var lh_idx := skel.find_bone("LeftHand")
+		if lh_idx >= 0:
+			var lh := BoneAttachment3D.new()
+			lh.name = "EnemyLeftHandSocket"
+			lh.bone_name = "LeftHand"
+			lh.bone_idx = lh_idx
+			skel.add_child(lh)
+			lh_parent = lh
 
-	# Ground-projected Vision Cone wedge for readable stealth / 2s detection zone
-	if has_vision_cone:
-		_build_vision_cone_mesh()
+	if enemy_archetype == "arcane_acolyte":
+		var staff := WeaponMeshBuilder.build_weapon_node("elder_staff")
+		staff.name = "AcolyteStaff"
+		rh_parent.add_child(staff)
+	elif enemy_archetype == "shield_knight":
+		var sword := WeaponMeshBuilder.build_weapon_node("broadsword")
+		sword.name = "KnightBroadsword"
+		rh_parent.add_child(sword)
+		var shield := _build_kite_shield_node()
+		shield.name = "KnightKiteShield"
+		if lh_parent == _visual:
+			shield.position = Vector3(-0.42, 1.05, 0.36)
+		else:
+			shield.position = Vector3(0.06, 0.04, 0.10)
+			shield.rotation_degrees = Vector3(0.0, 16.0, 88.0)
+		lh_parent.add_child(shield)
 
-	# Visual hurtbox capsule & forward attack hitbox sphere (toggled via F3 / Select)
-	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, HitboxDebug.COL_HURTBOX_ENEMY)
-	_hurtbox_vis.name = "EnemyHurtboxVis"
-	_hurtbox_vis.position.y = 0.89
-	add_child(_hurtbox_vis)
 
-	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(1.10, HitboxDebug.COL_HITBOX_ACTIVE)
-	_attack_hitbox_vis.name = "EnemyAttackHitboxVis"
-	_attack_hitbox_vis.position = Vector3(0.0, 1.10, 1.20)
-	_attack_hitbox_vis.visible = false
-	_visual.add_child(_attack_hitbox_vis)
+func _build_kite_shield_node() -> Node3D:
+	var root := Node3D.new()
+	var face_mat := PsxTexturePalette.make_psx_material(Color(0.95, 0.92, 0.90), "shield_kite", 1.0)
+	face_mat.uv1_triplanar = false
+	var rim_mat := PsxTexturePalette.make_psx_material(Color(0.46, 0.48, 0.52), "blade_steel", 1.0)
 
-	# World-space 3D Health Bar + delayed gold trail + "-XX" damage text directly underneath
-	_build_health_bar()
+	# Upper kite shield plate (UV-mapped directly to 64x64 psx_shield_kite.png)
+	var upper := MeshInstance3D.new()
+	var ub := BoxMesh.new()
+	ub.size = Vector3(0.56, 0.62, 0.06)
+	upper.mesh = ub
+	upper.position = Vector3(0.0, 0.14, 0.0)
+	upper.set_surface_override_material(0, face_mat)
+	root.add_child(upper)
+	_flash_meshes.append(upper)
+
+	# Lower tapered kite tip
+	var tip := MeshInstance3D.new()
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.34, 0.36, 0.055)
+	tip.mesh = tb
+	tip.position = Vector3(0.0, -0.30, 0.0)
+	tip.rotation_degrees.z = 45.0
+	tip.set_surface_override_material(0, rim_mat)
+	root.add_child(tip)
+	_flash_meshes.append(tip)
+	return root
+
+
+func _build_wither_hound_mesh() -> void:
+	# Compact low-poly PSX quadruped beast (~115 tris total, procedural 30 TPS animation!)
+	_hound_rig = Node3D.new()
+	_hound_rig.name = "WitherHoundRig"
+	_visual.add_child(_hound_rig)
+
+	_hound_body_pivot = Node3D.new()
+	_hound_body_pivot.position = Vector3(0.0, 0.56, 0.0)
+	_hound_rig.add_child(_hound_body_pivot)
+
+	var hide_mat := PsxTexturePalette.make_psx_material(Color(0.28, 0.24, 0.24), "bedrock", 0.90)
+	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.72, 0.64), "cobblestone", 0.85)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_mat.albedo_color = Color(1.0, 0.72, 0.26)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(1.0, 0.56, 0.16)
+	eye_mat.emission_energy_multiplier = 3.4
+
+	# Gaunt chest & ribcage
+	var chest := _add_hound_box(_hound_body_pivot, Vector3(0.42, 0.34, 0.62), Vector3(0.0, 0.04, 0.16), hide_mat)
+	chest.name = "HoundChest"
+	# Narrow flank & haunches
+	var flank := _add_hound_box(_hound_body_pivot, Vector3(0.32, 0.26, 0.52), Vector3(0.0, 0.02, -0.34), hide_mat)
+	flank.name = "HoundFlank"
+	# Bony Withershard spine ridge spikes
+	for i in range(4):
+		var sp := _add_hound_box(_hound_body_pivot, Vector3(0.07, 0.16, 0.11), Vector3(0.0, 0.22 - float(i) * 0.015, 0.30 - float(i) * 0.22), bone_mat)
+		sp.rotation_degrees.x = -24.0
+	# Whip tail
+	var tail := _add_hound_box(_hound_body_pivot, Vector3(0.08, 0.08, 0.44), Vector3(0.0, 0.08, -0.76), hide_mat)
+	tail.rotation_degrees.x = 22.0
+
+	# Articulated Head & Snout
+	_hound_head_pivot = Node3D.new()
+	_hound_head_pivot.position = Vector3(0.0, 0.14, 0.52)
+	_hound_body_pivot.add_child(_hound_head_pivot)
+	_add_hound_box(_hound_head_pivot, Vector3(0.28, 0.24, 0.34), Vector3(0.0, 0.04, 0.10), hide_mat)
+	_add_hound_box(_hound_head_pivot, Vector3(0.18, 0.14, 0.30), Vector3(0.0, -0.02, 0.34), bone_mat) # Gaunt skull snout
+	var ear_l := _add_hound_box(_hound_head_pivot, Vector3(0.06, 0.16, 0.09), Vector3(-0.11, 0.20, 0.04), hide_mat)
+	ear_l.rotation_degrees.z = 16.0
+	var ear_r := _add_hound_box(_hound_head_pivot, Vector3(0.06, 0.16, 0.09), Vector3(0.11, 0.20, 0.04), hide_mat)
+	ear_r.rotation_degrees.z = -16.0
+	for ex in [-0.08, 0.08]:
+		var eye := MeshInstance3D.new()
+		var eb := BoxMesh.new()
+		eb.size = Vector3(0.055, 0.04, 0.04)
+		eye.mesh = eb
+		eye.position = Vector3(ex, 0.08, 0.26)
+		eye.material_override = eye_mat
+		_hound_head_pivot.add_child(eye)
+
+	# 4 Articulated Legs (FL, FR, BL, BR)
+	_hound_legs.clear()
+	var leg_anchors := [
+		Vector3(-0.18, -0.06,  0.34),
+		Vector3( 0.18, -0.06,  0.34),
+		Vector3(-0.15, -0.06, -0.44),
+		Vector3( 0.15, -0.06, -0.44),
+	]
+	for lp in leg_anchors:
+		var pivot := Node3D.new()
+		pivot.position = lp
+		_hound_body_pivot.add_child(pivot)
+		_add_hound_box(pivot, Vector3(0.11, 0.52, 0.12), Vector3(0.0, -0.24, 0.0), hide_mat)
+		_hound_legs.append(pivot)
+
+
+func _add_hound_box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.position = pos
+	mi.set_surface_override_material(0, mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	_flash_meshes.append(mi)
+	return mi
+
+
+func _animate_wither_hound(delta: float) -> void:
+	if _hound_body_pivot == null:
+		return
+	var horiz_spd := Vector2(velocity.x, velocity.z).length()
+	if _is_dead:
+		_hound_body_pivot.position.y = lerpf(_hound_body_pivot.position.y, 0.20, clampf(10.0 * delta, 0.0, 1.0))
+		_hound_body_pivot.rotation.z = lerpf(_hound_body_pivot.rotation.z, PI * 0.48, clampf(10.0 * delta, 0.0, 1.0))
+		return
+	_hound_body_pivot.rotation.z = lerpf(_hound_body_pivot.rotation.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+	if _state == "windup":
+		# Coiled low predator crouch ready to pounce!
+		_hound_body_pivot.position.y = lerpf(_hound_body_pivot.position.y, 0.40, clampf(14.0 * delta, 0.0, 1.0))
+		_hound_body_pivot.rotation.x = lerpf(_hound_body_pivot.rotation.x, -0.26, clampf(14.0 * delta, 0.0, 1.0))
+	elif _state == "strike":
+		# Lunging pounce stretch forward!
+		_hound_body_pivot.position.y = lerpf(_hound_body_pivot.position.y, 0.72, clampf(16.0 * delta, 0.0, 1.0))
+		_hound_body_pivot.rotation.x = lerpf(_hound_body_pivot.rotation.x, 0.24, clampf(16.0 * delta, 0.0, 1.0))
+	elif _state == "riposte_open" or _state == "staggered":
+		_hound_body_pivot.position.y = lerpf(_hound_body_pivot.position.y, 0.44, clampf(10.0 * delta, 0.0, 1.0))
+		_hound_body_pivot.rotation.x = lerpf(_hound_body_pivot.rotation.x, 0.14, clampf(10.0 * delta, 0.0, 1.0))
+	else:
+		_hound_anim_phase += delta * (13.0 if horiz_spd > 0.6 else 3.2)
+		var bob := absf(sin(_hound_anim_phase)) * (0.09 if horiz_spd > 0.6 else 0.02)
+		_hound_body_pivot.position.y = lerpf(_hound_body_pivot.position.y, 0.56 + bob, clampf(12.0 * delta, 0.0, 1.0))
+		_hound_body_pivot.rotation.x = lerpf(_hound_body_pivot.rotation.x, sin(_hound_anim_phase) * (0.14 if horiz_spd > 0.6 else 0.02), clampf(12.0 * delta, 0.0, 1.0))
+
+	if _hound_legs.size() == 4:
+		var swing := sin(_hound_anim_phase) * (0.68 if horiz_spd > 0.6 else 0.06)
+		if _state == "strike":
+			_hound_legs[0].rotation.x = -0.85
+			_hound_legs[1].rotation.x = -0.85
+			_hound_legs[2].rotation.x = 0.75
+			_hound_legs[3].rotation.x = 0.75
+		else:
+			_hound_legs[0].rotation.x = swing
+			_hound_legs[1].rotation.x = swing * 0.85 + 0.12
+			_hound_legs[2].rotation.x = -swing
+			_hound_legs[3].rotation.x = -swing * 0.85 - 0.12
 
 
 func _build_vision_cone_mesh() -> void:
@@ -758,17 +1044,23 @@ func _set_status(text: String, col: Color, clear_after_ticks: int = 36) -> void:
 func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_point: Vector3 = Vector3.INF, hit_dir: Vector3 = Vector3.ZERO) -> void:
 	if _is_dead:
 		return
-	hp = maxf(0.0, hp - damage)
+
+	# Heavy Iron Shield Knight frontal kite-shield block (light frontal attacks suffer 70% mitigation & no hitstun!)
+	var shield_blocked := is_shield_blocking_from(attacker, impact)
+	_last_hit_was_shield_blocked = shield_blocked
+	var effective_damage := damage * 0.30 if shield_blocked else damage
+
+	hp = maxf(0.0, hp - effective_damage)
 	_trail_hold_ticks = 12
 	if _damage_hold_ticks > 0:
-		_damage_accum += damage
+		_damage_accum += effective_damage
 	else:
-		_damage_accum = damage
+		_damage_accum = effective_damage
 	_damage_hold_ticks = 48 # 1.6s at 30 TPS
 	_damage_alpha = 1.0
 	if _damage_label:
 		_damage_label.text = "-%d" % int(roundf(_damage_accum))
-		_damage_label.modulate = Color(1.0, 0.42, 0.34, 1.0)
+		_damage_label.modulate = Color(0.68, 0.84, 1.0, 1.0) if shield_blocked else Color(1.0, 0.42, 0.34, 1.0)
 
 	var strike_dir := hit_dir
 	if attacker:
@@ -783,6 +1075,23 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			_is_alerted = true
 			_detect_ticks = detect_time_ticks
 			_lose_sight_ticks = 0
+
+	if shield_blocked and hp > 0.0:
+		_hit_stop_ticks = maxi(_hit_stop_ticks, 2)
+		_last_impact_pushed = false
+		_last_impact_mini_staggered = false
+		_trigger_hit_flash(3)
+		_set_status("SHIELD BLOCKED!", Color(0.68, 0.86, 1.0), 28)
+		var blk_poise := float(impact.get("poise_damage", 18.0)) * 0.45
+		poise = maxf(0.0, poise - blk_poise)
+		_poise_regen_delay = 120
+		if poise <= 0.0:
+			poise = max_poise
+			enter_riposte_vulnerable("GUARD CRUSHED! [R1] RIPOSTE", 90)
+			return
+		var blk_clip: StringName = &"UAL2/Sword_Block" if (_anim_player and _anim_player.has_animation(&"UAL2/Sword_Block")) else &"MeleeLib/GuardBlocked"
+		_play_anim(blk_clip, 0.06, 1.15, true)
+		return
 
 	# Spawn cohesive stylized PSX blood-gush VFX + liquid streaks + floor splat
 	var blood_pos := hit_point if hit_point.is_finite() else (global_position + Vector3(0.0, 1.08, 0.0))
@@ -842,6 +1151,9 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 				_hp_bar_pivot.visible = false
 			if attacker and attacker.has_method("grant_currency"):
 				attacker.grant_currency(reward_withershards, reward_coins, "+%d WITHERSHARDS  ·  +%d COINS" % [reward_withershards, reward_coins])
+			var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
+			if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
+				quest_actor.on_enemy_defeated(self)
 			_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
 			return
 		else:
@@ -912,6 +1224,8 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			if _pushback_ticks <= 0 and _body_col:
 				_body_col.disabled = true
+		if enemy_archetype == "wither_hound":
+			_animate_wither_hound(delta)
 		return
 
 	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS): pause enemy animation/motion with crisp PSX vibration!
@@ -1025,8 +1339,35 @@ func _physics_process(delta: float) -> void:
 
 	_step_sparring_ai(delta)
 	move_and_slide()
+	if enemy_archetype == "wither_hound":
+		_animate_wither_hound(delta)
 	_sync_health_bar(delta)
 	_update_hitbox_visuals()
+
+
+func _fire_hostile_arcane_bolt() -> void:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		return
+	var parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	if parent == null:
+		return
+	var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+	var spawn_p := global_position + fwd * 0.85 + Vector3(0.0, 1.38, 0.0)
+	var target_p := _player_ref.global_position + Vector3(0.0, 1.05, 0.0)
+	var aim_dir := (target_p - spawn_p).normalized()
+
+	var bolt := Node3D.new()
+	bolt.set_script(ArcaneBoltScript)
+	bolt.set("direction", aim_dir)
+	bolt.set("speed", 11.5)
+	bolt.set("damage", attack_damage)
+	bolt.set("poise_dmg", 14.0)
+	bolt.set("tint_color", Color(0.64, 0.42, 1.0))
+	bolt.set("shooter", self)
+	bolt.set("is_hostile_to_player", true)
+	bolt.set("max_ticks", 75)
+	parent.add_child(bolt)
+	bolt.global_position = spawn_p
 
 
 func _step_sparring_ai(delta: float) -> void:
@@ -1037,38 +1378,52 @@ func _step_sparring_ai(delta: float) -> void:
 		to_player.y = 0.0
 		dist_player = to_player.length()
 
-	# 1. Active combat attack timeline (30 TPS):
-	#    windup: 18 ticks (0.60s bright red telegraph) -> strike: 6 active ticks -> recover: 18 ticks
+	var is_caster := (enemy_archetype == "arcane_acolyte")
+	var is_hound := (enemy_archetype == "wither_hound")
+	var is_knight := (enemy_archetype == "shield_knight")
+
+	# 1. Active combat attack timeline (30 TPS)
 	if _state == "windup":
 		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		if dist_player > 0.1:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(8.0 * delta, 0.0, 1.0))
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
 		_telegraph_orb.visible = true
 		_state_ticks -= 1
 		if _state_ticks <= 0:
 			_state = "strike"
-			_state_ticks = 6
+			_state_ticks = 7 if is_hound else (8 if is_knight else 6)
 			_hit_applied = false
-			_play_anim(&"UAL2/Melee_Hook_Full", 0.07, 1.08, true)
+			if is_caster:
+				_fire_hostile_arcane_bolt()
+				_hit_applied = true
+				_set_status("ARCANE BOLT!", Color(0.68, 0.52, 1.0), 26)
+				var cast_clip: StringName = &"UAL2/Spell_Simple_Shoot" if (_anim_player and _anim_player.has_animation(&"UAL2/Spell_Simple_Shoot")) else &"UAL2/Melee_Hook_Full"
+				_play_anim(cast_clip, 0.07, 1.12, true)
+			elif is_knight:
+				var sw_clip: StringName = &"UAL2/Sword_Regular_A_Full" if (_anim_player and _anim_player.has_animation(&"UAL2/Sword_Regular_A_Full")) else &"UAL2/Melee_Hook_Full"
+				_play_anim(sw_clip, 0.07, 0.88, true)
+			else:
+				_play_anim(&"UAL2/Melee_Hook_Full", 0.07, 1.08, true)
 		return
 
 	if _state == "strike":
 		_telegraph_orb.visible = false
 		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
-		velocity.x = fwd.x * 2.6
-		velocity.z = fwd.z * 2.6
-		var strike_center := global_position + fwd * 1.20 + Vector3(0.0, 1.10, 0.0)
-		if not _hit_applied and _player_ref:
+		var lunge_spd := 0.0 if is_caster else (8.6 if is_hound else (2.2 if is_knight else 2.6))
+		velocity.x = fwd.x * lunge_spd
+		velocity.z = fwd.z * lunge_spd
+		var strike_center := global_position + fwd * (1.05 if is_hound else 1.25) + Vector3(0.0, 0.72 if is_hound else 1.10, 0.0)
+		var strike_rad := 0.96 if is_hound else (1.22 if is_knight else 1.10)
+		if not is_caster and not _hit_applied and _player_ref:
 			var player_torso := _player_ref.global_position + Vector3(0.0, 0.95, 0.0)
-			if strike_center.distance_to(player_torso) <= 1.10 + 0.36:
+			if strike_center.distance_to(player_torso) <= strike_rad + 0.36:
 				_hit_applied = true
 				if _player_ref.has_method("take_hit"):
-					var outcome: String = str(_player_ref.take_hit(15.0, self))
+					var outcome: String = str(_player_ref.take_hit(attack_damage, self))
 					if outcome == "dodged":
 						_set_status("DODGED (i-frame!)", Color(0.35, 1.0, 0.68), 42)
 					elif outcome == "parried":
-						# Handled cleanly via player.take_hit() -> on_parried_by_player() (1 clean parry opens Riposte!)
 						return
 					elif outcome == "blocked":
 						_set_status("BLOCKED!", Color(0.68, 0.86, 1.0), 36)
@@ -1081,8 +1436,8 @@ func _step_sparring_ai(delta: float) -> void:
 		_state_ticks -= 1
 		if _state_ticks <= 0:
 			_state = "recover"
-			_state_ticks = 20
-			_cooldown_ticks = 36
+			_state_ticks = 16 if is_hound else (24 if is_knight else 20)
+			_cooldown_ticks = 58 if is_caster else (28 if is_hound else (44 if is_knight else 36))
 		return
 
 	if _state == "recover":
@@ -1094,14 +1449,41 @@ func _step_sparring_ai(delta: float) -> void:
 			_play_anim(&"UAL/Idle", 0.18, 1.0)
 		return
 
-	# 2. Chase & attack ONLY when alerted by 2s vision cone detection (or hit)!
+	# 2. Alerted Combat AI per Archetype
 	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
-	if _is_alerted and _player_ref and dist_home < 16.0:
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(8.0 * delta, 0.0, 1.0))
+	if _is_alerted and _player_ref and dist_home < 19.0:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
+		if is_caster:
+			# Arcane Acolyte kites: backs off if player rushes < 4.4m, casts from 4.4..attack_range!
+			if dist_player < 4.4:
+				var away_dir := -to_player.normalized() if dist_player > 0.05 else Vector3.BACK
+				velocity.x = away_dir.x * move_speed * 0.92
+				velocity.z = away_dir.z * move_speed * 0.92
+				_play_anim(&"UAL/Walk_Relaxed", 0.16, 1.08)
+				return
+			elif dist_player <= attack_range and _cooldown_ticks <= 0:
+				_state = "windup"
+				_state_ticks = 22
+				_set_status("CASTING!", Color(0.58, 0.78, 1.0), 24)
+				var prep_clip: StringName = &"UAL2/Spell_Simple_Enter" if (_anim_player and _anim_player.has_animation(&"UAL2/Spell_Simple_Enter")) else &"MeleeLib/Guarding"
+				_play_anim(prep_clip, 0.10, 1.0, true)
+				return
+			elif dist_player > attack_range * 0.92 and dist_player <= alert_radius + 3.0:
+				var dir := to_player.normalized()
+				velocity.x = dir.x * move_speed
+				velocity.z = dir.z * move_speed
+				_play_anim(&"UAL/Walk_Relaxed", 0.18, 1.0)
+				return
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+				velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+				_play_anim(&"UAL/Idle", 0.18, 1.0)
+				return
+
 		if dist_player <= attack_range and _cooldown_ticks <= 0:
 			_state = "windup"
-			_state_ticks = 18
-			_set_status("TELEGRAPH!", Color(1.0, 0.45, 0.24), 20)
+			_state_ticks = 14 if is_hound else (22 if is_knight else 18)
+			_set_status("POUNCE!" if is_hound else ("HEAVY SWING!" if is_knight else "TELEGRAPH!"), Color(1.0, 0.45, 0.24), _state_ticks + 2)
 			var windup_clip: StringName = &"UAL2/Idle_Shield" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"MeleeLib/Guarding"
 			_play_anim(windup_clip, 0.12, 1.0, true)
 			return
@@ -1109,12 +1491,16 @@ func _step_sparring_ai(delta: float) -> void:
 			var dir := to_player.normalized()
 			velocity.x = dir.x * move_speed
 			velocity.z = dir.z * move_speed
-			_play_anim(&"UAL/Walk_Relaxed", 0.18, 1.05)
+			var chase_clip: StringName = &"UAL2/Idle_Shield" if (is_knight and _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"UAL/Walk_Relaxed"
+			if is_knight:
+				chase_clip = &"UAL/Walk_Relaxed"
+			_play_anim(chase_clip, 0.18, 1.05 if not is_knight else 0.88)
 			return
 		else:
 			velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 			velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
-			_play_anim(&"UAL/Idle", 0.18, 1.0)
+			var guard_idle: StringName = &"UAL2/Idle_Shield" if (is_knight and _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"UAL/Idle"
+			_play_anim(guard_idle, 0.18, 1.0)
 			return
 
 	# While suspicious (? 0..2s), pause and stare toward player so player can clearly see & evade the cone!

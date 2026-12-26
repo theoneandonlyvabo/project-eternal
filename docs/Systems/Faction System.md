@@ -11,12 +11,13 @@ A lightweight **Favor / Reputation → Build & World-Utility** system designed t
 - **Natural Build Opportunity Cost**: Investing time and favor into a faction pulls your gear, skills, and [[Core Stats]] progression toward that faction's identity (e.g., committing to [[Dreadcoast]] naturally pushes a magic/sorcery build rather than a Strength/knight build; spreading across all factions is allowed but dilutes specialization within stat caps).
 - **Lived-In Reactivity via NPC Interactions**: Faction standing is felt primarily through **contextual NPC dialogue and reactions** (like [[Claude]] and regional NPCs commenting on your deeds/standing) rather than punitive mechanical lockouts.
 
-## Faction Favor Profiles
-- **[[Dreadcoast]]** *(Magic / Sorcerers / [[Dragons]] Lineage)*:
-  - Rewards magic-oriented items, [[Dragons|dragon]] & arcane boons/stats, and sorcery armaments (tied to [[Core Stats|Magicka]] and [[Drael]]).
-- **[[Hearthshore]]** *(Populated Trade & Civilian Heartland)*:
-  - Rewards trade/barter advantages, cheaper shop prices, and social/civilian perks (handles charisma/barter utility through reputation rather than bloating [[Core Stats]]).
+## Faction Favor Profiles (`scripts/systems/faction_system.gd`)
+Standing tiers progress strictly additively (`Stranger` `0` → `Known` `20` → `Trusted` `50` → `Sworn` `85`) with **zero negative rival penalties**:
+- **[[Hearthshore]]** *(Hearthshore Compact — Populated Trade & Civilian Heartland)*:
+  - Rewards trade/barter advantages and cheaper `ShopUI` prices (**`0%` / `10%` / `20%` / `30%`** buy discount across tiers, handling charisma/barter utility through reputation rather than bloating [[Core Stats]]).
+- **[[Dreadcoast]]** *(Dreadcoast Arcanum — Magic / Sorcerers / [[Dragons]] Lineage)*:
+  - Rewards magic-oriented items, [[Dragons|dragon]] & arcane boons/stats (**`+0%` / `+6%` / `+12%` / `+18%`** Arcane Spell Power across tiers, tied to [[Core Stats|Magicka]] and [[Drael]]).
+- **[[Greymore]]** *(Greymore Vanguard — Ironworks & Military Discipline)*:
+  - Rewards heavy iron armaments (`Greymore Iron Cuirass`) and defensive fortification (**`+0` / `+3 DEF, +6 Poise` / `+6 DEF, +12 Poise` / `+10 DEF, +20 Poise`** across tiers).
 - **[[Citadel of Solvar]] / [[Lucian]]** *(The False Shepherd)*:
-  - Following [[Lucian]]'s way unlocks exclusive skills, specialized armor, and Citadel gear.
-- **[[Greymore]]** *(Science / Authoritarian Military)*:
-  - *(Reward profile pending — natural fit for physical/military armaments, science tools, or defensive gear.)*
+  - Following [[Lucian]]'s way unlocks exclusive Citadel gear and combat endurance (**`+0` / `+10 HP, +6% Acuity` / `+20 HP, +12% Acuity` / `+35 HP, +18% Acuity`** across tiers).

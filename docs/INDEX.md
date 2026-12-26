@@ -31,7 +31,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
-- [[Core Gameplay Loop]] · [[World Progression]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Soul Shrine]]
+- [[Core Gameplay Loop]] · [[World Progression]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
 
 ## Active Development Focus
 - **Chapter 1 (Onboarding)**: [[Yves Isles]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
@@ -39,5 +39,4 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 ## Open Decisions
 - Finalize names for [[Core Stats]] and placeholder names ([[Drael]], [[Orion]], working region names).
 - Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
-- Define joinable factions' remaining reward profiles (e.g. [[Greymore]]), [[Path System]] roster, and contents of [[Godspire]].
-- Add [[Withershards]] leveling menu at [[Soul Shrine]], additional weapon classes (Sword/Katana/Dagger/Spear/Axe/Staff), and enemy poise/riposte tuning in [[Combat System]].
+- Define contents of [[Godspire]] and expand regional faction armor/questlines for [[Yves Isles]] & [[Hearthshore]].

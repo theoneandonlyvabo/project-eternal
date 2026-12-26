@@ -13,6 +13,7 @@ Map of Content for all gameplay mechanics supporting [[GAME_DESIGN]].
 - [[Equipment & Inventory]] — 6 equipment slots (3 Armor + Armament + Relic + Accessory), Gear vs. World inventory split, consumables.
 - [[Path System]] — Faction/roleplay identity tied directly to build-altering combat rules.
 - [[Faction System]] — Lightweight favor/reputation loop granting region-specific gear, skills, stats, and trade perks without branching main plot scope.
+- [[Quest Journal]] — Event-driven objective tracker (compact Top-Right HUD whisper + `QUESTS & FACTIONS` tab in `InventoryUI`) awarding [[Withershards]], Coins, and regional [[Faction System]] Favor.
 - [[Dialogue System]] — Two-tier RPG dialogue: dedicated face-to-face *Fallout: New Vegas* / *Skyrim* camera & branching menu (hiding 3rd-person player) for story/lived-in NPCs, plus lightweight overhead barks for minor ambient NPCs.
 - [[Withershards]] — Lore-integrated currency and leveling progression essence.
 - [[Soul Shrine]] — Bonfire-style religious checkpoints across [[Witherfeld]] (prayer shrines worshipping [[Eterna|Older Eterna]]); awakens the player on death while ordinary people forget and select figures ([[Orion]], his subordinates, [[Drael]]) remember.
