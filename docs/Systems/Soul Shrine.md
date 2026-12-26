@@ -20,7 +20,9 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
   2. **Hidden World Reset (`ticks 16..28`)**: Behind the opaque green fog veil, the shrine is set as the active respawn checkpoint, HP/Arcane/Guard Posture restore to full, shrine-bound consumables (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`) refill in [[Equipment & Inventory]], combat state clears, and world enemies reset silently.
   3. **Fog Clears (`ticks 28..42`)**: Once [[Eterna]] is seated, the emerald fog dissipates (`fog_intensity → 0.0`), the HUD returns, and the left-side **Soul Shrine Hub Menu** opens while keeping the seated character and shrine visible in frame.
 - **Soul Shrine Hub Menu (`SoulShrineUI`)**:
-  - **Level Up ([[Withershards]])**: Opens the ascension sub-panel to spend [[Withershards]] (escalating cost `40 + (level - 1) × 25`) on [[Core Stats]] (`Vitality`, `Endurance`, `Strength`, `Magicka`) with live derived stat previews.
+  - **Level Up ([[Withershards]])**: Opens the ascension sub-panel to spend [[Withershards]] (and `[Placeholder: Aspect Core]` for Core Skills) on [[Core Stats]] (`Attack`, `Defense`, `Arcane`) and their intersecting Skill Trees.
+  - **Fast Travel (Shrine-to-Shrine)**: Warp exclusively between discovered [[Soul Shrine|Soul Shrines]].
+    - *Lore Basis ("King Crimson" Time-Skip)*: [[Eterna]] physically still travels on foot between shrines; however, by linking to the Soul Shrine and perceiving the **future of the destination** via [[Withershards]], [[Eterna]] skips the intervening act of walking and arrives directly at the outcome.
   - **Walk a Path ([[Path System]])**: Opens the Path communion sub-panel to swear or switch between active Paths directly at the shrine.
   - **Open Inventory ([[Equipment & Inventory]])**: Opens `InventoryUI` while remaining seated at the shrine; closing `InventoryUI` returns straight back to the Soul Shrine Hub.
   - **Resume (`Resume` / `Esc` / `B`)**: Closes the Hub menu and plays the full **stand-up animation (`UAL/Sitting_Exit`, `28` ticks)** before returning movement control.

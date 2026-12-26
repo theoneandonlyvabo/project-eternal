@@ -7,11 +7,12 @@ aliases: [Older Eterna, The Narrator]
 The protagonist of **ETERNAFALL** — and, in an older incarnation outside time, both the **Narrator** and the **true final boss**.
 
 ## Playable Eterna (New Timeline)
-- Starts as an ordinary human spawning in [[Wakeshore]] and entering [[Hearthshore]].
+- Awakens at an altar on [[Wakeshore]] with **total amnesia** regarding their origin and identity, somehow already clutching a glowing green [[Withershards|Withershard]] after emerging from the [[Wither Storm]] (the first in 45 years).
 - **Role — The Liberator**: Does not serve under the gods; learns each faction/region, completes missions to grow stronger, defeats the ruling leaders, and ultimately **ascends** past [[Lucian]] into [[Oldspire]] (see [[Core Gameplay Loop]]).
+- **Pure Timeweaver**: Unlike [[Orion]] (who brute-forced corrupted time), [[Eterna]] is inherently a **pure Timeweaver**. Clashing with [[Orion]] does not teach [[Eterna]] an external technique — it forces [[Eterna]] to **realize and figure out** their own innate time power.
 - **Prophesied Saviour (*Lisan al Gaib* Vibe)**: Because inhabitants of [[Witherfeld]] worship [[Eterna|Older Eterna]] at [[Soul Shrine|Soul Shrines]], the player encounters glimpses of people who suspect or recognize them as the destined Chosen One — feared yet accepted as fate.
-- **RPG Identity (*Fallout: New Vegas* style)**: Shapes build and social standing through the [[Faction System]], [[Core Stats]], [[Equipment & Inventory]], and [[Path System]] (see [[GAME_DESIGN]]).
-- Never sought godhood; power stems from [[The Crater]], and time-related arts are also learned through encounters with [[Orion]].
+- **RPG Identity (*Fallout: New Vegas* style)**: Shapes build and social standing through the [[Faction System]], [[Core Stats]] & Skill Trees, [[Equipment & Inventory]], and [[Path System]] (see [[GAME_DESIGN]]).
+- Never sought godhood; power stems from [[The Crater]] and [[Withershards]] imbuing into their spirit.
 
 ## Older Eterna (The Narrator / True Final Boss)
 - Exists **outside [[The Time Loop]]** (like *He Who Remains* in *Loki*).

@@ -1,16 +1,18 @@
 ---
-tags: [lore, system]
+tags: [lore, system, currency]
 ---
 # Withershards
 
-The primary currency and progression essence of [[Witherfeld]].
+Glowing green reality-enchanting stones scattered across [[Witherfeld]] following [[The Crater]], serving as the core progression essence of **ETERNAFALL**.
 
-## Lore Meaning
-- Common folk treat Withershards like coin, as noted by [[Claude]].
-- In truth, they are **remnants left behind when something dies and does not fully disappear** — scattered echoes of power following [[The Crater]].
+## Lore Meaning & True Nature
+- **Not Raw Magic**: Magic itself is a learnable discipline in [[Witherfeld]]. Withershards do **not** simply grant raw magic; instead, they are **enchanting stones of perception and reality** capable of revealing glimpses of the **future, the past, and other underlying concepts of reality**.
+- **Origin & Remnants**: Born alongside the concept of power at [[The Crater]]; as noted by [[Claude]], common folk treat them like coin, unaware they are remnants left behind when something dies and does not fully disappear.
+- **Monster Power Source**: Every unnatural or anomalous monster across [[Witherfeld]] (including the [[Shard Golem]] on [[Wakeshore]]) is powered by Withershards.
+- **Spirit Imbuement**: Slaying anomalous monsters allows [[Eterna]] to claim their Withershards. Absorbing them **imbues into [[Eterna]]'s spirit**, reshaping what they know and comprehend — explaining both character progression ([[Core Stats]] & Skill Trees) and [[Soul Shrine]] Fast Travel (perceiving the future destination to skip the journey).
+- **Chapter 1 Hook**: [[Eterna]] awakens on [[Wakeshore]] already holding a glowing green Withershard with no memory of where it came from.
 
-## Gameplay Role
-- Earned specifically **from the dead** (defeating monsters and enemies in [[Core Gameplay Loop]]).
-- Distinct from mundane **Coin** (used for shops and [[Hearthshore]] trade/barter in [[Faction System]]).
-- Ties directly into [[Equipment & Inventory]], character progression, and [[Core Stats]] leveling.
-- Connects world exploration in [[GAME_DESIGN]] to tangible build growth.
+## Gameplay Role & Sub-Currency
+- **Progression Currency**: Harvested from defeated enemies and anomalous creatures; spent at [[Soul Shrine|Soul Shrines]] to advance [[Core Stats]] and Skill Trees, with costs escalating the further the player progresses.
+- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: A rarer sub-currency within the Withershard family required specifically to unlock **Core Skills** inside the `Attack`, `Defense`, and `Arcane` Skill Trees *(final name TBD)*.
+- **Distinct from Coin**: Mundane **Coin** drives the standard world economy (buying, selling, blacksmithing/upgrades, and [[Hearthshore]] trade in [[Faction System]]), also scaling upward in cost across the campaign.

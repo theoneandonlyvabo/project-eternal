@@ -4,7 +4,17 @@ aliases: [Yves Isles]
 ---
 # Wakeshore
 
-*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore archipelago on the [[Witherfeld]] map — **Active Focus: Chapter 1 Onboarding**, nodes `1`–`7` leading onto the continuous Mainland [[Hearthshore]] coastline at node `8` in [[World Progression]].)*
+*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore archipelago on the [[Witherfeld]] map — **Active Focus: Chapter 1 / Arc 1 Onboarding**, nodes `1`–`7` leading onto the continuous Mainland [[Hearthshore]] coastline at node `8` in [[World Progression]].)*
+
+## Canon Chapter 1 / Arc 1 Story Beats
+1. **Amnesiac Awakening**: [[Eterna]] awakens at a stone altar on the outer islet with **no memory** of their origin or identity — somehow already holding a glowing green **[[Withershards|Withershard]]** after emerging from the [[Wither Storm]].
+2. **Into the Larger Island & Early Skirmishes**: Leaving the altar and heading toward the center of the larger island, [[Eterna]] encounters early fodder mobs (**Hounds** and **Wraiths**) and finds a crude **starter stick weapon** to navigate and fight past them.
+3. **The Isolated House ([[The Island Keeper]])**: After defeating several enemies, [[Eterna]] discovers a single isolated house belonging to an unnamed elderly royal envoy sent decades ago by [[Theron]] to watch over [[Wakeshore]] — because the island continuously draws disasters via power linked from [[The Crater]].
+   - First lore introduction to **[[The Crater]]**, **[[Withershards]]**, and the **[[Wither Storm]]**.
+   - Shocked that someone emerged from the storm after **45 years**, he initially refuses to let [[Eterna]] cross to the mainland, then relents — believing [[Eterna]] is the answer to his prayers as mainland tensions escalate after [[Theron]] vanished and [[Lucian]] seized the throne, and recalling the legend that anyone emerging from the [[Wither Storm]] can endure its power.
+4. **The Dungeon & Bridge Power**: He explains how to cross to the mainland and directs [[Eterna]] into the island dungeon (filled with mobs, loot, and **puzzles**) to retrieve a glowing green stone last seen in the final chamber capable of powering the sealed bridge gate.
+5. **The [[Shard Golem]] Twist**: Fighting through mobs and puzzles to the final chamber, [[Eterna]] finds the glowing green stone — only for it to awaken as the **[[Shard Golem]]**, forcing [[Eterna]] to defeat it and claim its **heart** (demonstrating how anomalous monsters are powered by [[Withershards]] that imbue into [[Eterna]]'s spirit upon slaying).
+6. **Unsealing the Bridge & Final Testament**: Using the Golem's heart, [[Eterna]] opens the bridge seal to cross to [[Hearthshore]]. Just before crossing, [[The Island Keeper]] approaches, delivers his final testament (*wasiat*), and **literally vanishes** shortly afterward.
 
 ## Scale & Geographic Philosophy (Skyrim Open-World Benchmark)
 - **Believable `640m × 580m` Open-World Scale** (not an arcade theme-park or mesa platformer): wide negative space, `60–160m` of real windswept coastal moorland, valleys, bays, granite outcrops, and forests separating every landmark so the world feels like it existed for centuries on its own.

@@ -13,16 +13,17 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[ARCHITECTURE]] — Godot 4.8 project layout, scenes, scripts, and input map.
 
 ## Lore Nodes
-- [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Dragons]]
+- [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Wither Storm]] · [[Dragons]]
 
 ## Character & Deity Nodes
-- [[Eterna]] *(Protagonist / Narrator / True Final Boss)*
+- [[Eterna]] *(Protagonist / Pure Timeweaver / Narrator / True Final Boss)*
 - [[Theron]] *(First God / Myth / The Coward)*
 - [[Lucian]] *(King of [[Citadel of Solvar]] / False Hope)*
 - [[Drael]] *(Dragon Blood & Arcane)*
-- [[Orion]] *(Recurring Rival / Destruction & Time)*
+- [[Orion]] *(Recurring Rival / Destruction & Corrupted Red Time)*
 - [[Claude]] *(Curator NPC)*
-- [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Colossus)*
+- [[The Island Keeper]] *(Unnamed Elderly Royal Envoy of [[Theron]] on [[Wakeshore]])*
+- [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Heart Colossus)*
 
 ## Region Nodes
 - [[Wakeshore]] → [[Hearthshore]] → [[The Crater]]
@@ -37,6 +38,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - **Chapter 1 (Onboarding)**: [[Wakeshore]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
 
 ## Open Decisions
-- Finalize names for [[Core Stats]], placeholder character names ([[Drael]], [[Orion]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`; [[Oldspire]] vs. `Oathspire` variant).
+- Finalize names for Core Skill sub-currency (`[Placeholder: Aspect Core]` in [[Withershards]]), placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`; [[Oldspire]] vs. `Oathspire` variant).
 - Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
-- Define contents of [[Oldspire]] and expand regional faction armor/questlines for [[Wakeshore]] & [[Hearthshore]].
+- Break down [[Core Stats]] skill tree nodes (`Attack` / `Defense` / `Arcane` + hybrid bridges), [[Wakeshore]] dungeon puzzles & Wraith enemy spec, and [[The Island Keeper]]'s testament/vanishing.
+- Deferred until after [[Wakeshore]] vertical slice: Audio & Sound Design, Save/Load, Full World Map, [[Oldspire]] contents, and [[Hearthshore]] (`8`–`15`) regional questlines.

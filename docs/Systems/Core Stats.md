@@ -1,21 +1,29 @@
 ---
-tags: [system, rpg]
-aliases: [Magicka, Strength, Vitality, Endurance]
+tags: [system, rpg, progression]
+aliases: [Attack, Defense, Arcane, Skill Trees, Magicka, Strength, Vitality, Endurance]
 ---
 # Core Stats
 
-The 4-stat RPG build foundation of **ETERNAFALL**, feeding into [[Combat System]], [[Equipment & Inventory]], and [[Withershards]] leveling.
+The **3-Stat + Intersecting Skill Tree** RPG progression foundation of **ETERNAFALL**, feeding into [[Combat System]], [[Equipment & Inventory]], and [[Withershards]] leveling.
 
-## Locked 4-Stat Structure
-Early candidates (*Agility*, *Intelligence/Charisma*, *Mastery*) were cut to eliminate overlap and prevent stat-scaled attack speed from breaking weapon identity in [[Combat System]].
+## Locked 3-Stat Structure & Intersecting Skill Trees
+*(Replaces earlier 4-stat draft `Vitality / Endurance / Strength / Magicka`.)*
 
-| Slot | Working Name | Final Name Candidates | Gameplay Effect |
-| :--- | :--- | :--- | :--- |
-| 1 | Vitality | `Vitality` / `Vigor` | Max HP, HP regeneration, healing effectiveness. |
-| 2 | Endurance | `Fortitude` / `Resilience` | Defensive physical resilience: Defense (`+0.8`/pt), Poise (`+1.5`/pt), **Guard Stability** (`+3`/pt Guard Posture for `L1` blocking), and Carry Weight (`+2.4 kg`/pt). *(Stamina bar retired in favor of attack commitment + Guard Posture.)* |
-| 3 | Strength | `Prowess` / `Might` | All physical weapon damage (Sword, Katana, Dagger, Spear, Axe). |
-| 4 | Magicka | `Magicka` / `Arcana` | Max Magicka, Magicka regen, magic/sorcery damage (thematically linked to [[Dragons]] & [[Drael]]). |
+| Stat | Core Gameplay Effect | Skill Tree Focus |
+| :--- | :--- | :--- |
+| **Attack** | Weapon damage & weapon mastery. | Martial techniques, physical scaling, weapon proficiencies. |
+| **Defense** | Max HP value, damage resistance value, and HP regeneration *(+ Guard Stability / defensive resilience)*. | Survivability, posture/guard fortification, sustain. |
+| **Arcane** | Magic damage & magic mastery *(Max Arcane, spell scaling — linked to learnable magic & [[Dragons]] / [[Drael]])*. | Spellcraft, arcane amplification, reality manipulation. |
+
+## Cross-Tree Hybrid Intersections
+- Each of the 3 stats owns its own dedicated **Skill Tree**.
+- Adjacent trees feature **intersecting bridge skills** enabling fluid hybrid builds — for example, inside the **Arcane** tree, an **Imbue Weapon** node channels Arcane power into physical weapons to boost weapon magic damage (supporting spellsword builds naturally).
+
+## Upgrade Economy & Core Skill Sub-Currency
+- **Escalating Progression Costs**: Both **[[Withershards]]** (stat/skill progression) and **Coin** (shop trading, blacksmithing, and world economy) become progressively more expensive further into the campaign.
+- **Core Skill Sub-Currency (`[Placeholder: Aspect Core]`)**: Unlocking **Core Skills** in any tree requires a dedicated rarer sub-currency within the [[Withershards]] family *(final name TBD)*.
 
 ## Design Rules
 - **Parry is neutral**: Timing/skill-based in [[Combat System]], not scaled by a stat.
 - **Weapon speed is per-weapon**: Determined by armament type in [[Equipment & Inventory]], not a character stat.
+- **Lore Basis**: Absorbing [[Withershards]] from slain anomalous creatures imbues into [[Eterna]]'s spirit, shifting what they know and comprehend (explaining new stats and skills).

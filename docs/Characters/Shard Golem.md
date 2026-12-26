@@ -3,7 +3,13 @@ tags: [character, boss]
 ---
 # Shard Golem
 
-The first major boss encountered in **ETERNAFALL** — a colossal amalgam of craggy basalt boulders fused around a glowing core of raw [[Withershards]] (see [[Combat System]] and [[ARCHITECTURE]]).
+The first major boss encountered in **ETERNAFALL** — a colossal amalgam of craggy basalt boulders fused around a glowing green heart of raw [[Withershards]] (see [[Combat System]] and [[ARCHITECTURE]]).
+
+## Lore & Story Role
+- Guards the final chamber of the [[Wakeshore]] dungeon (node `6` in [[World Progression]]).
+- **Chapter 1 Twist**: [[The Island Keeper]] sends [[Eterna]] into the dungeon to retrieve a glowing green stone last seen in the final chamber to power the sealed mainland bridge gate — only for the stone to reveal itself as the **living [[Withershards]] heart** animating this stone colossus.
+- Exemplifies the rule of [[Witherfeld]]'s anomalous monsters: unnatural creatures are powered by [[Withershards]], and slaying them lets [[Eterna]] claim their essence to imbue into their spirit.
+- Defeating it yields the **Golem Heart** required to unseal the mainland bridge to [[Hearthshore]].
 
 ## Visual Identity & Scale
 - **Silhouette**: Towering `~5x` player bulk (`~6.4m` hunched stone body, `~7.2m` including dorsal crystal spires) built from layered low-poly dark basalt slabs, overhanging knuckle-dragging boulder gauntlets, heavy three-toed legs, recessed stone brow with glowing magenta-violet eyes, and jagged luminous [[Withershards]] erupting along its chest cavity, shoulders, forearms, and knees (see [[VISUAL_STYLE]]).

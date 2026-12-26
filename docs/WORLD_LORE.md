@@ -16,6 +16,6 @@ Map of Content for the narrative, mythology, characters, and geography of [[With
 5. The player spawns in [[Wakeshore]], enters [[Hearthshore]], navigates the war between [[Greymore]] and [[Wyrmreach]] (tied to [[Dragons]] and [[Drael]]), repeatedly clashes with recurring rival [[Orion]], defeats penultimate world boss [[Lucian]] in the [[Citadel of Solvar]], crosses into [[Oldspire]] seeking truth from [[Theron]], and faces the main twist: [[Eterna|Older Eterna]] as the true final boss.
 
 ## Connected Nodes
-- **Core Lore**: [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Dragons]]
-- **Characters & Deities**: [[Eterna]] · [[Theron]] · [[Lucian]] · [[Drael]] · [[Orion]] · [[Claude]]
+- **Core Lore**: [[Witherfeld]] · [[The Time Loop]] · [[Withershards]] · [[Wither Storm]] · [[Dragons]]
+- **Characters & Deities**: [[Eterna]] · [[Theron]] · [[Lucian]] · [[Drael]] · [[Orion]] · [[Claude]] · [[The Island Keeper]] · [[Shard Golem]]
 - **Regions**: [[Wakeshore]] · [[Hearthshore]] · [[The Crater]] · [[Greymore]] · [[Wyrmreach]] · [[Citadel of Solvar]] · [[Oldspire]] · [[Greyhold]] · [[Greymark]]

@@ -8,8 +8,9 @@ tags: [character, deity, boss, rival]
 The **recurring ideological rival** of [[Eterna]] and the former failed candidate to end [[The Time Loop]].
 
 ## Domain & Power
-- **Concept**: **Destruction** (associated with flame and **Time**).
-- One of the **originators of time power**, from whom [[Eterna]] also learns during the journey.
+- **Concept**: **Destruction** (associated with flame and **Corrupted Time**).
+- **Brute-Forced Corrupted Time (Red Signature)**: Unlike [[Eterna]] (a pure **Timeweaver**), Orion achieved time manipulation purely through **brute force** — finding a loophole/crack in reality and wrenching **corrupted time** to his will. This unnatural, brute-forced corruption is why **Orion's visual signature and energy color are RED**.
+- Encountering and clashing with Orion acts as the catalyst for [[Eterna]] to realize and awaken their own pure Timeweaver nature.
 
 ## History & Ideological Conflict
 - [[Eterna|Older Eterna]] once attempted to make Orion their replacement back when Orion was still genuinely good (before turning antagonistic).
