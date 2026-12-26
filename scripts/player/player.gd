@@ -2893,84 +2893,123 @@ func _trigger_main_hand_normal() -> bool:
 	var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 14.0
 	var grip := InventorySystem.get_weapon_grip_type(active_wid)
 
-	# Steer toward live L3 input direction (or Lock-On target; neutral stick keeps current facing)
+	# Steer toward live L3 input direction: crisp 0.78 snap from Idle, silky 0.26 turn when chaining combos (no yaw pop!)
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.78)
+	var is_chain_entry := _combo_window_ticks > 0
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.26 if is_chain_entry else 0.78)
 
-	# A. 1H Melee & Magic 1H (UAL2 4-hit arcade-snappy, weighty chain: Regular_A -> Regular_B -> Regular_C -> Sword_Dash!)
+	# A. 1H Melee & Magic 1H (Pose-matched 3-5 Hit Fluid Combos combining UAL2 + trimmed Mixamo ComboLib!)
 	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
 		var chaining_1h := _combo_window_ticks > 0
-		_combo_step = ((_combo_step % 4) + 1) if chaining_1h else 1
 		if active_wid == "iron_dagger":
+			# 5-Hit Assassin Chain: Regular_A -> Regular_B -> MixamoUppercut -> Sword_Dash -> MixamoStab Finisher!
+			_combo_step = ((_combo_step % 5) + 1) if chaining_1h else 1
 			var spd := 1.16 * wt_speed
 			if _combo_step == 1:
 				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 22, 5, 11, 13, 17, base_dmg * dmg_mult, 4.5, 3.0, spd, false, "main")
 			elif _combo_step == 2:
-				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 23, 6, 12, 15, 19, base_dmg * 1.08 * dmg_mult, 4.5, 3.2, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 23, 6, 12, 15, 19, base_dmg * 1.06 * dmg_mult, 4.6, 3.2, spd, false, "main")
 			elif _combo_step == 3:
-				_start_weapon_attack(&"UAL2/Sword_Regular_C", 32, 12, 21, 24, 28, base_dmg * 1.20 * dmg_mult, 5.2, 3.6, spd * 1.05, false, "main")
+				var c3: StringName = &"ComboLib/MixamoUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoUppercut")) else &"UAL2/Sword_Regular_C"
+				_start_weapon_attack(c3, 25, 7, 14, 17, 21, base_dmg * 1.14 * dmg_mult, 5.0, 3.5, spd * 1.02, false, "main")
+			elif _combo_step == 4:
+				_start_weapon_attack(&"UAL2/Sword_Dash", 27, 6, 13, 19, 23, base_dmg * 1.22 * dmg_mult, 5.5, 4.5, spd * 1.04, false, "main")
 			else:
-				_start_weapon_attack(&"UAL2/Sword_Dash", 27, 5, 13, 19, 23, base_dmg * 1.32 * dmg_mult, 6.0, 4.6, spd * 1.04, true, "main")
+				var c5: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Regular_C"
+				_start_weapon_attack(c5, 24, 5, 11, 15, 19, base_dmg * 1.40 * dmg_mult, 6.4, 5.0, spd * 1.06, true, "main")
 			return true
 		if active_wid == "needle_rapier":
+			# 5-Hit Duelist Fencer Chain: MixamoStab -> Regular_B -> Regular_A -> MixamoCrossSlash -> Sword_Dash Flèche!
+			_combo_step = ((_combo_step % 5) + 1) if chaining_1h else 1
 			var spd := 1.08 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"UAL2/Sword_Dash", 26, 5, 13, 17, 21, base_dmg * dmg_mult, 5.0, 4.4, spd * 1.06, false, "main")
+				var r1: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Dash"
+				_start_weapon_attack(r1, 24, 5, 11, 15, 19, base_dmg * dmg_mult, 5.0, 4.4, spd * 1.04, false, "main")
 			elif _combo_step == 2:
 				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 25, 6, 13, 16, 20, base_dmg * 1.06 * dmg_mult, 5.0, 3.5, spd, false, "main")
 			elif _combo_step == 3:
-				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 12, 15, 19, base_dmg * 1.14 * dmg_mult, 5.5, 3.8, spd, false, "main")
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 12, 15, 19, base_dmg * 1.12 * dmg_mult, 5.4, 3.8, spd, false, "main")
+			elif _combo_step == 4:
+				var r4: StringName = &"ComboLib/MixamoCrossSlash" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoCrossSlash")) else &"UAL2/Sword_Regular_B_Full"
+				_start_weapon_attack(r4, 25, 6, 13, 16, 20, base_dmg * 1.20 * dmg_mult, 5.8, 4.0, spd * 1.02, false, "main")
 			else:
-				_start_weapon_attack(&"UAL2/Sword_Regular_C", 34, 13, 22, 26, 30, base_dmg * 1.34 * dmg_mult, 6.2, 4.4, spd, true, "main")
+				_start_weapon_attack(&"UAL2/Sword_Dash", 28, 6, 14, 20, 24, base_dmg * 1.38 * dmg_mult, 6.6, 5.2, spd * 1.04, true, "main")
 			return true
 		if active_wid == "crater_wand":
+			# 3-Hit Arcane Baton Chain: Regular_A -> Regular_B -> MixamoStab!
+			_combo_step = ((_combo_step % 3) + 1) if chaining_1h else 1
 			var spd := 1.10 * wt_speed
-			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 13, 15, 19, base_dmg * dmg_mult, 4.5, 2.6, spd, false, "main")
+			if _combo_step == 1:
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 13, 15, 19, base_dmg * dmg_mult, 4.5, 2.6, spd, false, "main")
+			elif _combo_step == 2:
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 25, 6, 13, 16, 20, base_dmg * 1.08 * dmg_mult, 4.8, 2.8, spd, false, "main")
+			else:
+				var w3: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Dash"
+				_start_weapon_attack(w3, 24, 5, 11, 15, 19, base_dmg * 1.18 * dmg_mult, 5.4, 3.4, spd, true, "main")
 			return true
-		# Curved Falchion / Cavalry Saber: 4-hit UAL2 Regular_A -> Regular_B -> Regular_C -> Sword_Dash!
+		# Curved Falchion / Cavalry Saber: 5-Hit Swashbuckler Flow: Regular_A -> Regular_B -> Regular_C -> MixamoCrossSlash -> Sword_Dash!
+		_combo_step = ((_combo_step % 5) + 1) if chaining_1h else 1
 		var spd_sw := 1.00 * wt_speed
 		if _combo_step == 1:
 			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 26, 6, 13, 15, 20, base_dmg * dmg_mult, 5.0, 3.4, spd_sw, false, "main")
 		elif _combo_step == 2:
 			_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 27, 7, 14, 17, 22, base_dmg * 1.08 * dmg_mult, 5.0, 3.6, spd_sw, false, "main")
 		elif _combo_step == 3:
-			_start_weapon_attack(&"UAL2/Sword_Regular_C", 35, 13, 23, 26, 31, base_dmg * 1.20 * dmg_mult, 5.8, 4.0, spd_sw * 1.04, false, "main")
+			_start_weapon_attack(&"UAL2/Sword_Regular_C", 35, 13, 23, 26, 31, base_dmg * 1.18 * dmg_mult, 5.6, 4.0, spd_sw * 1.04, false, "main")
+		elif _combo_step == 4:
+			var s4: StringName = &"ComboLib/MixamoCrossSlash" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoCrossSlash")) else &"UAL2/Sword_Regular_B_Full"
+			_start_weapon_attack(s4, 26, 6, 13, 17, 21, base_dmg * 1.24 * dmg_mult, 6.0, 4.2, spd_sw * 1.02, false, "main")
 		else:
-			_start_weapon_attack(&"UAL2/Sword_Dash", 30, 6, 15, 21, 25, base_dmg * 1.34 * dmg_mult, 6.5, 4.8, spd_sw, true, "main")
+			_start_weapon_attack(&"UAL2/Sword_Dash", 30, 6, 15, 21, 25, base_dmg * 1.38 * dmg_mult, 6.8, 5.0, spd_sw, true, "main")
 		return true
 
-	# B. Heavy 2H Colossal Melee (dragonslayer, greataxe, iron_mace): slow devastating 2-hit UAL2 Heavy_A -> Heavy_B!
+	# B. Heavy 2H Colossal Melee (dragonslayer, greataxe, iron_mace): 4-Hit Devastating Colossal Flow:
+	#    Heavy_A -> Heavy_B -> MixamoHeavySpin (360° whirlwind) -> Sword_Heavy_Slam Finisher!
 	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		var chaining := _combo_window_ticks > 0
-		_combo_step = (2 if _combo_step == 1 and chaining else 1)
+		_combo_step = ((_combo_step % 4) + 1) if chaining else 1
 		var speed_scale := clampf(wt_speed / 0.68, 0.95, 1.22)
 		var t1 := int(roundf(50.0 / speed_scale))
 		var t2 := int(roundf(45.0 / speed_scale))
 		if _combo_step == 1:
 			var spd := 1.12 * wt_speed
 			_start_weapon_attack(&"UAL2/Sword_Heavy_A", t1, int(t1 * 0.30), int(t1 * 0.52), int(t1 * 0.66), int(t1 * 0.80), base_dmg * dmg_mult, 7.5, 3.8, spd, false)
-		else:
+		elif _combo_step == 2:
 			var spd := 1.10 * wt_speed
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", t2, int(t2 * 0.28), int(t2 * 0.54), int(t2 * 0.68), int(t2 * 0.82), base_dmg * 1.18 * dmg_mult, 8.2, 4.0, spd, true)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", t2, int(t2 * 0.28), int(t2 * 0.54), int(t2 * 0.68), int(t2 * 0.82), base_dmg * 1.12 * dmg_mult, 8.0, 4.0, spd, false)
+		elif _combo_step == 3:
+			var spd := 1.08 * wt_speed
+			var c3: StringName = &"ComboLib/MixamoHeavySpin" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavySpin")) else &"UAL2/Sword_Heavy_C"
+			_start_weapon_attack(c3, 46, 12, 22, 30, 38, base_dmg * 1.24 * dmg_mult, 8.8, 4.4, spd, true)
+		else:
+			var spd := 1.14 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 56, 16, 24, 38, 46, base_dmg * 1.52 * dmg_mult, 10.0, 4.6, spd, true)
 		return true
 
-	# C. Medium 2H & Magic 2H (broadsword, knight_longsword, ashen_katana, elder_staff): weighty 3-hit UAL2 Heavy_A -> Heavy_B -> Heavy_C!
+	# C. Medium 2H & Magic 2H (broadsword, knight_longsword, ashen_katana, elder_staff): 5-Hit Pose-Flowing Chain:
+	#    Heavy_A (R->L) -> Heavy_B (Rising) -> Heavy_C (L->R) -> MixamoHeavySpin (360° Whirlwind) -> MixamoHeavyUppercut Finisher!
 	if drawn_sword and (grip == "2h" or grip == "2h_magic"):
 		var chaining_2h := _combo_window_ticks > 0
-		_combo_step = ((_combo_step % 3) + 1) if chaining_2h else 1
+		_combo_step = ((_combo_step % 5) + 1) if chaining_2h else 1
 		var katana_bonus := 1.12 if active_wid == "ashen_katana" else 1.0
 		var spd_base := 1.05 * wt_speed * katana_bonus
 		if _combo_step == 1:
 			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 34, 10, 19, 23, 28, base_dmg * dmg_mult, 5.5, 3.4, spd_base, false)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 33, 9, 18, 22, 27, base_dmg * 1.10 * dmg_mult, 5.8, 3.7, spd_base * 1.02, false)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 33, 9, 18, 22, 27, base_dmg * 1.08 * dmg_mult, 5.8, 3.7, spd_base * 1.02, false)
+		elif _combo_step == 3:
+			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 34, 8, 17, 23, 28, base_dmg * 1.16 * dmg_mult, 6.2, 4.0, spd_base * 1.00, false)
+		elif _combo_step == 4:
+			var h4: StringName = &"ComboLib/MixamoHeavySpin" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavySpin")) else &"UAL2/Sword_Heavy_B"
+			_start_weapon_attack(h4, 38, 11, 20, 26, 32, base_dmg * 1.24 * dmg_mult, 6.8, 4.3, spd_base * 1.04, false)
 		else:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 34, 8, 17, 23, 28, base_dmg * 1.30 * dmg_mult, 6.8, 4.1, spd_base * 0.98, true)
+			var h5: StringName = &"ComboLib/MixamoHeavyUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavyUppercut")) else &"UAL2/Sword_Heavy_Slam"
+			_start_weapon_attack(h5, 36, 9, 18, 25, 31, base_dmg * 1.42 * dmg_mult, 7.6, 4.5, spd_base * 1.02, true)
 		return true
 
-	# D. Fluid Upper-Body Unarmed 3-hit Brawler (UAL Jab -> UAL2 Melee Hook -> UAL Cross!)
+	# D. Fluid Upper-Body Unarmed 4-Hit Brawler (Jab -> Cross -> Mirrored LeftHook -> Right Haymaker Finisher!)
 	var chaining_punch := _combo_window_ticks > 0
-	_combo_step = ((_combo_step % 3) + 1) if chaining_punch else 1
+	_combo_step = ((_combo_step % 4) + 1) if chaining_punch else 1
 	_upper_is_punch = true
 	_upper_move_mult = 0.72
 	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
@@ -2990,28 +3029,40 @@ func _trigger_main_hand_normal() -> bool:
 				_pending_hit_ticks = maxi(2, int(est["active_start"]))
 				_upper_action_ticks = maxi(_pending_hit_ticks + 4, int(est["cancel_tick"]))
 	elif _combo_step == 2:
-		_upper_action_ticks = 15
-		_pending_hit_ticks = 6
-		_pending_hit_damage = 19.0 * dmg_mult
-		_pending_hit_acuity = 5.2
+		_upper_action_ticks = 14
+		_pending_hit_ticks = 5
+		_pending_hit_damage = 17.0 * dmg_mult
+		_pending_hit_acuity = 5.0
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
-			var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
-			var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.16, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Cross", 1.16, 0.16)
+			if not est.is_empty():
+				_pending_hit_ticks = maxi(3, int(est["active_start"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
+	elif _combo_step == 3:
+		_upper_action_ticks = 15
+		_pending_hit_ticks = 6
+		_pending_hit_damage = 20.0 * dmg_mult
+		_pending_hit_acuity = 5.5
+		_pending_hit_is_heavy = false
+		if _anim_ctrl:
+			var lhook: StringName = &"DualLib/LeftHook" if (anim_player and anim_player.has_animation(&"DualLib/LeftHook")) else &"UAL2/Melee_Hook_Full"
+			var est := _anim_ctrl.play_upper_attack_action(lhook, 1.16, 0.16)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(3, int(est["active_start"]))
 				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
 	else:
-		_upper_action_ticks = 15
-		_pending_hit_ticks = 5
-		_pending_hit_damage = 22.0 * dmg_mult
-		_pending_hit_acuity = 5.8
+		_upper_action_ticks = 17
+		_pending_hit_ticks = 6
+		_pending_hit_damage = 25.0 * dmg_mult
+		_pending_hit_acuity = 6.4
 		_pending_hit_is_heavy = true
 		if _anim_ctrl:
-			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Cross", 1.08, 0.18)
+			var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
+			var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.06, 0.20)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(3, int(est["active_start"]))
-				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 6, int(est["cancel_tick"]))
 	return true
 
 
@@ -3100,14 +3151,15 @@ func _trigger_offhand_attack() -> bool:
 	var off_dmg_mult := dmg_mult * (off_upg / maxf(0.1, main_upg))
 
 	var aim_yaw := _get_attack_aim_yaw()
-	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.78)
+	var is_off_chain := _combo_window_ticks > 0
+	visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, 0.26 if is_off_chain else 0.78)
 
-	# A. PAIRED POWERSTANCE (matched 1H weapon class in both hands!)
+	# A. PAIRED POWERSTANCE 4-HIT COMBO (matched 1H weapon class in both hands!)
 	if is_powerstancing_drawn():
 		var pair_wt := main_wt + off_wt * 0.65
 		_set_crouch(false)
 		var chaining := _combo_window_ticks > 0
-		_offhand_combo_step = ((_offhand_combo_step % 3) + 1) if chaining else 1
+		_offhand_combo_step = ((_offhand_combo_step % 4) + 1) if chaining else 1
 		var spd := 1.00 * CombatImpactCalculator.get_weapon_swing_speed_mult(pair_wt * 0.65)
 		var m_base := float(main_wdef.get("stats", {}).get("damage", 20.0))
 		var o_base := float(off_wdef.get("stats", {}).get("damage", 20.0))
@@ -3117,24 +3169,30 @@ func _trigger_offhand_attack() -> bool:
 			_start_weapon_attack(c1, 26, 6, 14, 16, 21, pair_dmg, 6.2, 3.8, spd, false, "both")
 		elif _offhand_combo_step == 2:
 			var c2: StringName = &"DualLib/PairedLight2" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight2")) else &"UAL2/Sword_Regular_B_Full"
-			_start_weapon_attack(c2, 27, 7, 15, 17, 22, pair_dmg * 1.12, 6.8, 4.1, spd, false, "both")
-		else:
+			_start_weapon_attack(c2, 27, 7, 15, 17, 22, pair_dmg * 1.10, 6.6, 4.1, spd, false, "both")
+		elif _offhand_combo_step == 3:
 			var c3: StringName = &"DualLib/PairedLight3" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight3")) else &"UAL2/Sword_Regular_C"
-			_start_weapon_attack(c3, 35, 13, 23, 26, 30, pair_dmg * 1.30, 7.8, 4.5, spd * 1.02, true, "both")
+			_start_weapon_attack(c3, 35, 13, 23, 26, 30, pair_dmg * 1.22, 7.2, 4.4, spd * 1.02, false, "both")
+		else:
+			var c4: StringName = &"DualLib/PairedLight4" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight4")) else &"UAL2/Sword_Dash"
+			_start_weapon_attack(c4, 30, 6, 15, 21, 25, pair_dmg * 1.38, 8.2, 5.0, spd * 1.02, true, "both")
 		return true
 
-	# B. MISMATCHED OFF-HAND 1H LEFT COMBO (LeftSlash1 -> LeftSlash2)
+	# B. MISMATCHED OFF-HAND 1H LEFT 3-HIT COMBO (LeftSlash1 -> LeftSlash2 -> LeftSlash3)
 	_set_crouch(false)
 	var chaining_l := _combo_window_ticks > 0
-	_offhand_combo_step = (2 if (_offhand_combo_step == 1 and chaining_l) else 1)
+	_offhand_combo_step = ((_offhand_combo_step % 3) + 1) if chaining_l else 1
 	var spd_l := 1.04 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
 	var off_base := float(off_wdef.get("stats", {}).get("damage", 16.0))
 	if _offhand_combo_step == 1:
 		var cl1: StringName = &"DualLib/LeftSlash1" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash1")) else &"UAL2/Sword_Regular_A_Full"
 		_start_weapon_attack(cl1, 24, 6, 13, 15, 19, off_base * off_dmg_mult, 4.8, 3.3, spd_l, false, "off")
-	else:
+	elif _offhand_combo_step == 2:
 		var cl2: StringName = &"DualLib/LeftSlash2" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash2")) else &"UAL2/Sword_Regular_B_Full"
-		_start_weapon_attack(cl2, 25, 7, 14, 16, 21, off_base * 1.12 * off_dmg_mult, 5.2, 3.6, spd_l, false, "off")
+		_start_weapon_attack(cl2, 25, 7, 14, 16, 21, off_base * 1.10 * off_dmg_mult, 5.2, 3.6, spd_l, false, "off")
+	else:
+		var cl3: StringName = &"DualLib/LeftSlash3" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash3")) else &"UAL2/Sword_Regular_C"
+		_start_weapon_attack(cl3, 33, 13, 21, 24, 29, off_base * 1.28 * off_dmg_mult, 6.0, 4.0, spd_l * 1.02, true, "off")
 	return true
 
 
@@ -3668,4 +3726,5 @@ func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bo
 	if _two_hand_ik:
 		var use_2h := is_holding_two_handed() and not _is_dead and not _is_rolling and not _is_climbing and not _is_crouching and _sheathe_anim_ticks <= 0 and _upper_action_ticks <= 0 and _action_lock_ticks <= 0 and (is_on_floor() or _in_jump_attack)
 		_two_hand_ik.target_weight = 1.0 if use_2h else 0.0
-		_two_hand_ik.loco_assist_weight = (0.0 if (_attack_tick >= 0 or _in_jump_attack or _is_riposting) else 1.0) if use_2h else 0.0
+		var swinging_2h := _attack_tick >= 0 or (_anim_ctrl != null and _anim_ctrl.is_full_action_active()) or _in_jump_attack or _is_riposting
+		_two_hand_ik.loco_assist_weight = (0.0 if swinging_2h else 1.0) if use_2h else 0.0

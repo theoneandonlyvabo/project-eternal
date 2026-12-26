@@ -39,115 +39,164 @@ const SAKURAI_ATTACK_PROFILES: Dictionary = {
 		"snap_end": 0.08, "act_start": 0.17, "act_end": 0.31, "hold_end": 0.50,
 		"cancel_s": 0.42, "move_cancel_s": 0.54, "unlock_s": 0.68,
 		"snap_spd": 2.25, "windup_spd": 0.88, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.18,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.145,
 	},
 	&"UAL2/Sword_Regular_B_Full": {
 		"snap_end": 0.09, "act_start": 0.20, "act_end": 0.32, "hold_end": 0.50,
 		"cancel_s": 0.43, "move_cancel_s": 0.56, "unlock_s": 0.72,
 		"snap_spd": 2.20, "windup_spd": 0.90, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.22,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.145,
 	},
 	&"UAL2/Sword_Regular_C": {
 		"snap_end": 0.30, "act_start": 0.59, "act_end": 0.74, "hold_end": 0.96,
 		"cancel_s": 0.88, "move_cancel_s": 1.02, "unlock_s": 1.18,
 		"snap_spd": 1.90, "windup_spd": 1.08, "active_spd": 1.45, "hold_spd": 0.58, "return_spd": 1.30,
-		"frame1_blend": 0.78,
+		"frame1_blend": 0.78, "combo_xfade": 0.155,
 	},
 	&"UAL2/Sword_Dash": {
 		"snap_end": 0.14, "act_start": 0.26, "act_end": 0.40, "hold_end": 0.60,
 		"cancel_s": 0.52, "move_cancel_s": 0.66, "unlock_s": 0.82,
 		"snap_spd": 2.00, "windup_spd": 0.90, "active_spd": 1.42, "hold_spd": 0.58, "return_spd": 1.25,
-		"frame1_blend": 0.82,
+		"frame1_blend": 0.82, "combo_xfade": 0.150,
 	},
 	&"UAL2/Sword_Heavy_A": {
 		"snap_end": 0.14, "act_start": 0.34, "act_end": 0.55, "hold_end": 0.76,
 		"cancel_s": 0.69, "move_cancel_s": 0.82, "unlock_s": 0.96,
 		"snap_spd": 2.40, "windup_spd": 0.82, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.12,
-		"frame1_blend": 0.78,
+		"frame1_blend": 0.78, "combo_xfade": 0.175,
 	},
 	&"UAL2/Sword_Heavy_B": {
 		"snap_end": 0.12, "act_start": 0.36, "act_end": 0.52, "hold_end": 0.72,
 		"cancel_s": 0.65, "move_cancel_s": 0.78, "unlock_s": 0.92,
 		"snap_spd": 2.15, "windup_spd": 0.92, "active_spd": 1.38, "hold_spd": 0.60, "return_spd": 1.15,
-		"frame1_blend": 0.78,
+		"frame1_blend": 0.78, "combo_xfade": 0.175,
 	},
 	&"UAL2/Sword_Heavy_C": {
 		"snap_end": 0.08, "act_start": 0.24, "act_end": 0.44, "hold_end": 0.64,
 		"cancel_s": 0.58, "move_cancel_s": 0.70, "unlock_s": 0.84,
 		"snap_spd": 2.00, "windup_spd": 0.80, "active_spd": 1.35, "hold_spd": 0.56, "return_spd": 1.10,
-		"frame1_blend": 0.78,
+		"frame1_blend": 0.78, "combo_xfade": 0.175,
 	},
 	&"UAL2/Sword_Heavy_Slam": {
 		"snap_end": 0.14, "act_start": 0.43, "act_end": 0.58, "hold_end": 0.92,
 		"cancel_s": 0.92, "move_cancel_s": 1.18, "unlock_s": 1.44,
 		"snap_spd": 2.00, "windup_spd": 0.80, "active_spd": 1.48, "hold_spd": 0.65, "return_spd": 1.35,
-		"frame1_blend": 0.76,
+		"frame1_blend": 0.76, "combo_xfade": 0.185,
+	},
+	# Trimmed Mixamo mocap combat clips (ComboLib — zero idle lead-in, pose-matched for 4-5 hit flow!)
+	&"ComboLib/MixamoStab": {
+		"snap_end": 0.06, "act_start": 0.18, "act_end": 0.30, "hold_end": 0.46,
+		"cancel_s": 0.39, "move_cancel_s": 0.49, "unlock_s": 0.60,
+		"snap_spd": 1.90, "windup_spd": 1.05, "active_spd": 1.45, "hold_spd": 0.62, "return_spd": 1.20,
+		"frame1_blend": 0.82, "combo_xfade": 0.145,
+	},
+	&"ComboLib/MixamoCrossSlash": {
+		"snap_end": 0.07, "act_start": 0.23, "act_end": 0.37, "hold_end": 0.56,
+		"cancel_s": 0.48, "move_cancel_s": 0.60, "unlock_s": 0.74,
+		"snap_spd": 1.95, "windup_spd": 1.08, "active_spd": 1.42, "hold_spd": 0.62, "return_spd": 1.20,
+		"frame1_blend": 0.80, "combo_xfade": 0.145,
+	},
+	&"ComboLib/MixamoUppercut": {
+		"snap_end": 0.08, "act_start": 0.24, "act_end": 0.50, "hold_end": 0.70,
+		"cancel_s": 0.60, "move_cancel_s": 0.74, "unlock_s": 0.88,
+		"snap_spd": 1.90, "windup_spd": 1.15, "active_spd": 1.45, "hold_spd": 0.60, "return_spd": 1.22,
+		"frame1_blend": 0.80, "combo_xfade": 0.150,
+	},
+	&"ComboLib/MixamoHeavySpin": {
+		"snap_end": 0.12, "act_start": 0.43, "act_end": 0.73, "hold_end": 1.00,
+		"cancel_s": 0.89, "move_cancel_s": 1.06, "unlock_s": 1.24,
+		"snap_spd": 1.80, "windup_spd": 1.25, "active_spd": 1.40, "hold_spd": 0.64, "return_spd": 1.25,
+		"frame1_blend": 0.78, "combo_xfade": 0.180,
+	},
+	&"ComboLib/MixamoHeavyUppercut": {
+		"snap_end": 0.08, "act_start": 0.28, "act_end": 0.58, "hold_end": 0.84,
+		"cancel_s": 0.75, "move_cancel_s": 0.90, "unlock_s": 1.08,
+		"snap_spd": 1.80, "windup_spd": 1.08, "active_spd": 1.38, "hold_spd": 0.60, "return_spd": 1.22,
+		"frame1_blend": 0.78, "combo_xfade": 0.180,
 	},
 	&"MeleeLib/LightJumpAttack": {
 		"snap_end": 0.18, "act_start": 0.20, "act_end": 0.34, "hold_end": 0.417,
 		"cancel_s": 0.385, "move_cancel_s": 0.405, "unlock_s": 0.417,
 		"snap_spd": 2.80, "windup_spd": 1.00, "active_spd": 1.32, "hold_spd": 0.38, "return_spd": 1.00,
-		"frame1_blend": 0.85,
+		"frame1_blend": 0.85, "combo_xfade": 0.120,
 	},
 	&"MeleeLib/HeavyJumpAttack": {
 		"snap_end": 0.18, "act_start": 0.20, "act_end": 0.34, "hold_end": 0.417,
 		"cancel_s": 0.390, "move_cancel_s": 0.408, "unlock_s": 0.417,
 		"snap_spd": 2.60, "windup_spd": 0.95, "active_spd": 1.30, "hold_spd": 0.36, "return_spd": 1.00,
-		"frame1_blend": 0.85,
+		"frame1_blend": 0.85, "combo_xfade": 0.130,
 	},
 	&"DualLib/LeftSlash1": {
 		"snap_end": 0.08, "act_start": 0.17, "act_end": 0.31, "hold_end": 0.50,
 		"cancel_s": 0.42, "move_cancel_s": 0.54, "unlock_s": 0.68,
 		"snap_spd": 2.25, "windup_spd": 0.88, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.18,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.145,
 	},
 	&"DualLib/LeftSlash2": {
 		"snap_end": 0.09, "act_start": 0.20, "act_end": 0.32, "hold_end": 0.50,
 		"cancel_s": 0.43, "move_cancel_s": 0.56, "unlock_s": 0.72,
 		"snap_spd": 2.20, "windup_spd": 0.90, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.22,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.145,
+	},
+	&"DualLib/LeftSlash3": {
+		"snap_end": 0.30, "act_start": 0.59, "act_end": 0.74, "hold_end": 0.96,
+		"cancel_s": 0.88, "move_cancel_s": 1.02, "unlock_s": 1.18,
+		"snap_spd": 1.90, "windup_spd": 1.08, "active_spd": 1.45, "hold_spd": 0.58, "return_spd": 1.30,
+		"frame1_blend": 0.78, "combo_xfade": 0.155,
 	},
 	&"DualLib/PairedLight1": {
 		"snap_end": 0.08, "act_start": 0.17, "act_end": 0.37, "hold_end": 0.55,
 		"cancel_s": 0.47, "move_cancel_s": 0.59, "unlock_s": 0.73,
 		"snap_spd": 2.25, "windup_spd": 0.88, "active_spd": 1.36, "hold_spd": 0.62, "return_spd": 1.18,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.150,
 	},
 	&"DualLib/PairedLight2": {
 		"snap_end": 0.09, "act_start": 0.20, "act_end": 0.33, "hold_end": 0.52,
 		"cancel_s": 0.44, "move_cancel_s": 0.57, "unlock_s": 0.73,
 		"snap_spd": 2.20, "windup_spd": 0.90, "active_spd": 1.38, "hold_spd": 0.62, "return_spd": 1.22,
-		"frame1_blend": 0.80,
+		"frame1_blend": 0.80, "combo_xfade": 0.150,
 	},
 	&"DualLib/PairedLight3": {
 		"snap_end": 0.30, "act_start": 0.59, "act_end": 0.75, "hold_end": 0.98,
 		"cancel_s": 0.89, "move_cancel_s": 1.04, "unlock_s": 1.20,
 		"snap_spd": 1.90, "windup_spd": 1.08, "active_spd": 1.44, "hold_spd": 0.58, "return_spd": 1.30,
-		"frame1_blend": 0.78,
+		"frame1_blend": 0.78, "combo_xfade": 0.160,
+	},
+	&"DualLib/PairedLight4": {
+		"snap_end": 0.14, "act_start": 0.26, "act_end": 0.41, "hold_end": 0.62,
+		"cancel_s": 0.53, "move_cancel_s": 0.67, "unlock_s": 0.84,
+		"snap_spd": 2.00, "windup_spd": 0.90, "active_spd": 1.42, "hold_spd": 0.58, "return_spd": 1.25,
+		"frame1_blend": 0.82, "combo_xfade": 0.155,
 	},
 	&"DualLib/PairedJumpLight": {
 		"snap_end": 0.18, "act_start": 0.20, "act_end": 0.34, "hold_end": 0.417,
 		"cancel_s": 0.385, "move_cancel_s": 0.405, "unlock_s": 0.417,
 		"snap_spd": 2.80, "windup_spd": 1.00, "active_spd": 1.32, "hold_spd": 0.38, "return_spd": 1.00,
-		"frame1_blend": 0.85,
+		"frame1_blend": 0.85, "combo_xfade": 0.120,
 	},
 	&"UAL/Punch_Jab": {
 		"snap_end": 0.09, "act_start": 0.13, "act_end": 0.21, "hold_end": 0.34,
 		"cancel_s": 0.32, "move_cancel_s": 0.36, "unlock_s": 0.40,
 		"snap_spd": 2.60, "windup_spd": 0.95, "active_spd": 1.45, "hold_spd": 0.68, "return_spd": 1.25,
-		"frame1_blend": 0.85,
+		"frame1_blend": 0.85, "combo_xfade": 0.110,
 	},
 	&"UAL/Punch_Cross": {
 		"snap_end": 0.12, "act_start": 0.17, "act_end": 0.27, "hold_end": 0.44,
 		"cancel_s": 0.42, "move_cancel_s": 0.48, "unlock_s": 0.54,
 		"snap_spd": 2.60, "windup_spd": 0.92, "active_spd": 1.45, "hold_spd": 0.62, "return_spd": 1.25,
-		"frame1_blend": 0.85,
+		"frame1_blend": 0.85, "combo_xfade": 0.110,
+	},
+	&"DualLib/LeftHook": {
+		"snap_end": 0.08, "act_start": 0.20, "act_end": 0.30, "hold_end": 0.46,
+		"cancel_s": 0.44, "move_cancel_s": 0.52, "unlock_s": 0.58,
+		"snap_spd": 2.00, "windup_spd": 0.95, "active_spd": 1.42, "hold_spd": 0.60, "return_spd": 1.20,
+		"frame1_blend": 0.82, "combo_xfade": 0.115,
 	},
 	&"UAL2/Melee_Hook_Full": {
 		"snap_end": 0.08, "act_start": 0.20, "act_end": 0.30, "hold_end": 0.46,
 		"cancel_s": 0.44, "move_cancel_s": 0.52, "unlock_s": 0.58,
 		"snap_spd": 2.00, "windup_spd": 0.95, "active_spd": 1.42, "hold_spd": 0.60, "return_spd": 1.20,
-		"frame1_blend": 0.82,
+		"frame1_blend": 0.82, "combo_xfade": 0.115,
 	},
 }
 
@@ -157,9 +206,23 @@ var _skeleton: Skeleton3D = null
 var _loco_playback: AnimationNodeStateMachinePlayback = null
 var _carry_anim_node: AnimationNodeAnimation = null
 var _guard_anim_node: AnimationNodeAnimation = null
-var _upper_anim_node: AnimationNodeAnimation = null
-var _upper_oneshot: AnimationNodeOneShot = null
-var _upper_speed: AnimationNodeTimeScale = null
+# Ping-Pong Dual-Channel Upper-Body Action Crossfade (silky 4-hit unarmed combos + potions/casts/parries!)
+var _upper_anim_a: AnimationNodeAnimation = null
+var _upper_anim_b: AnimationNodeAnimation = null
+var _upper_speed_a: AnimationNodeTimeScale = null
+var _upper_speed_b: AnimationNodeTimeScale = null
+var _upper_xfade: AnimationNodeTransition = null
+var _upper_blend: AnimationNodeBlend2 = null
+var _upper_anim_node: AnimationNodeAnimation = null # Points to active upper slot
+var _active_upper_slot: int = 0
+var _upper_blend_weight: float = 0.0
+var _upper_blend_target: float = 0.0
+var _upper_fade_in_rate: float = 14.0
+var _upper_fade_out_rate: float = 6.0
+var _upper_remaining_time: float = 0.0
+var _upper_fade_out_time: float = 0.16
+var _saved_upper_speed_a: float = 1.0
+var _saved_upper_speed_b: float = 1.0
 
 # Ping-Pong Dual-Channel Action Crossfade (eliminates combo-chain hard snaps!)
 var _full_anim_a: AnimationNodeAnimation = null
@@ -193,12 +256,14 @@ var _saved_loco_speed: float = 1.0
 
 # Sakurai 4-Phase Non-Linear Attack Pacing state (tracks exact clip time, frozen on hit-stop)
 var _action_pacing_enabled: bool = false
+var _action_from_combo: bool = false
 var _action_clip_time: float = 0.0
 var _action_clip_length: float = 1.0
 var _action_base_speed: float = 1.0
 var _action_profile: Dictionary = {}
 
 var _upper_pacing_enabled: bool = false
+var _upper_from_combo: bool = false
 var _upper_clip_time: float = 0.0
 var _upper_clip_length: float = 1.0
 var _upper_base_speed: float = 1.0
@@ -214,6 +279,7 @@ func setup(model_root: Node3D, anim_player: AnimationPlayer, skeleton: Skeleton3
 		_skeleton = model_root.get_node_or_null("HumanoidRoot/GeneralSkeleton") as Skeleton3D
 
 	_ensure_looped_retreat_clip(anim_player)
+	_build_combo_library(anim_player)
 	_build_dual_wield_library(anim_player, _skeleton)
 
 	anim_tree = AnimationTree.new()
@@ -243,6 +309,79 @@ func _ensure_looped_retreat_clip(ap: AnimationPlayer) -> void:
 	var lib := AnimationLibrary.new()
 	lib.add_animation(&"RetreatLoop", dup)
 	ap.add_animation_library(&"LoopLib", lib)
+
+
+# ---------------------------------------------------------------------------
+# RUNTIME TRIMMED MIXAMO COMBO LIBRARY (ZERO IDLE LEAD-IN, POSE-MATCHED FLOW)
+# ---------------------------------------------------------------------------
+
+func _build_combo_library(ap: AnimationPlayer) -> void:
+	if ap.has_animation_library(&"ComboLib"):
+		return
+	var lib := AnimationLibrary.new()
+	var specs: Array[Array] = [
+		[&"MixamoStab", &"MeleeLib/Stab1", 0.24],
+		[&"MixamoCrossSlash", &"MeleeLib/Slash2", 0.16],
+		[&"MixamoUppercut", &"MeleeLib/SlashUppercut", 0.28],
+		[&"MixamoHeavySpin", &"MeleeLib/HeavySpin", 0.56],
+		[&"MixamoHeavyUppercut", &"MeleeLib/HeavyUppercut", 0.72],
+	]
+	for spec in specs:
+		var dst_name: StringName = spec[0]
+		var src_name: StringName = spec[1]
+		var trim_s: float = float(spec[2])
+		if ap.has_animation(src_name):
+			lib.add_animation(dst_name, _slice_trimmed_anim(ap.get_animation(src_name), trim_s))
+	ap.add_animation_library(&"ComboLib", lib)
+
+
+func _slice_trimmed_anim(src: Animation, trim_start: float) -> Animation:
+	var dst := Animation.new()
+	var new_len := maxf(0.12, src.length - trim_start)
+	dst.length = new_len
+	dst.loop_mode = Animation.LOOP_NONE
+	for tr in range(src.get_track_count()):
+		var ttype := src.track_get_type(tr)
+		if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D and ttype != Animation.TYPE_SCALE_3D and ttype != Animation.TYPE_VALUE:
+			continue
+		var tid := dst.add_track(ttype)
+		dst.track_set_path(tid, src.track_get_path(tr))
+		dst.track_set_interpolation_type(tid, src.track_get_interpolation_type(tr))
+		# Insert exact interpolated start keyframe at t=0.0 so trimmed clip starts glitch-free!
+		match ttype:
+			Animation.TYPE_ROTATION_3D:
+				dst.rotation_track_insert_key(tid, 0.0, src.rotation_track_interpolate(tr, trim_start))
+			Animation.TYPE_POSITION_3D:
+				dst.position_track_insert_key(tid, 0.0, src.position_track_interpolate(tr, trim_start))
+			Animation.TYPE_SCALE_3D:
+				dst.scale_track_insert_key(tid, 0.0, src.scale_track_interpolate(tr, trim_start))
+			Animation.TYPE_VALUE:
+				dst.track_insert_key(tid, 0.0, src.value_track_interpolate(tr, trim_start))
+		var kc := src.track_get_key_count(tr)
+		for k in range(kc):
+			var kt := src.track_get_key_time(tr, k)
+			if kt <= trim_start + 0.0005:
+				continue
+			var nt := minf(new_len, kt - trim_start)
+			match ttype:
+				Animation.TYPE_ROTATION_3D:
+					dst.rotation_track_insert_key(tid, nt, src.track_get_key_value(tr, k))
+				Animation.TYPE_POSITION_3D:
+					dst.position_track_insert_key(tid, nt, src.track_get_key_value(tr, k))
+				Animation.TYPE_SCALE_3D:
+					dst.scale_track_insert_key(tid, nt, src.track_get_key_value(tr, k))
+				Animation.TYPE_VALUE:
+					dst.track_insert_key(tid, nt, src.track_get_key_value(tr, k), src.track_get_key_transition(tr, k))
+	return dst
+
+
+static func _make_smooth_xfade_curve() -> Curve:
+	# Smooth cubic Hermite ease-in-out S-curve (0->1 with zero-slope tangents) for fluid combo crossfades!
+	var c := Curve.new()
+	c.add_point(Vector2(0.0, 0.0), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_FREE)
+	c.add_point(Vector2(0.5, 0.5), 1.5, 1.5, Curve.TANGENT_FREE, Curve.TANGENT_FREE)
+	c.add_point(Vector2(1.0, 1.0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_LINEAR)
+	return c
 
 
 # ---------------------------------------------------------------------------
@@ -277,8 +416,11 @@ func _build_dual_wield_library(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 	elif ap.has_animation(&"MeleeLib/Slash2"):
 		var ls2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/Slash2"), false, 0.0, false)
 		lib.add_animation(&"LeftSlash2", ls2)
+	if ap.has_animation(&"UAL2/Sword_Regular_C"):
+		var ls3 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_C"), false, 0.0, false)
+		lib.add_animation(&"LeftSlash3", ls3)
 
-	# 3. Matched Paired Powerstance Combo synthesized directly from UAL2 Sword_Regular A/B/C!
+	# 3. Matched Paired Powerstance 4-Hit Combo synthesized directly from UAL2 Sword_Regular A/B/C + Sword_Dash!
 	if ap.has_animation(&"UAL2/Sword_Regular_A_Full"):
 		# Staggered twin-blade slash: right leads, left sweeps right behind (+0.07s)
 		var p1 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_A_Full"), true, 0.07, false)
@@ -294,16 +436,24 @@ func _build_dual_wield_library(ap: AnimationPlayer, skel: Skeleton3D) -> void:
 		var p2 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/Slash2"), true, 0.0, false)
 		lib.add_animation(&"PairedLight2", p2)
 	if ap.has_animation(&"UAL2/Sword_Regular_C"):
-		# Weighty twin overhead converging finisher!
+		# Weighty twin overhead converging cleave!
 		var p3 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Regular_C"), true, 0.0, false)
 		lib.add_animation(&"PairedLight3", p3)
 	elif ap.has_animation(&"MeleeLib/SlashUppercut"):
 		var p3 := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/SlashUppercut"), true, 0.0, false)
 		lib.add_animation(&"PairedLight3", p3)
+	if ap.has_animation(&"UAL2/Sword_Dash"):
+		# Twin lunging X-cross finisher!
+		var p4 := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Sword_Dash"), true, 0.0, false)
+		lib.add_animation(&"PairedLight4", p4)
 	if ap.has_animation(&"MeleeLib/LightJumpAttack"):
 		# Mid-air twin-blade downward plunge slam!
 		var pj := _synthesize_mirrored_anim(skel, ap.get_animation(&"MeleeLib/LightJumpAttack"), true, 0.0, false)
 		lib.add_animation(&"PairedJumpLight", pj)
+	if ap.has_animation(&"UAL2/Melee_Hook_Full"):
+		# Mirrored left-hand haymaker for 4-hit Unarmed Brawler combo!
+		var lh := _synthesize_mirrored_anim(skel, ap.get_animation(&"UAL2/Melee_Hook_Full"), false, 0.0, false)
+		lib.add_animation(&"LeftHook", lh)
 
 	ap.add_animation_library(&"DualLib", lib)
 
@@ -506,44 +656,59 @@ func _build_blend_tree() -> AnimationNodeBlendTree:
 	_apply_upper_body_filter(guard_blend)
 	bt.add_node(&"GuardBlend", guard_blend, Vector2(-50, 20))
 
-	# 4. Upper-body OneShot Layer (Unarmed punches, Potion drink, Arcane cast, Parry, Sheathe)
-	_upper_anim_node = AnimationNodeAnimation.new()
-	_upper_anim_node.animation = &"UAL/Punch_Jab"
-	bt.add_node(&"UpperActionAnim", _upper_anim_node, Vector2(-50, 220))
+	# 4. Ping-Pong Dual-Channel Upper-Body Action Layer (silky 4-hit unarmed crossfades + Potion/Cast/Parry/Sheathe)
+	_upper_anim_a = AnimationNodeAnimation.new()
+	_upper_anim_a.animation = &"UAL/Punch_Jab"
+	bt.add_node(&"UpperAnimA", _upper_anim_a, Vector2(-140, 220))
 
-	_upper_speed = AnimationNodeTimeScale.new()
-	bt.add_node(&"UpperActionSpeed", _upper_speed, Vector2(110, 220))
+	_upper_speed_a = AnimationNodeTimeScale.new()
+	bt.add_node(&"UpperSpeedA", _upper_speed_a, Vector2(0, 220))
 
-	_upper_oneshot = AnimationNodeOneShot.new()
-	_upper_oneshot.fadein_time = 0.08
-	_upper_oneshot.fadeout_time = 0.16
-	_upper_oneshot.autorestart = false
-	_apply_upper_body_filter(_upper_oneshot)
-	bt.add_node(&"UpperOneShot", _upper_oneshot, Vector2(190, 20))
+	_upper_anim_b = AnimationNodeAnimation.new()
+	_upper_anim_b.animation = &"UAL/Punch_Cross"
+	bt.add_node(&"UpperAnimB", _upper_anim_b, Vector2(-140, 320))
+
+	_upper_speed_b = AnimationNodeTimeScale.new()
+	bt.add_node(&"UpperSpeedB", _upper_speed_b, Vector2(0, 320))
+
+	_upper_xfade = AnimationNodeTransition.new()
+	_upper_xfade.input_count = 2
+	_upper_xfade.set_input_name(0, &"A")
+	_upper_xfade.set_input_name(1, &"B")
+	_upper_xfade.xfade_time = 0.11
+	_upper_xfade.xfade_curve = _make_smooth_xfade_curve()
+	_upper_xfade.allow_transition_to_self = false
+	bt.add_node(&"UpperXFade", _upper_xfade, Vector2(130, 250))
+
+	_upper_blend = AnimationNodeBlend2.new()
+	_apply_upper_body_filter(_upper_blend)
+	bt.add_node(&"UpperBlend", _upper_blend, Vector2(240, 20))
+	_upper_anim_node = _upper_anim_a
 
 	# 5. Ping-Pong Dual-Channel Full-Body Action Crossfade (ActionA <-> ActionB -> ActionXFade -> ActionBlend)
-	#    Allows Swing 1 -> Swing 2 -> Swing 3 -> Roll to crossfade DIRECTLY with ZERO snap to idle!
+	#    Allows Swing 1 -> Swing 2 -> Swing 3 -> Swing 4 -> Swing 5 -> Roll to crossfade smoothly with cubic S-curve!
 	_full_anim_a = AnimationNodeAnimation.new()
 	_full_anim_a.animation = &"MeleeLib/EldenRoll"
-	bt.add_node(&"ActionAnimA", _full_anim_a, Vector2(120, 380))
+	bt.add_node(&"ActionAnimA", _full_anim_a, Vector2(120, 400))
 
 	_full_speed_a = AnimationNodeTimeScale.new()
-	bt.add_node(&"ActionSpeedA", _full_speed_a, Vector2(280, 380))
+	bt.add_node(&"ActionSpeedA", _full_speed_a, Vector2(280, 400))
 
 	_full_anim_b = AnimationNodeAnimation.new()
 	_full_anim_b.animation = &"MeleeLib/EldenRoll"
-	bt.add_node(&"ActionAnimB", _full_anim_b, Vector2(120, 500))
+	bt.add_node(&"ActionAnimB", _full_anim_b, Vector2(120, 520))
 
 	_full_speed_b = AnimationNodeTimeScale.new()
-	bt.add_node(&"ActionSpeedB", _full_speed_b, Vector2(280, 500))
+	bt.add_node(&"ActionSpeedB", _full_speed_b, Vector2(280, 520))
 
 	_action_xfade = AnimationNodeTransition.new()
 	_action_xfade.input_count = 2
 	_action_xfade.set_input_name(0, &"A")
 	_action_xfade.set_input_name(1, &"B")
-	_action_xfade.xfade_time = 0.11
+	_action_xfade.xfade_time = 0.16
+	_action_xfade.xfade_curve = _make_smooth_xfade_curve()
 	_action_xfade.allow_transition_to_self = false
-	bt.add_node(&"ActionXFade", _action_xfade, Vector2(440, 420))
+	bt.add_node(&"ActionXFade", _action_xfade, Vector2(440, 440))
 
 	_action_blend = AnimationNodeBlend2.new()
 	bt.add_node(&"ActionBlend", _action_blend, Vector2(540, 60))
@@ -555,14 +720,17 @@ func _build_blend_tree() -> AnimationNodeBlendTree:
 	bt.connect_node(&"WeaponCarryBlend", 1, &"WeaponCarryAnim")
 	bt.connect_node(&"GuardBlend", 0, &"WeaponCarryBlend")
 	bt.connect_node(&"GuardBlend", 1, &"GuardAnim")
-	bt.connect_node(&"UpperActionSpeed", 0, &"UpperActionAnim")
-	bt.connect_node(&"UpperOneShot", 0, &"GuardBlend")
-	bt.connect_node(&"UpperOneShot", 1, &"UpperActionSpeed")
+	bt.connect_node(&"UpperSpeedA", 0, &"UpperAnimA")
+	bt.connect_node(&"UpperSpeedB", 0, &"UpperAnimB")
+	bt.connect_node(&"UpperXFade", 0, &"UpperSpeedA")
+	bt.connect_node(&"UpperXFade", 1, &"UpperSpeedB")
+	bt.connect_node(&"UpperBlend", 0, &"GuardBlend")
+	bt.connect_node(&"UpperBlend", 1, &"UpperXFade")
 	bt.connect_node(&"ActionSpeedA", 0, &"ActionAnimA")
 	bt.connect_node(&"ActionSpeedB", 0, &"ActionAnimB")
 	bt.connect_node(&"ActionXFade", 0, &"ActionSpeedA")
 	bt.connect_node(&"ActionXFade", 1, &"ActionSpeedB")
-	bt.connect_node(&"ActionBlend", 0, &"UpperOneShot")
+	bt.connect_node(&"ActionBlend", 0, &"UpperBlend")
 	bt.connect_node(&"ActionBlend", 1, &"ActionXFade")
 	bt.connect_node(&"output", 0, &"ActionBlend")
 
@@ -837,50 +1005,107 @@ func update_locomotion(
 	_guard_weight = move_toward(_guard_weight, guard_target, (1.0 / 0.12) * delta)
 	anim_tree.set("parameters/GuardBlend/blend_amount", _guard_weight)
 
-	_upper_action_active = bool(anim_tree.get("parameters/UpperOneShot/active"))
-
 
 func play_upper_action(anim_name: StringName, speed_scale: float = 1.0, fade_in: float = 0.08, fade_out: float = 0.16) -> void:
-	if anim_tree == null or _upper_anim_node == null or not _anim_player.has_animation(anim_name):
+	if anim_tree == null or _upper_xfade == null or not _anim_player.has_animation(anim_name):
 		return
 	_upper_pacing_enabled = false
-	_upper_anim_node.animation = anim_name
-	_upper_oneshot.fadein_time = fade_in
-	_upper_oneshot.fadeout_time = fade_out
-	_saved_upper_speed = speed_scale
-	anim_tree.set("parameters/UpperActionSpeed/scale", 0.0 if _hit_stop_frozen else speed_scale)
-	anim_tree.set("parameters/UpperOneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_upper_from_combo = false
+	var clip: Animation = _anim_player.get_animation(anim_name)
+	var eff_spd := maxf(0.15, speed_scale)
+	var clip_dur := (clip.length / eff_spd) if clip != null else 0.7
+
+	_active_upper_slot = 1 - _active_upper_slot
+	var was_in_upper := _upper_blend_weight > 0.18
+	_upper_xfade.xfade_time = clampf(fade_in, 0.07, 0.14) if was_in_upper else 0.0
+	if _active_upper_slot == 0:
+		_upper_anim_a.animation = anim_name
+		_upper_anim_node = _upper_anim_a
+		_saved_upper_speed_a = eff_spd
+		anim_tree.set("parameters/UpperSpeedA/scale", 0.0 if _hit_stop_frozen else eff_spd)
+		anim_tree.set("parameters/UpperXFade/transition_request", &"A")
+	else:
+		_upper_anim_b.animation = anim_name
+		_upper_anim_node = _upper_anim_b
+		_saved_upper_speed_b = eff_spd
+		anim_tree.set("parameters/UpperSpeedB/scale", 0.0 if _hit_stop_frozen else eff_spd)
+		anim_tree.set("parameters/UpperXFade/transition_request", &"B")
+
+	_upper_fade_in_rate = 1.0 / maxf(0.03, fade_in)
+	_upper_fade_out_time = clampf(fade_out, 0.08, 0.24)
+	_upper_fade_out_rate = 1.0 / maxf(0.06, _upper_fade_out_time)
+	_upper_remaining_time = clip_dur
+	_upper_blend_target = 1.0
+	if was_in_upper:
+		_upper_blend_weight = 1.0
+		anim_tree.set("parameters/UpperBlend/blend_amount", 1.0)
 	_upper_action_active = true
 
 
 func play_upper_attack_action(anim_name: StringName, base_speed: float = 1.0, fade_out: float = 0.18) -> Dictionary:
 	var profile := get_attack_profile(anim_name)
 	var eff_base := maxf(0.15, base_speed)
-	if anim_tree == null or _upper_anim_node == null or not _anim_player.has_animation(anim_name):
+	if anim_tree == null or _upper_xfade == null or not _anim_player.has_animation(anim_name):
 		return estimate_phase_ticks(profile, eff_base)
 	var clip: Animation = _anim_player.get_animation(anim_name)
+	var was_in_upper := _upper_blend_weight > 0.18
 	_upper_clip_length = clip.length if clip != null else 0.9
 	_upper_clip_time = 0.0
 	_upper_base_speed = eff_base
 	_upper_profile = profile
 	_upper_pacing_enabled = not profile.is_empty()
-	var start_spd := _sample_phase_speed(eff_base, 0.0, profile) if _upper_pacing_enabled else eff_base
-	_upper_anim_node.animation = anim_name
-	# Sakurai Frame-1 Snap into Anticipation (skip sluggish 3-frame idle fade-in!)
-	_upper_oneshot.fadein_time = 0.028
-	_upper_oneshot.fadeout_time = clampf(fade_out, 0.10, 0.24)
-	_saved_upper_speed = start_spd
-	anim_tree.set("parameters/UpperActionSpeed/scale", 0.0 if _hit_stop_frozen else start_spd)
-	anim_tree.set("parameters/UpperOneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_upper_from_combo = was_in_upper
+	var start_spd := _sample_phase_speed(eff_base, 0.0, profile, _upper_from_combo) if _upper_pacing_enabled else eff_base
+
+	# Drift outgoing punch smoothly at 0.55x while cubic-crossfading directly into next punch!
+	if was_in_upper:
+		if _active_upper_slot == 0:
+			_saved_upper_speed_a = maxf(0.35, eff_base * 0.55)
+			anim_tree.set("parameters/UpperSpeedA/scale", 0.0 if _hit_stop_frozen else _saved_upper_speed_a)
+		else:
+			_saved_upper_speed_b = maxf(0.35, eff_base * 0.55)
+			anim_tree.set("parameters/UpperSpeedB/scale", 0.0 if _hit_stop_frozen else _saved_upper_speed_b)
+
+	_active_upper_slot = 1 - _active_upper_slot
+	var combo_xf: float = float(profile.get("combo_xfade", 0.110))
+	_upper_xfade.xfade_time = combo_xf if was_in_upper else 0.0
+
+	if _active_upper_slot == 0:
+		_upper_anim_a.animation = anim_name
+		_upper_anim_node = _upper_anim_a
+		_saved_upper_speed_a = start_spd
+		anim_tree.set("parameters/UpperSpeedA/scale", 0.0 if _hit_stop_frozen else start_spd)
+		anim_tree.set("parameters/UpperXFade/transition_request", &"A")
+	else:
+		_upper_anim_b.animation = anim_name
+		_upper_anim_node = _upper_anim_b
+		_saved_upper_speed_b = start_spd
+		anim_tree.set("parameters/UpperSpeedB/scale", 0.0 if _hit_stop_frozen else start_spd)
+		anim_tree.set("parameters/UpperXFade/transition_request", &"B")
+
+	# From Idle: Sakurai Frame-1 snap (blend=0.84 immediately); from combo: direct 0.11s cubic crossfade!
+	_upper_fade_in_rate = 1.0 / 0.028
+	_upper_fade_out_time = clampf(fade_out, 0.10, 0.24)
+	_upper_fade_out_rate = 1.0 / maxf(0.08, _upper_fade_out_time)
+	_upper_remaining_time = _upper_clip_length / maxf(0.20, eff_base)
+	_upper_blend_target = 1.0
+	if was_in_upper:
+		_upper_blend_weight = 1.0
+	else:
+		_upper_blend_weight = clampf(float(profile.get("frame1_blend", 0.84)), 0.70, 1.0)
+	anim_tree.set("parameters/UpperBlend/blend_amount", _upper_blend_weight)
 	_upper_action_active = true
-	return estimate_phase_ticks(profile, eff_base)
+	return estimate_phase_ticks(profile, eff_base, _upper_from_combo)
 
 
-func abort_upper_action() -> void:
+func abort_upper_action(fade_out: float = 0.14) -> void:
 	if anim_tree == null:
 		return
 	_upper_pacing_enabled = false
-	anim_tree.set("parameters/UpperOneShot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	_upper_from_combo = false
+	_upper_remaining_time = 0.0
+	_upper_blend_target = 0.0
+	_upper_fade_out_rate = 1.0 / maxf(0.05, fade_out)
 	_upper_action_active = false
 
 
@@ -888,14 +1113,15 @@ func play_full_action(anim_name: StringName, speed_scale: float = 1.0, fade_in: 
 	if anim_tree == null or _action_xfade == null or not _anim_player.has_animation(anim_name):
 		return
 	_action_pacing_enabled = false
+	_action_from_combo = false
 	var clip: Animation = _anim_player.get_animation(anim_name)
 	var eff_spd := maxf(0.15, speed_scale)
 	var clip_dur := (clip.length / eff_spd) if clip != null else 0.9
 
-	# Ping-Pong to opposite slot so Swing N -> Swing N+1 crossfades DIRECTLY without snapping to idle!
+	# Ping-Pong to opposite slot so Swing N -> Roll/Action crossfades DIRECTLY without snapping to idle!
 	_active_action_slot = 1 - _active_action_slot
 	var was_in_action := _action_blend_weight > 0.18
-	_action_xfade.xfade_time = clampf(fade_in, 0.06, 0.18) if was_in_action else 0.0
+	_action_xfade.xfade_time = clampf(fade_in, 0.08, 0.18) if was_in_action else 0.0
 
 	if _active_action_slot == 0:
 		_full_anim_a.animation = anim_name
@@ -921,25 +1147,37 @@ func play_full_action(anim_name: StringName, speed_scale: float = 1.0, fade_in: 
 	_full_action_active = true
 
 
-func play_attack_action(anim_name: StringName, base_speed: float = 1.0, fade_out: float = 0.20) -> Dictionary:
+func play_attack_action(anim_name: StringName, base_speed: float = 1.0, fade_out: float = 0.22) -> Dictionary:
 	var profile := get_attack_profile(anim_name)
 	var eff_base := maxf(0.15, base_speed)
 	if anim_tree == null or _action_xfade == null or not _anim_player.has_animation(anim_name):
 		return estimate_phase_ticks(profile, eff_base)
 
 	var clip: Animation = _anim_player.get_animation(anim_name)
+	var was_in_action := _action_blend_weight > 0.18
 	_action_clip_length = clip.length if clip != null else 1.2
 	_action_clip_time = 0.0
 	_action_base_speed = eff_base
 	_action_profile = profile
 	_action_pacing_enabled = not profile.is_empty()
+	_action_from_combo = was_in_action
 
-	var start_spd := _sample_phase_speed(eff_base, 0.0, profile) if _action_pacing_enabled else eff_base
+	# On Idle -> Swing 1: aggressive Sakurai Frame-1 snap speed (1.8-2.8x).
+	# On Combo Swing N -> Swing N+1: smooth momentum-preserving crossfade (0.145-0.185s cubic S-curve,
+	# gentle outgoing 0.55x follow-through drift, and softened incoming snap <= 1.28x — zero double-snap pop!).
+	var start_spd := _sample_phase_speed(eff_base, 0.0, profile, _action_from_combo) if _action_pacing_enabled else eff_base
 
-	# Ping-Pong to opposite slot: crisp 0.055s combo crossfade, or Sakurai Frame-1 snap from Idle!
+	if was_in_action:
+		if _active_action_slot == 0:
+			_saved_full_speed_a = maxf(0.32, eff_base * 0.55)
+			anim_tree.set("parameters/ActionSpeedA/scale", 0.0 if _hit_stop_frozen else _saved_full_speed_a)
+		else:
+			_saved_full_speed_b = maxf(0.32, eff_base * 0.55)
+			anim_tree.set("parameters/ActionSpeedB/scale", 0.0 if _hit_stop_frozen else _saved_full_speed_b)
+
 	_active_action_slot = 1 - _active_action_slot
-	var was_in_action := _action_blend_weight > 0.18
-	_action_xfade.xfade_time = 0.055 if was_in_action else 0.0
+	var combo_xf: float = float(profile.get("combo_xfade", 0.160))
+	_action_xfade.xfade_time = combo_xf if was_in_action else 0.0
 
 	if _active_action_slot == 0:
 		_full_anim_a.animation = anim_name
@@ -954,10 +1192,8 @@ func play_attack_action(anim_name: StringName, base_speed: float = 1.0, fade_out
 		anim_tree.set("parameters/ActionSpeedB/scale", 0.0 if _hit_stop_frozen else start_spd)
 		anim_tree.set("parameters/ActionXFade/transition_request", &"B")
 
-	# Frame-1 Snap into Anticipation (Kamae): jump straight to ~0.80 blend on the input frame,
-	# hitting 1.0 by the next tick instead of washing out wind-up over 3 sluggish idle-blend ticks.
 	_action_fade_in_rate = 1.0 / 0.033
-	_action_fade_out_time = clampf(fade_out, 0.12, 0.26)
+	_action_fade_out_time = clampf(fade_out, 0.14, 0.28)
 	_action_fade_out_rate = 1.0 / maxf(0.08, _action_fade_out_time)
 	_action_remaining_time = _action_clip_length / maxf(0.20, eff_base)
 	_action_blend_target = 1.0
@@ -967,17 +1203,22 @@ func play_attack_action(anim_name: StringName, base_speed: float = 1.0, fade_out
 		_action_blend_weight = clampf(float(profile.get("frame1_blend", 0.80)), 0.65, 1.0)
 	anim_tree.set("parameters/ActionBlend/blend_amount", _action_blend_weight)
 	_full_action_active = true
-	return estimate_phase_ticks(profile, eff_base)
+	return estimate_phase_ticks(profile, eff_base, _action_from_combo)
 
 
-func abort_full_action(fade_out: float = 0.14) -> void:
+func abort_full_action(fade_out: float = 0.16) -> void:
 	if anim_tree == null:
 		return
 	_action_pacing_enabled = false
+	_action_from_combo = false
 	_action_remaining_time = 0.0
 	_action_blend_target = 0.0
 	_action_fade_out_rate = 1.0 / maxf(0.05, fade_out)
 	_full_action_active = false
+
+
+func is_full_action_active() -> bool:
+	return _full_action_active
 
 
 static func get_attack_profile(anim_name: StringName) -> Dictionary:
@@ -986,7 +1227,7 @@ static func get_attack_profile(anim_name: StringName) -> Dictionary:
 	return {}
 
 
-static func _sample_phase_speed(base_speed: float, clip_t: float, profile: Dictionary) -> float:
+static func _sample_phase_speed(base_speed: float, clip_t: float, profile: Dictionary, from_combo: bool = false) -> float:
 	if profile.is_empty():
 		return maxf(0.15, base_speed)
 	var snap_end: float = float(profile.get("snap_end", 0.08))
@@ -995,7 +1236,8 @@ static func _sample_phase_speed(base_speed: float, clip_t: float, profile: Dicti
 	var hold_end: float = float(profile.get("hold_end", 0.54))
 	var mult: float = 1.0
 	if clip_t < snap_end:
-		mult = float(profile.get("snap_spd", 2.10))
+		var raw_snap: float = float(profile.get("snap_spd", 2.10))
+		mult = minf(raw_snap, 1.28) if from_combo else raw_snap
 	elif clip_t < act_start:
 		mult = float(profile.get("windup_spd", 0.88))
 	elif clip_t <= act_end:
@@ -1007,11 +1249,12 @@ static func _sample_phase_speed(base_speed: float, clip_t: float, profile: Dicti
 	return maxf(0.15, base_speed * mult)
 
 
-static func _integrate_wall_ticks(profile: Dictionary, base_speed: float, target_clip_t: float) -> int:
+static func _integrate_wall_ticks(profile: Dictionary, base_speed: float, target_clip_t: float, from_combo: bool = false) -> int:
 	if profile.is_empty() or target_clip_t <= 0.0:
 		return maxi(1, int(roundf((target_clip_t / maxf(0.15, base_speed)) * 30.0)))
+	var snap_m: float = minf(float(profile["snap_spd"]), 1.28) if from_combo else float(profile["snap_spd"])
 	var segs: Array[Array] = [
-		[0.0, float(profile["snap_end"]), float(profile["snap_spd"])],
+		[0.0, float(profile["snap_end"]), snap_m],
 		[float(profile["snap_end"]), float(profile["act_start"]), float(profile["windup_spd"])],
 		[float(profile["act_start"]), float(profile["act_end"]), float(profile["active_spd"])],
 		[float(profile["act_end"]), float(profile["hold_end"]), float(profile["hold_spd"])],
@@ -1030,14 +1273,14 @@ static func _integrate_wall_ticks(profile: Dictionary, base_speed: float, target
 	return maxi(1, int(roundf(wall_s * 30.0)))
 
 
-static func estimate_phase_ticks(profile: Dictionary, base_speed: float) -> Dictionary:
+static func estimate_phase_ticks(profile: Dictionary, base_speed: float, from_combo: bool = false) -> Dictionary:
 	if profile.is_empty():
 		return {}
-	var act_s := _integrate_wall_ticks(profile, base_speed, float(profile["act_start"]))
-	var act_e := maxi(act_s + 2, _integrate_wall_ticks(profile, base_speed, float(profile["act_end"])))
-	var can_t := maxi(act_e + 1, _integrate_wall_ticks(profile, base_speed, float(profile["cancel_s"])))
-	var mov_t := maxi(can_t + 1, _integrate_wall_ticks(profile, base_speed, float(profile["move_cancel_s"])))
-	var tot_t := maxi(mov_t + 1, _integrate_wall_ticks(profile, base_speed, float(profile["unlock_s"])))
+	var act_s := _integrate_wall_ticks(profile, base_speed, float(profile["act_start"]), from_combo)
+	var act_e := maxi(act_s + 2, _integrate_wall_ticks(profile, base_speed, float(profile["act_end"]), from_combo))
+	var can_t := maxi(act_e + 1, _integrate_wall_ticks(profile, base_speed, float(profile["cancel_s"]), from_combo))
+	var mov_t := maxi(can_t + 1, _integrate_wall_ticks(profile, base_speed, float(profile["move_cancel_s"]), from_combo))
+	var tot_t := maxi(mov_t + 1, _integrate_wall_ticks(profile, base_speed, float(profile["unlock_s"]), from_combo))
 	return {
 		"active_start": act_s,
 		"active_end": act_e,
@@ -1095,7 +1338,7 @@ func is_attack_past_unlock() -> bool:
 
 func _tick_action_blend(delta: float) -> void:
 	if _action_pacing_enabled and not _action_profile.is_empty():
-		var cur_spd := _sample_phase_speed(_action_base_speed, _action_clip_time, _action_profile)
+		var cur_spd := _sample_phase_speed(_action_base_speed, _action_clip_time, _action_profile, _action_from_combo)
 		if _active_action_slot == 0:
 			_saved_full_speed_a = cur_spd
 			anim_tree.set("parameters/ActionSpeedA/scale", cur_spd)
@@ -1110,6 +1353,7 @@ func _tick_action_blend(delta: float) -> void:
 			_action_blend_target = 0.0
 		if rem_clip <= 0.001:
 			_action_pacing_enabled = false
+			_action_from_combo = false
 	elif _action_remaining_time > 0.0:
 		_action_remaining_time = maxf(0.0, _action_remaining_time - delta)
 		if _action_remaining_time <= _action_fade_out_time:
@@ -1122,17 +1366,32 @@ func _tick_action_blend(delta: float) -> void:
 
 
 func _tick_upper_pacing(delta: float) -> void:
-	if not _upper_pacing_enabled or _upper_profile.is_empty():
-		return
-	if not _upper_action_active:
-		_upper_pacing_enabled = false
-		return
-	var u_spd := _sample_phase_speed(_upper_base_speed, _upper_clip_time, _upper_profile)
-	_saved_upper_speed = u_spd
-	anim_tree.set("parameters/UpperActionSpeed/scale", u_spd)
-	_upper_clip_time = minf(_upper_clip_length, _upper_clip_time + delta * u_spd)
-	if _upper_clip_time >= _upper_clip_length:
-		_upper_pacing_enabled = false
+	if _upper_pacing_enabled and not _upper_profile.is_empty():
+		var u_spd := _sample_phase_speed(_upper_base_speed, _upper_clip_time, _upper_profile, _upper_from_combo)
+		if _active_upper_slot == 0:
+			_saved_upper_speed_a = u_spd
+			anim_tree.set("parameters/UpperSpeedA/scale", u_spd)
+		else:
+			_saved_upper_speed_b = u_spd
+			anim_tree.set("parameters/UpperSpeedB/scale", u_spd)
+		_upper_clip_time = minf(_upper_clip_length, _upper_clip_time + delta * u_spd)
+		var rem_clip := maxf(0.0, _upper_clip_length - _upper_clip_time)
+		var rem_wall := rem_clip / maxf(0.20, u_spd)
+		_upper_remaining_time = rem_wall
+		if rem_wall <= _upper_fade_out_time:
+			_upper_blend_target = 0.0
+		if rem_clip <= 0.001:
+			_upper_pacing_enabled = false
+			_upper_from_combo = false
+	elif _upper_remaining_time > 0.0:
+		_upper_remaining_time = maxf(0.0, _upper_remaining_time - delta)
+		if _upper_remaining_time <= _upper_fade_out_time:
+			_upper_blend_target = 0.0
+
+	var u_rate := _upper_fade_in_rate if _upper_blend_target > _upper_blend_weight else _upper_fade_out_rate
+	_upper_blend_weight = move_toward(_upper_blend_weight, _upper_blend_target, u_rate * delta)
+	anim_tree.set("parameters/UpperBlend/blend_amount", _upper_blend_weight)
+	_upper_action_active = _upper_blend_weight > 0.04 or _upper_blend_target > 0.5
 
 
 func get_clip_duration_ticks(anim_name: StringName, speed_scale: float = 1.0) -> int:
@@ -1150,12 +1409,14 @@ func set_hit_stop(frozen: bool) -> void:
 		anim_tree.set("parameters/LocoSpeed/scale", 0.0)
 		anim_tree.set("parameters/ActionSpeedA/scale", 0.0)
 		anim_tree.set("parameters/ActionSpeedB/scale", 0.0)
-		anim_tree.set("parameters/UpperActionSpeed/scale", 0.0)
+		anim_tree.set("parameters/UpperSpeedA/scale", 0.0)
+		anim_tree.set("parameters/UpperSpeedB/scale", 0.0)
 	else:
 		anim_tree.set("parameters/LocoSpeed/scale", _saved_loco_speed)
 		anim_tree.set("parameters/ActionSpeedA/scale", _saved_full_speed_a)
 		anim_tree.set("parameters/ActionSpeedB/scale", _saved_full_speed_b)
-		anim_tree.set("parameters/UpperActionSpeed/scale", _saved_upper_speed)
+		anim_tree.set("parameters/UpperSpeedA/scale", _saved_upper_speed_a)
+		anim_tree.set("parameters/UpperSpeedB/scale", _saved_upper_speed_b)
 
 
 func tick_full_action_only(delta: float) -> void:
@@ -1168,7 +1429,10 @@ func enter_sit_rest() -> void:
 	if anim_tree == null or _loco_playback == null or _is_dead:
 		return
 	abort_upper_action()
+	_upper_blend_weight = 0.0
+	anim_tree.set("parameters/UpperBlend/blend_amount", 0.0)
 	_action_pacing_enabled = false
+	_action_from_combo = false
 	_action_remaining_time = 0.0
 	_action_blend_target = 0.0
 	_action_blend_weight = 0.0
@@ -1195,7 +1459,10 @@ func play_death() -> void:
 	_is_dead = true
 	set_hit_stop(false)
 	abort_upper_action()
+	_upper_blend_weight = 0.0
+	anim_tree.set("parameters/UpperBlend/blend_amount", 0.0)
 	_action_pacing_enabled = false
+	_action_from_combo = false
 	_action_remaining_time = 0.0
 	_action_blend_target = 0.0
 	_action_blend_weight = 0.0
@@ -1212,7 +1479,10 @@ func reset_alive(weapon_id: String = "", is_sheathed: bool = false, is_dual_wiel
 	_is_dead = false
 	set_hit_stop(false)
 	abort_upper_action()
+	_upper_blend_weight = 0.0
+	anim_tree.set("parameters/UpperBlend/blend_amount", 0.0)
 	_action_pacing_enabled = false
+	_action_from_combo = false
 	_action_remaining_time = 0.0
 	_action_blend_target = 0.0
 	_action_blend_weight = 0.0
