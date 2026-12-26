@@ -25,18 +25,18 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Colossus)*
 
 ## Region Nodes
-- [[Yves Isles]] → [[Hearthshore]] → [[The Crater]]
-- [[Greymore]] ↔ [[Dreadcoast]]
-- [[Citadel of Solvar]] → [[Godspire]]
+- [[Wakeshore]] → [[Hearthshore]] → [[The Crater]]
+- [[Greymore]] ↔ [[Wyrmreach]]
+- [[Citadel of Solvar]] → [[Oldspire]]
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
 - [[Core Gameplay Loop]] · [[World Progression]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
 
 ## Active Development Focus
-- **Chapter 1 (Onboarding)**: [[Yves Isles]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
+- **Chapter 1 (Onboarding)**: [[Wakeshore]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
 
 ## Open Decisions
-- Finalize names for [[Core Stats]] and placeholder names ([[Drael]], [[Orion]], working region names).
+- Finalize names for [[Core Stats]], placeholder character names ([[Drael]], [[Orion]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`; [[Oldspire]] vs. `Oathspire` variant).
 - Resolve the 4 narrative continuity gaps (world anchor transfer from [[Theron]] to [[Eterna]], [[The Crater]] vs. [[Dragons]] magic timeline, [[Lucian]] co-opting [[Soul Shrine]] faith, and why [[Eterna|Older Eterna]] must be fought).
-- Define contents of [[Godspire]] and expand regional faction armor/questlines for [[Yves Isles]] & [[Hearthshore]].
+- Define contents of [[Oldspire]] and expand regional faction armor/questlines for [[Wakeshore]] & [[Hearthshore]].

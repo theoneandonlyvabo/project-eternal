@@ -1,9 +1,10 @@
 ---
 tags: [region, spawn, chapter-1]
+aliases: [Yves Isles]
 ---
-# Yves Isles
+# Wakeshore
 
-*(Working name; bottom-left dark-green offshore archipelago on the [[Witherfeld]] map — **Active Focus: Chapter 1 Onboarding**, nodes `1`–`7` leading onto the continuous Mainland [[Hearthshore]] coastline at node `8` in [[World Progression]].)*
+*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore archipelago on the [[Witherfeld]] map — **Active Focus: Chapter 1 Onboarding**, nodes `1`–`7` leading onto the continuous Mainland [[Hearthshore]] coastline at node `8` in [[World Progression]].)*
 
 ## Scale & Geographic Philosophy (Skyrim Open-World Benchmark)
 - **Believable `640m × 580m` Open-World Scale** (not an arcade theme-park or mesa platformer): wide negative space, `60–160m` of real windswept coastal moorland, valleys, bays, granite outcrops, and forests separating every landmark so the world feels like it existed for centuries on its own.
@@ -11,15 +12,15 @@ tags: [region, spawn, chapter-1]
   1. **Scottish Hebrides / Highland Shorelines**: Gradual rocky/sandy beaches, curving sheltered sea bays, exposed grey granite bedrock poking through mossy turf, and organic coastal peninsulas (`SEA_LEVEL_Y = 0.0m`).
   2. **Monumental Coastal Sea Stacks & Sea Arches**: Towering jagged sea needles & a natural giant sea-arch rising straight out of the stormy straits.
   3. **Misty Dark-Fantasy Archipelago**: Dramatic distant ocean spires, broken horizon aqueducts (`Z = -246m`), and drifting low sea mist framing the horizon.
-  4. **Tilted Storm-Lashed Gothic Citadel Peak**: Main Yves Isle slopes continuously upward from sheltered eastern coves (`6–10m`) into a **`~63m` towering western sea-cliff mountain massif** crowned by an **`~80m` ruined Gothic Citadel silhouette** dropping sheerly into the western ocean.
+  4. **Tilted Storm-Lashed Gothic Citadel Peak**: Main Wakeshore Isle slopes continuously upward from sheltered eastern coves (`6–10m`) into a **`~63m` towering western sea-cliff mountain massif** crowned by an **`~80m` ruined Gothic Citadel silhouette** dropping sheerly into the western ocean.
 - **Zero Arcade Tutorial Corridors**: All onboarding obstacles live diegetically inside real centuries-old island ruins (collapsed dry-stone sheepfold wall, ruined coastal watch-courtyard wall, storm-felled archway rubble, and a buried bridge-watch culvert) — **no boxed gym corridors and no floating tutorial billboards**.
 - **Natural Open-World Boundaries**: Gradual beaches remain freely walkable while deep storm surf (`Y < -1.35m`) naturally washes players ashore; inland beyond [[Hearthshore]] (`8`), the continuous `580m`-long mainland coastline rises into unscalable **`55–64m` Highland mountain cliffs** with a storm-collapsed landslide blocking the eastern inland toll pass.
 
 ## Full Chapter 1 Progression (`1` → `8`)
 - **Starter Islet (`1` → `2`, ~`155m × 135m`)**:
-  - **`1` — Awakening Stone Altar `(80, 12.0, 184)`**: Wind-swept southern granite hill crest with sunken stone summoning dais, shattered & floating glowing [[Withershards]], swirling Wither Storm mist, overhead god-ray shaft, broken standing stones, first [[Soul Shrine]], and a rusted starter Broadsword cairn looking NW across the entire bay to Main Yves Citadel Peak.
+  - **`1` — Awakening Stone Altar `(80, 12.0, 184)`**: Wind-swept southern granite hill crest with sunken stone summoning dais, shattered & floating glowing [[Withershards]], swirling Wither Storm mist, overhead god-ray shaft, broken standing stones, first [[Soul Shrine]], and a rusted starter Broadsword cairn looking NW across the entire bay to Main Wakeshore Citadel Peak.
   - **`2` — Moorland Trail & Ruined Watch-Post (`~115m` natural coastal walk)**: Sweeping dirt-and-flagstone path passing a ruined dry-stone sheepfold (`0.82m` jump), coastal watch-courtyard (`1.34m` 3/4 vault), storm-felled arch boulders (roll/dash pass), and collapsed bridge-watch undercroft (`1.44m` crouch culvert) leading onto the `48m`-long **Starter Strait Stone Viaduct Bridge** (`2` → `3`).
-- **Main Yves Isle (`3` → `7`, ~`310m × 270m`)**:
+- **Main Wakeshore Isle (`3` → `7`, ~`310m × 270m`)**:
   - **`3` — Coastal Valley Hamlet, Broken Gothic Chapel & Colonnade (`~115m` journey)**: Weathered cottage (`DarkFantasyHouse`), two spaced ruined stone cottages, low dry-stone pasture walls, iconic **Broken Gothic Chapel & Stepped Belltower** perched on an eastern bluff amidst golden-amber autumn oaks (`TreasureChest` inside), a climbing stone pillar colonnade, 4 patrolling PSX Skeletons, and a 24-step brazier-lit hillside stairway ascending to the ridge.
   - **`4` — Highland Ridge Crossroads & Guide NPC `(-32, 22.0, -48)`**: Panoramic `22m` overlook with second [[Soul Shrine]] and Story NPC **Vaelen the Warden** ([[Dialogue System]]), pointing west (`50m` approach) to the cliffside mountain dungeon and northeast (`102m` coastal cliff road) to the sealed mainland bridge.
   - **`5` — Twin-Towered Cliffside Gatehouse & Deep Mountain Crypt `(-82→-148, 18.0)`** *(dashed complex)*: Massive `18m` twin-tower gatehouse carved directly into the mountain rock face beneath the ruined Gothic Citadel. Leads down wide stone crypt stairs into vaulted subterranean halls (`64×64` skull reliefs, iron grates, blood wall, prison-bar shafts, 5 PSX Skeletons, loot pedestals, and a lever-operated portcullis gate; terrain cleanly excavated below `18.0m` floor slabs with zero clipping).
@@ -29,7 +30,7 @@ tags: [region, spawn, chapter-1]
   - **`8` — [[Hearthshore]] Coastal Settlement `(166, 6.5, -124)`** *(dashed settlement ring)*: Built along a **`580m`-long unbroken eastern mainland shoreline** with a sheltered northern harbor bay, wooden pier, 5 moored wooden fishing boats, inn & coastal fishing cottages, third [[Soul Shrine]], ambient villagers, and storm-collapsed inland mountain toll pass. Crossing the town gate triggers **`HEARTHSHORE COAST · CHAPTER I COMPLETE (YVES ISLES)`**.
 
 ## Implementation Notes
-- Active playable Chapter 1 scene: `scenes/levels/yves_isles.tscn` + `scripts/world/yves_isles.gd` (`@tool` fast PackedArray `640×580m` heightfield, `72,000` swaying 1-triangle meadow grass blades, `340` golden oak/pine trees, `240` granite outcrops, sea stacks, excavated mountain dungeon, and natural storm-tide boundary — see [[ARCHITECTURE]]).
+- Active playable Chapter 1 scene (legacy code filenames retained for now): `scenes/levels/yves_isles.tscn` + `scripts/world/yves_isles.gd` (`@tool` fast PackedArray `640×580m` heightfield, `72,000` swaying 1-triangle meadow grass blades, `340` golden oak/pine trees, `240` granite outcrops, sea stacks, excavated mountain dungeon, and natural storm-tide boundary — see [[ARCHITECTURE]]).
 
 ## Connections
 - Crosses from node `7` over the `86m` Great Bridge directly onto the continuous southwest [[Hearthshore]] mainland coast (node `8` — see [[World Progression]]).

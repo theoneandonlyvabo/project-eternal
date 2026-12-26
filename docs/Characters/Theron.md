@@ -12,4 +12,4 @@ aliases: [Theron the Forsworn Blade]
 
 ## Role in the Main Story
 - Because he is the oldest god who saw the origin of everything, **Theron knows the truth** and is the one who can actually answer/help [[Eterna]] regarding [[The Time Loop]].
-- Finding him is the primary motivation for defeating [[Lucian]] at the [[Citadel of Solvar]] and pushing past the barrier into [[Godspire]].
+- Finding him is the primary motivation for defeating [[Lucian]] at the [[Citadel of Solvar]] and pushing past the barrier into [[Oldspire]].

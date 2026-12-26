@@ -3,7 +3,7 @@ tags: [region, heartland]
 ---
 # Hearthshore
 
-*(Working name; bottom-center olive-green mainland on the [[Witherfeld]] map.)*
+*(Locked region name; bottom-center olive-green mainland on the [[Witherfeld]] map.)*
 
 ## Overview
 - Vast rolling grassy plains and the **most habitable, civilized region** in [[Witherfeld]].
@@ -13,10 +13,10 @@ tags: [region, heartland]
 
 ## Visual & Implementation Notes
 - Palette & Mood: Oppressive gothic dark fantasy — heavy brooding dark-teal stormcloud sky with veiled eerie moonlight, deep indigo nebula rifts, occasional distant sheet-lightning flickers, dense cold teal fog & low ground mist, dark-moss/pine trees, bushes, fallen logs, weathered stone ruins, clearly readable dirt/flagstone paths vs. steep dark wet-slate unwalkable cliffs, with warm lamp/cottage lights and [[Soul Shrine]] green glow cutting through the gloom (see [[VISUAL_STYLE]]).
-- **Build Status**: Earlier prototype scene was repurposed into Chapter 1 [[Yves Isles]] (`scenes/levels/yves_isles.tscn`); dedicated [[Hearthshore]] mainland (`8`–`15` in [[World Progression]]) comes after Chapter 1 is proven.
+- **Build Status**: Earlier prototype scene was repurposed into Chapter 1 [[Wakeshore]] (`scenes/levels/yves_isles.tscn`); dedicated [[Hearthshore]] mainland (`8`–`15` in [[World Progression]]) comes after Chapter 1 is proven.
 
 ## Borders & Connections
-- Southwest: [[Yves Isles]]
+- Southwest: [[Wakeshore]]
 - Northwest: [[The Crater]]
 - North: [[Greymore]]
 - East / Southeast: [[Greymark]]

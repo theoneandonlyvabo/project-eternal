@@ -3,21 +3,21 @@ tags: [system, progression, world]
 ---
 # World Progression
 
-Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Gameplay Loop]] and [[WORLD_LORE]]). **Every dashed circle/oval on the map marks a settlement, village, town, kingdom, or major enclosed dungeon complex** (e.g. `5`–`6` Yves cliffside dungeon complex, `8` [[Hearthshore]] coastal settlement, `33` [[Citadel of Solvar]] capital).
+Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Gameplay Loop]] and [[WORLD_LORE]]). **Every dashed circle/oval on the map marks a settlement, village, town, kingdom, or major enclosed dungeon complex** (e.g. `5`–`6` [[Wakeshore]] cliffside dungeon complex, `8` [[Hearthshore]] coastal settlement, `33` [[Citadel of Solvar]] capital).
 
 ![[witherfeld_progression_map.png]]
 
 ## Active Development Focus
-- **Current Phase — Chapter 1 Vertical Slice (Onboarding)**: **[[Yves Isles]]** (Nodes **`1` → `7`**) ending upon crossing the Great Bridge into the coastal settlement at **[[Hearthshore]] (`8`)**, built greybox/low-poly first in Godot with curated PSX textures per [[ARCHITECTURE]] & [[VISUAL_STYLE]].
+- **Current Phase — Chapter 1 Vertical Slice (Onboarding)**: **[[Wakeshore]]** (Nodes **`1` → `7`**) ending upon crossing the Great Bridge into the coastal settlement at **[[Hearthshore]] (`8`)**, built greybox/low-poly first in Godot with curated PSX textures per [[ARCHITECTURE]] & [[VISUAL_STYLE]].
 
 ## Macro Progression Route (Nodes `1`–`34`)
 
-### Chapter 1 — Onboarding: [[Yves Isles]] (`1`–`7` → `8`, `640m × 580m` Skyrim-Scale Archipelago)
+### Chapter 1 — Onboarding: [[Wakeshore]] (`1`–`7` → `8`, `640m × 580m` Skyrim-Scale Archipelago)
 - **Starter Islet (`1` → `2`, ~`155×135m`)**: Mystical Wither Storm Awakening Altar on a southern granite hilltop (`1`) → `115m` organic Scottish-moorland trail passing centuries-old collapsed watch-post ruins (`2`, diegetic jump/vault/roll/crouch — zero arcade gym corridors) → `48m` stone viaduct bridge over sea stacks.
 - **Main Isle (`3` → `7`, ~`310×270m`)**: Coastal valley hamlet, broken Gothic Chapel & climbing pillar colonnade (`3`) → `22m` Highland ridge crossroads with Guide Story NPC **Vaelen** & [[Soul Shrine]] (`4`) → Twin-Towered Cliffside Gatehouse beneath a `63m` tilted cliff peak crowned by a ruined Gothic Citadel, entering the subterranean mountain crypt (`5`) & `44m`-wide shattered-dome **[[Shard Golem]]** cavern (`6`, dashed complex) rewarding the **Sacred Bridge Key** + `160m` northern cliff shortcut → fortified key-locked **Sacred Bridge Gatehouse** (`7`) spanning an `86m` 6-arch Great Bridge onto the continuous `580m`-long Mainland coastline at [[Hearthshore]] (`8`, dashed coastal harbor settlement bounded inland by unscalable Highland mountains & collapsed toll pass — **Chapter 1 End**).
 
 ### Heartland: [[Hearthshore]] (`8`–`15`)
-- `8`: Southwest coastal landing (dashed zone, entry from [[Yves Isles]] `7`).
+- `8`: Southwest coastal landing (dashed zone, entry from [[Wakeshore]] `7`).
 - `9` & `12`: Large central dashed heartland hub.
 - `10`: South-central dashed zone.
 - `11`: Southeast coastal peninsula (dashed zone).
@@ -31,14 +31,14 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `17`: Eastern [[Greymore]] approach.
 - `18`: Central [[Greymore]] dashed zone.
 - `19`: Southwest [[Greymore]].
-- `20`: **[[The Crater]]** basin (at the tri-border of [[Hearthshore]], [[Greymore]], and [[Dreadcoast]]).
+- `20`: **[[The Crater]]** basin (at the tri-border of [[Hearthshore]], [[Greymore]], and [[Wyrmreach]]).
 
-### Northern Coast: [[Dreadcoast]] (`21`–`26`)
-- `21`: Southeast entry from [[Greymore]].
-- `22`: Central [[Dreadcoast]] dashed zone.
-- `23`: West-central [[Dreadcoast]].
-- `24`: Large western [[Dreadcoast]] dashed zone.
-- `25`: Northeast [[Dreadcoast]] coast.
+### Northern Mountains: [[Wyrmreach]] (`21`–`26`)
+- `21`: Southeast mountain pass entry from [[Greymore]].
+- `22`: Central [[Wyrmreach]] dashed mountain zone.
+- `23`: West-central [[Wyrmreach]] highlands.
+- `24`: Large western [[Wyrmreach]] dashed mountain complex.
+- `25`: Northeast [[Wyrmreach]] cliffside ridge.
 - `26`: Far-northeast headland dashed zone (adjacent to a small offshore islet).
 
 ### Eastern Front & Offshore Strongholds (`27`–`31`)
@@ -47,7 +47,7 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 - `29` → `30`: **[[Greymark]]** (north landing `29` → central dashed stronghold `30`).
 - `31`: **[[Greyhold]]** (eastern prison island, full dashed zone).
 
-### Endgame: [[Citadel of Solvar]] & [[Godspire]] (`32`–`34`)
+### Endgame: [[Citadel of Solvar]] & [[Oldspire]] (`32`–`34`)
 - `32`: Inner southern approach into [[Citadel of Solvar]] (beyond `16`).
 - `33`: Central [[Citadel of Solvar]] dashed throne zone ([[Lucian]] penultimate boss).
-- `34`: **[[Godspire]]** (sealed northeast golden island — [[Theron]] & [[Eterna|Older Eterna]] finale).
+- `34`: **[[Oldspire]]** (sealed northeast golden island — [[Theron]] & [[Eterna|Older Eterna]] finale).

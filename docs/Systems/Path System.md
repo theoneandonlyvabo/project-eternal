@@ -17,4 +17,4 @@ The bridge between **roleplay identity** and **mechanical build** for [[Eterna]]
 4. **Path of the Crater Conduit**: Glass-cannon arcane channeler — **`-25%` Spell Arcane cost**, **`+28%` Spell Power**, and **`+3` bonus Acuity per spell hit**, in exchange for **`-15%` Max HP**.
 
 ## Open Narrative Ties
-- Future faction unlock gates and story quests tying Paths to [[Greymore]], [[Dreadcoast]], [[Lucian]], [[Drael]], and [[Orion]] *(pending supply)*.
+- Future faction unlock gates and story quests tying Paths to [[Greymore]], [[Wyrmreach]], [[Lucian]], [[Drael]], and [[Orion]] *(pending supply)*.

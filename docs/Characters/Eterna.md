@@ -7,8 +7,8 @@ aliases: [Older Eterna, The Narrator]
 The protagonist of **ETERNAFALL** — and, in an older incarnation outside time, both the **Narrator** and the **true final boss**.
 
 ## Playable Eterna (New Timeline)
-- Starts as an ordinary human spawning in [[Yves Isles]] and entering [[Hearthshore]].
-- **Role — The Liberator**: Does not serve under the gods; learns each faction/region, completes missions to grow stronger, defeats the ruling leaders, and ultimately **ascends** past [[Lucian]] into [[Godspire]] (see [[Core Gameplay Loop]]).
+- Starts as an ordinary human spawning in [[Wakeshore]] and entering [[Hearthshore]].
+- **Role — The Liberator**: Does not serve under the gods; learns each faction/region, completes missions to grow stronger, defeats the ruling leaders, and ultimately **ascends** past [[Lucian]] into [[Oldspire]] (see [[Core Gameplay Loop]]).
 - **Prophesied Saviour (*Lisan al Gaib* Vibe)**: Because inhabitants of [[Witherfeld]] worship [[Eterna|Older Eterna]] at [[Soul Shrine|Soul Shrines]], the player encounters glimpses of people who suspect or recognize them as the destined Chosen One — feared yet accepted as fate.
 - **RPG Identity (*Fallout: New Vegas* style)**: Shapes build and social standing through the [[Faction System]], [[Core Stats]], [[Equipment & Inventory]], and [[Path System]] (see [[GAME_DESIGN]]).
 - Never sought godhood; power stems from [[The Crater]], and time-related arts are also learned through encounters with [[Orion]].

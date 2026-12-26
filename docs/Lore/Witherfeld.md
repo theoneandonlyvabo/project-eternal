@@ -15,19 +15,19 @@ Witherfeld is what remains after godhood stopped being rhetorical. When [[The Cr
 ## Pantheon & Power Structure
 - Polytheistic world of **conceptual/symbolic deities** (war, hunting, craft, false hope, destruction) — strictly no generic elemental gods.
 - Ordinary people pray and worship the unseen god ([[Eterna|Older Eterna]]) at [[Soul Shrine|Soul Shrines]], fueling a *Lisan al Gaib*-like prophecy around [[Eterna]].
-- Major regional powers: [[Lucian]] ([[Citadel of Solvar]]), [[Drael]] ([[Dreadcoast]]), [[Orion]] (recurring rival), and the ruling regime of [[Greymore]].
-- Core geopolitical conflict: **[[Greymore]]** (science & authoritarian military) vs. **[[Dreadcoast]]** (ancient magic & [[Dragons|dragon-tamer]] sorcerers).
+- Major regional powers: [[Lucian]] ([[Citadel of Solvar]]), [[Drael]] ([[Wyrmreach]]), [[Orion]] (recurring rival), and the ruling regime of [[Greymore]].
+- Core geopolitical conflict: **[[Greymore]]** (science & authoritarian military) vs. **[[Wyrmreach]]** (mountainous northern range of ancient magic & [[Dragons|dragon-tamer]] sorcerers).
 
 ## Regions
-- [[Yves Isles]] *(Player Spawn)*
+- [[Wakeshore]] *(Player Spawn)*
 - [[Hearthshore]] *(Main Civilized Heartland)*
 - [[The Crater]] *(Meteor Impact Site)*
-- [[Greymore]] *(Government & Military Seat)*
-- [[Dreadcoast]] *(Sorcerers & Dragon Lineage)*
+- [[Greymore]] *(Government & Military Seat — core of the fractured `Grey-` lands)*
+- [[Wyrmreach]] *(Northern Mountains — Sorcerers & Dragon Lineage)*
 - [[Citadel of Solvar]] *(Royal Throne & Gateway)*
-- [[Godspire]] *(Sealed Land of the Gods)*
-- [[Greyhold]] *(Prison)*
-- [[Greymark]] *(Fractured War Island)*
+- [[Oldspire]] *(Sealed Land of the Gods)*
+- [[Greyhold]] *(Prison — fractured `Grey-` island)*
+- [[Greymark]] *(Fractured War Island — fractured `Grey-` island)*
 
 ## Theme Anchor
 > *"As long as all things persist, humanity will remain."*
