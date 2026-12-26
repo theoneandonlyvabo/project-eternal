@@ -12,9 +12,9 @@ Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Ga
 
 ## Macro Progression Route (Nodes `1`–`34`)
 
-### Chapter 1 — Onboarding: [[Yves Isles]] (`1`–`7` → `8`)
-- **Starter Islet (`1` → `2`)**: Mystical Wither Storm Awakening Altar with shattered [[Withershards]] (`1`) → Control Onboarding Trail teaching Move/Sprint, Jump, 3/4 Vault, Roll, and Crouch (`2`) → stone arch bridge onto Main Yves Isle.
-- **Main Isle (`3` → `7`)**: Ruined Hamlet, broken Gothic Chapel & pillar hallway (`3`) → elevated Hilltop Crossroads with Guide Story NPC **Vaelen** & [[Soul Shrine]] (`4`) → Twin-Towered Cliffside Gatehouse into subterranean dungeon (`5`) & shattered-dome **[[Shard Golem]]** boss rotunda (`6`, dashed complex) rewarding the **Sacred Bridge Key** + shortcut loop → fortified key-locked **Sacred Bridge Gatehouse** (`7`) spanning the Great Bridge into [[Hearthshore]] (`8`, dashed coastal settlement — **Chapter 1 End**).
+### Chapter 1 — Onboarding: [[Yves Isles]] (`1`–`7` → `8`, `640m × 580m` Skyrim-Scale Archipelago)
+- **Starter Islet (`1` → `2`, ~`155×135m`)**: Mystical Wither Storm Awakening Altar on a southern granite hilltop (`1`) → `115m` organic Scottish-moorland trail passing centuries-old collapsed watch-post ruins (`2`, diegetic jump/vault/roll/crouch — zero arcade gym corridors) → `48m` stone viaduct bridge over sea stacks.
+- **Main Isle (`3` → `7`, ~`310×270m`)**: Coastal valley hamlet, broken Gothic Chapel & climbing pillar colonnade (`3`) → `22m` Highland ridge crossroads with Guide Story NPC **Vaelen** & [[Soul Shrine]] (`4`) → Twin-Towered Cliffside Gatehouse beneath a `63m` tilted cliff peak crowned by a ruined Gothic Citadel, entering the subterranean mountain crypt (`5`) & `44m`-wide shattered-dome **[[Shard Golem]]** cavern (`6`, dashed complex) rewarding the **Sacred Bridge Key** + `160m` northern cliff shortcut → fortified key-locked **Sacred Bridge Gatehouse** (`7`) spanning an `86m` 6-arch Great Bridge onto the continuous `580m`-long Mainland coastline at [[Hearthshore]] (`8`, dashed coastal harbor settlement bounded inland by unscalable Highland mountains & collapsed toll pass — **Chapter 1 End**).
 
 ### Heartland: [[Hearthshore]] (`8`–`15`)
 - `8`: Southwest coastal landing (dashed zone, entry from [[Yves Isles]] `7`).

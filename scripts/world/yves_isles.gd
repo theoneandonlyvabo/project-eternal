@@ -1,33 +1,30 @@
 @tool
 extends Node3D
 
-# ETERNAFALL — Chapter 1: YVES ISLES (Points 1 -> 8 Total Reconstruction)
-# Visual Direction: Elden Ring Limgrave / Stormveil golden-ochre & storm-jade PSX aesthetic
-#   Point 1 (31, 61)   : Mystical Wither Storm Awakening Altar + shattered Withershards + Soul Shrine
-#   Point 2 (26->12)   : Control Onboarding Trail (Move/Sprint -> Jump -> 1.34m Vault -> Roll -> 1.44m Crouch)
-#   Bridge 2->3        : Ancient stone arch bridge across misty sea strait
-#   Point 3 (-8, 14)   : Ruined Hamlet, Broken Gothic Chapel & Stepped Belltower, Pillar Hallway, Skeletons
-#   Point 4 (-6, -16)  : Elevated Hilltop Crossroads, Soul Shrine, Guide Story NPC (Vaelen)
-#   Point 5 (-20->-50) : Twin-Towered Cliffside Gatehouse & Enclosed Subterranean Crypt Dungeon + Lever Gate
-#   Point 6 (-50, -52) : Sunken Shattered-Dome Boss Rotunda (Shard Golem -> Sacred Bridge Key + Shortcut)
-#   Point 7 (10, -38)  : Fortified Sacred Mainland Bridge & Key-Locked Portcullis Gate
-#   Point 8 (68, -38)  : Hearthshore Coastal Settlement (Mainland Arrival · Chapter I Complete)
+# ETERNAFALL — Chapter 1: YVES ISLES (Skyrim-Scale 640m x 580m Open-World Archipelago, Points 1 -> 8)
+# Geographic & Visual Fusion:
+#   - Scottish Hebrides / Highland sweeping mossy coastlines, natural beaches, granite outcrops & sheltered coves
+#   - Towering coastal sea stacks, sentinel sea-arches & misty ocean horizon silhouettes
+#   - Massive tilted storm-lashed western cliff mountain crowned by a colossal ruined Gothic Citadel
+#   - Limgrave / Stormveil golden-ochre & storm-jade sky, golden autumn oaks & swaying 1-triangle moorland grass
+#   - Organic diegetic world (zero arcade obstacle-gym corridors or floating tutorial billboards)
+#   - Natural open-world boundaries (unscalable Highland mountains, storm-collapsed inland toll gate, deep surf tide)
 
-@export var terrain_min_x: float = -96.0
-@export var terrain_max_x: float = 114.0
-@export var terrain_min_z: float = -102.0
-@export var terrain_max_z: float = 90.0
-@export var cell_size: float = 2.5
-@export var tree_count: int = 135
-@export var bush_count: int = 210
-@export var rock_count: int = 95
-@export var grass_count: int = 62000
+@export var terrain_min_x: float = -280.0
+@export var terrain_max_x: float = 360.0
+@export var terrain_min_z: float = -300.0
+@export var terrain_max_z: float = 280.0
+@export var cell_size: float = 4.0
+@export var tree_count: int = 340
+@export var bush_count: int = 420
+@export var rock_count: int = 240
+@export var grass_count: int = 72000
 @export var world_seed: int = 1337
 
 const GENERATED_CONTAINER_NAME := "_GeneratedYvesIsles"
-const SEA_LEVEL_Y: float = -2.2
-const SEABED_Y: float = -5.6
-const DUNGEON_FLOOR_Y: float = 5.0
+const SEA_LEVEL_Y: float = 0.0
+const SEABED_Y: float = -14.0
+const DUNGEON_FLOOR_Y: float = 18.0
 const BRIDGE_KEY_ID: String = "yves_bridge_key"
 
 const SOUL_SHRINE_SCENE: PackedScene = preload("res://scenes/props/soul_shrine.tscn")
@@ -52,10 +49,10 @@ const LOCKED_GATE_SCRIPT: Script = preload("res://scripts/world/interactable_loc
 @onready var _sun_light: DirectionalLight3D = get_node_or_null("DirectionalLight3D")
 
 var _storm_rng := RandomNumberGenerator.new()
-var _next_flash_timer: float = 5.2
+var _next_flash_timer: float = 5.5
 var _flash_elapsed: float = -1.0
 var _flash_duration: float = 0.56
-var _base_sun_energy: float = 0.90
+var _base_sun_energy: float = 0.92
 var _base_sun_color: Color = Color(0.96, 0.90, 0.72, 1.0)
 
 var _floating_shards: Array[Node3D] = []
@@ -63,11 +60,14 @@ var _shard_base_ys: Array[float] = []
 var _shard_phase: float = 0.0
 
 var _boss_shortcut_gate: StaticBody3D = null
-var _boss_shortcut_closed_y: float = 7.1
+var _boss_shortcut_closed_y: float = 2.6
 var _boss_shortcut_open: bool = false
 var _bridge_key_beacon: Node3D = null
 var _boss_defeated_handled: bool = false
 var _chapter_complete_triggered: bool = false
+
+var _last_dry_pos: Vector3 = Vector3(85.0, 12.6, 194.0)
+var _tide_cooldown_ticks: int = 0
 
 
 func _ready() -> void:
@@ -84,13 +84,14 @@ func _orient_opening_vista() -> void:
 	var player := get_node_or_null("Player")
 	if player == null:
 		return
+	_last_dry_pos = player.global_position
 	var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
 	if cam_yaw:
-		# Aim NNW (+28 deg) so Point 1 Altar -> Strait -> Chapel -> Cliff Gatehouse -> Aqueducts frame the First Step
-		cam_yaw.rotation.y = deg_to_rad(28.0)
+		# Aim NW (+36 deg) across Starter Islet moorland, sheltered bay, sea stacks & Main Yves Citadel Peak!
+		cam_yaw.rotation.y = deg_to_rad(36.0)
 	var vis := player.get_node_or_null("Visual") as Node3D
 	if vis:
-		vis.rotation.y = atan2(-sin(deg_to_rad(28.0)), -cos(deg_to_rad(28.0)))
+		vis.rotation.y = atan2(-sin(deg_to_rad(36.0)), -cos(deg_to_rad(36.0)))
 
 
 func _physics_process(delta: float) -> void:
@@ -98,9 +99,27 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_distant_storm_lightning(delta)
 	_update_floating_shards(delta)
+	_enforce_natural_sea_tide_boundary()
 	if _boss_shortcut_open and _boss_shortcut_gate != null and is_instance_valid(_boss_shortcut_gate):
-		var target_y := _boss_shortcut_closed_y + 4.8
-		_boss_shortcut_gate.position.y = move_toward(_boss_shortcut_gate.position.y, target_y, 2.8 * delta)
+		var target_y := _boss_shortcut_closed_y + 5.2
+		_boss_shortcut_gate.position.y = move_toward(_boss_shortcut_gate.position.y, target_y, 3.0 * delta)
+
+
+func _enforce_natural_sea_tide_boundary() -> void:
+	if _tide_cooldown_ticks > 0:
+		_tide_cooldown_ticks -= 1
+	var player := get_node_or_null("Player") as CharacterBody3D
+	if player == null:
+		return
+	if player.is_on_floor() and player.global_position.y > SEA_LEVEL_Y + 0.65:
+		_last_dry_pos = player.global_position
+	elif player.global_position.y < SEA_LEVEL_Y - 1.35:
+		# Natural ocean boundary: players can walk freely on beaches/shallow coves, but deep surf washes them ashore
+		player.global_position = _last_dry_pos + Vector3(0.0, 0.35, 0.0)
+		player.velocity = Vector3.ZERO
+		if _tide_cooldown_ticks == 0 and player.has_signal("banner_requested"):
+			_tide_cooldown_ticks = 90
+			player.banner_requested.emit("THE STORM TIDE FORCES YOU BACK TO SHORE", Color(0.64, 0.86, 0.88), 75)
 
 
 func _update_floating_shards(delta: float) -> void:
@@ -112,8 +131,8 @@ func _update_floating_shards(delta: float) -> void:
 		if shard == null or not is_instance_valid(shard):
 			continue
 		var base_y: float = _shard_base_ys[i]
-		shard.position.y = base_y + sin(_shard_phase * 1.85 + float(i) * 1.15) * 0.22
-		shard.rotation.y += delta * (0.45 if i % 2 == 0 else -0.38)
+		shard.position.y = base_y + sin(_shard_phase * 1.75 + float(i) * 1.15) * 0.24
+		shard.rotation.y += delta * (0.42 if i % 2 == 0 else -0.36)
 
 
 func _update_distant_storm_lightning(delta: float) -> void:
@@ -152,7 +171,7 @@ func _update_distant_storm_lightning(delta: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-# TOPOGRAPHY & HEIGHTFIELD (3 Landmasses matching Witherfeld Map Points 1 -> 8)
+# SKYRIM-SCALE COASTAL TOPOGRAPHY (Scottish Hebrides Shores + Tilted Cliff Mountain)
 # ---------------------------------------------------------------------------
 
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -172,237 +191,298 @@ static func _seg_t(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return clampf((p - a).dot(ab) / len_sq, 0.0, 1.0)
 
 
-static func _island_a_mask(x: float, z: float) -> float:
-	# Starter Islet (Points 1 & 2): organic ellipse around (24, 54) + NW bridgehead lobe (11.5, 39.5)
-	var rel := Vector2((x - 24.0) / 21.0, (z - 54.0) / 19.0)
+static func _smooth_max(a: float, b: float, k: float = 0.18) -> float:
+	var h := clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+	return lerpf(a, b, h) + k * h * (1.0 - h)
+
+
+static func _starter_islet_mask(x: float, z: float) -> float:
+	# ~155m x 135m Scottish Highland islet with organic fingers, sheltered NE cove & NW bridgehead spit
+	var rel := Vector2((x - 56.0) / 72.0, (z - 166.0) / 62.0)
 	var ang := atan2(rel.y, rel.x)
-	var warp := 0.06 * sin(ang * 3.0 + 0.7) + 0.04 * cos(ang * 5.0 - 0.4)
-	var m_main := 1.0 - smoothstep(0.82 + warp, 1.06 + warp, rel.length())
-	var d_lobe := Vector2(x - 11.5, z - 39.5).length()
-	var m_lobe := 1.0 - smoothstep(4.6, 7.2, d_lobe)
-	return maxf(m_main, m_lobe)
+	var warp := 0.11 * sin(ang * 2.0 + 0.5) + 0.07 * cos(ang * 3.0 - 0.9) + 0.045 * sin(ang * 5.0 + 0.4)
+	var m_core := 1.0 - smoothstep(0.58 + warp, 1.08 + warp, rel.length())
+
+	# Natural rocky bridgehead spit tapering out toward (10, 102)
+	var m_spit := 1.0 - smoothstep(10.0, 26.0, Vector2(x - 14.0, z - 106.0).length())
+	var m := maxf(m_core, m_spit)
+
+	# Sheltered sandy cove cut on NE shore around (98, 128)
+	var cove := 1.0 - smoothstep(14.0, 28.0, Vector2(x - 98.0, z - 128.0).length())
+	return clampf(m * (1.0 - cove * 0.85), 0.0, 1.0)
 
 
-static func _island_b_mask(x: float, z: float) -> float:
-	# Main Yves Isle (Points 3..7): core ellipse + SE landing + chapel headland + NW Boss Rotunda crag + NE Sacred Headland
-	var rel := Vector2((x + 24.0) / 46.0, (z + 18.0) / 46.0)
+static func _main_isle_mask(x: float, z: float) -> float:
+	# ~310m x 270m Main Yves Isle: organic coastal bays + eastern chapel headland + massive western mountain + NE promontory
+	var rel := Vector2((x + 92.0) / 138.0, (z + 52.0) / 120.0)
 	var ang := atan2(rel.y, rel.x)
-	var warp := 0.05 * sin(ang * 3.0 - 0.6) + 0.035 * cos(ang * 5.0 + 0.9)
-	var m_core := 1.0 - smoothstep(0.84 + warp, 1.05 + warp, rel.length())
+	var warp := 0.09 * sin(ang * 2.0 - 0.8) + 0.07 * cos(ang * 3.0 + 0.6) + 0.04 * sin(ang * 5.0 - 0.3)
+	var m_core := 1.0 - smoothstep(0.62 + warp, 1.08 + warp, rel.length())
 
-	var m_se_land := 1.0 - smoothstep(5.4, 8.2, Vector2(x + 1.0, z - 26.5).length())
-	var m_chapel := 1.0 - smoothstep(10.0, 14.5, Vector2(x - 0.5, z - 11.5).length())
-	var m_rotunda := 1.0 - smoothstep(20.5, 26.5, Vector2(x + 50.0, z + 52.0).length())
-	var m_headland := 1.0 - smoothstep(8.2, 12.2, Vector2(x - 10.0, z + 38.0).length())
+	# SE Bridgehead Landing Peninsula around (-24, 64)
+	var m_se := 1.0 - smoothstep(14.0, 30.0, Vector2(x + 24.0, z - 64.0).length())
+	# Eastern Chapel Headland around (-14, 24)
+	var m_chapel := 1.0 - smoothstep(20.0, 38.0, Vector2(x + 14.0, z - 24.0).length())
+	# Massive NW Boss Mountain Crag around (-148, -118)
+	var m_boss := 1.0 - smoothstep(38.0, 62.0, Vector2(x + 148.0, z + 118.0).length())
+	# NE Sacred Bridge Promontory tapering out to (34, -124)
+	var m_ne := 1.0 - smoothstep(14.0, 32.0, Vector2(x - 30.0, z + 124.0).length())
 
-	return maxf(maxf(m_core, m_se_land), maxf(maxf(m_chapel, m_rotunda), m_headland))
+	var m := maxf(maxf(m_core, m_se), maxf(maxf(m_chapel, m_boss), m_ne))
+	# Carve natural sheltered curving sea bays on east & south flanks (Image 1!)
+	var east_bay := 1.0 - smoothstep(18.0, 36.0, Vector2(x - 24.0, z + 26.0).length())
+	var south_cove := 1.0 - smoothstep(16.0, 32.0, Vector2(x + 76.0, z - 74.0).length())
+	return clampf(m * (1.0 - east_bay * 0.88) * (1.0 - south_cove * 0.82), 0.0, 1.0)
 
 
-static func _island_c_mask(x: float, z: float) -> float:
-	# Mainland Hearthshore Coastal Settlement (Point 8): coastal peninsula around (74, -38) with NW harbor cove
-	var rel := Vector2((x - 76.0) / 28.0, (z + 38.0) / 26.0)
-	var ang := atan2(rel.y, rel.x)
-	var warp := 0.05 * sin(ang * 4.0 + 0.3)
-	var m_main := 1.0 - smoothstep(0.84 + warp, 1.06 + warp, rel.length())
-	var m_bridge_land := 1.0 - smoothstep(6.2, 9.6, Vector2(x - 53.5, z + 38.0).length())
-	var m := maxf(m_main, m_bridge_land)
-	# Carve out NW harbor cove so the Wooden Pier (62, -51) juts out over water!
-	var cove_d := Vector2((x - 60.5) / 8.5, (z + 54.0) / 7.5).length()
-	var cove_cut := 1.0 - smoothstep(0.75, 1.15, cove_d)
-	return clampf(m * (1.0 - cove_cut), 0.0, 1.0)
+static func _mainland_coast_mask(x: float, z: float) -> float:
+	# Continuous Eastern Continental Coastline (Hearthshore) spanning ALL Z in [-300, +280]!
+	# Organic curving shoreline meandering around X ~ 126..164 with a broad sheltered harbor bay north of Point 8!
+	var coast_x := 142.0 + sin(z * 0.017) * 24.0 + cos(z * 0.041 + 0.9) * 11.0
+	# Pull coastal headland cleanly west to receive Great Bridge at (124, -124)
+	var bridge_pull := 1.0 - smoothstep(18.0, 48.0, absf(z + 124.0))
+	coast_x = lerpf(coast_x, 120.0, bridge_pull * 0.85)
+	# Broad calm Harbor Bay indent north of Hearthshore Village around (148, -166) (Image 1!)
+	var bay_d := Vector2((x - 144.0) / 34.0, (z + 168.0) / 30.0).length()
+	var bay_cut := 1.0 - smoothstep(0.65, 1.15, bay_d)
+
+	var m := smoothstep(coast_x - 22.0, coast_x + 14.0, x)
+	return clampf(m * (1.0 - bay_cut * 0.95), 0.0, 1.0)
 
 
 static func get_dungeon_excavation_mask(x: float, z: float) -> float:
-	# Returns 1.0 inside the excavated subterranean dungeon halls & Boss Rotunda footprint
-	# (depresses terrain smoothly below Y=5.0m floor slabs so ZERO terrain ever clips dungeon interiors!)
+	# Cleanly excavates terrain beneath Y = 18.0m dungeon floor slabs inside the western mountain!
 	var p := Vector2(x, z)
-	var d_h1 := _seg_dist(p, Vector2(-24.0, -16.0), Vector2(-38.0, -16.0))
-	var d_h2 := _seg_dist(p, Vector2(-38.0, -16.0), Vector2(-38.0, -32.0))
-	var d_h3 := _seg_dist(p, Vector2(-38.0, -32.0), Vector2(-50.0, -32.0))
-	var d_entry := _seg_dist(p, Vector2(-50.0, -32.0), Vector2(-50.0, -40.0))
+	var d_h1 := _seg_dist(p, Vector2(-94.0, -48.0), Vector2(-114.0, -48.0))
+	var d_h2 := _seg_dist(p, Vector2(-114.0, -48.0), Vector2(-114.0, -84.0))
+	var d_h3 := _seg_dist(p, Vector2(-114.0, -84.0), Vector2(-148.0, -84.0))
+	var d_entry := _seg_dist(p, Vector2(-148.0, -84.0), Vector2(-148.0, -98.0))
 	var hall_d := minf(minf(d_h1, d_h2), minf(d_h3, d_entry))
-	var m_halls := 1.0 - smoothstep(4.6, 7.6, hall_d)
-	var m_rotunda := 1.0 - smoothstep(17.5, 21.5, p.distance_to(Vector2(-50.0, -52.0)))
+	var m_halls := 1.0 - smoothstep(7.0, 12.0, hall_d)
+	var m_rotunda := 1.0 - smoothstep(23.5, 30.0, p.distance_to(Vector2(-148.0, -118.0)))
 	return maxf(m_halls, m_rotunda)
 
 
 static func get_road_distance(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var d := 999.0
-	# Point 1 -> Point 2 Onboarding Trail -> Bridgehead A
-	d = minf(d, _seg_dist(p, Vector2(31.0, 61.0), Vector2(25.0, 52.0)))
-	d = minf(d, _seg_dist(p, Vector2(25.0, 52.0), Vector2(11.0, 38.5)))
-	# Point 3 Landing -> Hamlet Plaza -> Pillar Hallway -> Stair Foot
-	d = minf(d, _seg_dist(p, Vector2(-1.0, 26.5), Vector2(-8.0, 14.0)))
-	d = minf(d, _seg_dist(p, Vector2(-8.0, 14.0), Vector2(-6.0, 0.0)))
-	d = minf(d, _seg_dist(p, Vector2(-8.0, 14.0), Vector2(-14.0, 14.0)))
-	d = minf(d, _seg_dist(p, Vector2(-8.0, 14.0), Vector2(0.0, 12.0)))
-	# Point 3 -> Point 4 Stairway
-	d = minf(d, _seg_dist(p, Vector2(-6.0, 0.0), Vector2(-6.0, -16.0)))
-	# Point 4 -> Point 5 Dungeon Gatehouse
-	d = minf(d, _seg_dist(p, Vector2(-6.0, -16.0), Vector2(-21.0, -16.0)))
-	# Point 4 -> Point 7 Sacred Bridge Headland
-	d = minf(d, _seg_dist(p, Vector2(-6.0, -16.0), Vector2(4.0, -28.0)))
-	d = minf(d, _seg_dist(p, Vector2(4.0, -28.0), Vector2(11.5, -38.0)))
+	# Point 1 Altar -> Point 2 Winding Moorland Trail -> Bridgehead A
+	d = minf(d, _seg_dist(p, Vector2(80.0, 184.0), Vector2(56.0, 152.0)))
+	d = minf(d, _seg_dist(p, Vector2(56.0, 152.0), Vector2(34.0, 126.0)))
+	d = minf(d, _seg_dist(p, Vector2(34.0, 126.0), Vector2(10.0, 102.0)))
+	# Point 3 Landing -> Hamlet Valley -> Chapel -> Colonnade -> Brazier Stairs
+	d = minf(d, _seg_dist(p, Vector2(-24.0, 68.0), Vector2(-50.0, 38.0)))
+	d = minf(d, _seg_dist(p, Vector2(-50.0, 38.0), Vector2(-44.0, 12.0)))
+	d = minf(d, _seg_dist(p, Vector2(-50.0, 38.0), Vector2(-60.0, 34.0)))
+	d = minf(d, _seg_dist(p, Vector2(-46.0, 26.0), Vector2(-20.0, 24.0)))
+	d = minf(d, _seg_dist(p, Vector2(-44.0, 12.0), Vector2(-34.0, -16.0)))
+	d = minf(d, _seg_dist(p, Vector2(-34.0, -16.0), Vector2(-32.0, -48.0)))
+	# Point 4 Crossroads -> Point 5 Cliffside Dungeon Gatehouse
+	d = minf(d, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(-84.0, -48.0)))
+	# Point 4 Crossroads -> Point 7 Coastal Cliff Ridge Road
+	d = minf(d, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(-4.0, -84.0)))
+	d = minf(d, _seg_dist(p, Vector2(-4.0, -84.0), Vector2(18.0, -110.0)))
+	d = minf(d, _seg_dist(p, Vector2(18.0, -110.0), Vector2(36.0, -124.0)))
 	# Point 6 Boss Shortcut -> Point 7
-	d = minf(d, _seg_dist(p, Vector2(-34.0, -52.0), Vector2(-16.0, -46.0)))
-	d = minf(d, _seg_dist(p, Vector2(-16.0, -46.0), Vector2(4.0, -40.0)))
-	d = minf(d, _seg_dist(p, Vector2(4.0, -40.0), Vector2(10.0, -38.0)))
-	# Point 8 Hearthshore Village Roads & Pier Approach
-	d = minf(d, _seg_dist(p, Vector2(52.0, -38.0), Vector2(72.0, -38.0)))
-	d = minf(d, _seg_dist(p, Vector2(66.0, -38.0), Vector2(64.0, -45.5)))
-	d = minf(d, _seg_dist(p, Vector2(70.0, -38.0), Vector2(74.0, -31.5)))
+	d = minf(d, _seg_dist(p, Vector2(-124.0, -118.0), Vector2(-74.0, -122.0)))
+	d = minf(d, _seg_dist(p, Vector2(-74.0, -122.0), Vector2(-14.0, -124.0)))
+	d = minf(d, _seg_dist(p, Vector2(-14.0, -124.0), Vector2(34.0, -124.0)))
+	# Point 8 Hearthshore Coastal Village Road, Harbor Road & Inland Toll Road
+	d = minf(d, _seg_dist(p, Vector2(124.0, -124.0), Vector2(204.0, -124.0)))
+	d = minf(d, _seg_dist(p, Vector2(162.0, -124.0), Vector2(158.0, -148.0)))
 	return d
 
 
 static func is_in_cleared_playzone(x: float, z: float, extra_pad: float = 0.0) -> bool:
 	var p := Vector2(x, z)
-	# Underwater or steep coastal edge
-	if get_terrain_height(x, z) < 1.2:
+	if get_terrain_height(x, z) < 1.8:
 		return true
-	# Point 1 Awakening Altar sanctuary
-	if p.distance_to(Vector2(31.0, 61.5)) < (10.5 + extra_pad):
+	# Point 1 Awakening Altar hilltop sanctuary
+	if p.distance_to(Vector2(80.0, 185.0)) < (15.0 + extra_pad):
 		return true
-	# Point 2 Onboarding Trail corridor
-	if _seg_dist(p, Vector2(27.0, 54.0), Vector2(10.5, 38.0)) < (5.2 + extra_pad):
+	# Point 2 Ruined Watch-Post & Crouch Undercroft
+	if _seg_dist(p, Vector2(54.0, 150.0), Vector2(10.0, 102.0)) < (6.5 + extra_pad):
 		return true
-	# Point 3 Hamlet Plaza, Cottage plot, Ruined shell, Chapel, Pillar Hallway
-	if p.distance_to(Vector2(-8.0, 14.0)) < (7.5 + extra_pad):
+	# Point 3 Landing, Cottage Plot, Ruined Cottages, Chapel, Colonnade & Stairs
+	if p.distance_to(Vector2(-24.0, 68.0)) < (9.5 + extra_pad):
 		return true
-	if x >= (-26.5 - extra_pad) and x <= (-12.0 + extra_pad) and z >= (8.0 - extra_pad) and z <= (20.5 + extra_pad):
+	if x >= (-73.0 - extra_pad) and x <= (-56.0 + extra_pad) and z >= (27.0 - extra_pad) and z <= (41.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(2.5, 11.5)) < (8.5 + extra_pad):
+	if p.distance_to(Vector2(-48.0, 44.0)) < (7.0 + extra_pad) or p.distance_to(Vector2(-54.0, 16.0)) < (7.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(-16.0, 5.5)) < (5.5 + extra_pad):
+	if p.distance_to(Vector2(-16.0, 24.0)) < (11.0 + extra_pad):
 		return true
-	# Point 3->4 Stairway & Point 4 Hilltop Crossroads
-	if _seg_dist(p, Vector2(-6.0, 1.0), Vector2(-6.0, -16.0)) < (5.5 + extra_pad):
+	if _seg_dist(p, Vector2(-44.0, 12.0), Vector2(-32.0, -48.0)) < (7.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(-6.0, -16.0)) < (10.5 + extra_pad):
+	# Point 4 Hilltop Crossroads & Gatehouse Approach
+	if p.distance_to(Vector2(-32.0, -48.0)) < (16.0 + extra_pad):
 		return true
-	# Point 5 Dungeon & Point 6 Boss Rotunda (keep trees/grass out of interior!)
-	if get_dungeon_excavation_mask(x, z) > 0.05:
+	if p.distance_to(Vector2(-82.0, -48.0)) < (10.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(-20.0, -16.0)) < (6.5 + extra_pad):
+	# Point 5 Dungeon & Point 6 Boss Rotunda (keep trees/grass cleanly out of interiors & mountain citadel cap!)
+	if get_dungeon_excavation_mask(x, z) > 0.03:
 		return true
-	# Point 6->7 Shortcut Trail & Point 7 Sacred Bridge Headland
-	if _seg_dist(p, Vector2(-34.0, -52.0), Vector2(-16.0, -46.0)) < (4.5 + extra_pad):
+	# Point 7 Sacred Bridge Headland
+	if p.distance_to(Vector2(34.0, -124.0)) < (12.0 + extra_pad):
 		return true
-	if _seg_dist(p, Vector2(-16.0, -46.0), Vector2(10.0, -38.0)) < (4.5 + extra_pad):
+	# Point 8 Hearthshore Village, Houses, Harbor Pier & Toll Gate
+	if p.distance_to(Vector2(166.0, -124.0)) < (18.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(10.0, -38.0)) < (8.5 + extra_pad):
+	if x >= (172.0 - extra_pad) and x <= (189.0 + extra_pad) and z >= (-118.0 - extra_pad) and z <= (-102.0 + extra_pad):
 		return true
-	# Point 8 Hearthshore Coastal Settlement plaza, houses & pier
-	if p.distance_to(Vector2(66.0, -38.0)) < (12.0 + extra_pad):
+	if p.distance_to(Vector2(184.0, -138.0)) < (9.5 + extra_pad) or p.distance_to(Vector2(154.0, -108.0)) < (9.5 + extra_pad):
 		return true
-	if x >= (67.5 - extra_pad) and x <= (81.5 + extra_pad) and z >= (-35.5 - extra_pad) and z <= (-21.0 + extra_pad):
+	if p.distance_to(Vector2(158.0, -148.0)) < (10.0 + extra_pad):
 		return true
-	if p.distance_to(Vector2(76.0, -47.0)) < (7.5 + extra_pad):
-		return true
-	if p.distance_to(Vector2(62.5, -48.0)) < (6.5 + extra_pad):
+	if p.distance_to(Vector2(204.0, -124.0)) < (10.0 + extra_pad):
 		return true
 	return false
 
 
 static func get_terrain_height(x: float, z: float) -> float:
-	var m_a := _island_a_mask(x, z)
-	var m_b := _island_b_mask(x, z)
-	var m_c := _island_c_mask(x, z)
+	var m_a := _starter_islet_mask(x, z)
+	var m_b := _main_isle_mask(x, z)
+	var m_c := _mainland_coast_mask(x, z)
 	var land_mask := maxf(maxf(m_a, m_b), m_c)
 
 	if land_mask <= 0.001:
 		return SEABED_Y
 
 	var p := Vector2(x, z)
-	var micro_roll := (sin(x * 0.065) * cos(z * 0.058) * 0.95 + sin(x * 0.13 + z * 0.09) * 0.42)
-	var land_h := 3.0
+	# Rolling Highland hills & granite outcrop undulations (organic Scottish Hebrides relief!)
+	var macro_hills := sin(x * 0.022 + 0.4) * cos(z * 0.020 - 0.3) * 3.8 + cos((x * 0.7 - z * 0.6) * 0.015) * 2.6
+	var med_knolls := sin(x * 0.058 + 1.1) * sin(z * 0.054 - 0.7) * 1.45
+	var micro_rock := sin(x * 0.14) * cos(z * 0.13) * 0.45
+	var rolling := macro_hills + med_knolls + micro_rock
 
-	# Choose dominant landmass elevation
+	var land_h := 4.0
+
 	if m_a >= m_b and m_a >= m_c:
-		# Island A — Starter Islet (Points 1 & 2): flat 3.0m coastal terrace with rocky western rim bump
-		land_h = 3.0 + micro_roll * 0.45
-		var rim_crag := smoothstep(0.60, 0.85, Vector2((x - 24.0) / 21.0, (z - 54.0) / 19.0).length()) * smoothstep(26.0, 38.0, x)
-		land_h += rim_crag * 2.4
-		# Flatten Point 1 Altar & Point 2 Onboarding Trail to crisp 3.0m
-		var f_altar := 1.0 - smoothstep(8.5, 13.5, p.distance_to(Vector2(31.0, 61.5)))
-		var f_trail := 1.0 - smoothstep(4.0, 7.5, _seg_dist(p, Vector2(31.0, 61.0), Vector2(11.0, 38.5)))
-		land_h = lerpf(land_h, 3.0, maxf(f_altar, f_trail))
+		# A. STARTER ISLET (Points 1 & 2): gentle coastal beaches rising to rolling mossy hills (Y = 1..16m)
+		var south_hill := (1.0 - smoothstep(18.0, 58.0, p.distance_to(Vector2(80.0, 186.0)))) * 7.5
+		var sw_bluff := smoothstep(45.0, 15.0, x) * smoothstep(150.0, 195.0, z) * 9.5
+		land_h = maxf(0.4, 3.2 + rolling * 0.55 + south_hill + sw_bluff)
+
+		# Smooth playable sculpting along Point 1 Altar (Y=12.0m) -> Point 2 Moorland Trail -> Bridgehead A (Y=6.0m)
+		var f_p1 := 1.0 - smoothstep(13.0, 26.0, p.distance_to(Vector2(80.0, 186.0)))
+		land_h = lerpf(land_h, 12.0, f_p1)
+
+		var f_t1 := 1.0 - smoothstep(6.0, 16.0, _seg_dist(p, Vector2(80.0, 184.0), Vector2(56.0, 152.0)))
+		land_h = lerpf(land_h, lerpf(12.0, 8.5, _seg_t(p, Vector2(80.0, 184.0), Vector2(56.0, 152.0))), f_t1)
+
+		var f_t2 := 1.0 - smoothstep(6.0, 16.0, _seg_dist(p, Vector2(56.0, 152.0), Vector2(34.0, 126.0)))
+		land_h = lerpf(land_h, lerpf(8.5, 7.0, _seg_t(p, Vector2(56.0, 152.0), Vector2(34.0, 126.0))), f_t2)
+
+		var f_t3 := 1.0 - smoothstep(6.0, 15.0, _seg_dist(p, Vector2(34.0, 126.0), Vector2(10.0, 102.0)))
+		land_h = lerpf(land_h, lerpf(7.0, 6.0, _seg_t(p, Vector2(34.0, 126.0), Vector2(10.0, 102.0))), f_t3)
+
+		var f_br_a := 1.0 - smoothstep(7.0, 14.0, p.distance_to(Vector2(10.0, 102.0)))
+		land_h = lerpf(land_h, 6.0, f_br_a)
+
+		# Natural Scottish gradual shoreline slope (NOT a boxy pancake cliff!)
+		var shore_curve := smoothstep(0.02, 0.56, m_a)
+		return lerpf(SEABED_Y, land_h, shore_curve)
 
 	elif m_c >= m_b:
-		# Landmass C — Mainland Hearthshore Coast (Point 8): 5.0m village terrace + eastern inland misty hills
-		land_h = 5.0 + micro_roll * 0.65
-		var east_hills := smoothstep(84.0, 102.0, x) * (7.5 + sin(z * 0.14) * 1.8)
-		var south_bluff := smoothstep(-26.0, -16.0, z) * 3.8
-		land_h += east_hills + south_bluff
-		# Flatten village arrival, harbor square & house plots to crisp 5.0m
-		var f_village := 1.0 - smoothstep(12.5, 18.5, p.distance_to(Vector2(67.0, -38.0)))
-		var f_bridge_c := 1.0 - smoothstep(5.0, 9.0, p.distance_to(Vector2(53.0, -38.0)))
-		var f_house_c := 1.0 - smoothstep(6.0, 10.0, p.distance_to(Vector2(74.0, -28.0)))
-		var f_cottage_c := 1.0 - smoothstep(5.5, 9.0, p.distance_to(Vector2(76.0, -47.0)))
-		land_h = lerpf(land_h, 5.0, maxf(maxf(f_village, f_bridge_c), maxf(f_house_c, f_cottage_c)))
+		# C. CONTINUOUS MAINLAND HEARTHSHORE COASTLINE (Point 8 + Unscalable Highland Mountain Boundary!)
+		var inland_rise := smoothstep(188.0, 295.0, x) * 52.0
+		var north_wall := smoothstep(-165.0, -240.0, z) * smoothstep(145.0, 210.0, x) * 44.0
+		var south_wall := smoothstep(-85.0, -10.0, z) * smoothstep(145.0, 215.0, x) * 38.0
+		var crag_noise := (absf(sin(x * 0.055) * cos(z * 0.050)) * 9.5) * smoothstep(195.0, 255.0, x)
+		land_h = maxf(0.4, 5.2 + rolling * 0.65 + inland_rise + north_wall + south_wall + crag_noise)
+
+		# Smooth coastal village & harbor bay slope
+		var f_br_c := 1.0 - smoothstep(9.0, 20.0, p.distance_to(Vector2(124.0, -124.0)))
+		land_h = lerpf(land_h, 9.0, f_br_c)
+
+		var f_arr := 1.0 - smoothstep(8.0, 18.0, _seg_dist(p, Vector2(124.0, -124.0), Vector2(166.0, -124.0)))
+		land_h = lerpf(land_h, lerpf(9.0, 6.5, _seg_t(p, Vector2(124.0, -124.0), Vector2(166.0, -124.0))), f_arr)
+
+		var f_vil := 1.0 - smoothstep(22.0, 38.0, p.distance_to(Vector2(168.0, -124.0)))
+		land_h = lerpf(land_h, 6.5, f_vil)
+
+		# Smooth harbor road sloping down from village (6.5m) to wooden pier (2.2m)
+		var f_harbor := 1.0 - smoothstep(6.5, 16.0, _seg_dist(p, Vector2(162.0, -124.0), Vector2(158.0, -148.0)))
+		land_h = lerpf(land_h, lerpf(6.5, 2.2, _seg_t(p, Vector2(162.0, -124.0), Vector2(158.0, -148.0))), f_harbor)
+
+		# Inland toll road flat approach to collapsed mountain pass at (204, -124)
+		var f_toll := 1.0 - smoothstep(7.0, 16.0, _seg_dist(p, Vector2(166.0, -124.0), Vector2(206.0, -124.0)))
+		land_h = lerpf(land_h, lerpf(6.5, 9.5, _seg_t(p, Vector2(166.0, -124.0), Vector2(206.0, -124.0))), f_toll)
+
+		var shore_curve := smoothstep(0.02, 0.52, m_c)
+		return lerpf(SEABED_Y, land_h, shore_curve)
 
 	else:
-		# Island B — Main Yves Isle (Points 3, 4, 5, 6, 7)
-		# Lower SE Meadow = 3.0m | Elevated Hilltop & NE Headland = 7.0m
-		var hill_t := smoothstep(1.0, -10.5, z) * smoothstep(-30.0, -14.0, x)
-		# Extend hilltop slightly north-west along the northern cliff ridge toward shortcut
-		var north_terrace := smoothstep(-10.0, -24.0, z) * smoothstep(-28.0, -10.0, x)
-		var terrace_t := clampf(maxf(hill_t, north_terrace), 0.0, 1.0)
-		land_h = lerpf(3.0, 7.0, terrace_t) + micro_roll * 0.72
+		# B. MAIN YVES ISLE (Points 3..7): Sweeping Low Eastern Bays -> High Central Ridge -> Colossal Tilted Western Peak!
+		# Base rolling coastal moorland sloping gently up from east/south to west/north (Image 4 silhouette!)
+		var west_tilt := smoothstep(10.0, -195.0, x) * 34.0
+		var mountain_massif := smoothstep(-70.0, -155.0, x) * (1.0 - smoothstep(55.0, 115.0, absf(z + 68.0))) * 18.0
+		var crag_peaks := (absf(sin(x * 0.048) * cos(z * 0.044)) * 8.5) * smoothstep(-75.0, -145.0, x)
+		var ridge_shoulder := smoothstep(10.0, -35.0, z) * smoothstep(-95.0, -18.0, x) * 10.5
+		land_h = maxf(0.6, 5.8 + rolling * 0.72 + west_tilt + mountain_massif + crag_peaks + ridge_shoulder)
 
-		# Dramatic jagged Stormveil-style western cliff crags OUTSIDE the dungeon cavity!
-		var west_mountain := smoothstep(-18.0, -34.0, x) * (1.0 - smoothstep(26.0, 42.0, absf(z + 24.0)))
-		var jagged := (absf(sin(x * 0.16) * cos(z * 0.14)) * 3.5)
-		land_h += west_mountain * (6.2 + jagged)
+		# Point 3 SE Coastal Landing, Hamlet Meadow & Chapel Knoll
+		var f_se := 1.0 - smoothstep(9.0, 20.0, p.distance_to(Vector2(-24.0, 68.0)))
+		land_h = lerpf(land_h, 6.0, f_se)
 
-		# Flatten Point 3 Lower Hamlet, Landing, Cottage & Chapel to 3.0m
-		var f_p3_land := 1.0 - smoothstep(5.5, 9.0, p.distance_to(Vector2(-1.0, 26.5)))
-		var f_p3_plaza := 1.0 - smoothstep(11.5, 16.5, p.distance_to(Vector2(-9.0, 12.0)))
-		var f_p3_house := 1.0 - smoothstep(7.0, 11.5, p.distance_to(Vector2(-20.0, 14.5)))
-		var f_p3_chapel := 1.0 - smoothstep(6.5, 10.5, p.distance_to(Vector2(2.5, 11.5)))
-		land_h = lerpf(land_h, 3.0, maxf(maxf(f_p3_land, f_p3_plaza), maxf(f_p3_house, f_p3_chapel)))
+		var f_p3_road := 1.0 - smoothstep(8.0, 20.0, _seg_dist(p, Vector2(-24.0, 68.0), Vector2(-50.0, 38.0)))
+		land_h = lerpf(land_h, lerpf(6.0, 8.0, _seg_t(p, Vector2(-24.0, 68.0), Vector2(-50.0, 38.0))), f_p3_road)
 
-		# Smooth Point 3->4 Stairway Ramp underneath steps: (-6, 0.0) Y=3.0 -> (-6, -9.6) Y=7.0
-		var stair_d := _seg_dist(p, Vector2(-6.0, 0.0), Vector2(-6.0, -9.6))
-		var f_stair := 1.0 - smoothstep(2.8, 5.8, stair_d)
-		var stair_prog := _seg_t(p, Vector2(-6.0, 0.0), Vector2(-6.0, -9.6))
-		land_h = lerpf(land_h, lerpf(3.0, 7.0, stair_prog), f_stair)
+		var f_hamlet := 1.0 - smoothstep(20.0, 38.0, p.distance_to(Vector2(-56.0, 32.0)))
+		land_h = lerpf(land_h, 8.0, f_hamlet)
 
-		# Flatten Point 4 Hilltop Crossroads, Gatehouse Approach, Ridge Road & Point 7 Headland to 7.0m
-		var f_p4 := 1.0 - smoothstep(9.5, 14.0, p.distance_to(Vector2(-6.0, -16.0)))
-		var f_gate_app := 1.0 - smoothstep(3.8, 7.0, _seg_dist(p, Vector2(-6.0, -16.0), Vector2(-21.0, -16.0)))
-		var f_ridge_rd := 1.0 - smoothstep(3.8, 7.2, _seg_dist(p, Vector2(-6.0, -16.0), Vector2(4.0, -28.0)))
-		var f_ridge_rd2 := 1.0 - smoothstep(3.8, 7.2, _seg_dist(p, Vector2(4.0, -28.0), Vector2(10.5, -38.0)))
-		var f_p7 := 1.0 - smoothstep(7.5, 11.5, p.distance_to(Vector2(10.0, -38.0)))
-		land_h = lerpf(land_h, 7.0, maxf(maxf(f_p4, f_gate_app), maxf(maxf(f_ridge_rd, f_ridge_rd2), f_p7)))
+		var f_chapel := 1.0 - smoothstep(11.0, 24.0, p.distance_to(Vector2(-16.0, 24.0)))
+		land_h = lerpf(land_h, 10.5, f_chapel)
 
-		# Smooth Point 6 Boss Shortcut Trail: (-34, -52) Y=5.0 -> (-14, -46) Y=7.0 -> (10, -38) Y=7.0
-		var sc_d1 := _seg_dist(p, Vector2(-34.0, -52.0), Vector2(-14.0, -45.5))
-		var f_sc1 := 1.0 - smoothstep(3.4, 6.8, sc_d1)
-		var sc_prog := _seg_t(p, Vector2(-34.0, -52.0), Vector2(-14.0, -45.5))
-		land_h = lerpf(land_h, lerpf(DUNGEON_FLOOR_Y, 7.0, sc_prog), f_sc1)
+		var f_chapel_rd := 1.0 - smoothstep(6.0, 15.0, _seg_dist(p, Vector2(-46.0, 26.0), Vector2(-16.0, 24.0)))
+		land_h = lerpf(land_h, lerpf(8.0, 10.5, _seg_t(p, Vector2(-46.0, 26.0), Vector2(-16.0, 24.0))), f_chapel_rd)
 
-		var sc_d2 := _seg_dist(p, Vector2(-14.0, -45.5), Vector2(10.0, -38.0))
-		var f_sc2 := 1.0 - smoothstep(3.4, 6.8, sc_d2)
-		land_h = lerpf(land_h, 7.0, f_sc2)
+		# Colonnade climbing gently from hamlet (8.0m) -> stair foot (-34, -16) at 15.0m
+		var f_col := 1.0 - smoothstep(7.0, 18.0, _seg_dist(p, Vector2(-50.0, 32.0), Vector2(-34.0, -16.0)))
+		land_h = lerpf(land_h, lerpf(8.0, 15.0, _seg_t(p, Vector2(-50.0, 32.0), Vector2(-34.0, -16.0))), f_col)
 
-		# Excavate Point 5 Dungeon & Point 6 Boss Rotunda cleanly below Y=5.0m floor slabs!
+		# Grand Brazier Stairway ramp: (-34, -16) Y=15.0 -> (-32, -34) Y=22.0
+		var f_stairs := 1.0 - smoothstep(5.0, 13.0, _seg_dist(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0)))
+		land_h = lerpf(land_h, lerpf(15.0, 22.0, _seg_t(p, Vector2(-34.0, -16.0), Vector2(-32.0, -34.0))), f_stairs)
+
+		# Point 4 Hilltop Crossroads & West Approach to Cliffside Gatehouse (Y=22.0m)
+		var f_p4 := 1.0 - smoothstep(16.0, 32.0, p.distance_to(Vector2(-32.0, -48.0)))
+		land_h = lerpf(land_h, 22.0, f_p4)
+
+		var f_gh_rd := 1.0 - smoothstep(7.0, 16.0, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(-83.0, -48.0)))
+		land_h = lerpf(land_h, 22.0, f_gh_rd)
+
+		# Point 4 -> Point 7 Coastal Cliff Ridge Road: (-32, -48) 22.0m -> (34, -124) 15.0m
+		var f_r1 := 1.0 - smoothstep(7.0, 18.0, _seg_dist(p, Vector2(-32.0, -48.0), Vector2(-4.0, -84.0)))
+		land_h = lerpf(land_h, lerpf(22.0, 18.5, _seg_t(p, Vector2(-32.0, -48.0), Vector2(-4.0, -84.0))), f_r1)
+		var f_r2 := 1.0 - smoothstep(7.0, 18.0, _seg_dist(p, Vector2(-4.0, -84.0), Vector2(34.0, -124.0)))
+		land_h = lerpf(land_h, lerpf(18.5, 15.0, _seg_t(p, Vector2(-4.0, -84.0), Vector2(34.0, -124.0))), f_r2)
+
+		# Point 6 Boss Shortcut Cliff Trail: (-124, -118) 18.0m -> (34, -124) 15.0m
+		var f_sc := 1.0 - smoothstep(6.5, 16.0, _seg_dist(p, Vector2(-124.0, -118.0), Vector2(34.0, -124.0)))
+		land_h = lerpf(land_h, lerpf(18.0, 15.0, _seg_t(p, Vector2(-124.0, -118.0), Vector2(34.0, -124.0))), f_sc)
+
+		# Point 7 Sacred Bridge Headland (Y=15.0m)
+		var f_p7 := 1.0 - smoothstep(10.0, 22.0, p.distance_to(Vector2(34.0, -124.0)))
+		land_h = lerpf(land_h, 15.0, f_p7)
+
+		# Excavate Point 5 Subterranean Crypt & Point 6 Boss Rotunda cleanly below Y=18.0m floor slabs!
 		var d_mask := get_dungeon_excavation_mask(x, z)
-		land_h = lerpf(land_h, DUNGEON_FLOOR_Y - 0.35, d_mask)
+		land_h = lerpf(land_h, DUNGEON_FLOOR_Y - 0.75, d_mask)
 
-		# Smooth entry ramp transition right at Gatehouse threshold (-21, -16) Y=7.0 -> (-27, -16) Y=4.7
-		var r_d := _seg_dist(p, Vector2(-20.5, -16.0), Vector2(-27.0, -16.0))
-		var f_ramp := 1.0 - smoothstep(2.8, 5.2, r_d)
-		var r_prog := _seg_t(p, Vector2(-20.5, -16.0), Vector2(-27.0, -16.0))
-		land_h = lerpf(land_h, lerpf(6.85, DUNGEON_FLOOR_Y - 0.35, r_prog), f_ramp)
+		# Smooth Gatehouse entry ramp drop: (-82, -48) 21.8m -> (-96, -48) 17.25m
+		var f_ramp := 1.0 - smoothstep(5.5, 11.0, _seg_dist(p, Vector2(-82.0, -48.0), Vector2(-96.0, -48.0)))
+		land_h = lerpf(land_h, lerpf(21.7, DUNGEON_FLOOR_Y - 0.75, _seg_t(p, Vector2(-82.0, -48.0), Vector2(-96.0, -48.0))), f_ramp)
 
-	# Sharp jagged coastal cliff drop from island rim into misty sea
-	var cliff_curve := smoothstep(0.0, 0.86, land_mask)
-	return lerpf(SEABED_Y, land_h, cliff_curve)
+		# Steep sheer drop on western mountain cliffs, gentler Scottish beach slopes on sheltered east/south shores!
+		var steep_west := smoothstep(-60.0, -145.0, x)
+		var shore_end := lerpf(0.56, 0.24, steep_west)
+		var shore_curve := smoothstep(0.02, shore_end, m_b)
+		return lerpf(SEABED_Y, land_h, shore_curve)
 
 
 static func get_terrain_slope_y(x: float, z: float) -> float:
-	var eps := 1.0
+	var eps := 2.0
 	var hx := get_terrain_height(x + eps, z) - get_terrain_height(x - eps, z)
 	var hz := get_terrain_height(x, z + eps) - get_terrain_height(x, z - eps)
 	var n := Vector3(-hx, 2.0 * eps, -hz).normalized()
@@ -436,11 +516,11 @@ func _rebuild_world() -> void:
 
 	var mats := _create_palette_materials()
 
-	_build_terrain(container)
-	_build_sea_water(container)
+	_build_terrain_fast(container)
+	_build_sea_water_and_stacks(container, rng, mats)
 	_build_road_flagstones(container, rng, mats)
 	_build_point1_awakening_altar(container, rng, mats)
-	_build_point2_onboarding_trail(container, mats)
+	_build_point2_ruined_watchpost(container, rng, mats)
 	_build_bridge_2_to_3(container, mats)
 	_build_point3_ruined_hamlet(container, rng, mats)
 	_build_point4_hilltop_and_npc(container, mats)
@@ -451,12 +531,11 @@ func _rebuild_world() -> void:
 	_build_horizon_landmarks(container, mats)
 	_build_trees(container, rng)
 	_build_bushes(container, rng)
-	_build_rocks_and_slabs(container, rng, mats)
+	_build_rocks_and_outcrops(container, rng, mats)
 	_build_grass_and_wildflowers(container, rng)
 
 
 func _create_palette_materials() -> Dictionary:
-	# Limgrave golden-ochre + storm-jade calibrated PSX materials (32x32 repeating + 64x64 gothic details)
 	var ember_mat := StandardMaterial3D.new()
 	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ember_mat.albedo_color = Color(1.0, 0.66, 0.24)
@@ -476,16 +555,17 @@ func _create_palette_materials() -> Dictionary:
 	ward_seal_mat.albedo_color = Color(0.98, 0.82, 0.32, 0.58)
 
 	return {
-		"stone_light": PsxTexturePalette.make_psx_material(Color(1.76, 1.70, 1.54), "psx_cracked_ashlar", 0.36),
-		"stone_dark": PsxTexturePalette.make_psx_material(Color(1.30, 1.36, 1.38), "psx_slate_bricks", 0.36),
-		"stone_moss": PsxTexturePalette.make_psx_material(Color(1.46, 1.52, 1.38), "psx_mossy_teal_bricks", 0.38),
-		"stone_parapet": PsxTexturePalette.make_psx_material(Color(1.56, 1.52, 1.34), "psx_mossy_ashlar", 0.38),
-		"cliff_rock": PsxTexturePalette.make_psx_material(Color(1.24, 1.30, 1.28), "psx_cliff_rock", 0.30),
+		"stone_light": PsxTexturePalette.make_psx_material(Color(1.76, 1.70, 1.54), "psx_cracked_ashlar", 0.34),
+		"stone_dark": PsxTexturePalette.make_psx_material(Color(1.26, 1.32, 1.35), "psx_slate_bricks", 0.34),
+		"stone_moss": PsxTexturePalette.make_psx_material(Color(1.46, 1.52, 1.38), "psx_mossy_teal_bricks", 0.36),
+		"stone_parapet": PsxTexturePalette.make_psx_material(Color(1.56, 1.52, 1.34), "psx_mossy_ashlar", 0.36),
+		"cliff_rock": PsxTexturePalette.make_psx_material(Color(1.20, 1.26, 1.24), "psx_cliff_rock", 0.24),
+		"granite_pale": PsxTexturePalette.make_psx_material(Color(1.52, 1.50, 1.44), "psx_cliff_rock", 0.32),
 		"cobble": PsxTexturePalette.make_psx_material(Color(1.62, 1.56, 1.40), "psx_mossy_cobble", 0.52),
 		"flagstone": PsxTexturePalette.make_psx_material(Color(1.22, 1.24, 1.12), "psx_mossy_flagstone", 0.48),
 		"stair_stone": PsxTexturePalette.make_psx_material(Color(0.80, 0.78, 0.72), "psx_stair_stone", 0.46),
-		"dungeon_wall": PsxTexturePalette.make_psx_material(Color(1.18, 1.22, 1.26), "psx_slate_bricks", 0.38),
-		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(1.35, 1.34, 1.28), "psx_mossy_cobble", 0.48),
+		"dungeon_wall": PsxTexturePalette.make_psx_material(Color(1.16, 1.20, 1.24), "psx_slate_bricks", 0.36),
+		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(1.35, 1.34, 1.28), "psx_mossy_cobble", 0.46),
 		"gothic_frieze": PsxTexturePalette.make_psx_material(Color(2.20, 2.12, 1.92), "psx_gothic_frieze", 0.42),
 		"crypt_skull": PsxTexturePalette.make_psx_prop_material(Color(1.85, 1.78, 1.62), "psx_crypt_skull"),
 		"crypt_chevron": PsxTexturePalette.make_psx_material(Color(1.90, 1.84, 1.72), "psx_crypt_chevron", 0.48),
@@ -498,7 +578,7 @@ func _create_palette_materials() -> Dictionary:
 		"wood_planks": PsxTexturePalette.make_psx_material(Color(1.04, 0.96, 0.84), "psx_old_planks", 0.58),
 		"wood_dungeon": PsxTexturePalette.make_psx_material(Color(1.25, 1.15, 1.05), "psx_dark_planks", 0.56),
 		"plaster": PsxTexturePalette.make_psx_material(Color(1.18, 1.12, 1.00), "psx_cracked_plaster", 0.45),
-		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.76, 0.80, 0.82), "roof", 0.52),
+		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.74, 0.78, 0.82), "roof", 0.52),
 		"iron": PsxTexturePalette.make_psx_material(Color(1.42, 1.46, 1.52), "psx_riveted_iron", 0.82),
 		"crate": PsxTexturePalette.make_psx_prop_material(Color.WHITE, "crate_medieval"),
 		"barrel": PsxTexturePalette.make_psx_prop_material(Color.WHITE, "barrel_medieval"),
@@ -511,38 +591,91 @@ func _create_palette_materials() -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
-# TERRAIN & MISTY COASTAL SEA
+# FAST PACKED-ARRAY 640m x 580m FACETED PSX TERRAIN
 # ---------------------------------------------------------------------------
 
-func _build_terrain(parent: Node3D) -> void:
+func _build_terrain_fast(parent: Node3D) -> void:
 	var cols_x := int((terrain_max_x - terrain_min_x) / cell_size)
 	var cols_z := int((terrain_max_z - terrain_min_z) / cell_size)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vx_count := cols_x + 1
+	var vz_count := cols_z + 1
 
+	# Precompute height grid once (eliminates 4x redundant terrain evaluations!)
+	var heights := PackedFloat32Array()
+	heights.resize(vx_count * vz_count)
+	for gz in range(vz_count):
+		var wz := terrain_min_z + float(gz) * cell_size
+		var row_off := gz * vx_count
+		for gx in range(vx_count):
+			var wx := terrain_min_x + float(gx) * cell_size
+			heights[row_off + gx] = get_terrain_height(wx, wz)
+
+	var tri_count := cols_x * cols_z * 2
+	var vert_count := tri_count * 3
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	verts.resize(vert_count)
+	normals.resize(vert_count)
+	colors.resize(vert_count)
+
+	var vi := 0
 	for gz in range(cols_z):
+		var z0 := terrain_min_z + float(gz) * cell_size
+		var z1 := z0 + cell_size
+		var r0 := gz * vx_count
+		var r1 := (gz + 1) * vx_count
 		for gx in range(cols_x):
-			var x0 := terrain_min_x + gx * cell_size
-			var z0 := terrain_min_z + gz * cell_size
+			var x0 := terrain_min_x + float(gx) * cell_size
 			var x1 := x0 + cell_size
-			var z1 := z0 + cell_size
 
-			var p00 := Vector3(x0, get_terrain_height(x0, z0), z0)
-			var p10 := Vector3(x1, get_terrain_height(x1, z0), z0)
-			var p01 := Vector3(x0, get_terrain_height(x0, z1), z1)
-			var p11 := Vector3(x1, get_terrain_height(x1, z1), z1)
+			var p00 := Vector3(x0, heights[r0 + gx], z0)
+			var p10 := Vector3(x1, heights[r0 + gx + 1], z0)
+			var p01 := Vector3(x0, heights[r1 + gx], z1)
+			var p11 := Vector3(x1, heights[r1 + gx + 1], z1)
 
-			_add_flat_triangle(st, p00, p10, p11)
-			_add_flat_triangle(st, p00, p11, p01)
+			# Triangle 1: p00, p10, p11
+			var n1 := (p11 - p00).cross(p10 - p00).normalized()
+			var c1 := _sample_terrain_color((p00 + p10 + p11) * 0.3333333, n1)
+			verts[vi] = p00
+			verts[vi + 1] = p10
+			verts[vi + 2] = p11
+			normals[vi] = n1
+			normals[vi + 1] = n1
+			normals[vi + 2] = n1
+			colors[vi] = c1
+			colors[vi + 1] = c1
+			colors[vi + 2] = c1
+			vi += 3
 
-	var mesh := st.commit()
-	# Limgrave golden-olive moss, warm sandstone paths, dark storm-slate coastal cliffs
+			# Triangle 2: p00, p11, p01
+			var n2 := (p01 - p00).cross(p11 - p00).normalized()
+			var c2 := _sample_terrain_color((p00 + p11 + p01) * 0.3333333, n2)
+			verts[vi] = p00
+			verts[vi + 1] = p11
+			verts[vi + 2] = p01
+			normals[vi] = n2
+			normals[vi + 1] = n2
+			normals[vi + 2] = n2
+			colors[vi] = c2
+			colors[vi + 1] = c2
+			colors[vi + 2] = c2
+			vi += 3
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, PsxTexturePalette.make_terrain_splat_material(
 		"psx_moss_ground",
 		"psx_sandstone_dirt",
 		"psx_cliff_rock",
-		Color(2.25, 2.20, 1.55),
-		Color(1.06, 0.98, 0.84),
+		Color(2.22, 2.18, 1.52),
+		Color(1.08, 1.00, 0.86),
 		Color(1.26, 1.32, 1.30)
 	))
 
@@ -562,68 +695,120 @@ func _build_terrain(parent: Node3D) -> void:
 	body.add_child(col_shape)
 
 
-func _add_flat_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
-	var normal := (c - a).cross(b - a).normalized()
-	var center := (a + b + c) / 3.0
-	var color := _sample_terrain_color(center, normal)
-	for pt in [a, b, c]:
-		st.set_normal(normal)
-		st.set_color(color)
-		st.add_vertex(pt)
-
-
 func _sample_terrain_color(pos: Vector3, normal: Vector3) -> Color:
-	var road_t := 1.0 - smoothstep(1.9, 4.4, get_road_distance(pos.x, pos.z))
-	var altar_t := 1.0 - smoothstep(4.5, 9.5, Vector2(pos.x - 31.0, pos.z - 61.5).length())
-	var plaza_t := 1.0 - smoothstep(5.0, 11.5, Vector2(pos.x - 67.0, pos.z + 38.0).length())
-	var dirt_w := clampf(maxf(road_t, maxf(altar_t * 0.75, plaza_t * 0.72)), 0.0, 1.0)
-	var shore_rock := 1.0 - smoothstep(-0.5, 1.8, pos.y)
-	var cliff_w := clampf(maxf(smoothstep(0.08, 0.28, 1.0 - normal.y) * 0.96, shore_rock * 0.9), 0.0, 1.0)
+	# R = sandy beach & worn highland dirt paths
+	# G = mossy Scottish Highland / Limgrave moorland turf
+	# B = exposed granite bedrock outcrops, steep coastal cliffs & mountain massifs
+	var road_t := 1.0 - smoothstep(2.4, 5.8, get_road_distance(pos.x, pos.z))
+	var beach_t := (1.0 - smoothstep(0.0, 2.3, absf(pos.y - 0.55))) * smoothstep(0.84, 0.96, normal.y)
+	var dirt_w := clampf(maxf(road_t, beach_t * 0.88), 0.0, 1.0)
+
+	# Exposed granite bedrock pockets poking through mossy highland hills (Image 1!)
+	var granite_n := sin(pos.x * 0.085) * cos(pos.z * 0.075) + 0.5 * sin((pos.x + pos.z) * 0.045)
+	var outcrop_w := smoothstep(0.75, 1.15, granite_n) * 0.72
+	var slope_w := smoothstep(0.07, 0.24, 1.0 - normal.y) * 0.98
+	var peak_rock := smoothstep(28.0, 42.0, pos.y) * 0.88
+	var wet_shore_rock := (1.0 - smoothstep(-1.5, 1.6, pos.y)) * (1.0 - beach_t) * 0.85
+	var cliff_w := clampf(maxf(maxf(slope_w, peak_rock), maxf(outcrop_w, wet_shore_rock)), 0.0, 1.0)
+
 	var grass_w := clampf(1.0 - maxf(dirt_w, cliff_w), 0.05, 1.0)
 	return Color(dirt_w, grass_w, cliff_w, 1.0)
 
 
-func _build_sea_water(parent: Node3D) -> void:
-	var water_root := Node3D.new()
-	water_root.name = "CoastalSea"
-	parent.add_child(water_root)
+# ---------------------------------------------------------------------------
+# VAST OCEAN, SEA STACKS, SENTINEL ARCHES & COASTAL MIST (Images 1, 2 & 3!)
+# ---------------------------------------------------------------------------
 
-	# Storm-jade coastal ocean plane + seabed fallback collider so nothing falls infinitely
+func _build_sea_water_and_stacks(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
+	var root := Node3D.new()
+	root.name = "CoastalSeaAndStacks"
+	parent.add_child(root)
+
+	# Vast misty dark-jade Atlantic/North-Sea ocean surface stretching to the distant horizon
 	var sea_mat := StandardMaterial3D.new()
 	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	sea_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	sea_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sea_mat.albedo_color = Color(0.16, 0.27, 0.26, 0.86)
+	sea_mat.albedo_color = Color(0.14, 0.26, 0.27, 0.86)
 	sea_mat.roughness = 1.0
 
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(460.0, 460.0)
-	plane.subdivide_width = 16
-	plane.subdivide_depth = 16
+	plane.size = Vector2(1400.0, 1400.0)
+	plane.subdivide_width = 24
+	plane.subdivide_depth = 24
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "SeaSurface"
 	water_mi.mesh = plane
 	water_mi.material_override = sea_mat
-	water_mi.position = Vector3(10.0, SEA_LEVEL_Y, -6.0)
+	water_mi.position = Vector3(30.0, SEA_LEVEL_Y, -10.0)
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	water_root.add_child(water_mi)
+	root.add_child(water_mi)
 
-	# Mist ribbons hovering over both ocean straits
+	# Dramatic Berk / Dark-Fantasy Jagged Sea Stacks rising out of the straits & horizon (Images 2 & 3!)
+	var stacks := [
+		# Flanking Strait 2->3 so crossing the first bridge feels epic!
+		{"p": Vector3(-30.0, 0.0, 108.0), "r": 7.5, "h": 34.0, "tilt": Vector3(0.08, 0.4, -0.14)},
+		{"p": Vector3(24.0, 0.0, 62.0), "r": 5.5, "h": 24.0, "tilt": Vector3(-0.06, 1.2, 0.12)},
+		{"p": Vector3(54.0, 0.0, 82.0), "r": 9.0, "h": 38.0, "tilt": Vector3(0.05, 0.2, 0.10)},
+		# Monumental Twin Sea Sentinels flanking Great Bridge Strait 7->8 (Image 2 homage!)
+		{"p": Vector3(72.0, 0.0, -90.0), "r": 9.5, "h": 46.0, "tilt": Vector3(-0.06, 0.8, 0.10)},
+		{"p": Vector3(88.0, 0.0, -158.0), "r": 10.5, "h": 52.0, "tilt": Vector3(0.08, -0.5, -0.12)},
+		# Western & Southern wave-lashed sea needles framing Main Yves Peak (Images 3 & 4!)
+		{"p": Vector3(-242.0, 0.0, -78.0), "r": 12.0, "h": 58.0, "tilt": Vector3(0.10, 0.3, 0.16)},
+		{"p": Vector3(-226.0, 0.0, -162.0), "r": 10.0, "h": 44.0, "tilt": Vector3(-0.08, 1.1, 0.12)},
+		{"p": Vector3(-164.0, 0.0, 84.0), "r": 11.0, "h": 42.0, "tilt": Vector3(0.06, -0.4, -0.10)},
+		{"p": Vector3(-68.0, 0.0, 178.0), "r": 13.0, "h": 48.0, "tilt": Vector3(-0.07, 0.6, 0.14)},
+		{"p": Vector3(114.0, 0.0, 232.0), "r": 11.0, "h": 36.0, "tilt": Vector3(0.04, 1.5, -0.12)},
+		# Distant northern rocky skerries & spires
+		{"p": Vector3(-84.0, 0.0, -214.0), "r": 14.0, "h": 48.0, "tilt": Vector3(0.06, 0.9, -0.11)},
+		{"p": Vector3(12.0, 0.0, -206.0), "r": 9.0, "h": 34.0, "tilt": Vector3(-0.05, -0.7, 0.09)},
+		{"p": Vector3(106.0, 0.0, -222.0), "r": 11.5, "h": 40.0, "tilt": Vector3(0.08, 0.2, 0.08)},
+	]
+	for st in stacks:
+		_build_jagged_sea_stack(root, st["p"], float(st["r"]), float(st["h"]), st["tilt"], mats["cliff_rock"], rng)
+
+	# Natural Giant Sea-Arch Stack in the outer bay (Image 2 left silhouette!) at (56, 0, -24)
+	var arch_stack := Node3D.new()
+	arch_stack.name = "BaySeaArchStack"
+	arch_stack.position = Vector3(58.0, SEA_LEVEL_Y, -24.0)
+	arch_stack.rotation.y = deg_to_rad(24.0)
+	root.add_child(arch_stack)
+	_add_static_box(arch_stack, Vector3(-8.5, 16.0, 0.0), Vector3(7.5, 42.0, 9.0), mats["cliff_rock"], Vector3(0.04, 0.0, -0.10))
+	_add_static_box(arch_stack, Vector3(8.5, 11.0, 0.0), Vector3(6.5, 32.0, 8.0), mats["cliff_rock"], Vector3(-0.03, 0.0, 0.12))
+	_add_static_box(arch_stack, Vector3(-1.5, 29.0, 0.0), Vector3(22.0, 7.5, 8.5), mats["cliff_rock"], Vector3(0.0, 0.0, -0.18))
+	# Spire fin crowning the sea arch
+	_add_static_cylinder(arch_stack, Vector3(-7.5, 44.0, 0.0), 0.6, 5.2, 22.0, 6, mats["cliff_rock"])
+
+	# Low drifting coastal sea-mist ribbons across the straits & harbor bay
 	for mp in [
-		Vector3(5.0, SEA_LEVEL_Y + 0.6, 32.5),
-		Vector3(24.0, SEA_LEVEL_Y + 0.8, -38.0),
-		Vector3(40.0, SEA_LEVEL_Y + 0.8, -38.0),
-		Vector3(-12.0, SEA_LEVEL_Y + 1.0, 38.0),
-		Vector3(58.0, SEA_LEVEL_Y + 0.7, -54.0),
+		Vector3(-7.0, 2.2, 85.0),
+		Vector3(68.0, 2.6, -124.0),
+		Vector3(96.0, 2.6, -124.0),
+		Vector3(24.0, 2.4, -22.0),
+		Vector3(144.0, 2.0, -166.0),
+		Vector3(-190.0, 3.0, -90.0),
 	]:
 		var mist := PsxMistCard.new()
-		mist.mist_color = Color(0.62, 0.66, 0.52, 1.0)
-		mist.mist_alpha = 0.22
-		mist.card_size = Vector2(20.0, 4.4)
+		mist.mist_color = Color(0.62, 0.66, 0.54, 1.0)
+		mist.mist_alpha = 0.20
+		mist.card_size = Vector2(36.0, 7.5)
 		mist.layer_count = 2
-		mist.drift_speed = 0.011
+		mist.drift_speed = 0.008
 		mist.position = mp
-		water_root.add_child(mist)
+		root.add_child(mist)
+
+
+func _build_jagged_sea_stack(parent: Node3D, pos: Vector3, rad: float, height: float, tilt: Vector3, mat: Material, rng: RandomNumberGenerator) -> void:
+	var stack := Node3D.new()
+	stack.position = pos + Vector3(0.0, -8.0, 0.0)
+	stack.rotation = tilt
+	parent.add_child(stack)
+	# Tapered jagged primary rock spire + flanking shoulder crags
+	_add_static_cylinder(stack, Vector3(0.0, height * 0.5, 0.0), rad * 0.16, rad, height + 10.0, 6, mat)
+	_add_static_cylinder(stack, Vector3(rad * 0.62, height * 0.28, rad * 0.25), rad * 0.20, rad * 0.65, height * 0.62 + 8.0, 5, mat)
+	_add_static_cylinder(stack, Vector3(-rad * 0.55, height * 0.22, -rad * 0.35), rad * 0.24, rad * 0.58, height * 0.48 + 8.0, 5, mat)
+	if rng.randf() < 0.5:
+		_add_mesh_box(stack, Vector3(0.0, height * 0.72, 0.0), Vector3(rad * 0.7, height * 0.28, rad * 0.6), mat, Vector3(0.18, rng.randf_range(0.0, TAU), -0.14))
 
 
 func _build_road_flagstones(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
@@ -632,80 +817,84 @@ func _build_road_flagstones(parent: Node3D, rng: RandomNumberGenerator, mats: Di
 	parent.add_child(root)
 
 	var slab_mesh := BoxMesh.new()
-	slab_mesh.size = Vector3(1.35, 0.14, 1.05)
+	slab_mesh.size = Vector3(1.45, 0.16, 1.15)
 
 	var segments := [
-		[Vector2(29.0, 56.0), Vector2(12.5, 40.0)],
-		[Vector2(-2.0, 25.0), Vector2(-8.0, 14.0)],
-		[Vector2(-8.0, 14.0), Vector2(-6.0, 1.2)],
-		[Vector2(-6.0, -10.5), Vector2(-6.0, -15.5)],
-		[Vector2(-8.0, -16.0), Vector2(-19.0, -16.0)],
-		[Vector2(-4.0, -18.5), Vector2(4.0, -28.0)],
-		[Vector2(4.0, -28.0), Vector2(9.0, -37.5)],
-		[Vector2(-31.5, -51.2), Vector2(-14.0, -45.5)],
-		[Vector2(-14.0, -45.5), Vector2(7.5, -38.5)],
-		[Vector2(54.0, -38.0), Vector2(72.0, -38.0)],
+		[Vector2(76.0, 178.0), Vector2(56.0, 152.0)],
+		[Vector2(56.0, 152.0), Vector2(34.0, 126.0)],
+		[Vector2(34.0, 126.0), Vector2(12.0, 104.0)],
+		[Vector2(-24.0, 66.0), Vector2(-50.0, 38.0)],
+		[Vector2(-50.0, 38.0), Vector2(-44.0, 12.0)],
+		[Vector2(-46.0, 26.0), Vector2(-20.0, 24.0)],
+		[Vector2(-44.0, 12.0), Vector2(-34.0, -14.0)],
+		[Vector2(-32.0, -36.0), Vector2(-32.0, -48.0)],
+		[Vector2(-36.0, -48.0), Vector2(-80.0, -48.0)],
+		[Vector2(-28.0, -52.0), Vector2(-4.0, -84.0)],
+		[Vector2(-4.0, -84.0), Vector2(32.0, -122.0)],
+		[Vector2(-120.0, -118.0), Vector2(-50.0, -122.0)],
+		[Vector2(-50.0, -122.0), Vector2(30.0, -124.0)],
+		[Vector2(126.0, -124.0), Vector2(200.0, -124.0)],
+		[Vector2(162.0, -124.0), Vector2(158.0, -146.0)],
 	]
 	var idx := 0
 	for seg in segments:
 		var a: Vector2 = seg[0]
 		var b: Vector2 = seg[1]
 		var dist := a.distance_to(b)
-		var steps := maxi(2, int(dist / 2.2))
+		var steps := maxi(3, int(dist / 3.4))
 		for s in range(steps + 1):
 			var t := float(s) / float(steps)
-			var pos2 := a.lerp(b, t) + Vector2(rng.randf_range(-0.65, 0.65), rng.randf_range(-0.65, 0.65))
+			var pos2 := a.lerp(b, t) + Vector2(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.9, 0.9))
 			var ry := get_terrain_height(pos2.x, pos2.y)
-			if ry < 1.5:
+			if ry < 1.0:
 				continue
 			var slab := MeshInstance3D.new()
 			slab.mesh = slab_mesh
 			slab.material_override = mats["cobble"] if (idx % 2 == 0) else mats["flagstone"]
-			slab.position = Vector3(pos2.x, ry - 0.02, pos2.y)
-			slab.rotation = Vector3(rng.randf_range(-0.04, 0.04), rng.randf_range(0.0, TAU), rng.randf_range(-0.04, 0.04))
-			slab.scale = Vector3(rng.randf_range(0.75, 1.25), 1.0, rng.randf_range(0.75, 1.25))
+			slab.position = Vector3(pos2.x, ry - 0.03, pos2.y)
+			slab.rotation = Vector3(rng.randf_range(-0.06, 0.06), rng.randf_range(0.0, TAU), rng.randf_range(-0.06, 0.06))
+			slab.scale = Vector3(rng.randf_range(0.75, 1.35), 1.0, rng.randf_range(0.75, 1.35))
 			root.add_child(slab)
 			idx += 1
 
 
 # ---------------------------------------------------------------------------
-# POINT 1 — MYSTICAL WITHER STORM AWAKENING ALTAR (Starter Islet SE)
+# POINT 1 — MYSTICAL WITHER STORM AWAKENING ALTAR (Starter Islet South Hill)
 # ---------------------------------------------------------------------------
 
 func _build_point1_awakening_altar(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
 	var zone := Node3D.new()
 	zone.name = "Point1_AwakeningAltar"
-	var center := Vector3(31.0, 3.0, 61.0)
+	var center := Vector3(80.0, get_terrain_height(80.0, 184.0), 184.0)
 	zone.position = center
 	parent.add_child(zone)
 
-	# Stepped circular ancient stone summoning dais
-	_add_static_cylinder(zone, Vector3(0.0, 0.14, 0.0), 4.6, 4.9, 0.28, 10, mats["stone_dark"])
-	_add_static_cylinder(zone, Vector3(0.0, 0.32, 0.0), 3.3, 3.5, 0.16, 10, mats["flagstone"])
-	# Central carved stone altar table with 64x64 gothic relief
-	_add_static_box(zone, Vector3(0.0, 0.72, -1.6), Vector3(2.2, 0.72, 1.15), mats["stone_light"])
-	_add_mesh_box(zone, Vector3(0.0, 0.74, -1.00), Vector3(1.6, 0.62, 0.08), mats["gothic_frieze"])
+	# Ancient sunken stepped stone summoning dais embedded naturally in the hilltop granite
+	_add_static_cylinder(zone, Vector3(0.0, 0.14, 0.0), 5.6, 6.2, 0.44, 12, mats["stone_dark"])
+	_add_static_cylinder(zone, Vector3(0.0, 0.36, 0.0), 4.0, 4.3, 0.20, 12, mats["flagstone"])
+	_add_static_box(zone, Vector3(0.0, 0.78, -2.0), Vector3(2.4, 0.80, 1.25), mats["stone_light"])
+	_add_mesh_box(zone, Vector3(0.0, 0.82, -1.34), Vector3(1.8, 0.66, 0.08), mats["gothic_frieze"])
 
-	# Shattered glowing Withershard crystal clusters ringing & hovering above the summoning stone
+	# Shattered glowing Withershard crystal formations erupting from cracked flagstones
 	var shard_clusters := [
-		{"pos": Vector3(-2.4, 0.45, -2.0), "h": 1.65, "r": 0.24, "tilt": Vector3(0.24, 0.5, 0.28), "gold": false},
-		{"pos": Vector3(-2.9, 0.35, -1.4), "h": 1.05, "r": 0.16, "tilt": Vector3(-0.18, 1.1, 0.35), "gold": true},
-		{"pos": Vector3(2.5, 0.48, -1.8), "h": 1.85, "r": 0.26, "tilt": Vector3(0.22, -0.4, -0.32), "gold": false},
-		{"pos": Vector3(2.9, 0.32, -0.9), "h": 0.95, "r": 0.15, "tilt": Vector3(0.32, 0.8, -0.22), "gold": false},
-		{"pos": Vector3(-3.3, 0.40, 1.5), "h": 1.35, "r": 0.20, "tilt": Vector3(-0.26, 0.2, 0.30), "gold": true},
-		{"pos": Vector3(3.2, 0.42, 1.6), "h": 1.50, "r": 0.22, "tilt": Vector3(-0.20, -0.9, -0.26), "gold": false},
-		{"pos": Vector3(0.0, 1.25, -1.6), "h": 1.20, "r": 0.20, "tilt": Vector3(0.10, 0.3, -0.14), "gold": false},
+		{"pos": Vector3(-3.0, 0.42, -2.4), "h": 2.0, "r": 0.28, "tilt": Vector3(0.24, 0.5, 0.28), "gold": false},
+		{"pos": Vector3(-3.6, 0.32, -1.5), "h": 1.25, "r": 0.18, "tilt": Vector3(-0.18, 1.1, 0.35), "gold": true},
+		{"pos": Vector3(3.1, 0.45, -2.2), "h": 2.2, "r": 0.30, "tilt": Vector3(0.22, -0.4, -0.32), "gold": false},
+		{"pos": Vector3(3.7, 0.30, -1.0), "h": 1.1, "r": 0.17, "tilt": Vector3(0.32, 0.8, -0.22), "gold": false},
+		{"pos": Vector3(-4.2, 0.36, 1.9), "h": 1.6, "r": 0.22, "tilt": Vector3(-0.26, 0.2, 0.30), "gold": true},
+		{"pos": Vector3(4.1, 0.38, 2.0), "h": 1.75, "r": 0.24, "tilt": Vector3(-0.20, -0.9, -0.26), "gold": false},
+		{"pos": Vector3(0.0, 1.32, -2.0), "h": 1.35, "r": 0.22, "tilt": Vector3(0.10, 0.3, -0.14), "gold": false},
 	]
 	for sc in shard_clusters:
 		_add_crystal_shard(zone, sc["pos"], float(sc["r"]), float(sc["h"]), sc["tilt"], mats["shard_gold"] if bool(sc["gold"]) else mats["shard_cyan"])
 
-	# Surreal floating fractured Withershards gently orbiting/bobbing in the Wither Storm draft
+	# Hovering fractured Withershards gently drifting in the Wither Storm draft
 	var float_spots := [
-		Vector3(-1.3, 2.5, -1.6),
-		Vector3(1.4, 2.9, -1.5),
-		Vector3(0.1, 3.5, -2.3),
-		Vector3(-2.2, 2.2, 0.6),
-		Vector3(2.1, 2.4, 0.8),
+		Vector3(-1.6, 2.7, -2.0),
+		Vector3(1.7, 3.2, -1.9),
+		Vector3(0.1, 4.0, -2.8),
+		Vector3(-2.8, 2.4, 0.8),
+		Vector3(2.6, 2.6, 1.0),
 	]
 	for i in range(float_spots.size()):
 		var fpos: Vector3 = float_spots[i]
@@ -713,145 +902,173 @@ func _build_point1_awakening_altar(parent: Node3D, rng: RandomNumberGenerator, m
 		holder.position = fpos
 		zone.add_child(holder)
 		var sh_mat: Material = mats["shard_gold"] if (i == 2) else mats["shard_cyan"]
-		_add_crystal_shard(holder, Vector3.ZERO, 0.14, 0.72 + float(i % 3) * 0.16, Vector3(0.28, float(i), -0.22), sh_mat)
+		_add_crystal_shard(holder, Vector3.ZERO, 0.16, 0.82 + float(i % 3) * 0.18, Vector3(0.28, float(i), -0.22), sh_mat)
 		_floating_shards.append(holder)
 		_shard_base_ys.append(fpos.y)
 
-	# 5 broken carved monolith obelisks framing the surreal sanctuary (leaving NW vista wide open!)
-	var obelisk_angles := [0.22, 0.95, 2.05, 3.05, 4.95]
+	# 6 weathered broken standing-stone monoliths ringing the hilltop (leaving NW First-Step Vista wide open!)
+	var obelisk_angles := [0.15, 0.85, 1.65, 2.55, 3.30, 5.15]
 	for oi in range(obelisk_angles.size()):
 		var ang: float = obelisk_angles[oi]
-		var ox := cos(ang) * 6.8
-		var oz := sin(ang) * 6.8
-		var oh := rng.randf_range(3.2, 5.8)
-		_add_static_box(zone, Vector3(ox, oh * 0.5 - 0.1, oz), Vector3(1.1, oh, 1.1), mats["stone_dark"], Vector3(rng.randf_range(-0.08, 0.08), -ang, rng.randf_range(-0.10, 0.10)))
+		var ox := cos(ang) * 9.2
+		var oz := sin(ang) * 9.2
+		var oh := rng.randf_range(3.8, 7.2)
+		_add_static_box(zone, Vector3(ox, oh * 0.5 - 0.3, oz), Vector3(1.3, oh, 1.3), mats["stone_dark"], Vector3(rng.randf_range(-0.08, 0.08), -ang, rng.randf_range(-0.10, 0.10)))
 		if oi % 2 == 0:
-			_add_crystal_shard(zone, Vector3(ox, oh - 0.1, oz), 0.14, 0.65, Vector3(0.15, ang, 0.12), mats["shard_cyan"])
+			_add_crystal_shard(zone, Vector3(ox, oh - 0.3, oz), 0.16, 0.78, Vector3(0.15, ang, 0.12), mats["shard_cyan"])
 
-	# Overhead surreal golden-jade Wither Storm light shaft & swirling low mist cards
+	# Surreal overhead Wither Storm god-ray & swirling mystical ground mist
 	var altar_beam := PsxLightShaft.new()
 	altar_beam.name = "AwakeningStormShaft"
 	altar_beam.shaft_shape = "cone"
 	altar_beam.light_color = Color(0.62, 0.96, 0.76, 1.0)
 	altar_beam.beam_alpha = 0.20
-	altar_beam.length = 16.0
-	altar_beam.top_size = Vector2(1.8, 1.8)
-	altar_beam.bottom_size = Vector2(7.6, 7.6)
+	altar_beam.length = 22.0
+	altar_beam.top_size = Vector2(2.2, 2.2)
+	altar_beam.bottom_size = Vector2(9.6, 9.6)
 	altar_beam.radial_segments = 6
 	altar_beam.mote_count = 16
-	altar_beam.position = Vector3(-0.6, 15.2, -1.6)
+	altar_beam.position = Vector3(-0.8, 21.0, -2.0)
 	altar_beam.rotation = Vector3(-0.14, 0.0, -0.10)
 	zone.add_child(altar_beam)
 
 	var altar_mist := PsxMistCard.new()
 	altar_mist.name = "AltarStormMist"
 	altar_mist.mist_color = Color(0.56, 0.84, 0.70, 1.0)
-	altar_mist.mist_alpha = 0.24
-	altar_mist.card_size = Vector2(14.0, 2.8)
+	altar_mist.mist_alpha = 0.22
+	altar_mist.card_size = Vector2(18.0, 3.2)
 	altar_mist.layer_count = 3
-	altar_mist.drift_speed = 0.022
-	altar_mist.position = Vector3(0.0, 0.15, -0.8)
+	altar_mist.drift_speed = 0.020
+	altar_mist.position = Vector3(0.0, 0.2, -1.0)
 	zone.add_child(altar_mist)
 
 	var altar_light := OmniLight3D.new()
-	altar_light.position = Vector3(0.0, 2.4, -1.4)
+	altar_light.position = Vector3(0.0, 2.8, -1.8)
 	altar_light.light_color = Color(0.48, 0.94, 0.76)
-	altar_light.light_energy = 2.6
-	altar_light.omni_range = 12.0
+	altar_light.light_energy = 2.8
+	altar_light.omni_range = 15.0
 	zone.add_child(altar_light)
 
-	# First Soul Shrine at Point 1 overlooking the awakening stone
+	# First Soul Shrine beside the sanctuary edge
 	var shrine := SOUL_SHRINE_SCENE.instantiate()
 	shrine.name = "Point1_SoulShrine"
-	shrine.position = Vector3(5.2, 0.0, -2.5)
+	shrine.position = Vector3(7.2, 0.0, -3.5)
 	shrine.rotation.y = deg_to_rad(-115.0)
 	zone.add_child(shrine)
 
-	# Starter Broadsword pickup resting on a weathered altar plinth
-	_add_static_box(zone, Vector3(-4.0, 0.25, -2.8), Vector3(1.1, 0.50, 1.1), mats["stone_parapet"])
+	# Rusted Broadsword wedged into an ancient roadside cairn
+	_add_static_box(zone, Vector3(-5.8, 0.28, -4.4), Vector3(1.2, 0.56, 1.2), mats["stone_parapet"])
 	if not Engine.is_editor_hint():
 		var sword := BROADSWORD_PICKUP_SCENE.instantiate()
 		sword.name = "StarterBroadsword"
-		sword.position = Vector3(-4.0, 0.50, -2.8)
+		sword.position = Vector3(-5.8, 0.56, -4.4)
 		zone.add_child(sword)
 
 
 # ---------------------------------------------------------------------------
-# POINT 2 — CONTROL ONBOARDING TRAIL (Move -> Jump -> Vault -> Roll -> Crouch)
+# POINT 2 — ORGANIC RUINED COASTAL WATCH-POST (Natural Diegetic Onboarding, ZERO Gym!)
 # ---------------------------------------------------------------------------
 
-func _build_point2_onboarding_trail(parent: Node3D, mats: Dictionary) -> void:
+func _build_point2_ruined_watchpost(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
+	# Centuries-old collapsed coastal farmstead & bridge-watch ruins along the 115m natural moorland trail.
+	# Zero boxed tutorial corridors and zero floating arcade text walls — every obstacle belongs to the world!
 	var zone := Node3D.new()
-	zone.name = "Point2_OnboardingTrail"
+	zone.name = "Point2_OnboardingRuins"
 	parent.add_child(zone)
 
-	# Trail axis runs NW from (26.5, 3.0, 53.5) -> (11.5, 3.0, 39.0)
-	var trail_start := Vector3(26.5, 3.0, 53.5)
-	var trail_end := Vector3(11.5, 3.0, 39.0)
-	var trail_vec := trail_end - trail_start
-	var trail_len := trail_vec.length()
-	var trail_dir := trail_vec.normalized()
+	var trail_dir := (Vector3(10.0, 0.0, 102.0) - Vector3(56.0, 0.0, 152.0)).normalized()
 	var trail_yaw := atan2(trail_dir.x, trail_dir.z)
 
-	var lane := Node3D.new()
-	lane.name = "OnboardingLane"
-	lane.position = trail_start
-	lane.rotation.y = trail_yaw
-	zone.add_child(lane)
+	# 1. Ruined Stone Waygate & Warm Brazier marking the moorland footpath descent at (64, 162)
+	var gate_y := get_terrain_height(64.0, 162.0)
+	var waygate := Node3D.new()
+	waygate.position = Vector3(64.0, gate_y, 162.0)
+	waygate.rotation.y = trail_yaw
+	zone.add_child(waygate)
+	_add_static_box(waygate, Vector3(-3.0, 2.2, 0.0), Vector3(1.1, 4.6, 1.1), mats["stone_dark"])
+	_add_static_box(waygate, Vector3(3.0, 1.8, 0.0), Vector3(1.1, 3.8, 1.1), mats["stone_moss"])
+	_add_static_box(waygate, Vector3(-1.4, 4.4, 0.0), Vector3(4.2, 0.85, 1.2), mats["stone_light"], Vector3(0.0, 0.0, -0.10))
+	_add_brazier(waygate, Vector3(-3.2, 0.0, -1.6), mats, 1.8)
 
-	# Low ruined stone boundary walls framing the onboarding passage naturally
-	_add_static_box(lane, Vector3(-3.0, 1.05, trail_len * 0.48), Vector3(0.75, 2.1, trail_len * 0.92), mats["stone_moss"])
-	_add_static_box(lane, Vector3(3.0, 1.05, trail_len * 0.48), Vector3(0.75, 2.1, trail_len * 0.92), mats["stone_moss"])
+	# 2. Collapsed Dry-Stone Sheepfold Wall straddling the moorland trail at (50, 145) -> Natural 0.82m Jump
+	var w1_y := get_terrain_height(50.0, 145.0)
+	var sheepfold := Node3D.new()
+	sheepfold.name = "RuinedSheepfoldWall"
+	sheepfold.position = Vector3(50.0, w1_y, 145.0)
+	sheepfold.rotation.y = trail_yaw
+	zone.add_child(sheepfold)
+	_add_static_box(sheepfold, Vector3(0.0, 0.38, 0.0), Vector3(7.6, 0.82, 0.68), mats["stone_parapet"])
+	# Flanking crumbling stone farmstead walls framing the ruined pasture naturally
+	_add_static_box(sheepfold, Vector3(-4.2, 1.1, -3.5), Vector3(0.75, 2.2, 7.6), mats["stone_moss"])
+	_add_static_box(sheepfold, Vector3(4.2, 0.95, 2.8), Vector3(0.75, 1.9, 6.2), mats["stone_moss"])
+	_add_crates_and_barrels(sheepfold, Vector3(-2.6, 0.0, -2.2), mats, rng)
 
-	# Stage 1 (z = 1.5m): Ruined stone archway introducing Move / Sprint
-	_add_static_box(lane, Vector3(-2.3, 1.9, 1.5), Vector3(0.9, 3.8, 0.9), mats["stone_dark"])
-	_add_static_box(lane, Vector3(2.3, 1.9, 1.5), Vector3(0.9, 3.8, 0.9), mats["stone_dark"])
-	_add_static_box(lane, Vector3(0.0, 3.85, 1.5), Vector3(5.6, 0.72, 1.0), mats["stone_light"])
-	_add_brazier(lane, Vector3(-2.3, 0.0, 0.5), mats, 1.6)
-	_add_brazier(lane, Vector3(2.3, 0.0, 0.5), mats, 1.6)
-	_add_tablet_sign(lane, Vector3(0.0, 4.55, 1.5), "MOVE [WASD / L3]  ·  SPRINT [HOLD SHIFT / B]")
+	# 3. Ruined Coastal Watch-Courtyard Wall at (36, 129) -> Natural 1.34m 3/4-Height Vault!
+	var w2_y := get_terrain_height(36.0, 129.0)
+	var watch_yard := Node3D.new()
+	watch_yard.name = "RuinedWatchCourtyard"
+	watch_yard.position = Vector3(36.0, w2_y, 129.0)
+	watch_yard.rotation.y = trail_yaw
+	zone.add_child(watch_yard)
+	_add_static_box(watch_yard, Vector3(0.0, 0.67, 0.0), Vector3(8.2, 1.34, 0.52), mats["stone_light"])
+	_add_mesh_box(watch_yard, Vector3(0.0, 1.35, 0.0), Vector3(8.22, 0.08, 0.56), mats["stair_stone"])
+	# Crumbling watchtower stump on the west flank of the courtyard
+	_add_static_cylinder(watch_yard, Vector3(-6.2, 3.0, -1.5), 2.2, 2.6, 6.6, 8, mats["stone_dark"])
+	_add_static_box(watch_yard, Vector3(5.6, 1.5, -1.0), Vector3(3.4, 3.2, 3.2), mats["cliff_rock"], Vector3(0.12, 0.4, -0.08))
 
-	# Stage 2 (z = 5.4m): 0.82m Broken Wall -> Jump Obstacle (A / Space)
-	_add_static_box(lane, Vector3(0.0, 0.41, 5.4), Vector3(5.2, 0.82, 0.55), mats["stone_parapet"])
-	_add_tablet_sign(lane, Vector3(0.0, 1.55, 5.4), "JUMP [SPACE / A]")
+	# 4. Storm-Collapsed Archway Boulders at (26, 118) -> Dramatic Narrow Pass (Roll / Sprint through!)
+	var w3_y := get_terrain_height(26.0, 118.0)
+	var rubble_arch := Node3D.new()
+	rubble_arch.name = "CollapsedArchPass"
+	rubble_arch.position = Vector3(26.0, w3_y, 118.0)
+	rubble_arch.rotation.y = trail_yaw
+	zone.add_child(rubble_arch)
+	_add_static_box(rubble_arch, Vector3(-2.4, 1.35, 0.0), Vector3(2.2, 2.8, 1.6), mats["stone_dark"], Vector3(0.0, 0.0, -0.22))
+	_add_static_box(rubble_arch, Vector3(2.4, 1.35, 0.0), Vector3(2.2, 2.8, 1.6), mats["stone_dark"], Vector3(0.0, 0.0, 0.22))
+	_add_static_box(rubble_arch, Vector3(0.0, 2.75, 0.0), Vector3(6.8, 0.85, 1.8), mats["stone_moss"], Vector3(0.0, 0.0, 0.07))
 
-	# Stage 3 (z = 9.4m): 1.34m 3/4-Height Ruin Parapet -> Vault Obstacle (A / Space)
-	_add_static_box(lane, Vector3(0.0, 0.67, 9.4), Vector3(5.2, 1.34, 0.48), mats["stone_light"])
-	_add_mesh_box(lane, Vector3(0.0, 1.35, 9.4), Vector3(5.22, 0.08, 0.52), mats["stair_stone"])
-	_add_tablet_sign(lane, Vector3(0.0, 2.05, 9.4), "VAULT 3/4 WALL [SPACE / A]")
-
-	# Stage 4 (z = 13.4m): Fallen Ruin Pillars Roll-Through Gap (Tap Shift / B)
-	_add_static_box(lane, Vector3(-1.85, 1.15, 13.4), Vector3(1.5, 2.3, 0.9), mats["stone_dark"], Vector3(0.0, 0.0, -0.18))
-	_add_static_box(lane, Vector3(1.85, 1.15, 13.4), Vector3(1.5, 2.3, 0.9), mats["stone_dark"], Vector3(0.0, 0.0, 0.18))
-	_add_static_box(lane, Vector3(0.0, 2.45, 13.4), Vector3(5.4, 0.75, 1.0), mats["stone_moss"], Vector3(0.0, 0.0, 0.06))
-	_add_tablet_sign(lane, Vector3(0.0, 3.25, 13.4), "ROLL THROUGH DANGER [TAP SHIFT / B]")
-
-	# Stage 5 (z = 18.2m): 1.44m Ruined Stone Crouch Tunnel (L3 / C) emerging right at Bridgehead A
+	# 5. Ancient Collapsed Bridge-Watch Undercroft / Culvert (1.44m Crouch Clearance) at (18, 110)
+	var w4_y := get_terrain_height(18.0, 110.0)
+	var undercroft := Node3D.new()
+	undercroft.name = "BridgeWatchUndercroft"
+	undercroft.position = Vector3(18.0, w4_y, 110.0)
+	undercroft.rotation.y = trail_yaw
+	zone.add_child(undercroft)
 	var tunnel := CROUCH_TUNNEL_SCENE.instantiate()
 	tunnel.name = "OnboardingCrouchTunnel"
-	tunnel.position = Vector3(0.0, 0.0, 18.2)
 	tunnel.set("clearance_height", 1.44)
-	tunnel.set("opening_width", 2.8)
-	tunnel.set("tunnel_length", 4.4)
-	tunnel.set("total_height", 2.95)
-	tunnel.set("wall_color", Color(0.58, 0.60, 0.54))
-	tunnel.set("lintel_color", Color(0.76, 0.68, 0.52))
-	lane.add_child(tunnel)
-	_add_tablet_sign(lane, Vector3(0.0, 3.45, 16.0), "CROUCH UNDER RUIN [C / L3]")
+	tunnel.set("opening_width", 3.0)
+	tunnel.set("tunnel_length", 5.2)
+	tunnel.set("total_height", 3.2)
+	tunnel.set("wall_color", Color(0.54, 0.56, 0.50))
+	tunnel.set("lintel_color", Color(0.72, 0.66, 0.54))
+	undercroft.add_child(tunnel)
+	# Dress the top & flanks of the undercroft with mossy cliff boulders & crumbled parapet so it looks 100% ancient!
+	_add_static_box(undercroft, Vector3(-4.2, 2.0, 0.0), Vector3(4.5, 4.4, 6.2), mats["cliff_rock"], Vector3(0.08, 0.25, -0.10))
+	_add_static_box(undercroft, Vector3(4.2, 1.9, 0.0), Vector3(4.5, 4.2, 6.2), mats["cliff_rock"], Vector3(-0.06, -0.20, 0.08))
+	_add_mesh_box(undercroft, Vector3(0.0, 3.6, 0.0), Vector3(5.6, 1.2, 5.4), mats["stone_moss"], Vector3(0.04, 0.05, -0.05))
+	_add_brazier(undercroft, Vector3(-2.4, 0.0, -3.4), mats, 1.8)
+	_add_brazier(undercroft, Vector3(2.4, 0.0, 3.6), mats, 1.8)
 
 
 # ---------------------------------------------------------------------------
-# BRIDGE 2 -> 3 (Starter Islet NW -> Main Yves Isle SE across misty sea strait)
+# BRIDGE 2 -> 3 — ANCIENT 48m COASTAL VIADUCT BRIDGE ACROSS MISTY SEA STRAIT
 # ---------------------------------------------------------------------------
 
 func _build_bridge_2_to_3(parent: Node3D, mats: Dictionary) -> void:
-	var start_pos := Vector3(11.0, 3.0, 38.5)
-	var end_pos := Vector3(-1.0, 3.0, 26.5)
-	_build_arched_stone_bridge(parent, "Bridge_StarterToYves", start_pos, end_pos, 4.4, 2, mats)
+	_build_arched_stone_bridge(
+		parent,
+		"Bridge_StarterToYves",
+		Vector3(10.0, 6.0, 102.0),
+		Vector3(-24.0, 6.0, 68.0),
+		5.0,
+		4,
+		mats
+	)
 
 
 # ---------------------------------------------------------------------------
-# POINT 3 — RUINED HAMLET, GOTHIC CHAPEL, PILLAR HALLWAY & BRAZIER STAIRWAY
+# POINT 3 — RUINED COASTAL HAMLET, GOTHIC CHAPEL, COLONNADE & BRAZIER STAIRS
 # ---------------------------------------------------------------------------
 
 func _build_point3_ruined_hamlet(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
@@ -859,93 +1076,123 @@ func _build_point3_ruined_hamlet(parent: Node3D, rng: RandomNumberGenerator, mat
 	zone.name = "Point3_RuinedHamlet"
 	parent.add_child(zone)
 
-	# 1. Weathered Hamlet Cottage (DarkFantasyHouse) on west side of Point 3 clearing
+	# 1. Small weathered landing cove dock & crates beside SE bridge landing
+	var cove_lamp := LAMP_POST_SCENE.instantiate()
+	cove_lamp.position = Vector3(-29.0, get_terrain_height(-29.0, 62.0), 62.0)
+	zone.add_child(cove_lamp)
+	_add_crates_and_barrels(zone, Vector3(-21.0, get_terrain_height(-21.0, 62.0), 62.0), mats, rng)
+
+	# 2. Weathered Valley Hamlet (spread naturally across 65m of meadow — NOT jammed together!)
 	var cottage := HOUSE_SCENE.instantiate()
 	cottage.name = "YvesHamletHouse"
-	cottage.position = Vector3(-20.0, 3.0, 14.5)
-	cottage.rotation.y = PI * 0.5 # Front porch faces +X toward hamlet road
+	cottage.position = Vector3(-65.0, 8.0, 34.0)
+	cottage.rotation.y = PI * 0.5 # Front porch opens east toward meadow road
 	zone.add_child(cottage)
 
-	# 2. Ruined Stone Cottage Shell north of the cottage
-	var shell := Node3D.new()
-	shell.name = "RuinedCottageShell"
-	shell.position = Vector3(-16.0, 3.0, 5.5)
-	shell.rotation.y = deg_to_rad(14.0)
-	zone.add_child(shell)
-	_add_static_box(shell, Vector3(-2.6, 1.55, 0.0), Vector3(0.55, 3.1, 5.2), mats["stone_moss"])
-	_add_static_box(shell, Vector3(0.0, 1.75, -2.5), Vector3(5.6, 3.5, 0.55), mats["stone_dark"])
-	_add_static_box(shell, Vector3(2.6, 1.10, -0.8), Vector3(0.55, 2.2, 3.4), mats["stone_parapet"])
-	_add_static_box(shell, Vector3(-1.2, 0.85, 2.5), Vector3(2.8, 1.7, 0.55), mats["stone_moss"])
-	# Fallen timber roof rafter
-	_add_static_box(shell, Vector3(-0.6, 2.6, -1.0), Vector3(5.8, 0.24, 0.28), mats["wood_dark"], Vector3(0.0, 0.12, -0.26))
-	_add_crates_and_barrels(shell, Vector3(1.2, 0.0, 1.2), mats, rng)
+	_build_ruined_cottage_shell(zone, "RuinedCottage_South", Vector3(-48.0, 8.0, 44.0), deg_to_rad(-22.0), mats, rng)
+	_build_ruined_cottage_shell(zone, "RuinedCottage_North", Vector3(-54.0, 8.4, 16.0), deg_to_rad(18.0), mats, rng)
 
-	# 3. Iconic Broken Gothic Chapel & Stepped Belltower (Reference Images 1, 3, 5, 6, 7!)
-	_build_gothic_chapel(zone, Vector3(2.5, 3.0, 11.5), deg_to_rad(-95.0), mats)
+	# Low weathered dry-stone pasture walls framing the valley hamlet organically
+	for wp in [
+		{"p": Vector2(-56.0, 46.0), "len": 11.0, "rot": 0.35},
+		{"p": Vector2(-40.0, 48.0), "len": 9.5, "rot": -0.45},
+		{"p": Vector2(-62.0, 22.0), "len": 12.0, "rot": 0.15},
+		{"p": Vector2(-36.0, 34.0), "len": 8.5, "rot": 1.15},
+	]:
+		var pos2: Vector2 = wp["p"]
+		var wy := get_terrain_height(pos2.x, pos2.y)
+		_add_static_box(zone, Vector3(pos2.x, wy + 0.45, pos2.y), Vector3(float(wp["len"]), 1.05, 0.72), mats["stone_parapet"], Vector3(0.0, float(wp["rot"]), 0.0))
 
-	# 4. Stone Pillar Colonnade / Ruined Hallway guiding the player from Hamlet Plaza up to the Stairs
-	var hall := Node3D.new()
-	hall.name = "RuinedPillarHallway"
-	hall.position = Vector3(-6.8, 3.0, 11.0)
-	zone.add_child(hall)
-	for pi in range(5):
-		var pz := -float(pi) * 2.45
-		var lh := 4.8 - float(pi % 2) * 0.7
-		var rh := 4.4 + float((pi + 1) % 2) * 0.9
-		_add_static_box(hall, Vector3(-3.0, lh * 0.5, pz), Vector3(0.95, lh, 0.95), mats["stone_light"])
-		_add_static_box(hall, Vector3(3.0, rh * 0.5, pz), Vector3(0.95, rh, 0.95), mats["stone_light"])
-		# Occasional intact lintel arch spanning overhead
-		if pi == 0 or pi == 3:
-			_add_static_box(hall, Vector3(0.0, minf(lh, rh) + 0.45, pz), Vector3(7.1, 0.85, 1.05), mats["stone_parapet"])
-			_add_mesh_box(hall, Vector3(0.0, minf(lh, rh) + 0.45, pz + 0.55), Vector3(6.4, 0.58, 0.08), mats["gothic_frieze"])
-		# Broken side stone dwarf walls between columns
-		if pi < 4:
-			_add_static_box(hall, Vector3(-3.0, 0.52, pz - 1.2), Vector3(0.45, 1.04, 1.6), mats["stone_moss"])
-			if pi != 1:
-				_add_static_box(hall, Vector3(3.0, 0.48, pz - 1.2), Vector3(0.45, 0.96, 1.6), mats["stone_moss"])
+	var lamp_h := LAMP_POST_SCENE.instantiate()
+	lamp_h.position = Vector3(-53.5, 8.0, 35.0)
+	zone.add_child(lamp_h)
 
-	_add_crates_and_barrels(zone, Vector3(-3.2, 3.0, 16.5), mats, rng)
-	_add_crates_and_barrels(zone, Vector3(-11.2, 3.0, 11.2), mats, rng)
+	# 3. Iconic Broken Gothic Chapel & Stepped Belltower on the Eastern Coastal Knoll (-16, 10.5, 24)
+	_build_gothic_chapel(zone, Vector3(-16.0, 10.5, 24.0), deg_to_rad(-98.0), mats)
 
-	var lamp_p3 := LAMP_POST_SCENE.instantiate()
-	lamp_p3.position = Vector3(-12.2, 3.0, 16.2)
-	lamp_p3.rotation.y = deg_to_rad(35.0)
-	zone.add_child(lamp_p3)
+	# 4. Ancient Ruined Pillar Colonnade ascending the hillside (-44, 12) -> (-35, -13)
+	var col_root := Node3D.new()
+	col_root.name = "RuinedPillarColonnade"
+	zone.add_child(col_root)
+	var col_a := Vector2(-44.0, 12.0)
+	var col_b := Vector2(-35.0, -12.0)
+	var col_dir2 := (col_b - col_a).normalized()
+	var col_perp := Vector2(-col_dir2.y, col_dir2.x)
+	var col_yaw := atan2(col_dir2.x, col_dir2.y)
+	for pi in range(7):
+		var t := float(pi) / 6.0
+		var cp := col_a.lerp(col_b, t)
+		var lpos := cp + col_perp * 3.8
+		var rpos := cp - col_perp * 3.8
+		var ly := get_terrain_height(lpos.x, lpos.y)
+		var ry := get_terrain_height(rpos.x, rpos.y)
+		var lh := 5.6 - float(pi % 2) * 0.9
+		var rh := 5.0 + float((pi + 1) % 2) * 1.1
+		_add_static_box(col_root, Vector3(lpos.x, ly + lh * 0.5 - 0.3, lpos.y), Vector3(1.1, lh, 1.1), mats["stone_light"], Vector3(0.0, col_yaw, 0.0))
+		_add_static_box(col_root, Vector3(rpos.x, ry + rh * 0.5 - 0.3, rpos.y), Vector3(1.1, rh, 1.1), mats["stone_light"], Vector3(0.0, col_yaw, 0.0))
+		if pi == 1 or pi == 4:
+			var mid_y := minf(ly + lh, ry + rh)
+			_add_static_box(col_root, Vector3(cp.x, mid_y + 0.3, cp.y), Vector3(9.2, 0.95, 1.2), mats["stone_parapet"], Vector3(0.0, col_yaw, 0.0))
 
-	# 5. Grand Weathered Stone Stairway + Flanking Braziers ascending Point 3 (Y=3.0) -> Point 4 (Y=7.0) (Image 8!)
+	# 5. Grand Weathered Stone Stairway + Flanking Braziers ascending (-34, 15.0, -16) -> (-32, 22.0, -34)
+	var stair_start := Vector3(-34.0, 15.0, -16.0)
+	var stair_end := Vector3(-32.0, 22.0, -34.0)
+	var s_delta := stair_end - stair_start
+	var s_horiz := Vector2(s_delta.x, s_delta.z).length()
+	var s_yaw := atan2(s_delta.x, s_delta.z)
 	var stairs := Node3D.new()
 	stairs.name = "HilltopBrazierStairs"
-	stairs.position = Vector3(-6.0, 3.0, 0.0)
+	stairs.position = stair_start
+	stairs.rotation.y = s_yaw
 	zone.add_child(stairs)
-	var step_count := 13
-	for si in range(step_count):
-		var sy := (float(si) + 0.5) * (4.0 / float(step_count))
-		var sz := -float(si) * 0.76
-		_add_static_box(stairs, Vector3(0.0, sy - 0.16, sz), Vector3(4.4, 0.34, 0.86), mats["stair_stone"])
-	# Sloped crumbling flanking stone parapets
-	_add_static_box(stairs, Vector3(-2.45, 2.3, -4.6), Vector3(0.62, 2.8, 10.6), mats["stone_parapet"], Vector3(0.38, 0.0, 0.0))
-	_add_static_box(stairs, Vector3(2.45, 2.3, -4.6), Vector3(0.62, 2.8, 10.6), mats["stone_parapet"], Vector3(0.38, 0.0, 0.0))
-	_add_brazier(stairs, Vector3(-2.5, 0.0, 0.8), mats, 2.2)
-	_add_brazier(stairs, Vector3(2.5, 0.0, 0.8), mats, 2.2)
-	_add_brazier(stairs, Vector3(-2.5, 4.0, -9.8), mats, 2.2)
-	_add_brazier(stairs, Vector3(2.5, 4.0, -9.8), mats, 2.2)
-	_add_crates_and_barrels(stairs, Vector3(-3.8, 0.0, 1.4), mats, rng)
 
-	# 6. Runtime Enemies & Optional Chapel Treasure Chest
+	var step_count := 24
+	for si in range(step_count):
+		var frac := (float(si) + 0.5) / float(step_count)
+		var sy := frac * s_delta.y
+		var sz := frac * s_horiz
+		_add_static_box(stairs, Vector3(0.0, sy - 0.16, sz), Vector3(5.2, 0.36, (s_horiz / float(step_count)) + 0.14), mats["stair_stone"])
+	var pitch_ang := atan2(s_delta.y, s_horiz)
+	_add_static_box(stairs, Vector3(-2.9, s_delta.y * 0.5 + 0.6, s_horiz * 0.5), Vector3(0.75, 2.8, s_delta.length() + 1.4), mats["stone_parapet"], Vector3(-pitch_ang, 0.0, 0.0))
+	_add_static_box(stairs, Vector3(2.9, s_delta.y * 0.5 + 0.6, s_horiz * 0.5), Vector3(0.75, 2.8, s_delta.length() + 1.4), mats["stone_parapet"], Vector3(-pitch_ang, 0.0, 0.0))
+	_add_brazier(stairs, Vector3(-2.9, 0.0, -0.8), mats, 2.2)
+	_add_brazier(stairs, Vector3(2.9, 0.0, -0.8), mats, 2.2)
+	_add_brazier(stairs, Vector3(-2.9, s_delta.y, s_horiz + 0.8), mats, 2.2)
+	_add_brazier(stairs, Vector3(2.9, s_delta.y, s_horiz + 0.8), mats, 2.2)
+	_add_crates_and_barrels(stairs, Vector3(-4.4, 0.0, -1.6), mats, rng)
+
+	# 6. Runtime Enemies & Chapel Chest
 	if not Engine.is_editor_hint():
 		var chest := TREASURE_CHEST_SCENE.instantiate()
 		chest.name = "ChapelTreasureChest"
-		chest.position = Vector3(4.4, 3.0, 11.5)
-		chest.rotation.y = deg_to_rad(-90.0)
+		chest.position = Vector3(-13.8, 10.5, 24.0)
+		chest.rotation.y = deg_to_rad(-95.0)
 		chest.set("loot_name", "Yves Chapel Relic")
 		chest.set("loot_item_id", "iron_relic")
 		chest.set("bonus_coins", 85)
 		chest.set("bonus_withershards", 45)
 		zone.add_child(chest)
 
-		_spawn_skeleton(zone, "HamletSkeleton_1", Vector3(-8.5, 3.1, 15.5), deg_to_rad(140.0), 70.0, 11.0)
-		_spawn_skeleton(zone, "HamletSkeleton_2", Vector3(-2.5, 3.1, 10.8), deg_to_rad(-120.0), 75.0, 12.0)
-		_spawn_skeleton(zone, "HallwaySkeleton_3", Vector3(-6.8, 3.1, 4.2), deg_to_rad(180.0), 80.0, 13.0)
+		_spawn_skeleton(zone, "HamletSkeleton_1", Vector3(-46.0, 8.1, 36.0), deg_to_rad(135.0), 70.0, 11.0)
+		_spawn_skeleton(zone, "HamletSkeleton_2", Vector3(-24.0, get_terrain_height(-24.0, 25.0) + 0.1, 25.0), deg_to_rad(-110.0), 75.0, 12.0)
+		_spawn_skeleton(zone, "HamletSkeleton_3", Vector3(-42.0, get_terrain_height(-42.0, 8.0) + 0.1, 8.0), deg_to_rad(175.0), 80.0, 13.0)
+		_spawn_skeleton(zone, "ColonnadeSkeleton_4", Vector3(-36.5, get_terrain_height(-36.5, -8.0) + 0.1, -8.0), deg_to_rad(165.0), 85.0, 13.0)
+
+
+func _build_ruined_cottage_shell(parent: Node3D, node_name: String, pos: Vector3, yaw: float, mats: Dictionary, rng: RandomNumberGenerator) -> void:
+	var shell := Node3D.new()
+	shell.name = node_name
+	shell.position = pos
+	shell.rotation.y = yaw
+	parent.add_child(shell)
+	_add_static_box(shell, Vector3(-3.0, 1.65, 0.0), Vector3(0.60, 3.4, 6.0), mats["stone_moss"])
+	_add_static_box(shell, Vector3(0.0, 2.0, -2.9), Vector3(6.4, 4.1, 0.60), mats["stone_dark"])
+	# Broken stone chimney stub
+	_add_static_box(shell, Vector3(-1.8, 3.4, -3.1), Vector3(1.5, 5.2, 1.4), mats["stone_light"])
+	_add_static_box(shell, Vector3(3.0, 1.15, -0.9), Vector3(0.60, 2.4, 4.0), mats["stone_parapet"])
+	_add_static_box(shell, Vector3(-1.3, 0.90, 2.9), Vector3(3.4, 1.9, 0.60), mats["stone_moss"])
+	_add_static_box(shell, Vector3(-0.6, 2.8, -1.1), Vector3(6.6, 0.26, 0.30), mats["wood_dark"], Vector3(0.0, 0.14, -0.26))
+	_add_crates_and_barrels(shell, Vector3(1.4, 0.0, 1.4), mats, rng)
 
 
 func _build_gothic_chapel(parent: Node3D, pos: Vector3, yaw: float, mats: Dictionary) -> void:
@@ -955,87 +1202,77 @@ func _build_gothic_chapel(parent: Node3D, pos: Vector3, yaw: float, mats: Dictio
 	chapel.rotation.y = yaw
 	parent.add_child(chapel)
 
-	# Raised ruined nave floor slab
-	_add_static_box(chapel, Vector3(0.0, 0.12, 0.0), Vector3(7.4, 0.24, 11.0), mats["flagstone"])
+	_add_static_box(chapel, Vector3(0.0, 0.14, 0.0), Vector3(8.6, 0.38, 13.0), mats["flagstone"])
 
-	# Stepped Belltower Spire rising ~14.5m on the front-north side (Limgrave Church of Elleh silhouette!)
-	_add_static_box(chapel, Vector3(-2.4, 3.2, -3.6), Vector3(3.2, 6.4, 3.2), mats["stone_dark"])
-	_add_static_box(chapel, Vector3(-2.4, 8.0, -3.6), Vector3(2.4, 3.4, 2.4), mats["stone_light"])
-	_add_static_box(chapel, Vector3(-2.4, 11.0, -3.6), Vector3(1.6, 2.8, 1.6), mats["stone_moss"])
-	# Pointed broken belltower spire tip
+	# Stepped Belltower Spire rising ~18m above the coastal bluff (Church of Elleh silhouette!)
+	_add_static_box(chapel, Vector3(-2.8, 4.0, -4.4), Vector3(3.8, 8.0, 3.8), mats["stone_dark"])
+	_add_static_box(chapel, Vector3(-2.8, 9.8, -4.4), Vector3(2.8, 4.2, 2.8), mats["stone_light"])
+	_add_static_box(chapel, Vector3(-2.8, 13.6, -4.4), Vector3(1.9, 3.6, 1.9), mats["stone_moss"])
 	var spire := MeshInstance3D.new()
 	var scyl := CylinderMesh.new()
-	scyl.top_radius = 0.06
-	scyl.bottom_radius = 0.95
-	scyl.height = 3.2
+	scyl.top_radius = 0.08
+	scyl.bottom_radius = 1.15
+	scyl.height = 4.2
 	scyl.radial_segments = 4
 	spire.mesh = scyl
 	spire.material_override = mats["stone_dark"]
-	spire.position = Vector3(-2.4, 13.8, -3.6)
+	spire.position = Vector3(-2.8, 17.2, -4.4)
 	spire.rotation.y = PI * 0.25
 	chapel.add_child(spire)
 
-	# Pointed Gothic Nave Side Arches (3 bays on East & West flanks)
-	for side in [-3.1, 3.1]:
+	for side: float in [-3.6, 3.6]:
 		for bi in range(4):
-			var bz := -4.2 + float(bi) * 2.8
-			var ph := 4.4 if bi < 3 else 3.2
-			_add_static_box(chapel, Vector3(side, ph * 0.5, bz), Vector3(0.75, ph, 0.75), mats["stone_light"])
+			var bz := -5.0 + float(bi) * 3.3
+			var ph := 5.2 if bi < 3 else 3.8
+			_add_static_box(chapel, Vector3(side, ph * 0.5, bz), Vector3(0.85, ph, 0.85), mats["stone_light"])
 			if bi < 3:
-				# Pointed arch voussoirs between bays
-				_add_static_box(chapel, Vector3(side, 4.4, bz + 0.8), Vector3(0.68, 1.35, 1.1), mats["stone_dark"], Vector3(0.45, 0.0, 0.0))
-				_add_static_box(chapel, Vector3(side, 4.4, bz + 2.0), Vector3(0.68, 1.35, 1.1), mats["stone_dark"], Vector3(-0.45, 0.0, 0.0))
+				_add_static_box(chapel, Vector3(side, 5.2, bz + 0.95), Vector3(0.76, 1.55, 1.3), mats["stone_dark"], Vector3(0.45, 0.0, 0.0))
+				_add_static_box(chapel, Vector3(side, 5.2, bz + 2.35), Vector3(0.76, 1.55, 1.3), mats["stone_dark"], Vector3(-0.45, 0.0, 0.0))
 
-	# Broken Front Entrance Portal & Apse Back Wall
-	_add_static_box(chapel, Vector3(0.0, 4.6, -4.6), Vector3(6.8, 0.9, 0.8), mats["stone_light"])
-	_add_mesh_box(chapel, Vector3(0.0, 4.6, -5.04), Vector3(6.0, 0.64, 0.08), mats["gothic_frieze"])
-	_add_static_box(chapel, Vector3(0.0, 2.2, 4.8), Vector3(6.8, 4.4, 0.8), mats["stone_dark"])
-	_add_mesh_box(chapel, Vector3(0.0, 2.5, 4.36), Vector3(1.6, 1.8, 0.08), mats["crypt_skull"])
-
-	# Warm chapel sanctuary fire
-	_add_brazier(chapel, Vector3(0.0, 0.24, 2.2), mats, 2.2)
+	_add_static_box(chapel, Vector3(0.0, 5.4, -5.5), Vector3(8.0, 1.1, 0.9), mats["stone_light"])
+	_add_mesh_box(chapel, Vector3(0.0, 5.4, -5.98), Vector3(7.0, 0.72, 0.08), mats["gothic_frieze"])
+	_add_static_box(chapel, Vector3(0.0, 2.6, 5.8), Vector3(8.0, 5.2, 0.9), mats["stone_dark"])
+	_add_mesh_box(chapel, Vector3(0.0, 2.9, 5.30), Vector3(1.9, 2.1, 0.08), mats["crypt_skull"])
+	_add_brazier(chapel, Vector3(0.0, 0.34, 2.6), mats, 2.4)
 
 
 # ---------------------------------------------------------------------------
-# POINT 4 — HILLTOP CROSSROADS, SOUL SHRINE & GUIDE STORY NPC (Vaelen)
+# POINT 4 — HIGHLAND RIDGE CROSSROADS, SOUL SHRINE & GUIDE STORY NPC (Vaelen)
 # ---------------------------------------------------------------------------
 
 func _build_point4_hilltop_and_npc(parent: Node3D, mats: Dictionary) -> void:
 	var zone := Node3D.new()
 	zone.name = "Point4_HilltopCrossroads"
-	zone.position = Vector3(-6.0, 7.0, -16.0)
+	zone.position = Vector3(-32.0, 22.0, -48.0)
 	parent.add_child(zone)
 
-	# Low weathered stone overlook parapet along the southern & eastern terrace rim
-	_add_static_box(zone, Vector3(4.8, 0.55, 5.6), Vector3(5.8, 1.1, 0.65), mats["stone_parapet"], Vector3(0.0, -0.35, 0.0))
-	_add_static_box(zone, Vector3(8.2, 0.62, 0.8), Vector3(0.65, 1.24, 6.2), mats["stone_moss"], Vector3(0.0, 0.15, 0.0))
-	# Waystone signpost marking West -> Dungeon and NE -> Sealed Mainland Bridge
-	_add_static_box(zone, Vector3(-0.6, 1.35, -3.2), Vector3(0.32, 2.7, 0.32), mats["wood_dark"])
-	_add_mesh_box(zone, Vector3(-1.3, 2.35, -3.2), Vector3(1.4, 0.26, 0.10), mats["wood_planks"])
-	_add_mesh_box(zone, Vector3(0.1, 1.95, -3.2), Vector3(1.4, 0.26, 0.10), mats["wood_planks"], Vector3(0.0, -0.55, 0.0))
-	_add_tablet_sign(zone, Vector3(-0.6, 3.05, -3.2), "WEST: CLIFF DUNGEON  |  NORTHEAST: SACRED BRIDGE")
+	# Weathered stone overlook bastion walls along the ridge edge
+	_add_static_box(zone, Vector3(8.5, 0.65, 8.2), Vector3(9.5, 1.3, 0.8), mats["stone_parapet"], Vector3(0.0, -0.35, 0.0))
+	_add_static_box(zone, Vector3(13.0, 0.70, 0.5), Vector3(0.8, 1.4, 9.5), mats["stone_moss"], Vector3(0.0, 0.12, 0.0))
+	# Weathered timber crossroads signpost (purely physical, no arcade text clutter)
+	_add_static_box(zone, Vector3(-1.5, 1.55, -4.5), Vector3(0.36, 3.1, 0.36), mats["wood_dark"])
+	_add_mesh_box(zone, Vector3(-2.3, 2.65, -4.5), Vector3(1.6, 0.28, 0.10), mats["wood_planks"])
+	_add_mesh_box(zone, Vector3(-0.7, 2.20, -4.5), Vector3(1.6, 0.28, 0.10), mats["wood_planks"], Vector3(0.0, -0.62, 0.0))
 
-	# Second Soul Shrine on the hilltop overlook
 	var shrine := SOUL_SHRINE_SCENE.instantiate()
 	shrine.name = "Point4_HilltopShrine"
-	shrine.position = Vector3(4.5, 0.0, 1.2)
+	shrine.position = Vector3(8.8, 0.0, 3.5)
 	shrine.rotation.y = deg_to_rad(-125.0)
 	zone.add_child(shrine)
 
 	var bench := BENCH_SCENE.instantiate()
-	bench.position = Vector3(2.8, 0.0, 3.8)
+	bench.position = Vector3(6.2, 0.0, 6.8)
 	bench.rotation.y = deg_to_rad(-28.0)
 	zone.add_child(bench)
 
 	var lamp := LAMP_POST_SCENE.instantiate()
-	lamp.position = Vector3(-4.2, 0.0, 3.2)
+	lamp.position = Vector3(-6.2, 0.0, 4.5)
 	zone.add_child(lamp)
 
-	# Guide Story NPC (Vaelen) explaining Yves Isles, the sealed mainland bridge & the stolen dungeon key
 	if not Engine.is_editor_hint():
 		var npc := NPC_STORY_SCENE.instantiate()
 		npc.name = "GuideNPC_Vaelen"
-		npc.position = Vector3(-3.4, 0.1, 0.8)
+		npc.position = Vector3(-4.2, 0.1, 1.2)
 		npc.rotation.y = deg_to_rad(30.0)
 		npc.set("npc_name", "Vaelen the Warden")
 		npc.set("is_dedicated_npc", true)
@@ -1048,7 +1285,7 @@ func _build_point4_hilltop_and_npc(parent: Node3D, mats: Dictionary) -> void:
 func _build_guide_npc_dialogue() -> Dictionary:
 	return {
 		"start": {
-			"text": "Still breathing after the Wither Storm? You rose from the Awakening Altar on the southern rock, didn't you? Few ever cross that mist alive.",
+			"text": "Still breathing after the Wither Storm? You rose from the Awakening Altar on the southern headland, didn't you? Few ever cross that mist alive.",
 			"choices": [
 				{"text": "Where am I? What is this island?", "next": "about_yves"},
 				{"text": "How do I cross over to the mainland?", "next": "about_bridge"},
@@ -1057,7 +1294,7 @@ func _build_guide_npc_dialogue() -> Dictionary:
 			]
 		},
 		"about_yves": {
-			"text": "You stand on Yves Isles — a sacred, storm-shrouded threshold off the coast of Hearthshore. Mainlanders whisper that these ruins are cursed, so they sealed the Great Bridge and left the dead to wander.",
+			"text": "You stand on Yves Isles — a sacred, storm-shrouded archipelago off the coast of Hearthshore. Mainlanders whisper that these mountains are cursed, so they sealed the Great Bridge and left the dead to wander.",
 			"choices": [
 				{"text": "How do I unseal the bridge?", "next": "about_bridge"},
 				{"text": "Let's talk about something else.", "next": "start"},
@@ -1065,15 +1302,15 @@ func _build_guide_npc_dialogue() -> Dictionary:
 			]
 		},
 		"about_bridge": {
-			"text": "Follow the ridge northeast and you'll find the Sacred Bridge Gate — locked tight by mainland wards. Its Sacred Bridge Key was dragged west into the Cliffside Dungeon by a massive stone-and-shard beast.",
+			"text": "Follow the cliff ridge northeast and you'll reach the Sacred Bridge Gate — locked tight by mainland wards. Its Sacred Bridge Key was dragged west into the mountain dungeon beneath the ruined citadel by a stone-and-shard colossus.",
 			"choices": [
-				{"text": "Tell me about the Cliffside Dungeon.", "next": "about_dungeon"},
+				{"text": "Tell me about the mountain dungeon.", "next": "about_dungeon"},
 				{"text": "Back to other questions.", "next": "start"},
 				{"text": "I'll claim that key.", "next": ""}
 			]
 		},
 		"about_dungeon": {
-			"text": "Enter the twin-towered gatehouse directly west of here. Pull the crypt lever to raise the inner portcullis, then face the Shard Golem in the shattered dome. Watch its high sweeping spin — crouch low or roll clean through it!",
+			"text": "Enter the twin-towered gatehouse carved into the cliff directly west of here. Pull the crypt lever to raise the inner portcullis, then face the Shard Golem in the shattered dome. Watch its high sweeping spin — crouch low or roll clean through it!",
 			"choices": [
 				{"text": "And once I have the key?", "next": "after_key"},
 				{"text": "Let's go back.", "next": "start"},
@@ -1081,13 +1318,13 @@ func _build_guide_npc_dialogue() -> Dictionary:
 			]
 		},
 		"after_key": {
-			"text": "A northern shortcut gate opens right out of the boss chamber back toward the northeast ridge. Unlock the Sacred Bridge Gate and cross into Hearthshore Coast — your true journey across Witherfeld begins there.",
+			"text": "An eastern mountain shortcut opens right out of the boss chamber onto the northern cliff trail straight to the Sacred Bridge. Unlock the gate and cross into Hearthshore Coast — your true journey across Witherfeld begins there.",
 			"choices": [
 				{"text": "Thank you, Warden.", "next": ""}
 			]
 		},
 		"about_origin": {
-			"text": "Your name and past were swallowed by the storm, wanderer. Yet the shattered Withershards answered your call, and the Soul Shrines burn bright for you alone. Answers wait beyond Hearthshore, not on this rock.",
+			"text": "Your name and past were swallowed by the storm, wanderer. Yet the shattered Withershards answered your call, and the Soul Shrines burn bright for you alone. Answers wait beyond Hearthshore, not on these rocks.",
 			"choices": [
 				{"text": "Then I need to reach Hearthshore.", "next": "about_bridge"},
 				{"text": "I'll find the truth myself.", "next": ""}
@@ -1097,7 +1334,7 @@ func _build_guide_npc_dialogue() -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
-# POINT 5 — TWIN-TOWERED CLIFFSIDE GATEHOUSE & SUBTERRANEAN CRYPT DUNGEON
+# POINT 5 — TWIN-TOWERED CLIFFSIDE GATEHOUSE, DEEP MOUNTAIN CRYPT & GOTHIC CITADEL
 # ---------------------------------------------------------------------------
 
 func _build_point5_dungeon(parent: Node3D, mats: Dictionary) -> void:
@@ -1105,119 +1342,129 @@ func _build_point5_dungeon(parent: Node3D, mats: Dictionary) -> void:
 	zone.name = "Point5_CliffsideDungeon"
 	parent.add_child(zone)
 
-	# 1. Iconic Twin-Towered Cliffside Gatehouse carved into dark rock (Reference Image 2!) at (-20, 7.0, -16)
+	# 1. Ruined Approach Battlements lining the 50m highland road from Point 4 -> Cliff Gatehouse
+	for bx: float in [-50.0, -64.0]:
+		_add_static_box(zone, Vector3(bx, 22.8, -54.0), Vector3(7.0, 2.2, 1.1), mats["stone_moss"], Vector3(0.0, 0.12, 0.0))
+		_add_static_box(zone, Vector3(bx + 3.0, 22.7, -42.0), Vector3(6.5, 2.0, 1.1), mats["stone_parapet"], Vector3(0.0, -0.10, 0.0))
+
+	# 2. Monumental Twin-Towered Cliffside Gatehouse carved into the mountain face at (-82, 22.0, -48)
 	var gatehouse := Node3D.new()
 	gatehouse.name = "TwinTowerCliffGatehouse"
-	gatehouse.position = Vector3(-20.0, 7.0, -16.0)
+	gatehouse.position = Vector3(-82.0, 22.0, -48.0)
 	zone.add_child(gatehouse)
 
-	# Flanking square stone bastions with crenellations
-	for side_z in [-4.2, 4.2]:
-		_add_static_box(gatehouse, Vector3(0.0, 6.8, side_z), Vector3(4.0, 14.2, 3.8), mats["stone_dark"])
-		_add_static_box(gatehouse, Vector3(0.0, 14.1, side_z), Vector3(4.4, 0.7, 4.2), mats["stone_light"])
-		for cx in [-1.6, 0.0, 1.6]:
-			_add_static_box(gatehouse, Vector3(cx, 14.9, side_z - 1.6), Vector3(0.85, 0.95, 0.65), mats["stone_light"])
-			_add_static_box(gatehouse, Vector3(cx, 14.9, side_z + 1.6), Vector3(0.85, 0.95, 0.65), mats["stone_light"])
-	# Tall pointed gothic archway span between twin towers (clear opening width 4.6m, height 4.8m!)
-	_add_static_box(gatehouse, Vector3(0.0, 7.6, 0.0), Vector3(4.0, 5.2, 4.8), mats["stone_light"])
-	_add_mesh_box(gatehouse, Vector3(2.05, 5.6, 0.0), Vector3(0.12, 1.1, 4.6), mats["gothic_frieze"])
-	_add_static_box(gatehouse, Vector3(0.0, 4.6, -1.7), Vector3(3.8, 1.5, 1.2), mats["stone_dark"], Vector3(0.42, 0.0, 0.0))
-	_add_static_box(gatehouse, Vector3(0.0, 4.6, 1.7), Vector3(3.8, 1.5, 1.2), mats["stone_dark"], Vector3(-0.42, 0.0, 0.0))
-	# Sheer rocky cliff buttresses anchoring gatehouse seamlessly into the mountain flank
-	_add_static_box(gatehouse, Vector3(-1.5, 4.5, -10.5), Vector3(8.5, 15.0, 9.8), mats["cliff_rock"], Vector3(0.08, 0.14, 0.05))
-	_add_static_box(gatehouse, Vector3(-1.5, 4.0, 10.2), Vector3(8.5, 14.0, 9.4), mats["cliff_rock"], Vector3(-0.06, -0.18, 0.04))
-	_add_brazier(gatehouse, Vector3(2.8, 0.0, -2.8), mats, 2.4)
-	_add_brazier(gatehouse, Vector3(2.8, 0.0, 2.8), mats, 2.4)
+	for side_z: float in [-5.4, 5.4]:
+		_add_static_box(gatehouse, Vector3(0.0, 9.0, side_z), Vector3(5.4, 18.6, 5.0), mats["stone_dark"])
+		_add_static_box(gatehouse, Vector3(0.0, 18.6, side_z), Vector3(6.0, 0.9, 5.6), mats["stone_light"])
+		for cx: float in [-2.2, 0.0, 2.2]:
+			_add_static_box(gatehouse, Vector3(cx, 19.6, side_z - 2.2), Vector3(1.1, 1.2, 0.8), mats["stone_light"])
+			_add_static_box(gatehouse, Vector3(cx, 19.6, side_z + 2.2), Vector3(1.1, 1.2, 0.8), mats["stone_light"])
+	# Tall pointed gothic archway span (clear opening width 5.8m, height 5.6m!)
+	_add_static_box(gatehouse, Vector3(0.0, 9.2, 0.0), Vector3(5.2, 6.8, 6.2), mats["stone_light"])
+	_add_mesh_box(gatehouse, Vector3(2.65, 6.6, 0.0), Vector3(0.14, 1.3, 5.8), mats["gothic_frieze"])
+	_add_static_box(gatehouse, Vector3(0.0, 5.4, -2.1), Vector3(5.0, 1.8, 1.5), mats["stone_dark"], Vector3(0.42, 0.0, 0.0))
+	_add_static_box(gatehouse, Vector3(0.0, 5.4, 2.1), Vector3(5.0, 1.8, 1.5), mats["stone_dark"], Vector3(-0.42, 0.0, 0.0))
+	# Massive sheer mountain cliff shoulders flanking the gatehouse
+	_add_static_box(gatehouse, Vector3(-4.0, 6.5, -16.0), Vector3(16.0, 24.0, 18.0), mats["cliff_rock"], Vector3(0.08, 0.14, 0.05))
+	_add_static_box(gatehouse, Vector3(-4.0, 6.0, 16.0), Vector3(16.0, 22.0, 18.0), mats["cliff_rock"], Vector3(-0.06, -0.18, 0.04))
+	_add_brazier(gatehouse, Vector3(3.6, 0.0, -3.4), mats, 2.6)
+	_add_brazier(gatehouse, Vector3(3.6, 0.0, 3.4), mats, 2.6)
 
-	# 2. Descending Stone Entry Stair-Ramp: (-21.0, 7.0, -16.0) -> (-27.0, 5.0, -16.0)
-	var ramp_steps := 8
+	# 3. Wide Descending Stone Crypt Stairs: (-83.0, 22.0, -48.0) -> (-96.0, 18.0, -48.0)
+	var ramp_steps := 14
 	for rs in range(ramp_steps):
 		var t := float(rs) / float(ramp_steps - 1)
-		var rx := lerpf(-20.8, -26.8, t)
-		var ry := lerpf(6.95, DUNGEON_FLOOR_Y, t)
-		_add_static_box(zone, Vector3(rx, ry - 0.16, -16.0), Vector3(1.05, 0.34, 4.8), mats["stair_stone"])
-	# Entry tunnel walls & roof covering the ramp cleanly
-	_add_static_box(zone, Vector3(-24.0, 8.8, -18.8), Vector3(8.0, 7.6, 0.8), mats["dungeon_wall"])
-	_add_static_box(zone, Vector3(-24.0, 8.8, -13.2), Vector3(8.0, 7.6, 0.8), mats["dungeon_wall"])
-	_add_static_box(zone, Vector3(-24.0, 11.4, -16.0), Vector3(8.2, 0.9, 6.4), mats["stone_dark"])
+		var rx := lerpf(-83.0, -96.0, t)
+		var ry := lerpf(21.95, DUNGEON_FLOOR_Y, t)
+		_add_static_box(zone, Vector3(rx, ry - 0.18, -48.0), Vector3(1.25, 0.38, 6.0), mats["stair_stone"])
+	_add_static_box(zone, Vector3(-89.5, 22.8, -51.4), Vector3(15.0, 10.6, 1.0), mats["dungeon_wall"])
+	_add_static_box(zone, Vector3(-89.5, 22.8, -44.6), Vector3(15.0, 10.6, 1.0), mats["dungeon_wall"])
+	_add_static_box(zone, Vector3(-89.5, 26.8, -48.0), Vector3(15.4, 1.2, 8.0), mats["stone_dark"])
 
-	# 3. Hall 1 — Crypt Nave: X in [-41, -27], Z in [-20, -12], Floor Y = 5.0, Ceiling Y = 10.6
+	# 4. Crypt Hall 1 (22m x 10m Vaulted Nave): X in [-118, -96], Z in [-53, -43]
 	_build_dungeon_corridor(
 		zone, "CryptHall_1",
-		Vector3(-34.0, DUNGEON_FLOOR_Y, -16.0),
-		Vector3(14.5, 5.6, 8.0),
+		Vector3(-107.0, DUNGEON_FLOOR_Y, -48.0),
+		Vector3(22.5, 6.4, 10.0),
 		{"west": true, "east": false, "north": false, "south": true},
 		mats
 	)
-	# Close northern wall of Hall 1 EXCEPT the 4.6m opening into the Gate Room (X in [-40.3, -35.7])
-	_add_static_box(zone, Vector3(-31.2, DUNGEON_FLOOR_Y + 2.8, -20.0), Vector3(9.4, 5.6, 0.8), mats["dungeon_wall"])
-	# Crypt reliefs, floor iron drain grate, wall sconces & blood-stained gothic niche
-	_add_mesh_box(zone, Vector3(-31.5, DUNGEON_FLOOR_Y + 2.4, -19.52), Vector3(1.8, 2.0, 0.08), mats["crypt_skull"])
-	_add_mesh_box(zone, Vector3(-34.0, DUNGEON_FLOOR_Y + 0.04, -16.0), Vector3(2.2, 0.04, 2.2), mats["rust_grate"])
-	_add_mesh_box(zone, Vector3(-40.52, DUNGEON_FLOOR_Y + 2.2, -16.0), Vector3(0.08, 2.4, 2.4), mats["blood_wall"])
-	_add_wall_sconce(zone, Vector3(-29.5, DUNGEON_FLOOR_Y + 2.8, -12.5), mats)
-	_add_wall_sconce(zone, Vector3(-35.5, DUNGEON_FLOOR_Y + 2.8, -12.5), mats)
-	_add_wall_sconce(zone, Vector3(-32.5, DUNGEON_FLOOR_Y + 2.8, -19.4), mats)
+	# Close north wall of Hall 1 EXCEPT 6.0m opening into Lever Gate (X in [-117.0, -111.0])
+	_add_static_box(zone, Vector3(-103.5, DUNGEON_FLOOR_Y + 3.2, -53.0), Vector3(15.6, 6.4, 0.9), mats["dungeon_wall"])
+	_add_mesh_box(zone, Vector3(-103.5, DUNGEON_FLOOR_Y + 2.6, -52.48), Vector3(2.2, 2.4, 0.08), mats["crypt_skull"])
+	_add_mesh_box(zone, Vector3(-106.0, DUNGEON_FLOOR_Y + 0.04, -48.0), Vector3(2.6, 0.04, 2.6), mats["rust_grate"])
+	_add_mesh_box(zone, Vector3(-117.7, DUNGEON_FLOOR_Y + 2.4, -48.0), Vector3(0.08, 2.8, 2.8), mats["blood_wall"])
+	_add_wall_sconce(zone, Vector3(-100.0, DUNGEON_FLOOR_Y + 3.2, -43.5), mats)
+	_add_wall_sconce(zone, Vector3(-109.0, DUNGEON_FLOOR_Y + 3.2, -43.5), mats)
+	_add_wall_sconce(zone, Vector3(-105.0, DUNGEON_FLOOR_Y + 3.2, -52.4), mats)
 
-	# 4. Lever-Operated Sliding Portcullis Gate blocking North exit from Hall 1 into Hall 2!
+	# 5. Lever-Operated Sliding Portcullis Gate at (-114.0, 18.0, -54.5)
 	var gate := SLIDING_GATE_SCENE.instantiate()
 	gate.name = "DungeonLeverGate"
-	gate.position = Vector3(-38.0, DUNGEON_FLOOR_Y, -21.2)
+	gate.position = Vector3(-114.0, DUNGEON_FLOOR_Y, -54.5)
 	gate.set("include_lever", true)
-	gate.set("lever_offset", Vector3(2.2, 0.0, 2.4))
+	gate.set("lever_offset", Vector3(2.4, 0.0, 2.6))
 	gate.set("frame_color", Color(0.46, 0.48, 0.44))
 	zone.add_child(gate)
 
-	# 5. Hall 2A — North Catacomb Passage: X in [-41, -35], Z in [-35, -20]
+	# 6. Crypt Hall 2A (31m North Catacomb): X in [-118, -110], Z in [-84, -53]
 	_build_dungeon_corridor(
 		zone, "CryptHall_2A",
-		Vector3(-38.0, DUNGEON_FLOOR_Y, -27.5),
-		Vector3(6.2, 5.6, 15.0),
+		Vector3(-114.0, DUNGEON_FLOOR_Y, -68.5),
+		Vector3(8.0, 6.4, 31.0),
 		{"west": false, "east": true, "north": true, "south": false},
 		mats
 	)
-	# Close west wall of Hall 2A EXCEPT the turn into Hall 2B (Z in [-34.8, -29.2])
-	_add_static_box(zone, Vector3(-41.1, DUNGEON_FLOOR_Y + 2.8, -24.6), Vector3(0.8, 5.6, 9.2), mats["dungeon_wall"])
-	_add_mesh_box(zone, Vector3(-35.3, DUNGEON_FLOOR_Y + 2.4, -27.0), Vector3(0.08, 2.2, 2.2), mats["prison_bars"])
-	_add_mesh_box(zone, Vector3(-38.0, DUNGEON_FLOOR_Y + 4.4, -27.5), Vector3(5.4, 0.85, 0.12), mats["crypt_chevron"])
-	_add_wall_sconce(zone, Vector3(-35.4, DUNGEON_FLOOR_Y + 2.8, -24.0), mats)
-	_add_wall_sconce(zone, Vector3(-35.4, DUNGEON_FLOOR_Y + 2.8, -31.5), mats)
+	# Close west wall of Hall 2A EXCEPT 7.6m turn into Hall 2B (Z in [-87.8, -80.2])
+	_add_static_box(zone, Vector3(-118.0, DUNGEON_FLOOR_Y + 3.2, -66.6), Vector3(0.9, 6.4, 27.2), mats["dungeon_wall"])
+	_add_mesh_box(zone, Vector3(-110.4, DUNGEON_FLOOR_Y + 2.6, -64.0), Vector3(0.08, 2.6, 2.6), mats["prison_bars"])
+	_add_mesh_box(zone, Vector3(-110.4, DUNGEON_FLOOR_Y + 2.6, -74.0), Vector3(0.08, 2.6, 2.6), mats["prison_bars"])
+	_add_mesh_box(zone, Vector3(-114.0, DUNGEON_FLOOR_Y + 5.2, -68.0), Vector3(6.8, 0.95, 0.14), mats["crypt_chevron"])
+	_add_wall_sconce(zone, Vector3(-110.6, DUNGEON_FLOOR_Y + 3.2, -60.0), mats)
+	_add_wall_sconce(zone, Vector3(-110.6, DUNGEON_FLOOR_Y + 3.2, -70.0), mats)
+	_add_wall_sconce(zone, Vector3(-110.6, DUNGEON_FLOOR_Y + 3.2, -80.0), mats)
 
-	# 6. Hall 2B — West Approach Corridor to Boss Rotunda: X in [-53, -41], Z in [-35, -29]
+	# 7. Crypt Hall 2B (34m Grand Boss Approach Gallery): X in [-152, -118], Z in [-88, -80]
 	_build_dungeon_corridor(
 		zone, "CryptHall_2B",
-		Vector3(-47.0, DUNGEON_FLOOR_Y, -32.0),
-		Vector3(12.2, 5.6, 6.2),
+		Vector3(-135.0, DUNGEON_FLOOR_Y, -84.0),
+		Vector3(34.5, 6.4, 8.0),
 		{"west": true, "east": false, "north": false, "south": true},
 		mats
 	)
-	# Close north wall of Hall 2B EXCEPT the grand Boss Rotunda archway (X in [-52.6, -47.4])
-	_add_static_box(zone, Vector3(-44.0, DUNGEON_FLOOR_Y + 2.8, -35.1), Vector3(6.4, 5.6, 0.8), mats["dungeon_wall"])
-	_add_mesh_box(zone, Vector3(-47.0, DUNGEON_FLOOR_Y + 2.2, -29.3), Vector3(2.2, 2.2, 0.08), mats["diamond_grate"])
-	_add_wall_sconce(zone, Vector3(-44.0, DUNGEON_FLOOR_Y + 2.8, -29.4), mats)
-	_add_wall_sconce(zone, Vector3(-52.4, DUNGEON_FLOOR_Y + 2.8, -32.0), mats)
+	# Close north wall of Hall 2B EXCEPT grand 6.8m Boss Rotunda Archway (X in [-151.4, -144.6])
+	_add_static_box(zone, Vector3(-131.3, DUNGEON_FLOOR_Y + 3.2, -88.0), Vector3(26.8, 6.4, 0.9), mats["dungeon_wall"])
+	_add_mesh_box(zone, Vector3(-130.0, DUNGEON_FLOOR_Y + 2.4, -80.4), Vector3(2.8, 2.6, 0.08), mats["diamond_grate"])
+	_add_mesh_box(zone, Vector3(-140.0, DUNGEON_FLOOR_Y + 2.4, -80.4), Vector3(2.8, 2.6, 0.08), mats["crypt_skull"])
+	_add_wall_sconce(zone, Vector3(-124.0, DUNGEON_FLOOR_Y + 3.2, -80.5), mats)
+	_add_wall_sconce(zone, Vector3(-135.0, DUNGEON_FLOOR_Y + 3.2, -80.5), mats)
+	_add_wall_sconce(zone, Vector3(-146.0, DUNGEON_FLOOR_Y + 3.2, -80.5), mats)
 
-	# Boss Rotunda Entry Archway Portal at (-50, 5.0, -36.0)
-	_add_static_box(zone, Vector3(-52.8, DUNGEON_FLOOR_Y + 2.8, -36.0), Vector3(1.2, 5.6, 2.2), mats["stone_dark"])
-	_add_static_box(zone, Vector3(-47.2, DUNGEON_FLOOR_Y + 2.8, -36.0), Vector3(1.2, 5.6, 2.2), mats["stone_dark"])
-	_add_static_box(zone, Vector3(-50.0, DUNGEON_FLOOR_Y + 5.4, -36.0), Vector3(6.8, 1.2, 2.4), mats["stone_light"])
-	_add_mesh_box(zone, Vector3(-50.0, DUNGEON_FLOOR_Y + 5.4, -34.76), Vector3(5.6, 0.85, 0.08), mats["gothic_frieze"])
-	_add_brazier(zone, Vector3(-52.2, DUNGEON_FLOOR_Y, -34.2), mats, 2.0)
-	_add_brazier(zone, Vector3(-47.8, DUNGEON_FLOOR_Y, -34.2), mats, 2.0)
+	# Boss Rotunda Entry Tunnel Portal connecting (-148, 18.0, -88) -> (-148, 18.0, -96.5)
+	_build_dungeon_corridor(
+		zone, "BossEntryTunnel",
+		Vector3(-148.0, DUNGEON_FLOOR_Y, -92.5),
+		Vector3(7.6, 6.4, 9.2),
+		{"west": true, "east": true, "north": false, "south": false},
+		mats
+	)
+	_add_brazier(zone, Vector3(-150.6, DUNGEON_FLOOR_Y, -95.2), mats, 2.2)
+	_add_brazier(zone, Vector3(-145.4, DUNGEON_FLOOR_Y, -95.2), mats, 2.2)
 
-	# Exterior craggy mountain mass & Stormveil ruined citadel crown resting ON TOP of dungeon roof!
+	# 8. Colossal Storm-Lashed Gothic Citadel & Mountain Massif Crowning the Dungeon Roof (Image 4!)
 	_build_mountain_citadel_cap(zone, mats)
 
-	# Runtime Dungeon Enemies & Pickups
+	# 9. Runtime Dungeon Enemies & Pickups
 	if not Engine.is_editor_hint():
-		_spawn_skeleton(zone, "CryptSkeleton_1", Vector3(-31.5, DUNGEON_FLOOR_Y + 0.1, -15.5), deg_to_rad(90.0), 80.0, 13.0)
-		_spawn_skeleton(zone, "CryptSkeleton_2", Vector3(-37.0, DUNGEON_FLOOR_Y + 0.1, -17.0), deg_to_rad(65.0), 85.0, 14.0)
-		_spawn_skeleton(zone, "CryptSkeleton_3", Vector3(-38.0, DUNGEON_FLOOR_Y + 0.1, -28.0), deg_to_rad(180.0), 85.0, 14.0)
-		_spawn_skeleton(zone, "CryptSkeleton_4", Vector3(-46.5, DUNGEON_FLOOR_Y + 0.1, -32.0), deg_to_rad(90.0), 90.0, 15.0)
+		_spawn_skeleton(zone, "CryptSkeleton_1", Vector3(-102.0, DUNGEON_FLOOR_Y + 0.1, -47.5), deg_to_rad(90.0), 80.0, 13.0)
+		_spawn_skeleton(zone, "CryptSkeleton_2", Vector3(-111.0, DUNGEON_FLOOR_Y + 0.1, -49.0), deg_to_rad(65.0), 85.0, 14.0)
+		_spawn_skeleton(zone, "CryptSkeleton_3", Vector3(-114.0, DUNGEON_FLOOR_Y + 0.1, -64.0), deg_to_rad(180.0), 85.0, 14.0)
+		_spawn_skeleton(zone, "CryptSkeleton_4", Vector3(-114.0, DUNGEON_FLOOR_Y + 0.1, -78.0), deg_to_rad(165.0), 90.0, 14.0)
+		_spawn_skeleton(zone, "CryptSkeleton_5", Vector3(-136.0, DUNGEON_FLOOR_Y + 0.1, -84.0), deg_to_rad(90.0), 95.0, 15.0)
 
 		var vial := PICKUP_PEDESTAL_SCENE.instantiate()
 		vial.name = "DungeonCrimsonVial"
-		vial.position = Vector3(-29.0, DUNGEON_FLOOR_Y, -18.2)
+		vial.position = Vector3(-99.5, DUNGEON_FLOOR_Y, -51.0)
 		vial.set("item_name", "Crimson Vial")
 		vial.set("item_id", "crimson_vial")
 		vial.set("grant_withershards", 0)
@@ -1227,7 +1474,7 @@ func _build_point5_dungeon(parent: Node3D, mats: Dictionary) -> void:
 
 		var shard_pick := PICKUP_PEDESTAL_SCENE.instantiate()
 		shard_pick.name = "DungeonWitherShard"
-		shard_pick.position = Vector3(-49.5, DUNGEON_FLOOR_Y, -30.5)
+		shard_pick.position = Vector3(-144.0, DUNGEON_FLOOR_Y, -82.0)
 		shard_pick.set("item_name", "Wither Shard (+75)")
 		shard_pick.set("item_id", "")
 		shard_pick.set("grant_withershards", 75)
@@ -1246,139 +1493,147 @@ func _build_dungeon_corridor(parent: Node3D, node_name: String, center: Vector3,
 	var hy := size.y
 	var hz := size.z * 0.5
 
-	# Solid stone floor slab & dark vaulted ceiling slab
-	_add_static_box(room, Vector3(0.0, -0.25, 0.0), Vector3(size.x + 1.0, 0.50, size.z + 1.0), mats["dungeon_floor"])
-	_add_static_box(room, Vector3(0.0, hy + 0.35, 0.0), Vector3(size.x + 1.2, 0.70, size.z + 1.2), mats["stone_dark"])
+	_add_static_box(room, Vector3(0.0, -0.35, 0.0), Vector3(size.x + 1.2, 0.70, size.z + 1.2), mats["dungeon_floor"])
+	_add_static_box(room, Vector3(0.0, hy + 0.45, 0.0), Vector3(size.x + 1.4, 0.90, size.z + 1.4), mats["stone_dark"])
 
 	if bool(walls.get("north", false)):
-		_add_static_box(room, Vector3(0.0, hy * 0.5, -hz), Vector3(size.x + 0.8, hy, 0.8), mats["dungeon_wall"])
+		_add_static_box(room, Vector3(0.0, hy * 0.5, -hz), Vector3(size.x + 1.0, hy, 0.9), mats["dungeon_wall"])
 	if bool(walls.get("south", false)):
-		_add_static_box(room, Vector3(0.0, hy * 0.5, hz), Vector3(size.x + 0.8, hy, 0.8), mats["dungeon_wall"])
+		_add_static_box(room, Vector3(0.0, hy * 0.5, hz), Vector3(size.x + 1.0, hy, 0.9), mats["dungeon_wall"])
 	if bool(walls.get("west", false)):
-		_add_static_box(room, Vector3(-hx, hy * 0.5, 0.0), Vector3(0.8, hy, size.z + 0.8), mats["dungeon_wall"])
+		_add_static_box(room, Vector3(-hx, hy * 0.5, 0.0), Vector3(0.9, hy, size.z + 1.0), mats["dungeon_wall"])
 	if bool(walls.get("east", false)):
-		_add_static_box(room, Vector3(hx, hy * 0.5, 0.0), Vector3(0.8, hy, size.z + 0.8), mats["dungeon_wall"])
+		_add_static_box(room, Vector3(hx, hy * 0.5, 0.0), Vector3(0.9, hy, size.z + 1.0), mats["dungeon_wall"])
 
-	# Ceiling wooden beams / stone ribs for crisp PSX dungeon depth
 	if size.x >= size.z:
-		var beam_n := maxi(2, int(size.x / 3.8))
+		var beam_n := maxi(2, int(size.x / 4.8))
 		for bi in range(beam_n):
-			var bx := lerpf(-hx + 1.5, hx - 1.5, float(bi) / float(maxi(1, beam_n - 1)))
-			_add_mesh_box(room, Vector3(bx, hy - 0.25, 0.0), Vector3(0.45, 0.50, size.z - 0.4), mats["wood_dungeon"])
+			var bx := lerpf(-hx + 2.0, hx - 2.0, float(bi) / float(maxi(1, beam_n - 1)))
+			_add_mesh_box(room, Vector3(bx, hy - 0.30, 0.0), Vector3(0.55, 0.60, size.z - 0.4), mats["wood_dungeon"])
 	else:
-		var beam_n := maxi(2, int(size.z / 3.8))
+		var beam_n := maxi(2, int(size.z / 4.8))
 		for bi in range(beam_n):
-			var bz := lerpf(-hz + 1.5, hz - 1.5, float(bi) / float(maxi(1, beam_n - 1)))
-			_add_mesh_box(room, Vector3(0.0, hy - 0.25, bz), Vector3(size.x - 0.4, 0.50, 0.45), mats["wood_dungeon"])
+			var bz := lerpf(-hz + 2.0, hz - 2.0, float(bi) / float(maxi(1, beam_n - 1)))
+			_add_mesh_box(room, Vector3(0.0, hy - 0.30, bz), Vector3(size.x - 0.4, 0.60, 0.55), mats["wood_dungeon"])
 
 
 func _build_mountain_citadel_cap(parent: Node3D, mats: Dictionary) -> void:
-	# Exterior jagged cliff crags & Stormveil-inspired castle towers capping the dungeon mountain
-	# Visible dramatically on the skyline from Point 1, Point 3, and Point 4 (Images 1, 2, 5, 6, 7!)
+	# Colossal Storm-Lashed Gothic Citadel perched atop Main Yves Isle's western cliff mountain (Image 4!)
+	# Forms an unforgettable skyline silhouette visible from 300+ meters away at Point 1, Point 3 & Hearthshore!
 	var cap := Node3D.new()
 	cap.name = "CliffCitadelSilhouette"
 	parent.add_child(cap)
 
+	# Massive dark-slate crag blocks capping the dungeon vaults so exterior mountain silhouette is continuous
 	var crags := [
-		{"p": Vector3(-34.0, 14.5, -16.0), "s": Vector3(18.0, 7.6, 12.0), "r": Vector3(0.06, 0.12, -0.08)},
-		{"p": Vector3(-40.0, 15.2, -28.0), "s": Vector3(16.0, 8.8, 16.0), "r": Vector3(-0.08, -0.15, 0.06)},
-		{"p": Vector3(-48.0, 14.8, -32.0), "s": Vector3(14.0, 7.8, 10.0), "r": Vector3(0.05, 0.20, 0.08)},
+		{"p": Vector3(-106.0, 31.0, -48.0), "s": Vector3(28.0, 12.0, 22.0), "r": Vector3(0.06, 0.10, -0.08)},
+		{"p": Vector3(-116.0, 34.0, -68.0), "s": Vector3(24.0, 16.0, 36.0), "r": Vector3(-0.07, -0.14, 0.06)},
+		{"p": Vector3(-134.0, 35.0, -84.0), "s": Vector3(38.0, 18.0, 22.0), "r": Vector3(0.05, 0.16, 0.08)},
+		{"p": Vector3(-164.0, 38.0, -64.0), "s": Vector3(36.0, 22.0, 34.0), "r": Vector3(-0.08, 0.08, -0.12)},
 	]
 	for cr in crags:
 		_add_static_box(cap, cr["p"], cr["s"], mats["cliff_rock"], cr["r"])
 
-	# Ruined Stormveil castle battlements & clustered round keep towers crowning the cliff!
-	var keep_towers := [
-		{"p": Vector3(-32.0, 18.0, -16.0), "r": 2.9, "h": 11.5},
-		{"p": Vector3(-38.5, 19.0, -20.5), "r": 3.4, "h": 13.8},
-		{"p": Vector3(-44.0, 18.5, -26.0), "r": 2.6, "h": 10.5},
-		{"p": Vector3(-28.0, 17.5, -23.0), "r": 2.2, "h": 9.2},
+	# Towering Gothic Abbey / Stormveil Castle Spires & Buttresses rising to Y = 78m (Image 4 homage!)
+	var spires := [
+		{"p": Vector3(-126.0, 40.0, -64.0), "r": 5.2, "h": 28.0, "cone": 12.0}, # Central cathedral keep spire (Y=80m!)
+		{"p": Vector3(-112.0, 37.0, -54.0), "r": 4.2, "h": 22.0, "cone": 8.0},
+		{"p": Vector3(-140.0, 41.0, -76.0), "r": 4.6, "h": 24.0, "cone": 9.5},
+		{"p": Vector3(-136.0, 39.0, -52.0), "r": 3.4, "h": 19.0, "cone": 7.5},
+		{"p": Vector3(-118.0, 38.0, -78.0), "r": 3.8, "h": 20.0, "cone": 0.0},
 	]
-	for kt in keep_towers:
-		var tp: Vector3 = kt["p"]
-		var tr: float = float(kt["r"])
-		var th: float = float(kt["h"])
-		_add_static_cylinder(cap, tp + Vector3(0.0, th * 0.5, 0.0), tr * 0.92, tr, th, 8, mats["stone_dark"])
-		for bi in range(6):
-			var a := (TAU / 6.0) * float(bi)
-			if bi == 3:
-				continue
-			_add_mesh_box(
-				cap,
-				tp + Vector3(cos(a) * tr * 0.84, th + 0.55, sin(a) * tr * 0.84),
-				Vector3(1.1, 1.2, 0.85),
-				mats["stone_light"],
-				Vector3(0.0, -a, 0.0)
-			)
-	# Curtain wall connecting keep towers
-	_add_mesh_box(cap, Vector3(-35.2, 22.0, -18.2), Vector3(8.5, 5.2, 1.8), mats["stone_dark"], Vector3(0.0, 0.55, 0.0))
-	_add_mesh_box(cap, Vector3(-41.2, 22.4, -23.2), Vector3(8.2, 4.8, 1.8), mats["stone_light"], Vector3(0.0, 0.65, 0.0))
+	for sp in spires:
+		var tp: Vector3 = sp["p"]
+		var tr: float = float(sp["r"])
+		var th: float = float(sp["h"])
+		var ch: float = float(sp["cone"])
+		_add_static_cylinder(cap, tp + Vector3(0.0, th * 0.5, 0.0), tr * 0.88, tr, th, 8, mats["stone_dark"])
+		if ch > 0.5:
+			var cone := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.15
+			cm.bottom_radius = tr * 1.05
+			cm.height = ch
+			cm.radial_segments = 6
+			cone.mesh = cm
+			cone.material_override = mats["stone_dark"]
+			cone.position = tp + Vector3(0.0, th + ch * 0.5, 0.0)
+			cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cap.add_child(cone)
+		else:
+			for bi in range(6):
+				var a := (TAU / 6.0) * float(bi)
+				_add_mesh_box(cap, tp + Vector3(cos(a) * tr * 0.84, th + 0.9, sin(a) * tr * 0.84), Vector3(1.6, 1.9, 1.2), mats["stone_light"], Vector3(0.0, -a, 0.0))
+
+	# Ruined Gothic Nave Gables & Curtain Walls linking the citadel towers
+	_add_mesh_box(cap, Vector3(-124.0, 48.0, -64.0), Vector3(24.0, 12.0, 6.5), mats["stone_dark"], Vector3(0.0, 0.42, 0.0))
+	_add_mesh_box(cap, Vector3(-132.0, 49.0, -72.0), Vector3(22.0, 11.0, 5.5), mats["stone_light"], Vector3(0.0, -0.58, 0.0))
 
 
 # ---------------------------------------------------------------------------
-# POINT 6 — SUNKEN SHATTERED-DOME BOSS CHAMBER (Shard Golem -> Sacred Key + Shortcut)
+# POINT 6 — COLOSSAL SUNKEN SHATTERED-DOME BOSS CAVERN (44m Diameter Arena!)
 # ---------------------------------------------------------------------------
 
 func _build_point6_boss_rotunda(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
 	var zone := Node3D.new()
 	zone.name = "Point6_BossRotunda"
-	var center := Vector3(-50.0, DUNGEON_FLOOR_Y, -52.0)
+	var center := Vector3(-148.0, DUNGEON_FLOOR_Y, -118.0)
 	zone.position = center
 	parent.add_child(zone)
 
-	# Wide circular flat stone arena floor (radius = 16.5m)
-	_add_static_cylinder(zone, Vector3(0.0, -0.25, 0.0), 16.8, 17.2, 0.50, 14, mats["dungeon_floor"])
-	_add_mesh_box(zone, Vector3(0.0, 0.03, 0.0), Vector3(6.4, 0.04, 6.4), mats["flagstone"], Vector3(0.0, PI * 0.25, 0.0))
+	# Monumental 44m-diameter flat circular stone boss floor
+	_add_static_cylinder(zone, Vector3(0.0, -0.35, 0.0), 22.8, 23.4, 0.70, 16, mats["dungeon_floor"])
+	_add_mesh_box(zone, Vector3(0.0, 0.03, 0.0), Vector3(9.0, 0.04, 9.0), mats["flagstone"], Vector3(0.0, PI * 0.25, 0.0))
 
-	# 12-sided high ruined circular stone perimeter wall (leaving South entry & East shortcut open!)
-	var seg_count := 12
-	var wall_r := 16.2
+	# 14-sided towering ruined circular cavern walls (leaving South entry & East shortcut open!)
+	var seg_count := 14
+	var wall_r := 22.2
 	for si in range(seg_count):
 		var ang := (TAU / float(seg_count)) * float(si)
-		# si == 3 (+Z south entry from Hall 2B), si == 0 (+X east shortcut exit toward Point 7)
-		if si == 3 or si == 0:
+		# si == 3 (+Z south-ish entry at ang~77..102 deg) -> use exact angular check!
+		var deg_a := fposmod(rad_to_deg(ang), 360.0)
+		if absf(deg_a - 90.0) < 16.0 or deg_a < 16.0 or deg_a > 344.0:
 			continue
 		var wx := cos(ang) * wall_r
 		var wz := sin(ang) * wall_r
-		var wh := 9.8 if (si % 2 == 0) else 8.4
+		var wh := 13.5 if (si % 2 == 0) else 11.5
 		_add_static_box(
 			zone,
 			Vector3(wx, wh * 0.5, wz),
-			Vector3(1.6, wh, 8.8),
+			Vector3(2.2, wh, 10.6),
 			mats["stone_dark"] if si % 2 == 0 else mats["dungeon_wall"],
 			Vector3(0.0, -ang, 0.0)
 		)
-		# Shattered inward-curving dome ribs crowning the wall
+		# Fractured shattered dome ribs leaning inward over the cavern
 		_add_mesh_box(
 			zone,
-			Vector3(wx * 0.88, wh + 1.2, wz * 0.88),
-			Vector3(4.2, 1.1, 1.3),
+			Vector3(wx * 0.88, wh + 1.8, wz * 0.88),
+			Vector3(5.8, 1.4, 1.6),
 			mats["stone_light"],
-			Vector3(0.0, -ang, 0.42)
+			Vector3(0.0, -ang, 0.44)
 		)
-		# Glowing Withershard crystal veins jutting from the cavern perimeter
 		if si % 2 == 1:
 			_add_crystal_shard(
 				zone,
-				Vector3(wx * 0.90, 0.75, wz * 0.90),
-				0.26,
-				rng.randf_range(1.6, 2.8),
+				Vector3(wx * 0.90, 0.85, wz * 0.90),
+				0.34,
+				rng.randf_range(2.2, 3.8),
 				Vector3(rng.randf_range(-0.25, 0.25), -ang, rng.randf_range(-0.28, 0.28)),
 				mats["shard_cyan"] if si % 4 == 1 else mats["shard_gold"]
 			)
 
-	# Dramatic golden-jade storm god-ray pouring down through the shattered skylight dome
+	# Colossal golden-jade Wither Storm god-ray pouring through the shattered skylight dome
 	var boss_shaft := PsxLightShaft.new()
 	boss_shaft.name = "BossDomeLightShaft"
 	boss_shaft.shaft_shape = "cone"
 	boss_shaft.light_color = Color(0.92, 0.88, 0.56, 1.0)
 	boss_shaft.beam_alpha = 0.16
-	boss_shaft.length = 22.0
-	boss_shaft.top_size = Vector2(3.8, 3.8)
-	boss_shaft.bottom_size = Vector2(12.0, 12.0)
+	boss_shaft.length = 34.0
+	boss_shaft.top_size = Vector2(5.2, 5.2)
+	boss_shaft.bottom_size = Vector2(16.0, 16.0)
 	boss_shaft.radial_segments = 6
 	boss_shaft.mote_count = 16
-	boss_shaft.position = Vector3(-1.5, 20.5, -2.0)
+	boss_shaft.position = Vector3(-2.0, 32.0, -2.5)
 	boss_shaft.rotation = Vector3(-0.12, 0.0, -0.10)
 	zone.add_child(boss_shaft)
 
@@ -1386,27 +1641,27 @@ func _build_point6_boss_rotunda(parent: Node3D, rng: RandomNumberGenerator, mats
 	boss_mist.name = "BossRotundaMist"
 	boss_mist.mist_color = Color(0.58, 0.68, 0.54, 1.0)
 	boss_mist.mist_alpha = 0.20
-	boss_mist.card_size = Vector2(22.0, 3.4)
+	boss_mist.card_size = Vector2(30.0, 4.4)
 	boss_mist.layer_count = 3
 	boss_mist.drift_speed = 0.015
 	zone.add_child(boss_mist)
 
-	# East Shortcut Exit Portal (+X at x = 15.8) — opens automatically when Shard Golem is defeated!
-	_add_static_box(zone, Vector3(17.8, -0.25, 0.0), Vector3(4.6, 0.50, 5.2), mats["flagstone"])
-	_add_static_box(zone, Vector3(15.6, 2.8, -3.2), Vector3(1.5, 5.6, 1.6), mats["stone_dark"])
-	_add_static_box(zone, Vector3(15.6, 2.8, 3.2), Vector3(1.5, 5.6, 1.6), mats["stone_dark"])
-	_add_static_box(zone, Vector3(15.6, 5.4, 0.0), Vector3(1.8, 1.1, 8.2), mats["stone_light"])
-	_add_brazier(zone, Vector3(14.0, 0.0, -3.2), mats, 2.0)
-	_add_brazier(zone, Vector3(14.0, 0.0, 3.2), mats, 2.0)
+	# East Boss Shortcut Exit Portal (+X at x = 21.8) -> opens onto the 160m northern coastal cliff trail to Point 7!
+	_add_static_box(zone, Vector3(24.4, -0.35, 0.0), Vector3(6.4, 0.70, 6.8), mats["flagstone"])
+	_add_static_box(zone, Vector3(21.8, 3.4, -3.8), Vector3(1.8, 6.8, 1.8), mats["stone_dark"])
+	_add_static_box(zone, Vector3(21.8, 3.4, 3.8), Vector3(1.8, 6.8, 1.8), mats["stone_dark"])
+	_add_static_box(zone, Vector3(21.8, 6.4, 0.0), Vector3(2.2, 1.3, 9.6), mats["stone_light"])
+	_add_brazier(zone, Vector3(19.8, 0.0, -3.6), mats, 2.2)
+	_add_brazier(zone, Vector3(19.8, 0.0, 3.6), mats, 2.2)
 
 	var shortcut_gate := StaticBody3D.new()
 	shortcut_gate.name = "BossShortcutPortcullis"
-	shortcut_gate.position = Vector3(15.6, 2.25, 0.0)
+	shortcut_gate.position = Vector3(21.8, 2.6, 0.0)
 	zone.add_child(shortcut_gate)
-	_add_mesh_box(shortcut_gate, Vector3.ZERO, Vector3(0.42, 4.5, 4.8), mats["gate_portcullis"])
+	_add_mesh_box(shortcut_gate, Vector3.ZERO, Vector3(0.48, 5.2, 5.8), mats["gate_portcullis"])
 	var sc_col := CollisionShape3D.new()
 	var sc_box := BoxShape3D.new()
-	sc_box.size = Vector3(0.45, 4.5, 4.8)
+	sc_box.size = Vector3(0.52, 5.2, 5.8)
 	sc_col.shape = sc_box
 	shortcut_gate.add_child(sc_col)
 	_boss_shortcut_gate = shortcut_gate
@@ -1416,8 +1671,8 @@ func _build_point6_boss_rotunda(parent: Node3D, rng: RandomNumberGenerator, mats
 	if not Engine.is_editor_hint():
 		var boss := SHARD_GOLEM_SCENE.instantiate()
 		boss.name = "YvesBoss_ShardGolem"
-		boss.position = Vector3(0.0, 0.08, -3.5)
-		boss.rotation.y = 0.0 # Faces +Z (South toward the entering player!)
+		boss.position = Vector3(0.0, 0.10, -4.5)
+		boss.rotation.y = 0.0 # Faces +Z (South toward entering player)
 		if boss.has_signal("boss_defeated"):
 			boss.boss_defeated.connect(_on_dungeon_boss_defeated)
 		zone.add_child(boss)
@@ -1449,7 +1704,7 @@ func _on_dungeon_boss_defeated(_boss: Node3D = null) -> void:
 
 
 # ---------------------------------------------------------------------------
-# POINT 7 — FORTIFIED SACRED MAINLAND BRIDGE & KEY-LOCKED PORTCULLIS GATE
+# POINT 7 — FORTIFIED SACRED BRIDGE GATEHOUSE & 86m MONUMENTAL GREAT BRIDGE
 # ---------------------------------------------------------------------------
 
 func _build_point7_sacred_bridge(parent: Node3D, mats: Dictionary) -> void:
@@ -1457,93 +1712,92 @@ func _build_point7_sacred_bridge(parent: Node3D, mats: Dictionary) -> void:
 	zone.name = "Point7_SacredBridge"
 	parent.add_child(zone)
 
-	# 1. Fortified Headland Gatehouse at (10.0, 7.0, -38.0) facing West (-X) -> East (+X) onto Great Bridge
+	# 1. Fortified Sea-Cliff Gatehouse at (34.0, 15.0, -124.0)
 	var gh := Node3D.new()
 	gh.name = "SacredBridgeGatehouse"
-	gh.position = Vector3(10.0, 7.0, -38.0)
+	gh.position = Vector3(34.0, 15.0, -124.0)
 	zone.add_child(gh)
 
-	for side_z in [-3.8, 3.8]:
-		_add_static_box(gh, Vector3(0.0, 5.2, side_z), Vector3(3.4, 10.6, 3.0), mats["stone_dark"])
-		_add_static_box(gh, Vector3(0.0, 10.8, side_z), Vector3(3.8, 0.7, 3.4), mats["stone_light"])
-	_add_static_box(gh, Vector3(0.0, 6.2, 0.0), Vector3(3.4, 3.2, 4.8), mats["stone_light"])
-	_add_mesh_box(gh, Vector3(-1.74, 5.2, 0.0), Vector3(0.10, 1.0, 4.4), mats["gothic_frieze"])
-	_add_brazier(gh, Vector3(-2.4, 0.0, -2.9), mats, 2.4)
-	_add_brazier(gh, Vector3(-2.4, 0.0, 2.9), mats, 2.4)
+	for side_z: float in [-4.4, 4.4]:
+		_add_static_box(gh, Vector3(0.0, 7.0, side_z), Vector3(4.2, 14.4, 3.8), mats["stone_dark"])
+		_add_static_box(gh, Vector3(0.0, 14.4, side_z), Vector3(4.8, 0.8, 4.4), mats["stone_light"])
+	_add_static_box(gh, Vector3(0.0, 7.2, 0.0), Vector3(4.2, 4.0, 5.4), mats["stone_light"])
+	_add_mesh_box(gh, Vector3(-2.14, 5.8, 0.0), Vector3(0.12, 1.1, 5.0), mats["gothic_frieze"])
+	_add_brazier(gh, Vector3(-3.0, 0.0, -3.2), mats, 2.5)
+	_add_brazier(gh, Vector3(-3.0, 0.0, 3.2), mats, 2.5)
 
-	# Key-locked Iron Portcullis blocking passage onto the Great Bridge
+	# Key-locked Iron Portcullis
 	var portcullis := StaticBody3D.new()
 	portcullis.name = "SacredPortcullisGate"
-	portcullis.position = Vector3(0.0, 2.35, 0.0)
+	portcullis.position = Vector3(0.0, 2.6, 0.0)
 	gh.add_child(portcullis)
-	_add_mesh_box(portcullis, Vector3.ZERO, Vector3(0.45, 4.7, 4.8), mats["iron_door"])
+	_add_mesh_box(portcullis, Vector3.ZERO, Vector3(0.50, 5.2, 5.4), mats["iron_door"])
 	var gcol := CollisionShape3D.new()
 	var gbox := BoxShape3D.new()
-	gbox.size = Vector3(0.48, 4.7, 4.8)
+	gbox.size = Vector3(0.54, 5.2, 5.4)
 	gcol.shape = gbox
 	portcullis.add_child(gcol)
 
-	# Glowing Golden Mainland Ward Seal (hidden once unlocked)
 	var seal := MeshInstance3D.new()
 	seal.name = "MainlandWardSeal"
 	var sbm := BoxMesh.new()
-	sbm.size = Vector3(0.14, 4.4, 4.4)
+	sbm.size = Vector3(0.16, 4.9, 5.0)
 	seal.mesh = sbm
 	seal.material_override = mats["ward_seal"]
-	seal.position = Vector3(-0.36, 2.25, 0.0)
+	seal.position = Vector3(-0.42, 2.5, 0.0)
 	gh.add_child(seal)
 
-	# Interactive Key-Lock Pedestal on West approach side of the gatehouse
+	# Key-Lock Pedestal on West approach side
 	var lock_ped := StaticBody3D.new()
 	lock_ped.name = "SacredBridgeLockPedestal"
-	lock_ped.position = Vector3(-2.3, 0.0, -1.6)
+	lock_ped.position = Vector3(-2.8, 0.0, -1.9)
 	lock_ped.set_script(LOCKED_GATE_SCRIPT)
 	lock_ped.set("gate_title", "Sacred Bridge Gate")
 	lock_ped.set("required_key_id", BRIDGE_KEY_ID)
 	lock_ped.set("required_key_name", "Sacred Bridge Key")
-	lock_ped.set("interact_range", 3.6)
-	lock_ped.set("gate_lift_height", 4.9)
+	lock_ped.set("interact_range", 3.8)
+	lock_ped.set("gate_lift_height", 5.2)
 	lock_ped.set("linked_gate_path", NodePath("../SacredPortcullisGate"))
 	lock_ped.set("seal_visual_path", NodePath("../MainlandWardSeal"))
 	gh.add_child(lock_ped)
-	_add_mesh_box(lock_ped, Vector3(0.0, 0.65, 0.0), Vector3(0.72, 1.30, 0.72), mats["stone_light"])
-	_add_mesh_box(lock_ped, Vector3(0.0, 1.38, 0.0), Vector3(0.40, 0.16, 0.40), mats["shard_gold"])
+	_add_mesh_box(lock_ped, Vector3(0.0, 0.70, 0.0), Vector3(0.80, 1.40, 0.80), mats["stone_light"])
+	_add_mesh_box(lock_ped, Vector3(0.0, 1.48, 0.0), Vector3(0.44, 0.18, 0.44), mats["shard_gold"])
 	var pcol := CollisionShape3D.new()
 	var pbox := BoxShape3D.new()
-	pbox.size = Vector3(0.75, 1.35, 0.75)
+	pbox.size = Vector3(0.84, 1.45, 0.84)
 	pcol.shape = pbox
-	pcol.position.y = 0.68
+	pcol.position.y = 0.72
 	lock_ped.add_child(pcol)
 
-	# Golden guiding spirit beacon above Point 7 (activates after defeating Shard Golem!)
+	# Soaring Golden Beacon above Point 7 (visible across the whole island once Shard Golem falls!)
 	var beacon := PsxLightShaft.new()
 	beacon.name = "SacredBridgeKeyBeacon"
 	beacon.shaft_shape = "cone"
 	beacon.light_color = Color(1.0, 0.88, 0.42, 1.0)
 	beacon.beam_alpha = 0.24
-	beacon.length = 28.0
-	beacon.top_size = Vector2(1.4, 1.4)
-	beacon.bottom_size = Vector2(5.2, 5.2)
+	beacon.length = 52.0
+	beacon.top_size = Vector2(2.0, 2.0)
+	beacon.bottom_size = Vector2(7.5, 7.5)
 	beacon.spawn_dust_motes = false
-	beacon.position = Vector3(0.0, 34.0, 0.0)
+	beacon.position = Vector3(0.0, 58.0, 0.0)
 	beacon.visible = false
 	gh.add_child(beacon)
 	_bridge_key_beacon = beacon
 
-	# 2. Monumental Great Sacred Bridge spanning East across the ocean strait to Mainland Point 8!
+	# 2. Monumental 86m 6-Arch Great Bridge across the stormy strait to Mainland Hearthshore!
 	_build_arched_stone_bridge(
 		zone,
 		"GreatBridge_YvesToMainland",
-		Vector3(11.6, 7.0, -38.0),
-		Vector3(52.4, 5.0, -38.0),
-		5.2,
-		4,
+		Vector3(36.0, 15.0, -124.0),
+		Vector3(124.0, 9.0, -124.0),
+		6.0,
+		6,
 		mats
 	)
 
 
 # ---------------------------------------------------------------------------
-# POINT 8 — HEARTHSHORE COASTAL SETTLEMENT (Mainland SW · Chapter I Complete!)
+# POINT 8 — CONTINUOUS MAINLAND HEARTHSHORE COASTAL SETTLEMENT (Chapter I End!)
 # ---------------------------------------------------------------------------
 
 func _build_point8_hearthshore_coast(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
@@ -1551,132 +1805,167 @@ func _build_point8_hearthshore_coast(parent: Node3D, rng: RandomNumberGenerator,
 	zone.name = "Point8_HearthshoreCoast"
 	parent.add_child(zone)
 
-	# 1. Coastal Village Arrival Archway at (53.8, 5.0, -38.0)
+	# 1. Hearthshore Coastal Town Arrival Gatehouse at (128, 9.0, -124)
 	var arch := Node3D.new()
 	arch.name = "HearthshoreArrivalArch"
-	arch.position = Vector3(53.8, 5.0, -38.0)
+	arch.position = Vector3(128.0, 9.0, -124.0)
 	zone.add_child(arch)
-	_add_static_box(arch, Vector3(0.0, 2.8, -3.2), Vector3(1.6, 5.6, 1.6), mats["stone_light"])
-	_add_static_box(arch, Vector3(0.0, 2.8, 3.2), Vector3(1.6, 5.6, 1.6), mats["stone_light"])
-	_add_static_box(arch, Vector3(0.0, 5.6, 0.0), Vector3(1.8, 1.1, 8.2), mats["stone_parapet"])
-	_add_mesh_box(arch, Vector3(-0.94, 5.6, 0.0), Vector3(0.08, 0.72, 7.0), mats["gothic_frieze"])
-	_add_brazier(arch, Vector3(-1.1, 0.0, -3.2), mats, 2.4)
-	_add_brazier(arch, Vector3(-1.1, 0.0, 3.2), mats, 2.4)
-	_add_tablet_sign(arch, Vector3(-1.2, 6.45, 0.0), "HEARTHSHORE COAST")
+	_add_static_box(arch, Vector3(0.0, 3.6, -3.8), Vector3(2.0, 7.2, 2.0), mats["stone_light"])
+	_add_static_box(arch, Vector3(0.0, 3.6, 3.8), Vector3(2.0, 7.2, 2.0), mats["stone_light"])
+	_add_static_box(arch, Vector3(0.0, 7.0, 0.0), Vector3(2.4, 1.4, 9.8), mats["stone_parapet"])
+	_add_mesh_box(arch, Vector3(-1.24, 7.0, 0.0), Vector3(0.10, 0.90, 8.2), mats["gothic_frieze"])
+	_add_brazier(arch, Vector3(-1.5, 0.0, -3.8), mats, 2.5)
+	_add_brazier(arch, Vector3(-1.5, 0.0, 3.8), mats, 2.5)
 
 	# 2. Chapter I Completion Area3D Trigger right inside the coastal settlement gate!
 	var trigger := Area3D.new()
 	trigger.name = "Chapter1CompleteTrigger"
-	trigger.position = Vector3(56.5, 6.5, -38.0)
+	trigger.position = Vector3(134.0, 10.5, -124.0)
 	zone.add_child(trigger)
 	var tcol := CollisionShape3D.new()
 	var tbox := BoxShape3D.new()
-	tbox.size = Vector3(5.5, 6.0, 11.0)
+	tbox.size = Vector3(7.0, 7.0, 14.0)
 	tcol.shape = tbox
 	trigger.add_child(tcol)
 	if not Engine.is_editor_hint():
 		trigger.body_entered.connect(_on_hearthshore_reached)
 
-	# 3. Hearthshore Village Plaza & Coastal Houses
-	var main_house := HOUSE_SCENE.instantiate()
-	main_house.name = "HearthshoreInnHouse"
-	main_house.position = Vector3(74.0, 5.0, -28.0)
-	main_house.rotation.y = PI # Faces -Z toward village square
-	zone.add_child(main_house)
+	# 3. Hearthshore Coastal Village Spread Naturally Along the Bay (70m wide settlement!)
+	var inn := HOUSE_SCENE.instantiate()
+	inn.name = "HearthshoreInnHouse"
+	inn.position = Vector3(180.0, 6.5, -110.0)
+	inn.rotation.y = PI # Faces north toward village road & harbor bay
+	zone.add_child(inn)
 
-	# Second handcrafted coastal fisherman cottage at (76.0, 5.0, -47.0)
-	var fisher := Node3D.new()
-	fisher.name = "HearthshoreFishingCottage"
-	fisher.position = Vector3(76.0, 5.0, -47.0)
-	fisher.rotation.y = deg_to_rad(-28.0)
-	zone.add_child(fisher)
-	_add_static_box(fisher, Vector3(0.0, 0.30, 0.0), Vector3(7.4, 0.60, 5.8), mats["cobble"])
-	_add_static_box(fisher, Vector3(0.0, 2.1, 0.0), Vector3(7.0, 3.2, 5.4), mats["plaster"])
-	# Timber framing & pitched slate roof
-	for tx in [-3.45, 0.0, 3.45]:
-		_add_mesh_box(fisher, Vector3(tx, 2.1, 2.74), Vector3(0.26, 3.2, 0.14), mats["wood_dark"])
-		_add_mesh_box(fisher, Vector3(tx, 2.1, -2.74), Vector3(0.26, 3.2, 0.14), mats["wood_dark"])
-	_add_static_box(fisher, Vector3(0.0, 4.45, -1.45), Vector3(7.8, 0.34, 3.7), mats["roof_slate"], Vector3(0.46, 0.0, 0.0))
-	_add_static_box(fisher, Vector3(0.0, 4.45, 1.45), Vector3(7.8, 0.34, 3.7), mats["roof_slate"], Vector3(-0.46, 0.0, 0.0))
-	# Warm glowing cottage window & wooden door
-	_add_mesh_box(fisher, Vector3(-1.4, 1.65, 2.76), Vector3(1.1, 2.1, 0.10), mats["wood_planks"])
-	_add_mesh_box(fisher, Vector3(1.4, 2.15, 2.76), Vector3(1.1, 1.0, 0.10), mats["ember"])
-	var wlight := OmniLight3D.new()
-	wlight.position = Vector3(1.4, 2.2, 3.6)
-	wlight.light_color = Color(1.0, 0.72, 0.36)
-	wlight.light_energy = 1.8
-	wlight.omni_range = 8.5
-	fisher.add_child(wlight)
+	_build_coastal_cottage(zone, "HearthshoreFishingCottage_1", Vector3(184.0, 6.5, -138.0), deg_to_rad(-28.0), mats)
+	_build_coastal_cottage(zone, "HearthshoreFishingCottage_2", Vector3(154.0, 6.5, -108.0), deg_to_rad(165.0), mats)
 
-	# 4. Wooden Harbor Pier jutting NW over the coastal cove!
+	# 4. Sheltered Harbor Bay Wooden Pier & Moored Fishing Boats (Image 1!)
 	var pier := Node3D.new()
 	pier.name = "HearthshoreWoodenPier"
-	pier.position = Vector3(63.0, 5.0, -45.0)
+	pier.position = Vector3(158.0, 2.2, -148.0)
 	zone.add_child(pier)
-	# Short wooden stairs stepping down to the pier deck (Y=5.0 -> Y=3.6)
-	for ps in range(5):
-		_add_static_box(pier, Vector3(0.0, -float(ps) * 0.28 - 0.12, -float(ps) * 0.65), Vector3(3.4, 0.28, 0.72), mats["wood_planks"])
-	# Pier timber walkway jutting over the cove water
-	_add_static_box(pier, Vector3(-0.8, -1.45, -7.2), Vector3(4.2, 0.28, 9.2), mats["wood_planks"])
-	for px in [-2.6, 1.0]:
-		for pz in [-4.0, -7.2, -10.8]:
-			_add_static_cylinder(pier, Vector3(px, -4.2, pz), 0.24, 0.28, 6.2, 6, mats["wood_dark"])
+	_add_static_box(pier, Vector3(0.0, 0.0, -9.0), Vector3(4.8, 0.32, 18.0), mats["wood_planks"])
+	_add_static_box(pier, Vector3(-5.0, 0.0, -15.5), Vector3(10.0, 0.32, 4.4), mats["wood_planks"])
+	for px: float in [-2.0, 2.0]:
+		for pz: float in [-2.0, -7.0, -12.0, -17.0]:
+			_add_static_cylinder(pier, Vector3(px, -3.5, pz), 0.26, 0.30, 7.2, 6, mats["wood_dark"])
 	var pier_lamp := LAMP_POST_SCENE.instantiate()
-	pier_lamp.position = Vector3(0.8, -1.30, -10.6)
+	pier_lamp.position = Vector3(1.8, 0.16, -16.8)
 	pier.add_child(pier_lamp)
-	_add_crates_and_barrels(pier, Vector3(-1.8, -1.30, -9.2), mats, rng)
+	_add_crates_and_barrels(pier, Vector3(-1.4, 0.16, -14.5), mats, rng)
 
-	# 5. Coastal Soul Shrine, Warm Village Lamps, Benches & Harbor Crates
+	# Anchored low-poly wooden fishing boats bobbing calmly in the sheltered Hearthshore Bay (Image 1!)
+	for bp in [
+		{"p": Vector3(144.0, 0.15, -164.0), "yaw": 0.4},
+		{"p": Vector3(132.0, 0.15, -158.0), "yaw": -0.7},
+		{"p": Vector3(152.0, 0.15, -174.0), "yaw": 1.2},
+		{"p": Vector3(138.0, 0.15, -178.0), "yaw": -0.3},
+		{"p": Vector3(162.0, 0.15, -170.0), "yaw": 0.8},
+	]:
+		_build_anchored_boat(zone, bp["p"], float(bp["yaw"]), mats)
+
+	# 5. Coastal Soul Shrine, Village Lamps, Benches & Crates
 	var shrine := SOUL_SHRINE_SCENE.instantiate()
 	shrine.name = "Point8_HearthshoreShrine"
-	shrine.position = Vector3(64.5, 5.0, -34.2)
+	shrine.position = Vector3(162.0, 6.5, -118.0)
 	shrine.rotation.y = deg_to_rad(-145.0)
 	zone.add_child(shrine)
 
-	var v_lamp1 := LAMP_POST_SCENE.instantiate()
-	v_lamp1.position = Vector3(62.5, 5.0, -41.5)
-	zone.add_child(v_lamp1)
-	var v_lamp2 := LAMP_POST_SCENE.instantiate()
-	v_lamp2.position = Vector3(71.0, 5.0, -35.8)
-	zone.add_child(v_lamp2)
+	for lp in [Vector3(152.0, 6.5, -129.0), Vector3(172.0, 6.5, -120.0), Vector3(160.0, 4.4, -138.0)]:
+		var vl := LAMP_POST_SCENE.instantiate()
+		vl.position = lp
+		zone.add_child(vl)
 	var v_bench := BENCH_SCENE.instantiate()
-	v_bench.position = Vector3(67.8, 5.0, -34.0)
+	v_bench.position = Vector3(167.0, 6.5, -117.5)
 	v_bench.rotation.y = deg_to_rad(-160.0)
 	zone.add_child(v_bench)
+	_add_crates_and_barrels(zone, Vector3(154.0, 6.5, -120.0), mats, rng)
+	_add_crates_and_barrels(zone, Vector3(174.0, 6.5, -130.0), mats, rng)
 
-	_add_crates_and_barrels(zone, Vector3(60.5, 5.0, -34.8), mats, rng)
-	_add_crates_and_barrels(zone, Vector3(69.5, 5.0, -43.5), mats, rng)
+	# 6. Natural Inland Chapter 1 Boundary — Storm-Collapsed Mountain Pass & Mainland Toll Gate at (204, 9.5, -124)
+	var boundary := Node3D.new()
+	boundary.name = "MainlandInlandPassBoundary"
+	boundary.position = Vector3(204.0, 9.5, -124.0)
+	zone.add_child(boundary)
+	_add_static_box(boundary, Vector3(0.0, 5.5, -5.2), Vector3(3.4, 11.4, 3.2), mats["stone_dark"])
+	_add_static_box(boundary, Vector3(0.0, 5.5, 5.2), Vector3(3.4, 11.4, 3.2), mats["stone_dark"])
+	_add_static_box(boundary, Vector3(0.0, 9.5, 0.0), Vector3(3.6, 2.8, 13.6), mats["stone_light"])
+	# Massive natural storm-landslide boulders choking the eastern mountain road beyond Chapter 1
+	_add_static_box(boundary, Vector3(2.2, 2.6, -1.6), Vector3(5.2, 5.6, 5.8), mats["cliff_rock"], Vector3(0.18, 0.35, -0.14))
+	_add_static_box(boundary, Vector3(2.8, 2.2, 2.4), Vector3(5.6, 4.8, 5.2), mats["cliff_rock"], Vector3(-0.14, -0.40, 0.16))
+	_add_static_box(boundary, Vector3(5.5, 4.5, 0.0), Vector3(6.8, 9.4, 14.0), mats["cliff_rock"], Vector3(0.06, 0.10, -0.12))
+	var pass_mist := PsxMistCard.new()
+	pass_mist.mist_color = Color(0.64, 0.68, 0.54, 1.0)
+	pass_mist.mist_alpha = 0.24
+	pass_mist.card_size = Vector2(22.0, 8.0)
+	pass_mist.layer_count = 2
+	pass_mist.position = Vector3(6.0, 4.0, 0.0)
+	boundary.add_child(pass_mist)
 
-	# 6. Runtime Ambient Coastal Villagers welcoming the traveler
+	# 7. Runtime Ambient Coastal Villagers
 	if not Engine.is_editor_hint():
 		var v1 := NPC_AMBIENT_SCENE.instantiate()
 		v1.name = "HearthshoreVillager_1"
-		v1.position = Vector3(61.5, 5.1, -37.0)
-		v1.rotation.y = deg_to_rad(-75.0)
+		v1.position = Vector3(156.0, 6.6, -123.0)
+		v1.rotation.y = deg_to_rad(-80.0)
 		v1.set("npc_name", "Maren the Fisher")
 		v1.set("is_dedicated_npc", false)
 		v1.set("npc_role", "ambient")
 		v1.set("tunic_color", Color(0.24, 0.38, 0.42))
 		v1.set("ambient_lines", PackedStringArray([
-			"By the tides — someone actually unlocked the Yves Isles bridge!",
-			"We sealed that crossing years ago when the Wither Storm swallowed the altar.",
-			"Rest at the Hearthshore Shrine, traveler. The roads north only grow darker."
+			"By the tides — someone actually unlocked the Yves Isles Great Bridge!",
+			"We sealed that crossing years ago when the Wither Storm swallowed the southern altar.",
+			"The eastern mountain pass collapsed in the last gale. Rest at Hearthshore Shrine, traveler."
 		]))
 		zone.add_child(v1)
 
 		var v2 := NPC_AMBIENT_SCENE.instantiate()
 		v2.name = "HearthshoreVillager_2"
-		v2.position = Vector3(69.2, 5.1, -39.8)
+		v2.position = Vector3(169.0, 6.6, -127.0)
 		v2.rotation.y = deg_to_rad(-35.0)
 		v2.set("npc_name", "Corin the Dockhand")
 		v2.set("is_dedicated_npc", false)
 		v2.set("npc_role", "ambient")
 		v2.set("tunic_color", Color(0.46, 0.34, 0.24))
 		v2.set("ambient_lines", PackedStringArray([
-			"Welcome to Hearthshore Coast! Boats barely brave the strait anymore.",
-			"You slew whatever was hoarding the bridge key in that cliff dungeon? Incredible."
+			"Welcome to Hearthshore Coast! Boats barely leave the bay with the storm churning out there.",
+			"You slew whatever was hoarding the bridge key inside that mountain citadel? Incredible."
 		]))
 		zone.add_child(v2)
+
+
+func _build_coastal_cottage(parent: Node3D, node_name: String, pos: Vector3, yaw: float, mats: Dictionary) -> void:
+	var c := Node3D.new()
+	c.name = node_name
+	c.position = pos
+	c.rotation.y = yaw
+	parent.add_child(c)
+	_add_static_box(c, Vector3(0.0, 0.34, 0.0), Vector3(8.0, 0.68, 6.2), mats["cobble"])
+	_add_static_box(c, Vector3(0.0, 2.25, 0.0), Vector3(7.6, 3.3, 5.8), mats["plaster"])
+	for tx: float in [-3.75, 0.0, 3.75]:
+		_add_mesh_box(c, Vector3(tx, 2.25, 2.94), Vector3(0.28, 3.3, 0.14), mats["wood_dark"])
+		_add_mesh_box(c, Vector3(tx, 2.25, -2.94), Vector3(0.28, 3.3, 0.14), mats["wood_dark"])
+	_add_static_box(c, Vector3(0.0, 4.7, -1.55), Vector3(8.4, 0.36, 4.0), mats["roof_slate"], Vector3(0.46, 0.0, 0.0))
+	_add_static_box(c, Vector3(0.0, 4.7, 1.55), Vector3(8.4, 0.36, 4.0), mats["roof_slate"], Vector3(-0.46, 0.0, 0.0))
+	_add_mesh_box(c, Vector3(-1.5, 1.75, 2.96), Vector3(1.15, 2.2, 0.10), mats["wood_planks"])
+	_add_mesh_box(c, Vector3(1.5, 2.25, 2.96), Vector3(1.15, 1.05, 0.10), mats["ember"])
+	var wlight := OmniLight3D.new()
+	wlight.position = Vector3(1.5, 2.3, 3.9)
+	wlight.light_color = Color(1.0, 0.72, 0.36)
+	wlight.light_energy = 1.9
+	wlight.omni_range = 10.0
+	c.add_child(wlight)
+
+
+func _build_anchored_boat(parent: Node3D, pos: Vector3, yaw: float, mats: Dictionary) -> void:
+	var boat := Node3D.new()
+	boat.position = pos
+	boat.rotation.y = yaw
+	parent.add_child(boat)
+	_add_mesh_box(boat, Vector3(0.0, 0.22, 0.0), Vector3(1.8, 0.65, 4.4), mats["wood_dark"])
+	_add_mesh_box(boat, Vector3(0.0, 0.56, 0.0), Vector3(1.5, 0.12, 3.8), mats["wood_planks"])
+	_add_mesh_box(boat, Vector3(0.0, 2.0, -0.3), Vector3(0.14, 3.4, 0.14), mats["wood_dark"])
 
 
 func _on_hearthshore_reached(body: Node3D) -> void:
@@ -1696,7 +1985,7 @@ func _on_hearthshore_reached(body: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# HORIZON SILHOUETTES: BROKEN POINTED-ARCH VIADUCTS & LEANING WATCHTOWERS
+# DISTANT HORIZON SILHOUETTES (Colossal Broken Aqueducts & Leaning Watchtowers)
 # ---------------------------------------------------------------------------
 
 func _build_horizon_landmarks(parent: Node3D, mats: Dictionary) -> void:
@@ -1704,61 +1993,60 @@ func _build_horizon_landmarks(parent: Node3D, mats: Dictionary) -> void:
 	root.name = "HorizonSilhouettes"
 	parent.add_child(root)
 
-	# 1. Monumental Broken Pointed-Arch Viaducts looming in the golden-sage northern mist (Images 1, 2, 3, 5, 6, 7!)
-	var aq_z := -86.0
-	var arch_xs := [-56.0, -40.0, -24.0, -4.0, 12.0, 32.0]
+	# 1. Colossal Broken Pointed-Arch Viaducts marching across the misty northern sea (Z = -246)
+	var aq_z := -246.0
+	var arch_xs := [-160.0, -124.0, -88.0, -42.0, -6.0, 36.0, 74.0]
 	for idx in range(arch_xs.size()):
 		var ax: float = arch_xs[idx]
 		var arch_root := Node3D.new()
-		arch_root.position = Vector3(ax, SEA_LEVEL_Y - 1.5, aq_z)
+		arch_root.position = Vector3(ax, SEA_LEVEL_Y - 8.0, aq_z)
 		root.add_child(arch_root)
 
-		var pillar_h := 22.0 if (idx % 2 == 0) else 19.5
-		_add_static_box(arch_root, Vector3(-5.2, pillar_h * 0.5, 0.0), Vector3(2.8, pillar_h, 3.2), mats["stone_dark"])
-		_add_static_box(arch_root, Vector3(5.2, pillar_h * 0.5, 0.0), Vector3(2.8, pillar_h, 3.2), mats["stone_dark"])
-		# Broken span gap on idx == 2 for iconic ruined silhouette!
-		if idx != 2:
-			_add_static_box(arch_root, Vector3(0.0, pillar_h + 1.2, 0.0), Vector3(13.6, 2.8, 3.4), mats["stone_light"])
-			_add_mesh_box(arch_root, Vector3(0.0, pillar_h + 1.2, 1.78), Vector3(12.2, 1.8, 0.14), mats["gothic_frieze"])
-			_add_static_box(arch_root, Vector3(-3.1, pillar_h - 1.5, 0.0), Vector3(2.5, 2.6, 3.0), mats["stone_dark"], Vector3(0.0, 0.0, -0.58))
-			_add_static_box(arch_root, Vector3(3.1, pillar_h - 1.5, 0.0), Vector3(2.5, 2.6, 3.0), mats["stone_dark"], Vector3(0.0, 0.0, 0.58))
+		var pillar_h := 44.0 if (idx % 2 == 0) else 39.0
+		_add_static_box(arch_root, Vector3(-11.0, pillar_h * 0.5, 0.0), Vector3(5.6, pillar_h, 6.4), mats["stone_dark"])
+		_add_static_box(arch_root, Vector3(11.0, pillar_h * 0.5, 0.0), Vector3(5.6, pillar_h, 6.4), mats["stone_dark"])
+		if idx != 2 and idx != 5:
+			_add_static_box(arch_root, Vector3(0.0, pillar_h + 2.2, 0.0), Vector3(28.0, 5.2, 6.8), mats["stone_light"])
+			_add_static_box(arch_root, Vector3(-6.4, pillar_h - 3.0, 0.0), Vector3(5.0, 5.2, 6.0), mats["stone_dark"], Vector3(0.0, 0.0, -0.58))
+			_add_static_box(arch_root, Vector3(6.4, pillar_h - 3.0, 0.0), Vector3(5.0, 5.2, 6.0), mats["stone_dark"], Vector3(0.0, 0.0, 0.58))
 		else:
-			_add_static_box(arch_root, Vector3(-3.4, pillar_h + 0.8, 0.0), Vector3(5.0, 2.2, 3.2), mats["stone_light"], Vector3(0.0, 0.0, -0.14))
+			_add_static_box(arch_root, Vector3(-7.0, pillar_h + 1.4, 0.0), Vector3(10.0, 4.4, 6.4), mats["stone_light"], Vector3(0.0, 0.0, -0.14))
 
 		if idx % 2 == 0:
 			var shaft := PsxLightShaft.new()
 			shaft.shaft_shape = "frustum"
 			shaft.light_color = Color(0.95, 0.90, 0.58, 1.0)
-			shaft.beam_alpha = 0.12
-			shaft.length = 24.0
-			shaft.top_size = Vector2(5.0, 2.6)
-			shaft.bottom_size = Vector2(9.6, 5.2)
+			shaft.beam_alpha = 0.11
+			shaft.length = 48.0
+			shaft.top_size = Vector2(10.0, 5.0)
+			shaft.bottom_size = Vector2(20.0, 10.0)
 			shaft.spawn_dust_motes = false
-			shaft.position = Vector3(0.0, pillar_h - 0.8, 0.6)
+			shaft.position = Vector3(0.0, pillar_h - 1.5, 1.5)
 			shaft.rotation = Vector3(-0.30, 0.0, 0.16)
 			arch_root.add_child(shaft)
 
 		var aq_mist := PsxMistCard.new()
 		aq_mist.mist_color = Color(0.66, 0.68, 0.52, 1.0)
-		aq_mist.mist_alpha = 0.24
-		aq_mist.card_size = Vector2(20.0, 6.2)
+		aq_mist.mist_alpha = 0.22
+		aq_mist.card_size = Vector2(44.0, 14.0)
 		aq_mist.layer_count = 2
-		aq_mist.drift_speed = 0.010
-		aq_mist.position = Vector3(0.0, 3.2, 2.2)
+		aq_mist.drift_speed = 0.008
+		aq_mist.position = Vector3(0.0, 9.0, 5.0)
 		arch_root.add_child(aq_mist)
 
-	# 2. Leaning & Crumbling Watchtowers in the misty hills & coastal bluffs (Image 8!)
+	# 2. Leaning & Crumbling Watchtowers on the misty coastal ridges & eastern mainland bluffs
 	var towers := [
-		{"pos": Vector2(92.0, -24.0), "r": 3.2, "h": 16.5, "tilt": Vector3(0.05, 0.0, -0.16), "spire": false},
-		{"pos": Vector2(96.0, -48.0), "r": 3.6, "h": 14.0, "tilt": Vector3(-0.03, 0.2, 0.04), "spire": false},
-		{"pos": Vector2(-58.0, 8.0), "r": 2.8, "h": 15.0, "tilt": Vector3(0.06, 0.0, 0.15), "spire": true},
-		{"pos": Vector2(39.0, 56.0), "r": 2.5, "h": 11.5, "tilt": Vector3(-0.04, 0.4, -0.10), "spire": false},
+		{"pos": Vector2(12.0, -76.0), "r": 3.4, "h": 17.5, "tilt": Vector3(0.05, 0.0, -0.14), "spire": false},
+		{"pos": Vector2(-86.0, 26.0), "r": 3.2, "h": 16.0, "tilt": Vector3(0.06, 0.2, 0.15), "spire": true},
+		{"pos": Vector2(218.0, -92.0), "r": 4.2, "h": 22.0, "tilt": Vector3(-0.04, 0.3, -0.12), "spire": false},
+		{"pos": Vector2(226.0, -162.0), "r": 4.6, "h": 19.5, "tilt": Vector3(0.04, -0.2, 0.08), "spire": false},
+		{"pos": Vector2(108.0, 174.0), "r": 2.9, "h": 13.5, "tilt": Vector3(-0.05, 0.4, -0.10), "spire": false},
 	]
 	for t in towers:
 		var tp: Vector2 = t["pos"]
 		var ty := maxf(get_terrain_height(tp.x, tp.y), 2.0)
 		var tower := StaticBody3D.new()
-		tower.position = Vector3(tp.x, ty - 1.5, tp.y)
+		tower.position = Vector3(tp.x, ty - 2.0, tp.y)
 		tower.rotation = t["tilt"]
 		root.add_child(tower)
 
@@ -1769,12 +2057,12 @@ func _build_horizon_landmarks(parent: Node3D, mats: Dictionary) -> void:
 			var cone := CylinderMesh.new()
 			cone.top_radius = 0.08
 			cone.bottom_radius = tr * 1.12
-			cone.height = 4.8
+			cone.height = 5.4
 			cone.radial_segments = 8
 			var smi := MeshInstance3D.new()
 			smi.mesh = cone
 			smi.material_override = mats["stone_moss"]
-			smi.position.y = th + 2.3
+			smi.position.y = th + 2.6
 			tower.add_child(smi)
 		else:
 			for bi in range(6):
@@ -1783,15 +2071,15 @@ func _build_horizon_landmarks(parent: Node3D, mats: Dictionary) -> void:
 					continue
 				_add_mesh_box(
 					tower,
-					Vector3(cos(a) * tr * 0.82, th + 0.6, sin(a) * tr * 0.82),
-					Vector3(1.15, 1.3, 0.95),
+					Vector3(cos(a) * tr * 0.82, th + 0.65, sin(a) * tr * 0.82),
+					Vector3(1.25, 1.4, 1.0),
 					mats["stone_light"],
 					Vector3(0.0, -a, 0.0)
 				)
 
 
 # ---------------------------------------------------------------------------
-# ARCHED STONE BRIDGE BUILDER (Reusable for Bridge 2->3 & Great Bridge 7->8)
+# ARCHED STONE VIADUCT BRIDGE BUILDER
 # ---------------------------------------------------------------------------
 
 func _build_arched_stone_bridge(
@@ -1816,49 +2104,44 @@ func _build_arched_stone_bridge(
 	root.rotation = Vector3(0.0, yaw, 0.0)
 	parent.add_child(root)
 
-	# Continuous sloped walkable flagstone deck (smooth zero-snag transition at both ends!)
 	var deck_holder := Node3D.new()
 	deck_holder.rotation.x = pitch
 	root.add_child(deck_holder)
 
-	_add_static_box(deck_holder, Vector3(0.0, -0.22, 0.0), Vector3(width, 0.48, total_len + 2.4), mats["flagstone"])
+	_add_static_box(deck_holder, Vector3(0.0, -0.28, 0.0), Vector3(width, 0.56, total_len + 4.4), mats["flagstone"])
 
-	# Low weathered crenellated stone parapets along both bridge flanks
-	var half_w := width * 0.5 + 0.25
-	var segs := maxi(3, int(total_len / 4.2))
+	var half_w := width * 0.5 + 0.28
+	var segs := maxi(4, int(total_len / 5.5))
 	for si in range(segs):
-		var zc := lerpf(-total_len * 0.46, total_len * 0.46, float(si) / float(maxi(1, segs - 1)))
-		var p_len := (total_len / float(segs)) * 0.86
-		# Occasional broken parapet gap on long bridges for ruined character
-		if not (segs >= 6 and si == 3):
-			_add_static_box(deck_holder, Vector3(-half_w, 0.62, zc), Vector3(0.55, 1.24, p_len), mats["stone_parapet"])
-		if not (segs >= 6 and si == 5):
-			_add_static_box(deck_holder, Vector3(half_w, 0.62, zc), Vector3(0.55, 1.24, p_len), mats["stone_parapet"])
+		var zc := lerpf(-total_len * 0.47, total_len * 0.47, float(si) / float(maxi(1, segs - 1)))
+		var p_len := (total_len / float(segs)) * 0.88
+		if not (segs >= 8 and si == 3):
+			_add_static_box(deck_holder, Vector3(-half_w, 0.66, zc), Vector3(0.62, 1.32, p_len), mats["stone_parapet"])
+		if not (segs >= 8 and si == 6):
+			_add_static_box(deck_holder, Vector3(half_w, 0.66, zc), Vector3(0.62, 1.32, p_len), mats["stone_parapet"])
 
-	# Stone bridge piers plunging into the misty sea + gothic arch ribs beneath deck
 	for pi in range(arch_count + 1):
 		var t := float(pi) / float(arch_count)
-		var pz := lerpf(-horiz_len * 0.45, horiz_len * 0.45, t)
+		var pz := lerpf(-horiz_len * 0.46, horiz_len * 0.46, t)
 		var deck_y := lerpf(start_pos.y - mid.y, end_pos.y - mid.y, t)
-		var pier_h := (deck_y + mid.y) - (SEABED_Y - 1.0)
-		var pier_cy := deck_y - pier_h * 0.5 - 0.35
-		_add_static_box(root, Vector3(0.0, pier_cy, pz), Vector3(width + 0.8, pier_h, 2.0), mats["stone_dark"])
+		var pier_h := (deck_y + mid.y) - (SEABED_Y - 2.0)
+		var pier_cy := deck_y - pier_h * 0.5 - 0.40
+		_add_static_box(root, Vector3(0.0, pier_cy, pz), Vector3(width + 1.0, pier_h, 2.8), mats["stone_dark"])
 		if pi < arch_count:
-			var span_z := (horiz_len * 0.90) / float(arch_count)
+			var span_z := (horiz_len * 0.92) / float(arch_count)
 			var arch_z := pz + span_z * 0.5
-			_add_mesh_box(root, Vector3(0.0, deck_y - 1.4, arch_z - span_z * 0.28), Vector3(width + 0.4, 2.2, 1.4), mats["stone_light"], Vector3(0.52, 0.0, 0.0))
-			_add_mesh_box(root, Vector3(0.0, deck_y - 1.4, arch_z + span_z * 0.28), Vector3(width + 0.4, 2.2, 1.4), mats["stone_light"], Vector3(-0.52, 0.0, 0.0))
+			_add_mesh_box(root, Vector3(0.0, deck_y - 2.2, arch_z - span_z * 0.28), Vector3(width + 0.5, 3.6, 2.0), mats["stone_light"], Vector3(0.52, 0.0, 0.0))
+			_add_mesh_box(root, Vector3(0.0, deck_y - 2.2, arch_z + span_z * 0.28), Vector3(width + 0.5, 3.6, 2.0), mats["stone_light"], Vector3(-0.52, 0.0, 0.0))
 
-	# Warm bridgehead braziers at both ends
 	for end_sign: float in [-1.0, 1.0]:
-		var bz: float = end_sign * (horiz_len * 0.5 - 0.4)
+		var bz: float = end_sign * (horiz_len * 0.5 - 0.6)
 		var by: float = (end_pos.y - mid.y) if end_sign > 0.0 else (start_pos.y - mid.y)
-		_add_brazier(root, Vector3(-half_w - 0.1, by, bz), mats, 1.8)
-		_add_brazier(root, Vector3(half_w + 0.1, by, bz), mats, 1.8)
+		_add_brazier(root, Vector3(-half_w - 0.15, by, bz), mats, 2.2)
+		_add_brazier(root, Vector3(half_w + 0.15, by, bz), mats, 2.2)
 
 
 # ---------------------------------------------------------------------------
-# TREES (Limgrave Golden-Amber Autumn Oaks + Dark Storm-Olive Pines)
+# TREES (Limgrave Golden-Amber Autumn Oaks + Highland Dark Olive Pines)
 # ---------------------------------------------------------------------------
 
 func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1869,54 +2152,45 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var trunk_mat := PsxTexturePalette.make_psx_material(Color(0.92, 0.86, 0.76), "psx_mossy_wood", 0.72)
 	var gold_a := PsxTexturePalette.make_psx_material(Color(1.16, 0.82, 0.28), "leaves", 0.55)
 	var gold_b := PsxTexturePalette.make_psx_material(Color(1.04, 0.68, 0.22), "leaves", 0.55)
-	var olive_a := PsxTexturePalette.make_psx_material(Color(0.56, 0.72, 0.54), "leaves", 0.55)
-	var olive_b := PsxTexturePalette.make_psx_material(Color(0.74, 0.84, 0.56), "leaves", 0.55)
+	var olive_a := PsxTexturePalette.make_psx_material(Color(0.54, 0.70, 0.52), "leaves", 0.55)
+	var olive_b := PsxTexturePalette.make_psx_material(Color(0.72, 0.82, 0.54), "leaves", 0.55)
 
-	# Hand-placed iconic Limgrave golden autumn oak groves framing the Gothic Chapel & Hilltop (Images 1, 3, 5, 6, 7!)
+	# Hero golden-oak groves framing the Gothic Chapel, Hamlet Meadow & Starter Islet Hills
 	var hero_trees := [
-		Vector2(8.5, 15.0), Vector2(9.2, 8.2), Vector2(5.5, 3.0),
-		Vector2(-14.0, 21.0), Vector2(-24.0, 21.5), Vector2(-25.5, 6.0),
-		Vector2(3.5, -12.0), Vector2(5.5, -20.5), Vector2(-14.5, -5.0),
-		Vector2(18.0, 56.0), Vector2(36.0, 48.0), Vector2(20.5, 66.0),
-		Vector2(78.0, -34.0), Vector2(84.0, -44.0), Vector2(68.0, -24.0),
+		Vector2(-6.0, 30.0), Vector2(-4.0, 18.0), Vector2(-12.0, 10.0), Vector2(-24.0, 14.0),
+		Vector2(-74.0, 44.0), Vector2(-78.0, 24.0), Vector2(-58.0, 56.0),
+		Vector2(-16.0, -40.0), Vector2(-18.0, -60.0), Vector2(-46.0, -34.0),
+		Vector2(62.0, 186.0), Vector2(96.0, 170.0), Vector2(40.0, 162.0), Vector2(72.0, 142.0),
+		Vector2(188.0, -124.0), Vector2(194.0, -104.0), Vector2(170.0, -96.0),
 	]
 	for hp in hero_trees:
 		var hy := get_terrain_height(hp.x, hp.y)
-		if hy < 1.6:
+		if hy < 2.2:
 			continue
-		_place_tree(trees_root, Vector3(hp.x, hy - 0.18, hp.y), rng.randf_range(1.05, 1.45), rng.randf_range(0.0, TAU), true, false, trunk_mat, gold_a if rng.randf() < 0.6 else gold_b)
+		_place_tree(trees_root, Vector3(hp.x, hy - 0.25, hp.y), rng.randf_range(1.15, 1.70), rng.randf_range(0.0, TAU), false, trunk_mat, gold_a if rng.randf() < 0.6 else gold_b)
 
 	var placed := 0
 	var attempts := 0
-	while placed < tree_count and attempts < tree_count * 10:
+	while placed < tree_count and attempts < tree_count * 12:
 		attempts += 1
-		var x := rng.randf_range(terrain_min_x + 8.0, terrain_max_x - 8.0)
-		var z := rng.randf_range(terrain_min_z + 8.0, terrain_max_z - 8.0)
-		if is_in_cleared_playzone(x, z, 2.2) or get_road_distance(x, z) < 4.6:
+		var x := rng.randf_range(terrain_min_x + 14.0, terrain_max_x - 14.0)
+		var z := rng.randf_range(terrain_min_z + 14.0, terrain_max_z - 14.0)
+		if is_in_cleared_playzone(x, z, 2.8) or get_road_distance(x, z) < 5.6:
 			continue
-		if get_terrain_slope_y(x, z) < 0.80:
+		if get_terrain_slope_y(x, z) < 0.78:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < 2.0:
+		if y < 2.5 or y > 36.0:
 			continue
 
-		var is_golden := rng.randf() < 0.54
-		var is_pine := (not is_golden) and (rng.randf() < 0.50)
+		var is_golden := rng.randf() < 0.48
+		var is_pine := (not is_golden) and (rng.randf() < 0.58)
 		var lmat: Material = (gold_a if rng.randf() < 0.55 else gold_b) if is_golden else (olive_a if is_pine else olive_b)
-		_place_tree(trees_root, Vector3(x, y - 0.18, z), rng.randf_range(0.85, 1.55), rng.randf_range(0.0, TAU), is_golden, is_pine, trunk_mat, lmat)
+		_place_tree(trees_root, Vector3(x, y - 0.25, z), rng.randf_range(0.95, 1.85), rng.randf_range(0.0, TAU), is_pine, trunk_mat, lmat)
 		placed += 1
 
 
-func _place_tree(
-	parent: Node3D,
-	pos: Vector3,
-	scale_f: float,
-	yaw: float,
-	_is_golden: bool,
-	is_pine: bool,
-	trunk_mat: Material,
-	leaf_mat: Material
-) -> void:
+func _place_tree(parent: Node3D, pos: Vector3, scale_f: float, yaw: float, is_pine: bool, trunk_mat: Material, leaf_mat: Material) -> void:
 	var tree_body := StaticBody3D.new()
 	tree_body.position = pos
 	tree_body.rotation.y = yaw
@@ -1925,10 +2199,10 @@ func _place_tree(
 
 	var trunk_col := CollisionShape3D.new()
 	var col_cyl := CylinderShape3D.new()
-	col_cyl.radius = 0.32
-	col_cyl.height = 3.2
+	col_cyl.radius = 0.34
+	col_cyl.height = 3.4
 	trunk_col.shape = col_cyl
-	trunk_col.position.y = 1.6
+	trunk_col.position.y = 1.7
 	tree_body.add_child(trunk_col)
 
 	if is_pine:
@@ -1940,17 +2214,17 @@ func _place_tree(
 func _populate_pine_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material) -> void:
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.13
-	tm.bottom_radius = 0.27
-	tm.height = 2.5
+	tm.top_radius = 0.14
+	tm.bottom_radius = 0.28
+	tm.height = 2.6
 	tm.radial_segments = 6
 	tm.rings = 1
 	trunk.mesh = tm
 	trunk.material_override = trunk_mat
-	trunk.position.y = 1.25
+	trunk.position.y = 1.3
 	tree.add_child(trunk)
 
-	for tier in [{"y": 2.9, "r": 1.65, "h": 2.4}, {"y": 4.3, "r": 1.25, "h": 2.1}, {"y": 5.5, "r": 0.78, "h": 1.7}]:
+	for tier in [{"y": 3.0, "r": 1.75, "h": 2.6}, {"y": 4.5, "r": 1.32, "h": 2.2}, {"y": 5.8, "r": 0.82, "h": 1.8}]:
 		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.03
@@ -1967,22 +2241,22 @@ func _populate_pine_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material) 
 func _populate_canopy_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material) -> void:
 	var trunk := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
-	tm.top_radius = 0.18
-	tm.bottom_radius = 0.34
-	tm.height = 3.1
+	tm.top_radius = 0.19
+	tm.bottom_radius = 0.36
+	tm.height = 3.2
 	tm.radial_segments = 6
 	tm.rings = 1
 	trunk.mesh = tm
 	trunk.material_override = trunk_mat
-	trunk.position.y = 1.55
+	trunk.position.y = 1.6
 	trunk.rotation.z = 0.08
 	tree.add_child(trunk)
 
 	var puffs := [
-		{"pos": Vector3(0.15, 3.85, 0.0), "r": 1.65},
-		{"pos": Vector3(1.15, 3.35, 0.55), "r": 1.15},
-		{"pos": Vector3(-0.85, 3.55, -0.55), "r": 1.20},
-		{"pos": Vector3(-0.25, 4.45, 0.45), "r": 1.05},
+		{"pos": Vector3(0.15, 4.0, 0.0), "r": 1.75},
+		{"pos": Vector3(1.20, 3.45, 0.55), "r": 1.20},
+		{"pos": Vector3(-0.90, 3.65, -0.55), "r": 1.25},
+		{"pos": Vector3(-0.25, 4.65, 0.45), "r": 1.10},
 	]
 	for puff in puffs:
 		var crown := MeshInstance3D.new()
@@ -1998,7 +2272,7 @@ func _populate_canopy_tree(tree: Node3D, trunk_mat: Material, leaf_mat: Material
 
 
 # ---------------------------------------------------------------------------
-# BUSHES & ROCK OUTCROPS
+# HIGHLAND SHRUBS, GRANITE OUTCROPS & BOULDERS
 # ---------------------------------------------------------------------------
 
 func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
@@ -2011,34 +2285,34 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var bush_gold := PsxTexturePalette.make_psx_material(Color(1.08, 0.78, 0.28), "leaves", 0.75)
 
 	var puff_mesh := SphereMesh.new()
-	puff_mesh.radius = 0.62
-	puff_mesh.height = 0.90
+	puff_mesh.radius = 0.65
+	puff_mesh.height = 0.92
 	puff_mesh.radial_segments = 6
 	puff_mesh.rings = 2
 
 	var placed := 0
 	var attempts := 0
-	while placed < bush_count and attempts < bush_count * 8:
+	while placed < bush_count and attempts < bush_count * 10:
 		attempts += 1
-		var x := rng.randf_range(terrain_min_x + 6.0, terrain_max_x - 6.0)
-		var z := rng.randf_range(terrain_min_z + 6.0, terrain_max_z - 6.0)
-		if is_in_cleared_playzone(x, z, 0.6) or get_road_distance(x, z) < 3.0:
+		var x := rng.randf_range(terrain_min_x + 12.0, terrain_max_x - 12.0)
+		var z := rng.randf_range(terrain_min_z + 12.0, terrain_max_z - 12.0)
+		if is_in_cleared_playzone(x, z, 0.8) or get_road_distance(x, z) < 3.6:
 			continue
 		if get_terrain_slope_y(x, z) < 0.74:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < 1.8:
+		if y < 2.0 or y > 34.0:
 			continue
 
 		var bush := Node3D.new()
 		bush.position = Vector3(x, y + 0.16, z)
 		bush.rotation.y = rng.randf_range(0.0, TAU)
-		var s := rng.randf_range(0.65, 1.40)
+		var s := rng.randf_range(0.70, 1.55)
 		bush.scale = Vector3(s, s * rng.randf_range(0.75, 1.05), s)
 		root.add_child(bush)
 
-		var mat := bush_gold if rng.randf() < 0.28 else (bush_dark if rng.randf() < 0.52 else bush_mid)
-		for off in [Vector3.ZERO, Vector3(0.42, -0.08, 0.20), Vector3(-0.36, -0.10, -0.22)]:
+		var mat := bush_gold if rng.randf() < 0.26 else (bush_dark if rng.randf() < 0.52 else bush_mid)
+		for off in [Vector3.ZERO, Vector3(0.45, -0.08, 0.20), Vector3(-0.38, -0.10, -0.22)]:
 			var m := MeshInstance3D.new()
 			m.mesh = puff_mesh
 			m.material_override = mat
@@ -2048,41 +2322,42 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 		placed += 1
 
 
-func _build_rocks_and_slabs(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
+func _build_rocks_and_outcrops(parent: Node3D, rng: RandomNumberGenerator, mats: Dictionary) -> void:
 	var root := Node3D.new()
-	root.name = "Rocks"
+	root.name = "RocksAndOutcrops"
 	parent.add_child(root)
 
 	var boulder_mesh := SphereMesh.new()
 	boulder_mesh.radius = 1.0
-	boulder_mesh.height = 1.35
+	boulder_mesh.height = 1.32
 	boulder_mesh.radial_segments = 5
 	boulder_mesh.rings = 2
 
 	var placed := 0
 	var attempts := 0
-	while placed < rock_count and attempts < rock_count * 8:
+	while placed < rock_count and attempts < rock_count * 10:
 		attempts += 1
-		var x := rng.randf_range(terrain_min_x + 6.0, terrain_max_x - 6.0)
-		var z := rng.randf_range(terrain_min_z + 6.0, terrain_max_z - 6.0)
-		if is_in_cleared_playzone(x, z, 1.6) or get_road_distance(x, z) < 4.0:
+		var x := rng.randf_range(terrain_min_x + 12.0, terrain_max_x - 12.0)
+		var z := rng.randf_range(terrain_min_z + 12.0, terrain_max_z - 12.0)
+		if is_in_cleared_playzone(x, z, 2.0) or get_road_distance(x, z) < 4.6:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < -1.0:
+		if y < -0.5:
 			continue
 
-		var sx := rng.randf_range(0.95, 3.2)
-		var sy := rng.randf_range(0.55, 1.85)
-		var sz := rng.randf_range(0.95, 2.8)
+		# Broad weathered grey Scottish granite slabs & coastal boulders (Image 1 foreground!)
+		var sx := rng.randf_range(1.4, 5.2)
+		var sy := rng.randf_range(0.65, 2.6)
+		var sz := rng.randf_range(1.4, 4.6)
 
 		var body := StaticBody3D.new()
-		body.position = Vector3(x, y + sy * 0.15, z)
-		body.rotation = Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(0.0, TAU), rng.randf_range(-0.22, 0.22))
+		body.position = Vector3(x, y + sy * 0.12, z)
+		body.rotation = Vector3(rng.randf_range(-0.20, 0.20), rng.randf_range(0.0, TAU), rng.randf_range(-0.20, 0.20))
 		root.add_child(body)
 
 		var mi := MeshInstance3D.new()
 		mi.mesh = boulder_mesh
-		mi.material_override = mats["stone_parapet"] if rng.randf() < 0.38 else mats["cliff_rock"]
+		mi.material_override = mats["granite_pale"] if rng.randf() < 0.45 else mats["cliff_rock"]
 		mi.scale = Vector3(sx, sy, sz)
 		body.add_child(mi)
 
@@ -2108,9 +2383,16 @@ func _build_grass_and_wildflowers(parent: Node3D, rng: RandomNumberGenerator) ->
 	mm.mesh = blade_mesh
 	mm.instance_count = grass_count
 
+	# Focus grass sampling densely across the 3 playable meadow basins (Starter Islet, Main Isle, Hearthshore Coast)
+	var meadow_zones := [
+		Rect2(-10.0, 102.0, 130.0, 120.0),   # Starter Islet moorland
+		Rect2(-120.0, -145.0, 170.0, 225.0), # Main Yves Isle valleys, chapel & ridge
+		Rect2(124.0, -172.0, 96.0, 100.0),   # Hearthshore Coastal meadows
+	]
+
 	var placed := 0
 	var attempts := 0
-	var max_attempts := grass_count * 5
+	var max_attempts := grass_count * 6
 	var clump_center := Vector2.ZERO
 	var clump_left := 0
 	var actual_min_h := 99.0
@@ -2122,25 +2404,25 @@ func _build_grass_and_wildflowers(parent: Node3D, rng: RandomNumberGenerator) ->
 		var z := 0.0
 		if clump_left > 0:
 			var ang := rng.randf_range(0.0, TAU)
-			var r := rng.randf_range(0.05, 0.36)
+			var r := rng.randf_range(0.06, 0.48)
 			x = clump_center.x + cos(ang) * r
 			z = clump_center.y + sin(ang) * r
 			clump_left -= 1
 		else:
-			x = rng.randf_range(terrain_min_x + 4.0, terrain_max_x - 4.0)
-			z = rng.randf_range(terrain_min_z + 4.0, terrain_max_z - 4.0)
-			if rng.randf() < 0.68:
+			var zroll := rng.randf()
+			var rect: Rect2 = meadow_zones[0] if zroll < 0.25 else (meadow_zones[1] if zroll < 0.80 else meadow_zones[2])
+			x = rng.randf_range(rect.position.x, rect.position.x + rect.size.x)
+			z = rng.randf_range(rect.position.y, rect.position.y + rect.size.y)
+			if rng.randf() < 0.72:
 				clump_center = Vector2(x, z)
-				clump_left = rng.randi_range(2, 4)
+				clump_left = rng.randi_range(3, 5)
 
-		if x < terrain_min_x + 4.0 or x > terrain_max_x - 4.0 or z < terrain_min_z + 4.0 or z > terrain_max_z - 4.0:
-			continue
-		if is_in_cleared_playzone(x, z, 0.0) or get_road_distance(x, z) < 3.1:
+		if is_in_cleared_playzone(x, z, 0.0) or get_road_distance(x, z) < 3.6:
 			continue
 		if get_terrain_slope_y(x, z) < 0.80:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < 2.2:
+		if y < 2.4 or y > 28.0:
 			continue
 
 		var yaw := rng.randf_range(0.0, TAU)
@@ -2149,15 +2431,14 @@ func _build_grass_and_wildflowers(parent: Node3D, rng: RandomNumberGenerator) ->
 		var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean_x) * Basis(Vector3.FORWARD, roll_z)
 
 		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_HEIGHT)
-		var w_m := rng.randf_range(0.52, 1.10) * lerpf(0.78, 1.18, (h_m - PsxTexturePalette.MIN_GRASS_HEIGHT) / maxf(0.05, PsxTexturePalette.MAX_GRASS_HEIGHT - PsxTexturePalette.MIN_GRASS_HEIGHT))
-		var d_m := rng.randf_range(0.60, 1.45)
+		var w_m := rng.randf_range(0.56, 1.18) * lerpf(0.80, 1.20, (h_m - PsxTexturePalette.MIN_GRASS_HEIGHT) / maxf(0.05, PsxTexturePalette.MAX_GRASS_HEIGHT - PsxTexturePalette.MIN_GRASS_HEIGHT))
+		var d_m := rng.randf_range(0.65, 1.50)
 		actual_min_h = minf(actual_min_h, h_m)
 		actual_max_h = maxf(actual_max_h, h_m)
 		mm.set_instance_transform(
 			placed,
 			Transform3D(rot.scaled_local(Vector3(w_m, h_m, d_m)), Vector3(x, y - 0.03, z))
 		)
-		# 3% lavender/pale wildflower tuft accents (matching Reference Image 7!)
 		if rng.randf() < 0.03:
 			mm.set_instance_color(placed, Color(0.88, 0.62, 1.06) if rng.randf() < 0.65 else Color(1.12, 1.06, 0.86))
 		else:
@@ -2188,26 +2469,26 @@ func _spawn_skeleton(parent: Node3D, node_name: String, pos: Vector3, yaw: float
 	parent.add_child(enemy)
 
 
-func _add_brazier(parent: Node3D, pos: Vector3, mats: Dictionary, energy: float = 1.9) -> void:
-	_add_static_box(parent, pos + Vector3(0.0, 0.55, 0.0), Vector3(0.64, 1.1, 0.64), mats["stone_dark"])
-	_add_mesh_box(parent, pos + Vector3(0.0, 1.18, 0.0), Vector3(0.48, 0.22, 0.48), mats["ember"])
+func _add_brazier(parent: Node3D, pos: Vector3, mats: Dictionary, energy: float = 2.0) -> void:
+	_add_static_box(parent, pos + Vector3(0.0, 0.58, 0.0), Vector3(0.68, 1.16, 0.68), mats["stone_dark"])
+	_add_mesh_box(parent, pos + Vector3(0.0, 1.24, 0.0), Vector3(0.50, 0.24, 0.50), mats["ember"])
 	var light := OmniLight3D.new()
-	light.position = pos + Vector3(0.0, 1.55, 0.0)
+	light.position = pos + Vector3(0.0, 1.62, 0.0)
 	light.light_color = Color(1.0, 0.68, 0.30)
 	light.light_energy = energy
-	light.omni_range = 9.0
+	light.omni_range = 10.5
 	light.shadow_enabled = false
 	parent.add_child(light)
 
 
 func _add_wall_sconce(parent: Node3D, pos: Vector3, mats: Dictionary) -> void:
-	_add_mesh_box(parent, pos, Vector3(0.24, 0.34, 0.24), mats["iron"])
-	_add_mesh_box(parent, pos + Vector3(0.0, 0.24, 0.0), Vector3(0.22, 0.22, 0.22), mats["ember"])
+	_add_mesh_box(parent, pos, Vector3(0.26, 0.36, 0.26), mats["iron"])
+	_add_mesh_box(parent, pos + Vector3(0.0, 0.26, 0.0), Vector3(0.24, 0.24, 0.24), mats["ember"])
 	var light := OmniLight3D.new()
-	light.position = pos + Vector3(0.0, 0.35, 0.0)
+	light.position = pos + Vector3(0.0, 0.38, 0.0)
 	light.light_color = Color(1.0, 0.66, 0.28)
-	light.light_energy = 2.4
-	light.omni_range = 11.5
+	light.light_energy = 2.6
+	light.omni_range = 13.0
 	light.shadow_enabled = false
 	parent.add_child(light)
 
@@ -2248,18 +2529,6 @@ func _add_crates_and_barrels(parent: Node3D, pos: Vector3, mats: Dictionary, rng
 	bcs.height = 0.96
 	bcol.shape = bcs
 	barrel.add_child(bcol)
-
-
-func _add_tablet_sign(parent: Node3D, pos: Vector3, text: String) -> void:
-	var lbl := Label3D.new()
-	lbl.text = text
-	lbl.position = pos
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 24
-	lbl.outline_size = 8
-	lbl.modulate = Color(0.96, 0.92, 0.74)
-	lbl.outline_modulate = Color(0.08, 0.10, 0.09, 0.95)
-	parent.add_child(lbl)
 
 
 func _add_mesh_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:

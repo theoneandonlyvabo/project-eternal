@@ -47,10 +47,10 @@ fog_light_energy = 1.0
 fog_sun_scatter = 0.0
 fog_density = 1.0
 fog_aerial_perspective = 0.0
-fog_sky_affect = 0.18
+fog_sky_affect = 0.20
 fog_depth_curve = 1.0
-fog_depth_begin = 26.0
-fog_depth_end = 148.0
+fog_depth_begin = 44.0
+fog_depth_end = 290.0
 
 [node name="YvesIsles" type="Node3D"]
 script = ExtResource("1_yves_script")
@@ -59,10 +59,10 @@ script = ExtResource("1_yves_script")
 environment = SubResource("Environment_yves")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.9138, 0.1871, -0.3605, 0, 0.8876, 0.4606, 0.4062, 0.4209, -0.8111, 0, 32, 0)
+transform = Transform3D(-0.9138, 0.1871, -0.3605, 0, 0.8876, 0.4606, 0.4062, 0.4209, -0.8111, 0, 64, 0)
 light_color = Color(0.96, 0.90, 0.72, 1)
-light_energy = 0.9
+light_energy = 0.92
 shadow_enabled = false
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 3.45, 65.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 85, 12.6, 194)
