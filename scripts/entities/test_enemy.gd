@@ -11,7 +11,7 @@ const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd")
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 
-@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound") var enemy_archetype: String = "skeleton"
+@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith") var enemy_archetype: String = "skeleton"
 @export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
 @export var entity_name: String = "Skeleton"
 @export var is_sparring_ai: bool = false
@@ -53,6 +53,13 @@ var _hound_body_pivot: Node3D = null
 var _hound_head_pivot: Node3D = null
 var _hound_legs: Array[Node3D] = []
 var _hound_anim_phase: float = 0.0
+var _wraith_rig: Node3D = null
+var _wraith_body_pivot: Node3D = null
+var _wraith_arms: Array[Node3D] = []
+var _wraith_strips: Array[Node3D] = []
+var _wraith_anim_phase: float = 0.0
+var _wraith_blink_cd: int = 0
+var _wraith_is_ranged_attack: bool = false
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _body_col: CollisionShape3D = null
 var _is_dead: bool = false
@@ -522,6 +529,8 @@ func _build_body() -> void:
 
 	if is_hound:
 		_build_wither_hound_mesh()
+	elif enemy_archetype == "wraith":
+		_build_wraith_mesh()
 	else:
 		_build_humanoid_or_skeleton_mesh()
 
@@ -537,6 +546,9 @@ func _build_body() -> void:
 	if enemy_archetype == "arcane_acolyte":
 		tele_mat.albedo_color = Color(0.42, 0.88, 1.0)
 		tele_mat.emission = Color(0.32, 0.72, 1.0)
+	elif enemy_archetype == "wraith":
+		tele_mat.albedo_color = Color(0.46, 1.0, 0.76)
+		tele_mat.emission = Color(0.32, 0.94, 0.68)
 	else:
 		tele_mat.albedo_color = Color(1.0, 0.32, 0.18)
 		tele_mat.emission = Color(1.0, 0.25, 0.12)
@@ -876,6 +888,193 @@ func _animate_wither_hound(delta: float) -> void:
 			_hound_legs[1].rotation.x = swing * 0.85 + 0.12
 			_hound_legs[2].rotation.x = -swing
 			_hound_legs[3].rotation.x = -swing * 0.85 - 0.12
+
+
+func _build_wraith_mesh() -> void:
+	# Floating tattered dark-hooded specter (~150 tris, zero solid legs, dissolving into smoke strips!)
+	_wraith_rig = Node3D.new()
+	_wraith_rig.name = "WraithRig"
+	_visual.add_child(_wraith_rig)
+
+	_wraith_body_pivot = Node3D.new()
+	_wraith_body_pivot.position = Vector3(0.0, 1.18, 0.0)
+	_wraith_rig.add_child(_wraith_body_pivot)
+
+	var cloak_mat := PsxTexturePalette.make_psx_material(Color(0.20, 0.22, 0.24), "tunic_cloth", 1.1)
+	var shroud_dark := PsxTexturePalette.make_psx_material(Color(0.11, 0.13, 0.15), "tunic_cloth", 1.3)
+	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.70, 0.68, 0.60), "cobblestone", 1.1)
+
+	var void_mat := StandardMaterial3D.new()
+	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	void_mat.albedo_color = Color(0.02, 0.025, 0.03)
+
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_mat.albedo_color = Color(0.64, 1.0, 0.78)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.42, 0.96, 0.72)
+	eye_mat.emission_energy_multiplier = 3.2
+
+	var mist_mat := StandardMaterial3D.new()
+	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mist_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mist_mat.albedo_color = Color(0.24, 0.34, 0.30, 0.42)
+
+	# Hunched draped upper cloak & shoulders
+	var torso := _add_hound_box(_wraith_body_pivot, Vector3(0.56, 0.64, 0.36), Vector3(0.0, 0.10, 0.0), cloak_mat)
+	torso.rotation_degrees.x = 12.0
+	var mantle := _add_hound_box(_wraith_body_pivot, Vector3(0.76, 0.24, 0.44), Vector3(0.0, 0.38, 0.02), shroud_dark)
+	mantle.rotation_degrees.x = 14.0
+
+	# Deep pointed faceless Nazgul-style hood + shadowy void + eerie pinprick eyes
+	var hood_back := _add_hound_box(_wraith_body_pivot, Vector3(0.36, 0.44, 0.42), Vector3(0.0, 0.66, 0.04), shroud_dark)
+	hood_back.rotation_degrees.x = 16.0
+	var hood_peak := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.02
+	pm.bottom_radius = 0.20
+	pm.height = 0.34
+	pm.radial_segments = 5
+	hood_peak.mesh = pm
+	hood_peak.material_override = shroud_dark
+	hood_peak.position = Vector3(0.0, 0.92, -0.06)
+	hood_peak.rotation_degrees.x = -34.0
+	_wraith_body_pivot.add_child(hood_peak)
+	_flash_meshes.append(hood_peak)
+
+	var face_void := MeshInstance3D.new()
+	var fbm := BoxMesh.new()
+	fbm.size = Vector3(0.24, 0.30, 0.10)
+	face_void.mesh = fbm
+	face_void.material_override = void_mat
+	face_void.position = Vector3(0.0, 0.64, 0.21)
+	_wraith_body_pivot.add_child(face_void)
+
+	for ex in [-0.055, 0.055]:
+		var eye := MeshInstance3D.new()
+		var ebm := BoxMesh.new()
+		ebm.size = Vector3(0.036, 0.026, 0.026)
+		eye.mesh = ebm
+		eye.material_override = eye_mat
+		eye.position = Vector3(ex, 0.68, 0.26)
+		_wraith_body_pivot.add_child(eye)
+
+	# Faint emerald Withershard spark inside tattered chest hollow
+	var core := MeshInstance3D.new()
+	var csm := CylinderMesh.new()
+	csm.top_radius = 0.01
+	csm.bottom_radius = 0.065
+	csm.height = 0.18
+	csm.radial_segments = 4
+	core.mesh = csm
+	core.material_override = eye_mat
+	core.position = Vector3(0.0, 0.18, 0.16)
+	_wraith_body_pivot.add_child(core)
+
+	# 6 Shredded tattered cloak ribbons trailing below torso (zero solid legs!)
+	_wraith_strips.clear()
+	for si in range(6):
+		var ang := (TAU / 6.0) * float(si)
+		var strip_pivot := Node3D.new()
+		strip_pivot.position = Vector3(cos(ang) * 0.22, -0.18, sin(ang) * 0.16)
+		strip_pivot.rotation.y = -ang
+		_wraith_body_pivot.add_child(strip_pivot)
+		var sh := 0.72 + float(si % 3) * 0.16
+		var strip := _add_hound_box(strip_pivot, Vector3(0.16, sh, 0.05), Vector3(0.0, -sh * 0.48, 0.0), cloak_mat if si % 2 == 0 else shroud_dark)
+		strip.rotation_degrees.z = 8.0 if si % 2 == 0 else -6.0
+		_wraith_strips.append(strip_pivot)
+
+	# Trailing dark charcoal-emerald smoke cone below the tattered hem
+	var tail_mist := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.34
+	tm.bottom_radius = 0.06
+	tm.height = 0.92
+	tm.radial_segments = 6
+	tail_mist.mesh = tm
+	tail_mist.material_override = mist_mat
+	tail_mist.position = Vector3(0.0, -0.58, -0.06)
+	tail_mist.rotation_degrees.x = -12.0
+	_wraith_body_pivot.add_child(tail_mist)
+
+	# Two articulated gaunt clawed arms reaching out of ragged sleeves
+	_wraith_arms.clear()
+	for side_x in [-0.36, 0.36]:
+		var arm_pivot := Node3D.new()
+		arm_pivot.position = Vector3(side_x, 0.34, 0.06)
+		_wraith_body_pivot.add_child(arm_pivot)
+		var sleeve := _add_hound_box(arm_pivot, Vector3(0.16, 0.48, 0.18), Vector3(0.0, -0.22, 0.14), cloak_mat)
+		sleeve.rotation_degrees.x = -42.0
+		var hand := _add_hound_box(arm_pivot, Vector3(0.09, 0.16, 0.12), Vector3(0.0, -0.44, 0.36), bone_mat)
+		hand.rotation_degrees.x = -24.0
+		for ci in [-0.03, 0.0, 0.03]:
+			var claw := _add_hound_box(arm_pivot, Vector3(0.018, 0.12, 0.022), Vector3(ci, -0.50, 0.44), bone_mat)
+			claw.rotation_degrees.x = -58.0
+		_wraith_arms.append(arm_pivot)
+
+
+func _animate_wraith(delta: float) -> void:
+	if _wraith_body_pivot == null:
+		return
+	if _is_dead:
+		_wraith_body_pivot.position.y = lerpf(_wraith_body_pivot.position.y, 0.25, clampf(6.0 * delta, 0.0, 1.0))
+		_wraith_body_pivot.scale = _wraith_body_pivot.scale.lerp(Vector3(0.2, 0.05, 0.2), clampf(6.0 * delta, 0.0, 1.0))
+		return
+	_wraith_body_pivot.scale = Vector3.ONE
+	_wraith_anim_phase += delta * 3.4
+	var hover_y := 1.22 + sin(_wraith_anim_phase) * 0.14
+	var lean_x := 0.16
+	if _state == "windup":
+		hover_y += 0.16
+		lean_x = -0.14
+	elif _state == "strike":
+		lean_x = 0.42
+	elif _state == "riposte_open" or _state == "staggered":
+		hover_y = 0.96
+		lean_x = -0.22
+	_wraith_body_pivot.position.y = lerpf(_wraith_body_pivot.position.y, hover_y, clampf(10.0 * delta, 0.0, 1.0))
+	_wraith_body_pivot.rotation.x = lerpf(_wraith_body_pivot.rotation.x, lean_x, clampf(10.0 * delta, 0.0, 1.0))
+	_wraith_body_pivot.rotation.z = sin(_wraith_anim_phase * 0.7) * 0.08
+
+	for i in range(_wraith_strips.size()):
+		var st := _wraith_strips[i]
+		st.rotation.x = -0.18 + sin(_wraith_anim_phase * 1.4 + float(i) * 1.1) * 0.18
+
+	if _wraith_arms.size() == 2:
+		var arm_pitch := -0.15 + sin(_wraith_anim_phase) * 0.10
+		if _state == "windup":
+			arm_pitch = -1.15
+		elif _state == "strike":
+			arm_pitch = 0.78
+		_wraith_arms[0].rotation.x = lerpf(_wraith_arms[0].rotation.x, arm_pitch, clampf(14.0 * delta, 0.0, 1.0))
+		_wraith_arms[1].rotation.x = lerpf(_wraith_arms[1].rotation.x, arm_pitch * 0.92, clampf(14.0 * delta, 0.0, 1.0))
+
+
+func _spawn_wraith_smoke_puff(world_pos: Vector3) -> void:
+	var parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	if parent == null:
+		return
+	var puff := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.68
+	sm.height = 1.55
+	sm.radial_segments = 6
+	sm.rings = 3
+	puff.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.26, 0.56, 0.44, 0.72)
+	puff.material_override = mat
+	puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(puff)
+	puff.global_position = world_pos + Vector3(0.0, 1.1, 0.0)
+	var tw := puff.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(puff, "scale", Vector3(1.85, 1.45, 1.85), 0.32)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.34)
+	tw.chain().tween_callback(puff.queue_free)
 
 
 func _build_vision_cone_mesh() -> void:
@@ -1234,6 +1433,8 @@ func _physics_process(delta: float) -> void:
 				_body_col.disabled = true
 		if enemy_archetype == "wither_hound":
 			_animate_wither_hound(delta)
+		elif enemy_archetype == "wraith":
+			_animate_wraith(delta)
 		return
 
 	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS): pause enemy animation/motion with crisp PSX vibration!
@@ -1269,6 +1470,8 @@ func _physics_process(delta: float) -> void:
 
 	if _cooldown_ticks > 0 and _state != "hurt" and _state != "staggered" and _state != "riposte_open":
 		_cooldown_ticks -= 1
+	if _wraith_blink_cd > 0:
+		_wraith_blink_cd -= 1
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
 	if _poise_regen_delay > 0:
@@ -1349,6 +1552,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if enemy_archetype == "wither_hound":
 		_animate_wither_hound(delta)
+	elif enemy_archetype == "wraith":
+		_animate_wraith(delta)
 	_sync_health_bar(delta)
 	_update_hitbox_visuals()
 
@@ -1370,7 +1575,7 @@ func _fire_hostile_arcane_bolt() -> void:
 	bolt.set("speed", 11.5)
 	bolt.set("damage", attack_damage)
 	bolt.set("poise_dmg", 14.0)
-	bolt.set("tint_color", Color(0.64, 0.42, 1.0))
+	bolt.set("tint_color", Color(0.42, 0.96, 0.72) if enemy_archetype == "wraith" else Color(0.64, 0.42, 1.0))
 	bolt.set("shooter", self)
 	bolt.set("is_hostile_to_player", true)
 	bolt.set("max_ticks", 75)
@@ -1389,6 +1594,41 @@ func _step_sparring_ai(delta: float) -> void:
 	var is_caster := (enemy_archetype == "arcane_acolyte")
 	var is_hound := (enemy_archetype == "wither_hound")
 	var is_knight := (enemy_archetype == "shield_knight")
+	var is_wraith := (enemy_archetype == "wraith")
+
+	# 0. Wraith Phase-Vanish Backstab Ambush (Witcher 3 style: vanish -> appear behind player -> slash!)
+	if is_wraith and _state == "wraith_vanish":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_state_ticks -= 1
+		if _state_ticks <= 0:
+			if _visual:
+				_visual.visible = true
+			if _body_col:
+				_body_col.disabled = false
+			if _player_ref and is_instance_valid(_player_ref):
+				var p_vis: Node3D = _player_ref.get_node_or_null("Visual") as Node3D
+				var p_yaw: float = p_vis.rotation.y if p_vis else _player_ref.rotation.y
+				var behind_dir := Vector3(-sin(p_yaw), 0.0, -cos(p_yaw)).normalized()
+				var dest := _player_ref.global_position + behind_dir * 2.15
+				var space := get_world_3d().direct_space_state if get_world_3d() else null
+				if space:
+					var ray_q := PhysicsRayQueryParameters3D.create(dest + Vector3(0.0, 4.0, 0.0), dest + Vector3(0.0, -6.0, 0.0), 1)
+					var hit := space.intersect_ray(ray_q)
+					if not hit.is_empty():
+						dest.y = float(hit["position"].y) + 0.08
+				global_position = dest
+				var face_p := _player_ref.global_position - global_position
+				face_p.y = 0.0
+				if face_p.length_squared() > 0.001 and _visual:
+					_visual.rotation.y = atan2(face_p.x, face_p.z)
+			_spawn_wraith_smoke_puff(global_position)
+			_wraith_is_ranged_attack = false
+			_state = "windup"
+			_state_ticks = 14
+			_wraith_blink_cd = 125
+			_set_status("AMBUSH!", Color(0.44, 1.0, 0.76), 24)
+		return
 
 	# 1. Active combat attack timeline (30 TPS)
 	if _state == "windup":
@@ -1402,10 +1642,10 @@ func _step_sparring_ai(delta: float) -> void:
 			_state = "strike"
 			_state_ticks = 7 if is_hound else (8 if is_knight else 6)
 			_hit_applied = false
-			if is_caster:
+			if is_caster or (is_wraith and _wraith_is_ranged_attack):
 				_fire_hostile_arcane_bolt()
 				_hit_applied = true
-				_set_status("ARCANE BOLT!", Color(0.68, 0.52, 1.0), 26)
+				_set_status("WRAITH BOLT!" if is_wraith else "ARCANE BOLT!", Color(0.46, 0.96, 0.76) if is_wraith else Color(0.68, 0.52, 1.0), 26)
 				var cast_clip: StringName = &"UAL2/Spell_Simple_Shoot" if (_anim_player and _anim_player.has_animation(&"UAL2/Spell_Simple_Shoot")) else &"UAL2/Melee_Hook_Full"
 				_play_anim(cast_clip, 0.07, 1.12, true)
 			elif is_knight:
@@ -1417,13 +1657,14 @@ func _step_sparring_ai(delta: float) -> void:
 
 	if _state == "strike":
 		_telegraph_orb.visible = false
+		var is_ranged_strike := is_caster or (is_wraith and _wraith_is_ranged_attack)
 		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
-		var lunge_spd := 0.0 if is_caster else (8.6 if is_hound else (2.2 if is_knight else 2.6))
+		var lunge_spd := 0.0 if is_ranged_strike else (8.6 if is_hound else (4.2 if is_wraith else (2.2 if is_knight else 2.6)))
 		velocity.x = fwd.x * lunge_spd
 		velocity.z = fwd.z * lunge_spd
 		var strike_center := global_position + fwd * (1.05 if is_hound else 1.25) + Vector3(0.0, 0.72 if is_hound else 1.10, 0.0)
-		var strike_rad := 0.96 if is_hound else (1.22 if is_knight else 1.10)
-		if not is_caster and not _hit_applied and _player_ref:
+		var strike_rad := 0.96 if is_hound else (1.22 if is_knight else 1.12)
+		if not is_ranged_strike and not _hit_applied and _player_ref:
 			var player_torso := _player_ref.global_position + Vector3(0.0, 0.95, 0.0)
 			if strike_center.distance_to(player_torso) <= strike_rad + 0.36:
 				_hit_applied = true
@@ -1461,6 +1702,41 @@ func _step_sparring_ai(delta: float) -> void:
 	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
 	if _is_alerted and _player_ref and dist_home < 19.0:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
+		if is_wraith:
+			# Wraith alternates Phase-Vanish Backstab Ambush (close/mid) and Ranged Magic Projectile (mid/far)
+			if dist_player <= 7.8 and _wraith_blink_cd <= 0 and _cooldown_ticks <= 0:
+				_spawn_wraith_smoke_puff(global_position)
+				if _visual:
+					_visual.visible = false
+				if _body_col:
+					_body_col.disabled = true
+				_telegraph_orb.visible = false
+				_state = "wraith_vanish"
+				_state_ticks = 16
+				_set_status("PHASED...", Color(0.44, 0.92, 0.76), 18)
+				return
+			elif dist_player >= 5.2 and dist_player <= 13.5 and _cooldown_ticks <= 0:
+				_wraith_is_ranged_attack = true
+				_state = "windup"
+				_state_ticks = 20
+				_set_status("WRAITH CAST!", Color(0.44, 0.96, 0.76), 22)
+				return
+			elif dist_player <= 2.6 and _cooldown_ticks <= 0:
+				_wraith_is_ranged_attack = false
+				_state = "windup"
+				_state_ticks = 16
+				_set_status("CLAW SLASH!", Color(0.46, 1.0, 0.78), 18)
+				return
+			elif dist_player <= alert_radius + 3.0:
+				var dir := to_player.normalized()
+				velocity.x = dir.x * move_speed
+				velocity.z = dir.z * move_speed
+				return
+			else:
+				velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+				velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+				return
+
 		if is_caster:
 			# Arcane Acolyte kites: backs off if player rushes < 4.4m, casts from 4.4..attack_range!
 			if dist_player < 4.4:

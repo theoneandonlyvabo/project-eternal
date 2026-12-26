@@ -18,6 +18,12 @@ const DragonslayerBuilder := preload("res://scripts/weapons/dragonslayer_builder
 
 static func build_weapon_node(weapon_id: String) -> Node3D:
 	match weapon_id:
+		"starter_stick":
+			return _build_starter_stick()
+		"rusted_broadsword":
+			return _build_rusted_broadsword()
+		"ancient_steel_sword":
+			return _build_ancient_steel_sword()
 		"broadsword":
 			return BroadswordBuilder.build_sword_node()
 		"dragonslayer":
@@ -49,6 +55,12 @@ static func build_weapon_node(weapon_id: String) -> Node3D:
 static func get_weapon_geometry(weapon_id: String) -> Dictionary:
 	# Returns pill hitbox endpoints along weapon local +Y, pill radius, 2H lower-hilt Y, and drawn euler degrees
 	match weapon_id:
+		"starter_stick":
+			return {"start": Vector3(0, 0.22, 0), "end": Vector3(0, 0.88, 0), "radius": 0.16, "lower_hilt_y": -0.09, "drawn_rot_deg": Vector3.ZERO}
+		"rusted_broadsword":
+			return {"start": Vector3(0, 0.24, 0), "end": Vector3(0, 0.82, 0), "radius": 0.17, "lower_hilt_y": -0.11, "drawn_rot_deg": Vector3(-6.0, 0.0, -12.0)}
+		"ancient_steel_sword":
+			return {"start": Vector3(0, 0.25, 0), "end": Vector3(0, 0.94, 0), "radius": 0.18, "lower_hilt_y": -0.12, "drawn_rot_deg": Vector3(-6.0, 0.0, -12.0)}
 		"iron_dagger":
 			return {"start": Vector3(0, 0.14, 0), "end": Vector3(0, 0.44, 0), "radius": 0.14, "lower_hilt_y": -0.06, "drawn_rot_deg": Vector3.ZERO}
 		"curved_falchion":
@@ -75,6 +87,51 @@ static func get_weapon_geometry(weapon_id: String) -> Dictionary:
 			return {"start": Vector3(0, 0.35, 0), "end": Vector3(0, 1.30, 0), "radius": 0.20, "lower_hilt_y": -0.22, "drawn_rot_deg": Vector3(-6.0, 0.0, -12.0)}
 		_:
 			return {"start": Vector3(0, 0.24, 0), "end": Vector3(0, 0.82, 0), "radius": 0.17, "lower_hilt_y": -0.11, "drawn_rot_deg": Vector3(-6.0, 0.0, -12.0)}
+
+
+static func _build_starter_stick() -> Node3D:
+	var root := Node3D.new()
+	root.name = "WeatheredDriftwoodStick"
+	var bark := PsxTexturePalette.make_psx_material(Color(0.58, 0.46, 0.34), "wood", 2.2)
+	var knot := PsxTexturePalette.make_psx_material(Color(0.42, 0.33, 0.24), "wood", 2.6)
+	var cord := _mat(Color(0.32, 0.26, 0.18), 0.92, 0.0)
+	_cyl(root, Vector3(0.0, -0.04, 0.0), 0.022, 0.019, 0.26, cord)
+	_cyl(root, Vector3(0.0, 0.30, 0.008), 0.024, 0.021, 0.46, bark)
+	_cyl(root, Vector3(0.006, 0.68, -0.010), 0.017, 0.025, 0.42, bark)
+	_box(root, Vector3(0.018, 0.56, 0.014), Vector3(0.036, 0.06, 0.032), knot, Vector3(0.22, 0.4, -0.35))
+	return root
+
+
+static func _build_rusted_broadsword() -> Node3D:
+	var root := BroadswordBuilder.build_sword_node()
+	root.name = "RustedBroadsword"
+	var rust_blade := PsxTexturePalette.make_psx_material(Color(0.58, 0.42, 0.32), "blade_steel", 2.2)
+	var rust_iron := PsxTexturePalette.make_psx_material(Color(0.32, 0.24, 0.20), "blade_steel", 2.6)
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.name == "BladeMesh":
+			mi.set_surface_override_material(0, rust_iron)
+			if mi.mesh and mi.mesh.get_surface_count() > 1:
+				mi.set_surface_override_material(1, rust_blade)
+	return root
+
+
+static func _build_ancient_steel_sword() -> Node3D:
+	var root := Node3D.new()
+	root.name = "AncientSteelSword"
+	var steel := _mat(Color(0.90, 0.94, 0.98), 0.18, 0.88)
+	var fuller := _mat(Color(0.42, 0.48, 0.56), 0.42, 0.72)
+	var brass := _mat(Color(0.76, 0.64, 0.34), 0.35, 0.80)
+	var grip := _mat(Color(0.18, 0.24, 0.22), 0.88, 0.0)
+	_cyl(root, Vector3(0, -0.06, 0), 0.019, 0.016, 0.28, grip)
+	_box(root, Vector3(0, 0.090, 0), Vector3(0.038, 0.030, 0.30), brass)
+	_box(root, Vector3(0, 0.095, 0.155), Vector3(0.032, 0.044, 0.028), brass)
+	_box(root, Vector3(0, 0.095, -0.155), Vector3(0.032, 0.044, 0.028), brass)
+	_box(root, Vector3(0, 0.52, 0), Vector3(0.018, 0.82, 0.076), steel)
+	_box(root, Vector3(0, 0.46, 0), Vector3(0.024, 0.64, 0.028), fuller)
+	_prism_tip(root, Vector3(0, 0.93, 0), 0.018, 0.076, 0.19, steel)
+	_cyl(root, Vector3(0, -0.22, 0), 0.032, 0.026, 0.048, brass)
+	return root
 
 
 static func _build_dagger() -> Node3D:

@@ -3,8 +3,7 @@ extends Node3D
 
 signal weapon_picked_up(weapon_id: String, actor: Node3D)
 
-const DRAGONSLAYER_BUILDER := preload("res://scripts/weapons/dragonslayer_builder.gd")
-const BROADSWORD_BUILDER := preload("res://scripts/weapons/broadsword_builder.gd")
+const WEAPON_MESH_BUILDER := preload("res://scripts/weapons/weapon_mesh_builder.gd")
 
 @export var weapon_id: String = "dragonslayer"
 @export var weapon_display_name: String = "Dragonslayer Greatsword"
@@ -33,10 +32,12 @@ func _build_planted_sword() -> void:
 	root.name = "_PlantedVisual"
 	add_child(root)
 
-	var is_broadsword := weapon_id == "broadsword"
-	var mound_scale := 0.68 if is_broadsword else 1.0
+	var is_colossal := weapon_id == "dragonslayer"
+	var is_stick := weapon_id == "starter_stick"
+	var is_ancient := weapon_id == "ancient_steel_sword"
+	var mound_scale := 1.0 if is_colossal else 0.68
 
-	# Cracked impact stone mound around the blade embedded in the earth
+	# Cracked impact stone mound / roadside cairn around the planted weapon
 	var rubble_mat := StandardMaterial3D.new()
 	rubble_mat.albedo_color = Color(0.30, 0.32, 0.34)
 	rubble_mat.roughness = 0.94
@@ -58,32 +59,33 @@ func _build_planted_sword() -> void:
 
 	_sword_holder = Node3D.new()
 	_sword_holder.name = "SwordHolder"
-	if is_broadsword:
-		# Broadsword tip is at local +0.98, handle grip at 0.0 -> flipping PI puts tip buried ~0.20m into ground!
-		_sword_holder.position = Vector3(0.0, 0.78, 0.0)
-		_sword_holder.rotation = Vector3(PI + 0.12, -0.28, -0.05)
-		root.add_child(_sword_holder)
-		_sword_holder.add_child(BROADSWORD_BUILDER.build_sword_node())
-	else:
-		# Dragonslayer tip is at local +2.04, handle grip at 0.0 -> flipping PI puts tip buried ~0.34m into ground!
+	if is_stick:
+		# Coastal stick leaned upright against stones (handle up, tip touching earth)
+		_sword_holder.position = Vector3(0.0, 0.48, 0.0)
+		_sword_holder.rotation = Vector3(0.24, -0.35, -0.18)
+	elif is_colossal:
 		_sword_holder.position = Vector3(0.0, 1.70, 0.0)
 		_sword_holder.rotation = Vector3(PI + 0.16, 0.35, 0.07)
-		root.add_child(_sword_holder)
-		_sword_holder.add_child(DRAGONSLAYER_BUILDER.build_sword_node())
+	else:
+		_sword_holder.position = Vector3(0.0, 0.84 if is_ancient else 0.78, 0.0)
+		_sword_holder.rotation = Vector3(PI + 0.12, -0.28, -0.05)
+	root.add_child(_sword_holder)
+	_sword_holder.add_child(WEAPON_MESH_BUILDER.build_weapon_node(weapon_id))
 
-	# Subtle steel-blue/amber glint light so the planted blade stands out cleanly
+	# Subtle glint light so planted weapons stand out cleanly
 	_glint_light = OmniLight3D.new()
-	_glint_light.position = Vector3(0.0, 0.58 if is_broadsword else 0.85, 0.22)
-	_glint_light.light_color = Color(0.92, 0.88, 0.76) if is_broadsword else Color(0.82, 0.90, 1.0)
-	_glint_light.light_energy = 0.75 if is_broadsword else 0.85
-	_glint_light.omni_range = 3.2 if is_broadsword else 3.8
+	_glint_light.position = Vector3(0.0, 0.85 if is_colossal else 0.58, 0.22)
+	_glint_light.light_color = Color(0.76, 0.96, 1.0) if is_ancient else (Color(0.82, 0.90, 1.0) if is_colossal else Color(0.92, 0.88, 0.72))
+	_glint_light.light_energy = 1.15 if is_ancient else (0.85 if is_colossal else 0.72)
+	_glint_light.omni_range = 4.2 if is_ancient else (3.8 if is_colossal else 3.2)
+	_glint_light.shadow_enabled = false
 	root.add_child(_glint_light)
 
 	_collider = StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	var col_h := 1.05 if is_broadsword else 1.80
-	box.size = Vector3(0.32 if is_broadsword else 0.45, col_h, 0.32 if is_broadsword else 0.45)
+	var col_h := 1.80 if is_colossal else 1.05
+	box.size = Vector3(0.45 if is_colossal else 0.32, col_h, 0.45 if is_colossal else 0.32)
 	col.shape = box
 	col.position.y = col_h * 0.5
 	_collider.add_child(col)

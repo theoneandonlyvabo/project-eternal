@@ -87,7 +87,7 @@ size_flags_horizontal = 8
 theme_type_variation = &"HudHeaderLabel"
 theme_override_colors/font_color = Color(0.94, 0.88, 0.72, 1)
 theme_override_font_sizes/font_size = 15
-text = "YVES ISLES"
+text = "WAKESHORE"
 horizontal_alignment = 2
 
 [node name="ObjectiveBox" type="VBoxContainer" parent="Root/SafeMargin/HudFrame/TopRight/VBox"]

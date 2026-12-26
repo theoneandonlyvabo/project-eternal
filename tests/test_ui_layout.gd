@@ -422,6 +422,7 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/entities/enemy_arcane_acolyte.tscn",
 		"res://scenes/modular/entities/enemy_shield_knight.tscn",
 		"res://scenes/modular/entities/enemy_wither_hound.tscn",
+		"res://scenes/modular/entities/enemy_wraith.tscn",
 		"res://scenes/modular/entities/enemy_training_dummy.tscn",
 		"res://scenes/modular/entities/boss_shard_golem.tscn",
 		"res://scenes/modular/entities/npc_story.tscn",

@@ -30,6 +30,8 @@ signal boss_encounter_started(boss_name: String, subtitle: String, cur_hp: float
 signal boss_health_updated(cur_hp: float, max_hp_val: float, delta_amount: float)
 signal boss_encounter_ended
 signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
+signal dialogue_action_requested(action_id: String, npc: Node3D)
+signal dialogue_ended(npc: Node3D)
 
 @export_group("Vitals & Guard Posture")
 @export var max_hp: float = 100.0
@@ -395,8 +397,11 @@ func _ready() -> void:
 	acuity = 0.0
 	_sync_all_hud()
 
-	if dialogue_ui and dialogue_ui.has_signal("dialogue_closed"):
-		dialogue_ui.dialogue_closed.connect(_on_dialogue_closed)
+	if dialogue_ui:
+		if dialogue_ui.has_signal("dialogue_closed"):
+			dialogue_ui.dialogue_closed.connect(_on_dialogue_closed)
+		if dialogue_ui.has_signal("dialogue_action_triggered"):
+			dialogue_ui.dialogue_action_triggered.connect(_on_dialogue_action_triggered)
 	if inventory_ui:
 		if inventory_ui.has_signal("inventory_closed"):
 			inventory_ui.inventory_closed.connect(_on_inventory_closed)
@@ -428,8 +433,8 @@ func _detect_zone_label() -> void:
 	if scene_root == null:
 		return
 	var n := scene_root.name.to_lower()
-	if "yves" in n:
-		player_hud.set_zone_name("YVES ISLES")
+	if "yves" in n or "wakeshore" in n:
+		player_hud.set_zone_name("WAKESHORE")
 	elif "hearthshore" in n:
 		player_hud.set_zone_name("HEARTHSHORE")
 	elif "test" in n:
@@ -651,7 +656,12 @@ func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dict
 		screen_stack.push_screen("dialogue", dialogue_ui.root_control, dialogue_ui.get_default_focus_control())
 
 
+func _on_dialogue_action_triggered(action_id: String) -> void:
+	dialogue_action_requested.emit(action_id, _dialogue_npc)
+
+
 func _on_dialogue_closed() -> void:
+	var closed_npc := _dialogue_npc
 	if screen_stack:
 		screen_stack.pop_screen("dialogue")
 	_in_dialogue = false
@@ -667,6 +677,7 @@ func _on_dialogue_closed() -> void:
 		player_hud.set_hud_visible(true)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_update_hitbox_visuals()
+	dialogue_ended.emit(closed_npc)
 
 
 func _open_inventory_menu(initial_tab: String = "") -> void:
@@ -1759,6 +1770,7 @@ func _trigger_cast_arcane() -> bool:
 		return false
 	var spell := inventory.get_active_spell()
 	if spell.is_empty():
+		banner_requested.emit("NO SPELL LEARNED YET", Color(0.68, 0.76, 0.82), 42)
 		return false
 	var cost_mult := float(_effective_stats.get("arcane_cost_mult", 1.0))
 	var cost := float(spell.get("arcane_cost", 20.0)) * cost_mult

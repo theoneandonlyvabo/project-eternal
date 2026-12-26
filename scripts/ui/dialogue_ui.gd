@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 signal dialogue_closed
+signal dialogue_action_triggered(action_id: String)
 
 @onready var root_control: Control = $Root
 @onready var name_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/NamePlaque/NameLabel
@@ -92,6 +93,9 @@ func _enter_node(node_id: String) -> void:
 
 	_choice_data = node_data.get("choices", [])
 	_rebuild_choice_buttons()
+	var node_action := str(node_data.get("action", ""))
+	if not node_action.is_empty():
+		dialogue_action_triggered.emit(node_action)
 
 
 func _rebuild_choice_buttons() -> void:
@@ -173,6 +177,9 @@ func _confirm_choice(idx: int) -> void:
 		return
 
 	var c: Dictionary = _choice_data[idx]
+	var choice_action := str(c.get("action", ""))
+	if not choice_action.is_empty():
+		dialogue_action_triggered.emit(choice_action)
 	var next_id := str(c.get("next", ""))
 	if not next_id.is_empty():
 		_visited_choices["%s:%d" % [_current_node_id, idx]] = true

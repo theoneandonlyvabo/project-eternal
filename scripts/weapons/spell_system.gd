@@ -10,6 +10,7 @@ class_name SpellSystem
 
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 const ConjuredWispScript := preload("res://scripts/entities/conjured_wisp.gd")
+const ConjuredLightOrbScript := preload("res://scripts/entities/conjured_light_orb.gd")
 
 
 static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: float, poise_mult: float, spell_acuity_bonus: float = 0.0) -> Dictionary:
@@ -34,6 +35,9 @@ static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: fl
 		"buff":
 			var dur_ticks := int(roundf(float(spell.get("duration_sec", 15.0)) * 30.0))
 			return _cast_buff(player, dur_ticks, col)
+		"light":
+			var light_ticks := int(roundf(float(spell.get("duration_sec", 60.0)) * 30.0))
+			return _cast_conjure_light(player, light_ticks, col)
 		_:
 			return _cast_projectile(player, dmg, poise, col, 4.0 + spell_acuity_bonus)
 
@@ -199,6 +203,25 @@ static func _cast_buff(player: Node3D, duration_ticks: int, col: Color) -> Dicti
 	if parent:
 		_spawn_expanding_ring_vfx(parent, player.global_position + Vector3(0.0, 0.95, 0.0), 1.45, col)
 	return {"type": "buff", "duration_ticks": duration_ticks}
+
+
+static func _cast_conjure_light(player: Node3D, duration_ticks: int, col: Color) -> Dictionary:
+	var parent := player.get_tree().current_scene if player.get_tree() and player.get_tree().current_scene else player.get_parent()
+	if parent == null:
+		return {"type": "light", "node": null}
+	for existing in player.get_tree().get_nodes_in_group("conjured_light_orbs"):
+		if is_instance_valid(existing) and "owner_player" in existing and existing.get("owner_player") == player:
+			existing.queue_free()
+
+	var orb := Node3D.new()
+	orb.set_script(ConjuredLightOrbScript)
+	orb.set("owner_player", player)
+	orb.set("remaining_ticks", duration_ticks)
+	orb.set("light_color", col)
+	parent.add_child(orb)
+	orb.global_position = player.global_position + Vector3(0.45, 2.05, 0.0)
+	_spawn_expanding_ring_vfx(parent, player.global_position + Vector3(0.0, 1.45, 0.0), 1.15, col)
+	return {"type": "light", "node": orb}
 
 
 # --- TRANSIENT 30 TPS PSX SPELL VFX HELPERS ---

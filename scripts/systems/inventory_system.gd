@@ -35,6 +35,25 @@ const MAX_WEAPON_UPGRADE: int = 10
 # Rule: Every non-quest item has a Coin value; quest items strictly have value = 1.
 const ITEM_DB: Dictionary = {
 	# === 1H / DUAL-WIELD ARMAMENTS (hip sheath, 1H stance) ===
+	"starter_stick": {
+		"id": "starter_stick",
+		"name": "Weathered Driftwood Stick",
+		"short_name": "WOOD STICK",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Club / Stick",
+		"weapon_grade": "light_1h",
+		"grip_type": "1h",
+		"sheath_mount": "hip",
+		"weight": 1.4,
+		"value": 8,
+		"is_quest": false,
+		"poise_dmg": 14.0,
+		"riposte_mult": 0.95,
+		"color": Color(0.66, 0.54, 0.40),
+		"desc": "Salt-bleached coastal oak branch bound with frayed cord. Crude, but enough to fend off Wakeshore's wandering hounds and wraiths.",
+		"stats": {"damage": 13.0, "poise": 2.0, "defense": 0.0},
+	},
 	"iron_dagger": {
 		"id": "iron_dagger",
 		"name": "Iron Dagger",
@@ -112,6 +131,44 @@ const ITEM_DB: Dictionary = {
 		"stats": {"damage": 19.0, "poise": 3.0, "defense": 1.0},
 	},
 	# === 2H MELEE ARMAMENTS (2H stance + Left-Arm IK; > medium back-sheathed, <= medium hip-sheathed) ===
+	"rusted_broadsword": {
+		"id": "rusted_broadsword",
+		"name": "Rusted Broadsword",
+		"short_name": "RUSTED SWORD",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Broadsword",
+		"weapon_grade": "medium",
+		"grip_type": "2h",
+		"sheath_mount": "hip",
+		"weight": 4.8,
+		"value": 55,
+		"is_quest": false,
+		"poise_dmg": 22.0,
+		"riposte_mult": 1.0,
+		"color": Color(0.70, 0.56, 0.46),
+		"desc": "Pitted, salt-rusted militia broadsword left behind when Wakeshore's settlement emptied. Heavy iron edge still bites deep.",
+		"stats": {"damage": 21.0, "poise": 5.0, "defense": 1.5},
+	},
+	"ancient_steel_sword": {
+		"id": "ancient_steel_sword",
+		"name": "Ancient Steel Sword",
+		"short_name": "ANCIENT STEEL",
+		"slot": "main_hand",
+		"category": "gear",
+		"weapon_class": "Broadsword",
+		"weapon_grade": "medium",
+		"grip_type": "2h",
+		"sheath_mount": "hip",
+		"weight": 4.4,
+		"value": 165,
+		"is_quest": false,
+		"poise_dmg": 29.0,
+		"riposte_mult": 1.15,
+		"color": Color(0.88, 0.94, 0.96),
+		"desc": "Forged before the Crater struck Witherfeld. Hidden in Wakeshore's ruined bluff chapel — holds a keen, untarnished silver edge.",
+		"stats": {"damage": 29.0, "poise": 9.0, "defense": 3.0},
+	},
 	"broadsword": {
 		"id": "broadsword",
 		"name": "Regular Broadsword",
@@ -429,6 +486,32 @@ const ITEM_DB: Dictionary = {
 		"desc": "An old bronze ward kept by pilgrims of the unnamed wanderer. Quest relic (Value: 1).",
 		"effect": {},
 	},
+	"glowing_withershard": {
+		"id": "glowing_withershard",
+		"name": "Glowing Withershard",
+		"short_name": "WITHERSHARD",
+		"slot": "key",
+		"category": "world",
+		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
+		"color": Color(0.42, 0.98, 0.72),
+		"desc": "A pulsing emerald-green stone clutched in your hand when you awoke from the Wither Storm. Not mere magic — it whispers of past and future reality.",
+		"effect": {},
+	},
+	"golem_heart": {
+		"id": "golem_heart",
+		"name": "Shard Golem Heart",
+		"short_name": "GOLEM HEART",
+		"category": "world",
+		"slot": "quest",
+		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
+		"color": Color(0.44, 1.0, 0.72),
+		"desc": "The luminous emerald Withershard core wrenched from the Shard Golem inside Wakeshore's mountain dungeon. Channels enough power to break the Mainland Bridge seal. Quest item (Value: 1).",
+		"effect": {},
+	},
 	"yves_bridge_key": {
 		"id": "yves_bridge_key",
 		"name": "Sacred Bridge Key",
@@ -443,8 +526,21 @@ const ITEM_DB: Dictionary = {
 	},
 }
 
-# 5 Distinct Arcane Spell Archetypes: Projectile, Area, Hitscan Cast, Conjure (Spawn), Buff (Self)
+# Distinct Arcane Spell Archetypes: Utility Light, Projectile, Area, Hitscan Cast, Conjure (Spawn), Buff (Self)
 const SPELL_DB := [
+	{
+		"id": "conjure_light",
+		"name": "Conjure Light",
+		"short_name": "CONJ. LIGHT",
+		"spell_type": "light",
+		"type_tag": "UTIL",
+		"arcane_cost": 14.0,
+		"base_damage": 0.0,
+		"poise_dmg": 0.0,
+		"duration_sec": 60.0,
+		"color": Color(0.86, 0.96, 0.72),
+		"desc": "[Utility] Summons a hovering emerald-gold orb of light above your shoulder for 60s to illuminate dark ruins and subterranean dungeons.",
+	},
 	{
 		"id": "wither_bolt",
 		"name": "Wither Bolt",
@@ -545,6 +641,9 @@ var world_items: Dictionary = {}
 # Active Quick-Belt consumable & Arcane spell indices
 var active_consumable_id: String = "crimson_vial"
 var active_spell_idx: int = 0
+# Learned spell IDs (empty means no spells learned yet; sandbox defaults to all combat spells learned)
+var learned_spells: Array[String] = []
+var restrict_to_learned_spells: bool = false
 
 
 func _ready() -> void:
@@ -552,7 +651,11 @@ func _ready() -> void:
 
 
 func _init_starter_loadout() -> void:
-	# Starter gear: Broadsword is default 2H sword + starter Drifter Coat & spare pieces
+	# Default sandbox loadout (TestLevel / UI tests): Broadsword + full combat spell catalog
+	learned_spells = ["wither_bolt", "crater_nova", "soul_lance", "conjure_wisp", "aegis_of_ash", "conjure_light"]
+	restrict_to_learned_spells = false
+	active_spell_idx = 1 # Wither Bolt in sandbox tests
+
 	add_gear("broadsword", true)
 	add_gear("drifter_coat", true)
 	add_gear("weathered_hood", false)
@@ -564,6 +667,54 @@ func _init_starter_loadout() -> void:
 	add_world_item("lucid_shard", 1)
 	add_world_item("shrine_bell", 1)
 	active_consumable_id = "crimson_vial"
+
+
+func apply_wakeshore_cold_open_loadout() -> void:
+	# Canon Wakeshore Chapter 1 opening: unarmed, zero spells, clutching the Glowing Withershard!
+	gear_items.clear()
+	world_items.clear()
+	weapon_upgrades.clear()
+	for slot in SLOT_ORDER:
+		equipped[slot] = ""
+	withershards = 0
+	coins = 0
+	learned_spells.clear()
+	restrict_to_learned_spells = true
+	active_spell_idx = 0
+
+	add_gear("drifter_coat", true)
+	add_world_item("glowing_withershard", 1)
+	add_world_item("crimson_vial", 2)
+	active_consumable_id = "crimson_vial"
+	equipment_changed.emit("main_hand", "")
+	currency_changed.emit(withershards, coins, 0, 0)
+	stats_changed.emit()
+	inventory_changed.emit()
+	quick_slots_changed.emit()
+
+
+func learn_spell(spell_id: String, select_immediately: bool = true) -> bool:
+	var found_idx := -1
+	for i in range(SPELL_DB.size()):
+		if str(SPELL_DB[i].get("id", "")) == spell_id:
+			found_idx = i
+			break
+	if found_idx < 0:
+		return false
+	var already := learned_spells.has(spell_id)
+	if not already:
+		learned_spells.append(spell_id)
+	if select_immediately:
+		active_spell_idx = found_idx
+	quick_slots_changed.emit()
+	inventory_changed.emit()
+	return not already
+
+
+func has_spell(spell_id: String) -> bool:
+	if not restrict_to_learned_spells:
+		return true
+	return learned_spells.has(spell_id)
 
 
 func get_item_def(item_id: String) -> Dictionary:
@@ -1027,12 +1178,33 @@ func cycle_relic() -> String:
 func get_active_spell() -> Dictionary:
 	if SPELL_DB.is_empty():
 		return {}
+	if restrict_to_learned_spells:
+		if learned_spells.is_empty():
+			return {}
+		var cur_def: Dictionary = SPELL_DB[active_spell_idx % SPELL_DB.size()]
+		if learned_spells.has(str(cur_def.get("id", ""))):
+			return cur_def
+		for i in range(SPELL_DB.size()):
+			if learned_spells.has(str(SPELL_DB[i].get("id", ""))):
+				active_spell_idx = i
+				return SPELL_DB[i]
+		return {}
 	return SPELL_DB[active_spell_idx % SPELL_DB.size()]
 
 
 func cycle_spell() -> Dictionary:
 	if SPELL_DB.is_empty():
 		return {}
+	if restrict_to_learned_spells:
+		if learned_spells.is_empty():
+			return {}
+		for step in range(1, SPELL_DB.size() + 1):
+			var cand := (active_spell_idx + step) % SPELL_DB.size()
+			if learned_spells.has(str(SPELL_DB[cand].get("id", ""))):
+				active_spell_idx = cand
+				break
+		quick_slots_changed.emit()
+		return get_active_spell()
 	active_spell_idx = (active_spell_idx + 1) % SPELL_DB.size()
 	quick_slots_changed.emit()
 	return get_active_spell()
