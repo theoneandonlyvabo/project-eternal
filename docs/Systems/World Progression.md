@@ -3,18 +3,18 @@ tags: [system, progression, world]
 ---
 # World Progression
 
-Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Gameplay Loop]] and [[WORLD_LORE]]). Dashed rings mark major zones / dungeons / encounter hubs.
+Master 34-node geographic progression route across [[Witherfeld]] (see [[Core Gameplay Loop]] and [[WORLD_LORE]]). **Every dashed circle/oval on the map marks a settlement, village, town, kingdom, or major enclosed dungeon complex** (e.g. `5`–`6` Yves cliffside dungeon complex, `8` [[Hearthshore]] coastal settlement, `33` [[Citadel of Solvar]] capital).
 
 ![[witherfeld_progression_map.png]]
 
 ## Active Development Focus
-- **Current Phase — Chapter 1 (Onboarding)**: **[[Yves Isles]]** (Nodes **`1` → `7`**), greybox/low-poly first in Godot per [[ARCHITECTURE]] & [[VISUAL_STYLE]].
+- **Current Phase — Chapter 1 Vertical Slice (Onboarding)**: **[[Yves Isles]]** (Nodes **`1` → `7`**) ending upon crossing the Great Bridge into the coastal settlement at **[[Hearthshore]] (`8`)**, built greybox/low-poly first in Godot with curated PSX textures per [[ARCHITECTURE]] & [[VISUAL_STYLE]].
 
 ## Macro Progression Route (Nodes `1`–`34`)
 
-### Chapter 1 — Onboarding: [[Yves Isles]] (`1`–`7`)
-- **Starter Islet (`1` → `2`)**: Spawn (`1`) → northern shore / crossing (`2`) onto the main island.
-- **Main Isle (`3` → `7`)**: Landing shore (`3`) → eastern ridge/approach (`4`) → central dashed zone (`5`–`6`, core dungeon/cave/encounter area) → northeast departure headland (`7`) leading to [[Hearthshore]] (`8`).
+### Chapter 1 — Onboarding: [[Yves Isles]] (`1`–`7` → `8`)
+- **Starter Islet (`1` → `2`)**: Mystical Wither Storm Awakening Altar with shattered [[Withershards]] (`1`) → Control Onboarding Trail teaching Move/Sprint, Jump, 3/4 Vault, Roll, and Crouch (`2`) → stone arch bridge onto Main Yves Isle.
+- **Main Isle (`3` → `7`)**: Ruined Hamlet, broken Gothic Chapel & pillar hallway (`3`) → elevated Hilltop Crossroads with Guide Story NPC **Vaelen** & [[Soul Shrine]] (`4`) → Twin-Towered Cliffside Gatehouse into subterranean dungeon (`5`) & shattered-dome **[[Shard Golem]]** boss rotunda (`6`, dashed complex) rewarding the **Sacred Bridge Key** + shortcut loop → fortified key-locked **Sacred Bridge Gatehouse** (`7`) spanning the Great Bridge into [[Hearthshore]] (`8`, dashed coastal settlement — **Chapter 1 End**).
 
 ### Heartland: [[Hearthshore]] (`8`–`15`)
 - `8`: Southwest coastal landing (dashed zone, entry from [[Yves Isles]] `7`).

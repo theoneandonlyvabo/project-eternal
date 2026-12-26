@@ -429,6 +429,18 @@ const ITEM_DB: Dictionary = {
 		"desc": "An old bronze ward kept by pilgrims of the unnamed wanderer. Quest relic (Value: 1).",
 		"effect": {},
 	},
+	"yves_bridge_key": {
+		"id": "yves_bridge_key",
+		"name": "Sacred Bridge Key",
+		"category": "world",
+		"slot": "quest",
+		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
+		"color": Color(0.98, 0.84, 0.36),
+		"desc": "A weathered iron ward-key stolen into the Yves Isles dungeon. Unseals the Sacred Bridge gate to Hearthshore. Quest key (Value: 1).",
+		"effect": {},
+	},
 }
 
 # 5 Distinct Arcane Spell Archetypes: Projectile, Area, Hitscan Cast, Conjure (Spawn), Buff (Self)

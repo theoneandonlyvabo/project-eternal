@@ -53,6 +53,12 @@ const NATURE_TEX_PATHS := {
 	"psx_stained_linen": "res://assets/textures/psx/ground_organic/derelict_stained_linen.png",
 	"psx_gothic_frieze": "res://assets/textures/psx/gothic_detail/gothic_arch_frieze.png",
 	"psx_crypt_skull": "res://assets/textures/psx/gothic_detail/crypt_skull_arch.png",
+	"psx_crypt_chevron": "res://assets/textures/psx/gothic_detail/crypt_skull_chevron.png",
+	"psx_diamond_grate": "res://assets/textures/psx/gothic_detail/portcullis_diamond_grate.png",
+	"psx_rust_grate": "res://assets/textures/psx/gothic_detail/iron_rust_grate.png",
+	"psx_iron_door": "res://assets/textures/psx/gothic_detail/dark_double_iron_door.png",
+	"psx_prison_bars": "res://assets/textures/psx/gothic_detail/prison_bar_window.png",
+	"psx_blood_wall": "res://assets/textures/psx/gothic_detail/blood_stained_wall.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"
