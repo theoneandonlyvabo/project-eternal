@@ -19,6 +19,7 @@ signal preset_changed(preset_id: String, preset_label: String)
 
 const PSX_POST_SHADER_PATH := "res://assets/shaders/psx_post_process.gdshader"
 const PSX_WORLD_SHAPE_SHADER_PATH := "res://assets/shaders/psx_world_shape.gdshader"
+const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const EDGE_SHADOW_STRENGTH := 0.38
 const EDGE_SHADOW_WIDTH := 0.44
 
@@ -327,6 +328,7 @@ func apply_preset_index(idx: int, emit_signal_flag: bool = true) -> void:
 		_mat.set_shader_parameter("shadow_crush", float(p["shadow_crush"]))
 	RenderingServer.global_shader_parameter_set(VERTEX_SNAP_GLOBAL, float(p["vertex_snap"]))
 	if emit_signal_flag:
+		HitboxDebug.log("GFX", "PSX preset -> %s (snap %.0f)" % [str(p["label"]), float(p["vertex_snap"])])
 		preset_changed.emit(str(p["id"]), str(p["label"]))
 
 

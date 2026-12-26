@@ -141,6 +141,7 @@ func enter_riposte_vulnerable(banner_txt: String = "STANCE BROKEN! [R1] RIPOSTE"
 	if _riposte_orb:
 		_riposte_orb.visible = true
 	_set_status(banner_txt, Color(1.0, 0.90, 0.32), duration_ticks)
+	HitboxDebug.log("COMBAT", "%s stance broken -> riposte open (%dt)" % [entity_name, duration_ticks])
 	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
 		_play_anim(&"UAL2/Idle_Shield_Break", 0.08, 0.72, true)
 	elif _anim_player and _anim_player.has_animation(&"MeleeLib/Parried"):
@@ -570,10 +571,11 @@ func _build_body() -> void:
 	if has_vision_cone:
 		_build_vision_cone_mesh()
 
-	# Visual hurtbox capsule & forward attack hitbox sphere (toggled via F3 / Select)
+	# Visual hurtbox capsule & forward attack hitbox sphere (shown only in ` Debug Mode)
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(cap.radius, cap.height, HitboxDebug.COL_HURTBOX_ENEMY)
 	_hurtbox_vis.name = "EnemyHurtboxVis"
 	_hurtbox_vis.position.y = cap.height * 0.5
+	_hurtbox_vis.visible = HitboxDebug.enabled
 	add_child(_hurtbox_vis)
 
 	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(0.95 if is_hound else 1.10, HitboxDebug.COL_HITBOX_ACTIVE)
@@ -1051,6 +1053,11 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	var effective_damage := damage * 0.30 if shield_blocked else damage
 
 	hp = maxf(0.0, hp - effective_damage)
+	HitboxDebug.log("COMBAT", "%s %s -%.0f (HP %.0f/%.0f)" % [
+		entity_name,
+		"blocked" if shield_blocked else "hit",
+		effective_damage, hp, max_hp
+	])
 	_trail_hold_ticks = 12
 	if _damage_hold_ticks > 0:
 		_damage_accum += effective_damage
@@ -1154,6 +1161,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
 			if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
 				quest_actor.on_enemy_defeated(self)
+			HitboxDebug.log("COMBAT", "%s defeated (+%d Shards, +%d Coins)" % [entity_name, reward_withershards, reward_coins])
 			_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
 			return
 		else:

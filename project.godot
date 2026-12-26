@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 PsxRenderPipeline="*res://scripts/systems/psx_render_pipeline.gd"
+DebugConsole="*res://scripts/debug/debug_console.gd"
 
 [display]
 
@@ -29,8 +30,8 @@ window/stretch/aspect="expand"
 
 [gui]
 
-theme/custom="res://resources/ui/eternafall_theme.tres"
 common/auto_focus_strategy=1
+theme/custom="res://resources/ui/eternafall_theme.tres"
 
 [input]
 
@@ -798,8 +799,6 @@ common/physics_ticks_per_second=30
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-anti_aliasing/quality/msaa_3d=0
-anti_aliasing/quality/screen_space_aa=0
 
 [shader_globals]
 

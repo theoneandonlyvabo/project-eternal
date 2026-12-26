@@ -486,6 +486,7 @@ func trigger_encounter(actor: Node3D = null) -> void:
 	_state_tick = 0
 	_cooldown_ticks = 18
 	encounter_started.emit(self)
+	HitboxDebug.log("BOSS", "%s encounter started (HP %.0f)" % [boss_name, hp])
 	if _player_ref and _player_ref.has_method("on_boss_encounter_started"):
 		_player_ref.on_boss_encounter_started(self)
 
@@ -538,6 +539,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	var applied_dmg := maxf(1.0, damage)
 	hp = maxf(0.0, hp - applied_dmg)
 	boss_health_changed.emit(hp, max_hp, -applied_dmg)
+	HitboxDebug.log("BOSS", "%s hit -%.0f (HP %.0f/%.0f · Poise %.0f)" % [boss_name, applied_dmg, hp, max_hp, poise])
 
 	var strike_dir := hit_dir
 	if strike_dir.length_squared() < 0.001 and attacker:
@@ -602,6 +604,7 @@ func _die(killer: Node3D) -> void:
 	if killer and killer.has_method("grant_currency"):
 		killer.grant_currency(reward_withershards, reward_coins, "GREAT FOE FELLED  ·  +%d WITHERSHARDS" % reward_withershards)
 	boss_defeated.emit(self)
+	HitboxDebug.log("BOSS", "%s defeated!" % boss_name)
 	encounter_ended.emit(self)
 	if _player_ref and is_instance_valid(_player_ref) and _player_ref.has_method("on_boss_defeated"):
 		_player_ref.on_boss_defeated(self)
@@ -861,7 +864,7 @@ func _step_jab(delta: float, to_player: Vector3) -> void:
 		if _state_tick <= 14 and to_player.length_squared() > 0.04:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(3.2 * delta, 0.0, 1.0))
 		var u := float(_state_tick) / 22.0
-		_telegraph_jab.visible = true
+		_telegraph_jab.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.34, 0.16, lerpf(0.16, 0.44, u))
 		_set_glow_intensity(lerpf(0.2, 0.9, u))
 		_pose_limbs(
@@ -875,7 +878,7 @@ func _step_jab(delta: float, to_player: Vector3) -> void:
 		)
 	elif _state_tick <= 28:
 		var u := float(_state_tick - 22) / 6.0
-		_telegraph_jab.visible = true
+		_telegraph_jab.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.14, 0.12, 0.56)
 		_set_glow_intensity(1.0)
 		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
@@ -930,7 +933,7 @@ func _step_ground_smash(delta: float, to_player: Vector3) -> void:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(2.4 * delta, 0.0, 1.0))
 		var u := clampf(float(_state_tick) / 28.0, 0.0, 1.0)
 		var pulse := 0.5 + 0.5 * sin(float(_state_tick) * 0.55)
-		_telegraph_cone.visible = true
+		_telegraph_cone.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.24, 0.14, lerpf(0.16, 0.42, u) + (0.10 * pulse if _state_tick > 26 else 0.0))
 		_set_glow_intensity(lerpf(0.3, 1.0, u))
 		# Raise BOTH massive fists high overhead and hold during the delayed tension beat!
@@ -944,7 +947,7 @@ func _step_ground_smash(delta: float, to_player: Vector3) -> void:
 			delta, 7.5
 		)
 	elif _state_tick <= 48:
-		_telegraph_cone.visible = true
+		_telegraph_cone.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.12, 0.10, 0.60)
 		_set_glow_intensity(1.0)
 		# Slam BOTH colossal fists straight into the ground!
@@ -1011,7 +1014,7 @@ func _step_spin(delta: float) -> void:
 
 	if _state_tick <= 30:
 		var u := float(_state_tick) / 30.0
-		_telegraph_spin_ring.visible = true
+		_telegraph_spin_ring.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.30, 0.16, lerpf(0.14, 0.38, u))
 		_set_glow_intensity(lerpf(0.25, 0.95, u))
 		# Coil torso back and extend both colossal boulder arms horizontally at mid-to-upper height!
@@ -1026,7 +1029,7 @@ func _step_spin(delta: float) -> void:
 		)
 	elif _state_tick <= 54:
 		var u := float(_state_tick - 30) / 24.0
-		_telegraph_spin_ring.visible = true
+		_telegraph_spin_ring.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.14, 0.12, 0.44)
 		_set_glow_intensity(1.0)
 		# Sweep full 420-degree horizontal arm helicopter spin!
@@ -1091,7 +1094,7 @@ func _step_jump_smash(delta: float, to_player: Vector3) -> void:
 			var d := clampf(to_player.length(), 4.5, 12.5)
 			_jump_target_pos = Vector3(global_position.x + dir.x * d, _spawn_pos.y, global_position.z + dir.z * d)
 		var u := float(_state_tick) / 26.0
-		_telegraph_jump_circle.visible = true
+		_telegraph_jump_circle.visible = HitboxDebug.enabled
 		_telegraph_jump_circle.global_position = _jump_target_pos + Vector3(0.0, 0.08, 0.0)
 		_telegraph_mat.albedo_color = Color(1.0, 0.28, 0.14, lerpf(0.16, 0.42, u))
 		_set_glow_intensity(lerpf(0.3, 0.95, u))
@@ -1111,7 +1114,7 @@ func _step_jump_smash(delta: float, to_player: Vector3) -> void:
 		var pos := _jump_start_pos.lerp(_jump_target_pos, u)
 		pos.y = lerpf(_jump_start_pos.y, _jump_target_pos.y, u) + sin(u * PI) * JUMP_SMASH_APEX
 		global_position = pos
-		_telegraph_jump_circle.visible = true
+		_telegraph_jump_circle.visible = HitboxDebug.enabled
 		_telegraph_jump_circle.global_position = _jump_target_pos + Vector3(0.0, 0.08, 0.0)
 		_telegraph_mat.albedo_color = Color(1.0, 0.16, 0.12, lerpf(0.36, 0.56, u))
 		_set_glow_intensity(1.0)
@@ -1127,7 +1130,7 @@ func _step_jump_smash(delta: float, to_player: Vector3) -> void:
 		)
 	elif _state_tick <= 56:
 		global_position = _jump_target_pos
-		_telegraph_jump_circle.visible = true
+		_telegraph_jump_circle.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.10, 0.10, 0.65)
 		_set_glow_intensity(1.0)
 		_pose_limbs(
@@ -1337,9 +1340,12 @@ func _spawn_rock_chips(world_pos: Vector3, dir: Vector3, count: int) -> void:
 
 
 func _update_debug_vis() -> void:
+	var show_dbg := HitboxDebug.enabled and not _is_dead
 	if _hurtbox_vis:
-		_hurtbox_vis.visible = HitboxDebug.enabled and not _is_dead
-		if _hurtbox_vis.visible:
+		_hurtbox_vis.visible = show_dbg
+		if show_dbg:
 			var mat := _hurtbox_vis.material_override as StandardMaterial3D
 			if mat:
 				mat.albedo_color = HitboxDebug.COL_HURTBOX_HIT_FLASH if _hurt_flash_ticks > 0 else HitboxDebug.COL_HURTBOX_ENEMY
+	if not show_dbg:
+		_hide_all_telegraphs()

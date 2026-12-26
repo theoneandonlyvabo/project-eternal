@@ -96,6 +96,7 @@ func _build_npc() -> void:
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, Color(0.28, 0.58, 0.96, 0.20))
 	_hurtbox_vis.name = "NpcHurtboxVis"
 	_hurtbox_vis.position.y = 0.89
+	_hurtbox_vis.visible = HitboxDebug.enabled
 	add_child(_hurtbox_vis)
 	PsxBlobShadow.attach_to(self, 0.54)
 

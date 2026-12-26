@@ -28,6 +28,7 @@ func _run_tests() -> void:
 	await _test_blacksmith_ui_layout_and_focus()
 	await _test_shop_ui_layout_and_focus()
 	await _test_pause_menu_ui_layout_and_focus()
+	await _test_debug_console_layout()
 	await _test_modular_prefabs_load()
 
 	print("UI Layout & Focus Test Results: %d failed" % _failed)
@@ -350,6 +351,54 @@ func _test_pause_menu_ui_layout_and_focus() -> void:
 		vp.queue_free()
 		await process_frame
 	print("OK: PauseMenuUI (Main & Settings) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_debug_console_layout() -> void:
+	var hud_packed := load("res://scenes/ui/player_hud.tscn") as PackedScene
+	var console_script := load("res://scripts/debug/debug_console.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var hud := hud_packed.instantiate()
+		vp.add_child(hud)
+		var dbg: CanvasLayer = console_script.new()
+		vp.add_child(dbg)
+		await process_frame
+
+		dbg.set_debug_mode(true)
+		hud.set_tracked_objective("Trial of the Proving Grounds", "Defeat hostile foes: 1/3", true)
+		hud.show_boss_bar("SHARD GOLEM", "COLOSSUS OF WITHERED STONE", 1000.0, 1000.0)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, dbg.get_node("Root"), "DebugConsole", sz)
+
+		var tel_r: Rect2 = dbg.get_node("Root/TelemetryPanel").get_global_rect()
+		var con_r: Rect2 = dbg.get_node("Root/ConsolePanel").get_global_rect()
+		var tl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopLeft").get_global_rect()
+		var tr: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/TopRight/VBox").get_global_rect()
+		var bl: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomLeft/QuickStack").get_global_rect()
+		var br: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BottomRight/CurrencyStack").get_global_rect()
+		var boss_r: Rect2 = hud.get_node("Root/SafeMargin/HudFrame/BossBarAnchor/BossPanel").get_global_rect()
+
+		if tel_r.intersects(con_r):
+			_fail("DebugConsole TelemetryPanel overlaps ConsolePanel at %s (%s vs %s)" % [sz, tel_r, con_r])
+		for pair in [
+			["TopLeft", tl], ["TopRight", tr], ["BottomLeft", bl], ["BottomRight", br], ["BossBar", boss_r]
+		]:
+			var nm: String = pair[0]
+			var hr: Rect2 = pair[1]
+			if tel_r.intersects(hr):
+				_fail("DebugConsole TelemetryPanel overlaps PlayerHUD %s at %s (%s vs %s)" % [nm, sz, tel_r, hr])
+			if con_r.intersects(hr):
+				_fail("DebugConsole ConsolePanel overlaps PlayerHUD %s at %s (%s vs %s)" % [nm, sz, con_r, hr])
+
+		dbg.set_debug_mode(false)
+		vp.queue_free()
+		await process_frame
+	print("OK: DebugConsole layout & zero-overlap with PlayerHUD verified across 16:9, 21:9, 4:3")
 
 
 func _test_modular_prefabs_load() -> void:

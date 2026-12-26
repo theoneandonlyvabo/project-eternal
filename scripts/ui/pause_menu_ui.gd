@@ -178,7 +178,7 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		var sens := _get_cam_sens()
 		var inv_y := _get_invert_y()
 		var psx_lbl := _get_psx_preset_label()
-		var dbg_on := HitboxDebug.enabled
+		var dbg_on := HitboxDebug.is_debug_mode()
 
 		_add_action_button("Camera Speed:  %.1fx" % sens, MedievalUIStyle.COL_PARCHMENT, func():
 			_step_camera_sensitivity(0.2)
@@ -192,8 +192,8 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 			_cycle_psx_preset()
 			_rebuild_view(2)
 		)
-		_add_action_button("Hitbox Debug:  %s" % ("On" if dbg_on else "Off"), MedievalUIStyle.COL_PARCHMENT_DIM, func():
-			HitboxDebug.enabled = not HitboxDebug.enabled
+		_add_action_button("Debug Mode (`):  %s" % ("On" if dbg_on else "Off"), MedievalUIStyle.COL_PARCHMENT_DIM, func():
+			HitboxDebug.toggle_debug_mode()
 			settings_changed.emit()
 			_rebuild_view(3)
 		)

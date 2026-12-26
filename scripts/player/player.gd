@@ -285,12 +285,11 @@ var _climb_apex_y: float = 0.0
 var _climb_yaw: float = 0.0
 var _climb_cooldown_ticks: int = 0
 
-# Hitbox / Hurtbox visual debug nodes
+# Hitbox / Hurtbox visual debug nodes (shown only in ` Debug Mode)
 var _hurtbox_vis: MeshInstance3D = null
 var _attack_hitbox_vis: MeshInstance3D = null
 var _sword_hitbox_vis: MeshInstance3D = null
 var _offhand_hitbox_vis: MeshInstance3D = null
-var _debug_hud_label: Label = null
 
 # Camera lock-on / recenter (R3) + thresholded target switching
 var _lock_target: Node3D = null
@@ -620,8 +619,8 @@ func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dict
 		_attack_hitbox_vis.visible = false
 	if _sword_hitbox_vis:
 		_sword_hitbox_vis.visible = false
-	if _debug_hud_label:
-		_debug_hud_label.visible = false
+	if _offhand_hitbox_vis:
+		_offhand_hitbox_vis.visible = false
 	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
 		interact_prompt_ui.hide_prompt()
 	if player_hud and player_hud.has_method("set_hud_visible"):
@@ -892,7 +891,7 @@ func _buffer_attack(atk_type: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_dead or _in_dialogue or _in_inventory or _in_pause_menu or _in_shrine_menu or _in_service_menu:
+	if _is_dead or _in_dialogue or _in_inventory or _in_pause_menu or _in_shrine_menu or _in_service_menu or HitboxDebug.is_typing_command():
 		return
 
 	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START:
@@ -968,13 +967,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kc := (event as InputEventKey).keycode
-		if kc == KEY_F3:
-			HitboxDebug.enabled = not HitboxDebug.enabled
-		elif kc == KEY_F4:
-			# Dev test helper: deal 40 damage to quickly test HP drain & Death/Respawn sequence
+		if kc == KEY_F4 and HitboxDebug.is_debug_mode():
+			# Dev test helper (only active in ` Debug Mode): deal 40 damage to test HP drain & Death/Respawn sequence
 			take_hit(40.0, null)
 	elif event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_BACK:
-		HitboxDebug.enabled = not HitboxDebug.enabled
+		HitboxDebug.toggle_debug_mode()
 
 
 func _physics_process(delta: float) -> void:
@@ -1007,7 +1004,7 @@ func _physics_process(delta: float) -> void:
 		_step_soul_shrine_rest(delta)
 		return
 
-	if _in_inventory or _in_pause_menu or _in_service_menu:
+	if _in_inventory or _in_pause_menu or _in_service_menu or HitboxDebug.is_typing_command():
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -1016,6 +1013,7 @@ func _physics_process(delta: float) -> void:
 		if _two_hand_ik:
 			_two_hand_ik.target_weight = 0.0
 		_update_camera(delta, false)
+		_update_hitbox_visuals()
 		return
 
 	if _dialogue_exit_cooldown_ticks > 0:
@@ -2370,10 +2368,12 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 		return "dead"
 	if is_invincible():
 		add_acuity(9.0) # Clean i-frame dodge builds Acuity!
+		HitboxDebug.log("COMBAT", "Player DODGED (i-frame %d/%d)" % [_roll_tick + 1, roll_iframes_ticks])
 		return "dodged"
 	if is_parrying():
 		guard_posture = minf(max_guard_posture, guard_posture + 22.0)
 		add_acuity(16.0) # Clean neutral parry gives highest Acuity gain!
+		HitboxDebug.log("COMBAT", "Player PARRIED attack (+16 Acuity)")
 		if attacker != null and is_instance_valid(attacker) and attacker.has_method("on_parried_by_player"):
 			attacker.on_parried_by_player(self)
 		return "parried"
@@ -2400,6 +2400,7 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 			if _anim_ctrl:
 				var blk_clip: StringName = &"UAL2/Sword_Block" if (anim_player and anim_player.has_animation(&"UAL2/Sword_Block")) else &"MeleeLib/GuardBlocked"
 				_anim_ctrl.play_upper_action(blk_clip, 1.35, 0.05, 0.14)
+			HitboxDebug.log("COMBAT", "Player BLOCKED (chip -%.0f, Guard %.0f/%.0f)" % [chip, guard_posture, max_guard_posture])
 			return "blocked"
 		else:
 			# Guard Posture Shattered -> Guard Break! Wipes Acuity!
@@ -2433,6 +2434,9 @@ func take_hit(damage: float, attacker: Node3D) -> String:
 	_hurt_flash_ticks = 6
 	hp = maxf(0.0, hp - final_damage)
 	health_changed.emit(hp, max_hp, -final_damage)
+	HitboxDebug.log("COMBAT", "Player hit -%.0f (HP %.0f/%.0f%s)" % [
+		final_damage, hp, max_hp, " · HYPER-ARMOR" if hyper_armored else ""
+	])
 
 	var blood_dir := Vector3(sin(visual.rotation.y + PI), 0.25, cos(visual.rotation.y + PI))
 	if attacker:
@@ -3356,6 +3360,7 @@ func _setup_hitbox_visuals() -> void:
 	_hurtbox_vis = HitboxDebug.create_capsule_mesh(0.36, 1.78, HitboxDebug.COL_HURTBOX_PLAYER)
 	_hurtbox_vis.name = "HurtboxVis"
 	_hurtbox_vis.position.y = 0.89
+	_hurtbox_vis.visible = HitboxDebug.enabled
 	add_child(_hurtbox_vis)
 
 	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(1.00, HitboxDebug.COL_HITBOX_ACTIVE)
@@ -3364,24 +3369,34 @@ func _setup_hitbox_visuals() -> void:
 	_attack_hitbox_vis.visible = false
 	visual.add_child(_attack_hitbox_vis)
 
-	var debug_parent: Node = interact_prompt_ui.get_node_or_null("Root") if interact_prompt_ui else null
-	if debug_parent:
-		var lbl := Label.new()
-		lbl.name = "HitboxDebugLegend"
-		lbl.anchor_left = 0.5
-		lbl.anchor_right = 0.5
-		lbl.offset_left = -360.0
-		lbl.offset_top = 14.0
-		lbl.offset_right = 360.0
-		lbl.offset_bottom = 52.0
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 11)
-		lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.92, 0.88))
-		lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
-		lbl.add_theme_constant_override("shadow_offset_x", 1)
-		lbl.add_theme_constant_override("shadow_offset_y", 1)
-		debug_parent.add_child(lbl)
-		_debug_hud_label = lbl
+
+func get_debug_combat_summary() -> Dictionary:
+	var gs_active := _attack_tick >= _attack_active_start and _attack_tick <= _attack_active_end
+	var state_txt := "VULNERABLE"
+	if _is_dead:
+		state_txt = "DEAD"
+	elif is_invincible():
+		state_txt = "I-FRAME %d/%d" % [_roll_tick + 1, roll_iframes_ticks]
+	elif _is_rolling:
+		state_txt = "ROLL REC %d/%d" % [_roll_tick - roll_iframes_ticks + 1, roll_recovery_ticks]
+	elif is_parrying():
+		state_txt = "PARRY ACTIVE"
+	elif gs_active:
+		state_txt = "%s ACTIVE" % equipped_weapon.to_upper()
+	elif _attack_hitbox_vis_ticks > 0:
+		state_txt = "HITBOX ACTIVE"
+	return {
+		"pos": global_position,
+		"state": state_txt,
+		"guard": guard_posture,
+		"max_guard": max_guard_posture,
+		"acuity": acuity,
+		"acuity_active": _acuity_active,
+		"weight": get_total_weight(),
+		"hp": hp,
+		"max_hp": max_hp,
+		"weapon": equipped_weapon,
+	}
 
 
 func _update_hitbox_visuals() -> void:
@@ -3414,24 +3429,6 @@ func _update_hitbox_visuals() -> void:
 		_sword_hitbox_vis.visible = show_dbg and gs_active and not _is_weapon_sheathed and (_attack_hand_mode == "main" or _attack_hand_mode == "both")
 	if _offhand_hitbox_vis:
 		_offhand_hitbox_vis.visible = show_dbg and gs_active and is_dual_wielding_drawn() and (_attack_hand_mode == "off" or _attack_hand_mode == "both")
-
-	if _debug_hud_label:
-		_debug_hud_label.visible = show_dbg
-		if show_dbg:
-			var state_txt := "VULNERABLE (Green)"
-			if is_invincible():
-				state_txt = "I-FRAME %d/%d (Cyan)" % [_roll_tick + 1, roll_iframes_ticks]
-			elif _is_rolling:
-				state_txt = "ROLL RECOVERY %d/%d (Amber)" % [_roll_tick - roll_iframes_ticks + 1, roll_recovery_ticks]
-			elif is_parrying():
-				state_txt = "PARRY ACTIVE (Gold)"
-			elif gs_active:
-				state_txt = "%s HITBOX ACTIVE (Red)" % equipped_weapon.to_upper()
-			elif _attack_hitbox_vis_ticks > 0:
-				state_txt = "ATTACK HITBOX ACTIVE (Red)"
-			_debug_hud_label.text = "[F3] Hitbox Debug ON  |  [F4] Self-Dmg -40  |  %s\nGUARD: %.0f/%.0f · ACUITY: %.0f%%%s · MASS: %.1fkg" % [
-				state_txt, guard_posture, max_guard_posture, acuity, (" (UNBROKEN)" if _acuity_active else ""), get_total_weight()
-			]
 
 
 func get_roll_tick() -> int:
