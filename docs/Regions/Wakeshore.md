@@ -63,7 +63,7 @@ aliases: [Yves Isles]
    - **Puzzle + Escort Gate to Boss**: Solve the **Symbol / Pattern-Match Door Lock** and **Escort / Carry the Relic Object (Point A → Point B)** to unlock the final passage toward the boss chamber.
 10. **Pre-Boss [[Soul Shrine]] & Interactive Boss Fog Gate**:
     - Immediately before the boss arena stands a dedicated **[[Soul Shrine]]** so boss retry runs are tight and frustration-free.
-    - The boss chamber entrance is sealed by a shimmering **Boss Fog Wall** (*Elden Ring* golden-amber or *Dark Souls* spectral grey). [[Eterna]] must **interact (`[E / Y] Traverse Fog`)** to step into the arena — once inside, **exit is locked until either [[Shard Golem]] falls or [[Eterna]] dies**.
+    - The boss chamber entrance is sealed by a shimmering **Emerald-Green Boss Fog Wall** (matching [[Withershards]] spirit mist). [[Eterna]] must **interact (`[E / Y] Traverse Fog`)** to step into the arena — once inside, **exit is locked until either [[Shard Golem]] falls or [[Eterna]] dies**.
 11. **[[Shard Golem]] Boss Fight (`6`)**: Defeating the colossus yields the **Shard Golem Heart** (`golem_heart`) and opens a loop-back shortcut trail toward the Great Bridge.
 
 ### Zone D — Sealed Great Bridge (`7` — Chapter 1 Scope End)

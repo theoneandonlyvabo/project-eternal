@@ -10,7 +10,7 @@ An **old shepherd (*penggembala tua*)** living alone in an isolated rustic cotta
 
 ## True Nature & Allegiance
 - **[[Withershards]] Projection & Embodiment**: He is not a living flesh-and-blood mortal — he is a **projection and embodiment of [[Withershards]]**, which is why he **literally vanishes** after fulfilling his final duty.
-- **Fiercely Independent / Anti-Government**: Like the rest of [[Wakeshore]]'s former pastoral and religious community, he is **completely unaligned with — and deeply hostile/anti-government toward — mainland royal authority** (especially [[Lucian]]'s regime). *(Open check: confirm whether his older tie as a [[Theron]]-era watcher stays as hidden pre-Lucian history or is dropped completely so he is purely a local old shepherd.)*
+- **Loyal to [[Theron]], Anti-Government**: Like the rest of [[Wakeshore]]'s former pastoral and religious community, he is **fiercely anti-government** against mainland royal authority ([[Lucian]]'s regime). His devotion to [[Theron]] has zero contradiction with this — because [[Theron]] was never a government, but a solitary, folk-beloved leader (*Joyboy* archetype) whom humble shepherds genuinely revered.
 
 ## Role in Chapter 1
 - **The Last Shepherd on a Dying Island**: Watches over what remains of [[Wakeshore]] after the surrounding outer islands were swallowed by the [[Wither Storm]] and the rest of the island's herders/gardeners vanished or perished.

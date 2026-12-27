@@ -7,8 +7,8 @@ aliases: [Theron the Forsworn Blade]
 **Theron the Forsworn Blade** — the **first sentient being** and **first god** of [[Witherfeld]], and the one who gave the world its name.
 
 ## True Nature vs. Myth
-- **Myth**: Because he vanished from reality, Theron became a figure of legend across [[Witherfeld]]. What inhabitants believe about him does not have to match the truth.
-- **Reality**: Theron is a **coward** who fled reality into a **pocket dimension specifically out of fear of [[Eterna]]**.
+- **Myth (*Joyboy* Archetype — Beloved Folk Leader, NOT a Government)**: Theron was **never** an authoritarian king or bureaucratic government. He was a solitary, free-spirited, folk-beloved leader (*Joyboy* archetype) who walked among ordinary people — which is why independent, anti-government communities like [[Wakeshore]] revered him (and despised [[Lucian]]'s authoritarian regime afterward). Because he vanished from reality, he became legend across [[Witherfeld]].
+- **Reality**: Beneath the beloved folk-hero myth, Theron is a **coward** who fled reality into a **pocket dimension specifically out of fear of [[Eterna]]**.
 - **World Anchor Transfer**: Because Theron abandoned his post out of fear, [[Eterna]] stepped in to keep reality intact — setting [[The Time Loop]] into motion.
 
 ## Role in the Main Story, The 3-Node Seal & Boss Encounter

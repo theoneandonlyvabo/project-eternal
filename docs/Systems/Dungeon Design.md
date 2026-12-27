@@ -23,7 +23,7 @@ Canonical dungeon atmosphere, pacing, and spatial topology standards for **ETERN
   4. **Worked Stone Breaking Into Natural Cavern**: Masonry walls give way to raw subterranean caves, underground streams/waterfalls, collapsed vaults, and bridged chasms — breaking monotony and opening verticality.
   5. **Pre-Boss [[Soul Shrine]] & Interactive Boss Fog Gate (*Elden Ring* / *Dark Souls* Style)**:
      - Always place a dedicated **[[Soul Shrine]] directly before the final boss chamber** so players have a fair, short retry runback.
-     - Seal the boss arena threshold with a shimmering translucent **Boss Fog Wall** (golden-amber *Elden Ring* or spectral grey *Dark Souls* aesthetic). Players must explicitly **interact (`[E / Y] Traverse Fog`)** to step inside — once entered, the fog seals behind them and **prevents exiting the boss arena until either defeating the boss or dying**.
+     - Seal the boss arena threshold with a shimmering translucent **Emerald-Green Boss Fog Wall** (*Elden Ring* / *Dark Souls* fog gate mechanic, colored emerald green to match [[Withershards]] & [[Soul Shrine]] spirit mist). Players must explicitly **interact (`[E / Y] Traverse Fog`)** to step inside — once entered, the fog seals behind them and **prevents exiting the boss arena until either defeating the boss or dying**.
   6. **Colossal Skylit Climax Chamber**: A dramatic, spacious high-ceiling vault or shattered-dome cavern housing the dungeon's centerpiece encounter (e.g. [[Shard Golem]] in [[Wakeshore]]) or lore revelation.
   7. **Loop-Back Shortcut Exit**: Every major dungeon opens a one-way shortcut gate/passage near its climax back toward the entrance or onward route (e.g. [[Wakeshore]]'s eastern Boss Shortcut Portcullis) — eliminating tedious empty backtracking.
 
