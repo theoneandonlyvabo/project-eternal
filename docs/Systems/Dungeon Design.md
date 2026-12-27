@@ -1,0 +1,55 @@
+---
+tags: [system, level-design, dungeon]
+---
+# Dungeon Design
+
+Canonical dungeon atmosphere, pacing, and spatial topology standards for **ETERNAFALL** — governing Chapter 1's [[Wakeshore]] Mountain Dungeon (`5`–`6`) and **all future dungeons across [[Witherfeld]]** ([[The Crater]], [[Greyhold]], [[Wyrmreach]], [[Oathspire]]; see [[World Progression]] & [[GAME_DESIGN]]).
+
+## Global Dungeon Vibe (Mandatory Across All Dungeons)
+- **Primary Atmosphere Reference**: [*Skyrim — Music & Ambience — Dungeons*](https://youtu.be/K1JvqHnSHfc) (Jeremy Soule: *Beneath the Ice*, *Towers and Shadows*, *Silent Footsteps*, *Silence Unbroken*, *Shadows and Echoes*, *Shattered Shields*, *Into Darkness*, *Death in the Darkness*).
+- **Mood & Sensory Identity**: Hushed, ancient, melancholic subterranean solitude — never arcade-bright, never loud action-score spam, and never pitch-black jumpscare horror. Rooms feel centuries old and undisturbed except for distant hollow wind drafts, dripping cavern water, echoing footsteps on wet flagstone, and low ominous stillness.
+- **Pure PSX Lighting & `Conjure Light` Synergy (see [[VISUAL_STYLE]])**:
+  - Dim, cool desaturated slate/indigo/mossy-stone Gouraud interiors (`AMBIENT_SOURCE_COLOR` lowered inside dungeon interiors) so the player's **`Conjure Light`** utility spell (taught by [[The Island Keeper]]) feels genuinely useful and atmospheric without making navigation blind.
+  - Sparse **warm amber wall sconces & braziers** mark key thresholds, landmarks, and puzzle mechanisms; cold eerie **emerald [[Withershards]] veins** punctuate anomalous zones and boss approaches.
+  - Anchor large chambers with **fake 3D skylight shafts (`PsxLightShaft`)** piercing down through broken ceilings and **low drifting subterranean mist ribbons (`PsxMistCard`)** pooling over underground water and cavern floors.
+- **Audio Direction (Locked for Audio Pass)**: Sparse dark-ambient harmonic drones, deep subterranean stone reverb, occasional distant horns/strings, water drips, and wind gusts — preserving quiet tension between [[Combat System]] encounters.
+
+## Macro Pacing Archetype (*Bleak Falls Barrow*)
+- **Primary Structural Reference**: [*The Original Skyrim Dungeon (#3)* — Bleak Falls Barrow](https://youtu.be/9XEcvSJ77Ag).
+- **6-Beat Dungeon Arc**:
+  1. **Monumental Threshold**: Dramatic ancient stone facade carved directly into natural rock/mountainside, signaling transition from open world to enclosed ruin.
+  2. **Carved Antechambers & Early Skirmish**: Worked stone entry halls establishing environmental history, baseline enemy tension, and immediate spatial sightlines.
+  3. **Environmental Puzzle & Hazard Gauntlets**: Diegetic architectural puzzles (symbol/pattern locks, physical carry/key mechanisms) paired with readable mechanical corridor hazards (pressure plates, swinging blades, spike/arrow gauntlets).
+  4. **Worked Stone Breaking Into Natural Cavern**: Masonry walls give way to raw subterranean caves, underground streams/waterfalls, collapsed vaults, and bridged chasms — breaking monotony and opening verticality.
+  5. **Colossal Skylit Climax Chamber**: A dramatic, spacious high-ceiling vault or shattered-dome cavern housing the dungeon's centerpiece encounter (e.g. [[Shard Golem]] in [[Wakeshore]]) or lore revelation.
+  6. **Loop-Back Shortcut Exit**: Every major dungeon opens a one-way shortcut gate/passage near its climax back toward the entrance or onward route (e.g. [[Wakeshore]]'s eastern Boss Shortcut Portcullis) — eliminating tedious empty backtracking.
+
+## Spatial Topology & Layout Pillars (4 Reference Blueprints)
+
+### 1. Jaquaysed Multi-Loop Graph (No Linear Tubes)
+![[ref_01_jaquaysed_node_graph.jpg]]
+- Dungeons are structured as **interconnected node graphs with multiple loops and alternate connectors**, never a single flat linear pipe.
+- Provide **2+ ways through major wings** (e.g., upper carved gallery vs. lower flooded cavern/stream route), shortcuts that unlock back to earlier hubs, and optional side branches rewarding curious players.
+
+### 2. Masonry ↔ Cavern Contrast, Traps & Secret Vaults
+![[ref_02_spellzog_traps_loops.jpg]]
+- Stitch **rectilinear worked-stone chambers** seamlessly into **jagged organic cave tunnels** so exploration alternates between architectural order and raw subterranean geology.
+- Place **readable mechanical traps (`T`)** in chokepoints and puzzle rooms (giving observant players a way to time, disarm, or lure enemies into them).
+- Hide **secret doors & optional side treasure vaults (`S`)** tucked slightly off main loops (rewarding exploration with extra [[Withershards]], consumables, lore fragments, or unique gear).
+
+### 3. Underground Water, Elevation & Compact Density
+![[ref_03_dyson_river_cavern.jpg]]
+- Cut dungeons with **subterranean streams, flooded troughs, waterfalls, stairs, and stepped ledges** so even a compact footprint feels deep, organic, and memorable.
+- Use elevation changes to reveal future or past chambers across chasms and riverbanks before the player can reach them.
+
+### 4. Distinct Wing Silhouettes & True 3D Overpass/Underpass Sightlines
+![[ref_04_tactical_vertical_loops.jpg]]
+- Borrow **tactical multi-lane readability**: give each major hub/wing an unmistakable spatial silhouette (circular rotunda, curved bridge gallery, sunken flooded court, twin-pillar crypt) so players build a mental map effortlessly without staring at the minimap.
+- Build **vertical overpass/underpass overlaps** (stone bridges crossing directly *over* lower canals or tunnels) to create rich flanking loops and dramatic 3D sightlines.
+- **Active Playspace Clarity (see [[GAME_DESIGN]])**: Keep primary dungeon combat floors, bridge decks, stairs, and puzzle aprons clean and snag-free; concentrate rubble, pillars, cobwebs, crates, and mist along room margins and corners.
+
+## Application Across [[Witherfeld]] Dungeons
+- **[[Wakeshore]] — Mountain Dungeon (`5` → `6`, Chapter 1 Onboarding)**: Compact introductory implementation of all 4 pillars — carved crypt entry → branching loop & underground stream cavern with overpass bridge → corridor trap hazard + secret loot alcove → locked **Puzzle A (Carry/Escort CTF)** & **Puzzle B (Symbol/Pattern-Match Door Lock)** → `44m` Shattered-Dome **[[Shard Golem]]** cavern → eastern shortcut portcullis looping back toward node `7`.
+- **[[The Crater]] (`20`)**: Compact surface impact basin dropping downward into a **deep, heavily Jaquaysed multi-loop subterranean labyrinth** focused on environmental storytelling, vertical chasms, and anomaly discovery (no mandatory main boss).
+- **[[Greyhold]] (`31`)**: Multi-level prison-fortress stronghold applying vertical cellblock overpasses, guard patrol loops, hidden escape ducts, and rescue routes for [[Eterna]]'s captured ally (and optional prisoner [[Viscount Mordaunt]]).
+- **[[Wyrmreach]] (`24`) & [[Oathspire]] (`34`)**: High-verticality ancient dragon/god sanctuaries preserving the hushed, cold, skylit *Skyrim* dungeon mood at monumental endgame scale.

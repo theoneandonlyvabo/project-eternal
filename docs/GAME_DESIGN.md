@@ -28,6 +28,7 @@ tags: [moc, design]
 ## Level Design Rule — Active Playspace Clarity vs. Peripheral Clutter
 - **Player-Dedicated Active Areas (Clear, Comfortable, Uncluttered)**: Wherever the player is intended to actively traverse, fight, dodge, platform, or interact — main roads, combat rings, boss arenas, stairways, doorways, [[Soul Shrine]] aprons, and NPC hubs — keep the footing and sightlines **clean, readable, and unobstructed** (clear stone/dirt/flagstone paths, zero tall grass or prop snags obscuring footwork or enemy telegraphs).
 - **Non-Primary / Peripheral Areas (Densely Cluttered & Framed)**: Areas that are NOT primary player movement lanes — roadside verges, cliff ledges, ruin perimeters, courtyard margins, and outer wilderness — should be **intentionally cluttered** with dense `16×16` tall swaying grass fields, rocks/boulders, bushes, fallen logs, ruins debris, and drifting mist cards. This creates natural environmental guidance without invisible walls while making [[Witherfeld]] feel lush and overgrown at its edges (see [[VISUAL_STYLE]]).
+- **Dungeon Topology & Vibe**: All enclosed dungeons across [[Witherfeld]] follow [[Dungeon Design]] — *Skyrim*-style hushed ancient subterranean mood, *Bleak Falls Barrow* pacing, Jaquaysed non-linear loops, masonry-to-cavern transitions, readable traps/secrets, and 3D overpass/underpass verticality.
 
 ## Development Priority
 1. Game design, world building ([[WORLD_LORE]]), and core mechanics ([[SYSTEMS]]) first.

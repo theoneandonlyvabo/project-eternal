@@ -34,7 +34,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
-- [[Core Gameplay Loop]] · [[World Progression]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
+- [[Core Gameplay Loop]] · [[World Progression]] · [[Dungeon Design]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
 
 ## Active Development Focus
 - **Chapter 1 (Onboarding)**: [[Wakeshore]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).

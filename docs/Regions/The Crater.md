@@ -13,7 +13,7 @@ aliases: [The Grater]
 - Direct catalyst for [[Eterna]] accidentally gaining godlike power and falling into [[The Time Loop]], as well as the scattering of [[Withershards]].
 
 ## Exploration & Level Design Role
-- **Compact Surface, Deep Branching Dungeon (Node `20`)**: Functions primarily as a **major lore landmark** rather than a boss-rush arena — relatively **compact on the surface**, yet opening downward into a **deep, branching subterranean dungeon** built for dense exploration and discovery.
+- **Compact Surface, Deep Branching Dungeon (Node `20`)**: Functions primarily as a **major lore landmark** rather than a boss-rush arena — relatively **compact on the surface**, yet opening downward into a **deep, branching Jaquaysed subterranean dungeon** built for dense exploration and discovery (see [[Dungeon Design]]).
 
 ## Borders & Visuals
 - Borders [[Hearthshore]], [[Greymore]], and [[Wyrmreach]].

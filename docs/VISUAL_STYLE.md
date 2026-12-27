@@ -114,6 +114,7 @@ Texture resolution is **never** chosen blindly — always ask the **Single-Patch
 - **[[Citadel of Solvar]]**: Spotless weathered clay/marble white, cult-like radiance, stark gold highlights, cold shadows ([[Lucian]]).
 - **[[Wyrmreach]]** *(Northern Mountain Range — Liurnia mist × Jagged slate peaks mood)*: Dreamlike indigo-violet twilight sky, jagged dark slate mountain peaks and alpine ridges piercing thick pale lavender-blue mist, cold mountain & coastal winds, sharp rim light ([[Drael]] / [[Dragons]]).
 - **[[The Crater]] / [[Oathspire]]** *(Jagged Peak + Erdtree colossal horizon scale)*: Pitch-black jagged monoliths and colossal ruined arches piercing blazing golden-ochre or bruised storm skies so distant landmarks dominate the skyline.
+- **Subterranean Dungeons (All Regions — see [[Dungeon Design]])**: *Skyrim* ancient-ruin solitude (*Beneath the Ice* / *Silence Unbroken* mood) — dim slate-indigo & mossy-stone Gouraud shadows built for **`Conjure Light`**, punctuated by sparse warm amber braziers, cold emerald [[Withershards]] veins, fake 3D skylight shafts (`PsxLightShaft`), and low mist ribbons (`PsxMistCard`) over underground water.
 
 ## Camera & Scale
 - **Perspective**: Centered third-person *Elden Ring*-style framing (`default_zoom = 3.35m`, vertical `FOV = 52°`, `camera_height = 1.58m`, `shoulder_offset = 0.0`, smooth follow, scroll zoom `2.2m–5.5m` — see [[ARCHITECTURE]]).
