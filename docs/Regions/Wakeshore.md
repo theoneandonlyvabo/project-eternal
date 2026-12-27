@@ -4,63 +4,83 @@ aliases: [Yves Isles]
 ---
 # Wakeshore
 
-*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore archipelago on the [[Witherfeld]] map — **1-Month Active Focus: Chapter 1 / Arc 1 Onboarding**, nodes `1`–`7` leading onto the continuous Mainland [[Hearthshore]] coastline at node `8` in [[World Progression]]. World-building, map layout overhaul, and enemy/boss moveset & telegraphing breakdown are the primary focus before touching any mainland region.)*
+*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore island on the [[Witherfeld]] map — **1-Month Active Focus: Chapter 1 / Arc 1 Onboarding**, nodes `1`–`7`, ending cleanly at the sealed **Great Bridge** with NO mainland [[Hearthshore]] landmass built in this scene.)*
 
-## Canon Chapter 1 / Arc 1 Story Beats
-1. **Cold Open & Amnesiac Awakening**: Launches straight into a **cold open** at a stone altar on the outer islet — screen **fades in from full black with the centered `WAKESHORE` location title** (*Elden Ring* / *Dark Souls* style, also triggered on respawn/area entry). [[Eterna]] awakens with **no memory** of their origin or identity, somehow already holding a glowing green **[[Withershards|Withershard]]** after emerging from the [[Wither Storm]], and with **zero spells**. **[[Eterna|Older Eterna]] (The Narrator)** speaks immediately as **bare, unattributed text only** (**zero voiceover**, **never displaying a speaker name/label**) and leaves a guiding echo pointing the way forward.
-2. **Into the Larger Island & Early Skirmishes (Dedicated Wakeshore Ecology)**: Leaving the altar and heading toward the center of the larger island, [[Eterna]] encounters Wakeshore's dedicated ecological fodder — **Wraiths** (haunting abandoned places of the dead) and **feral Wither Hounds** (wild, neglected dogs) — starting with a crude **starter stick weapon** before picking up a baseline **Rusted Broadsword** along the main route, plus an optional hidden **Ancient Steel Sword** rewarding players who explore side ruins/dungeon corners. *(Detailed Wakeshore enemy & [[Shard Golem]] movesets, animations, and telegraphing to be broken down in a dedicated upcoming session.)*
-3. **The Isolated House ([[The Island Keeper]])**: After defeating several enemies, [[Eterna]] discovers a single isolated house belonging to an unnamed elderly royal envoy sent decades ago by [[Theron]] to watch over [[Wakeshore]] — because the island continuously draws disasters via power linked from [[The Crater]]. **There are NO other NPCs on Wakeshore**, making this solitary old man deliberately uncanny.
-   - First lore introduction to **[[The Crater]]**, **[[Withershards]]**, and the **[[Wither Storm]]**.
-   - Shocked that someone emerged from the storm after **45 years**, he initially refuses to let [[Eterna]] cross to the mainland, then relents — believing [[Eterna]] is the answer to his prayers as mainland tensions escalate after [[Theron]] vanished and [[Lucian]] seized the throne, and recalling the legend that anyone emerging from the [[Wither Storm]] can endure its power.
-   - **First Spell Taught**: Before sending [[Eterna]] into the dungeon, he teaches them their very first spell — **`Conjure Light`** (utility illumination spell).
-4. **The Dungeon & Bridge Power**: He explains how to cross to the mainland and directs [[Eterna]] into the island dungeon (filled with mobs, loot, and **2 core puzzles**) to retrieve a glowing green stone last seen in the final chamber capable of powering the sealed bridge gate:
-   - **Puzzle A — Escort / Carry (CTF Point A → Point B)**: Transport/escort an objective object from Point A to Point B across the dungeon wing.
-   - **Puzzle B — Symbol / Pattern-Match Door Lock**: Match environmental glyphs/patterns with the door lock mechanism to unlock passage forward.
-   *(Scoped strictly to these 2 puzzles for Dungeon 1.)*
-5. **The [[Shard Golem]] Twist**: Fighting through mobs and puzzles to the final chamber, [[Eterna]] finds the glowing green stone — only for it to awaken as the **[[Shard Golem]]**, forcing [[Eterna]] to defeat it and claim its **heart** (demonstrating how anomalous monsters are powered by [[Withershards]] that imbue into [[Eterna]]'s spirit upon slaying).
-6. **Unsealing the Bridge & Final Testament**: Using the Golem's heart, [[Eterna]] opens the bridge seal to cross to [[Hearthshore]]. Just before crossing, [[The Island Keeper]] approaches, warns of the dangers awaiting on the mainland, advises seeking out **Person X (`[Placeholder]`)** in the major city of [[Hearthshore]], and **literally vanishes** shortly afterward — revealing his uncanny nature as a **projection and embodiment of [[Withershards]]**.
+## World Building & Island Identity
+- **Last Unswallowed Island**: [[Witherfeld]] is encircled by the [[Wither Storm]] born from [[The Crater]]'s impact wound. Surrounding outer islands have already been eaten by the storm; **Wakeshore is simply one of the last remaining outer islands not yet completely consumed** (ringed visually by sunken sea spires, broken sea arches, and storm mist).
+- **Pastoral & Gardening Settlement (NOT Rice Paddies / NOT Urban City)**: Before disaster emptied it, Wakeshore was an ordinary, humble rural settlement centered on **livestock herding (*menggembala / berternak*)** and **gardening (*berkebun*)** — terraced garden beds, fenced animal pens, weathered wooden **barns**, stone wells, broken carts, and simple **thatched-roof / straw cottages (*rumah jerami*)**.
+- **Deeply Religious & Fiercely Anti-Government**: The islanders were devoutly religious (leaving behind roadside **[[Soul Shrine|shrines]]** and an abandoned **church/chapel**), yet **completely unaligned with — and staunchly anti-government toward — mainland royal authority**.
+- **The Sole Inhabitant ([[The Island Keeper]])**: An **old shepherd (*penggembala tua*)** still tending a lone weathered house beside overgrown garden plots — the **only NPC on all of Wakeshore**, creating deliberate uncanniness before his eventual emerald-mist disappearance.
+- **Dedicated Wakeshore Enemy Ecology** *(movesets, animations & telegraphing to be broken down in a dedicated upcoming session)*:
+  - **Wraiths**: Drawn to Wakeshore's abandoned graveyards, ruined church, and places of the dead.
+  - **Feral Wither Hounds**: Neglected, wild sheepdogs/stray hounds left behind when the settlement fell.
+  - **[[Shard Golem]]**: Main boss hidden inside the ancient hilltop abbey/quarry dungeon complex.
 
-## Scale & Geographic Philosophy (Skyrim Open-World Benchmark)
-- **Believable `640m × 580m` Open-World Scale** (not an arcade theme-park or mesa platformer): wide negative space, `60–160m` of real windswept coastal moorland, valleys, bays, granite outcrops, and forests separating every landmark so the world feels like it existed for centuries on its own.
-- **4-Reference Coastal Fusion**:
-  1. **Scottish Hebrides / Highland Shorelines**: Gradual rocky/sandy beaches, curving sheltered sea bays, exposed grey granite bedrock poking through mossy turf, and organic coastal peninsulas (`SEA_LEVEL_Y = 0.0m`).
-  2. **Monumental Coastal Sea Stacks & Sea Arches**: Towering jagged sea needles & a natural giant sea-arch rising straight out of the stormy straits.
-  3. **Misty Dark-Fantasy Archipelago**: Dramatic distant ocean spires, broken horizon aqueducts (`Z = -246m`), and drifting low sea mist framing the horizon.
-  4. **Tilted Storm-Lashed Gothic Citadel Peak**: Main Wakeshore Isle slopes continuously upward from sheltered eastern coves (`6–10m`) into a **`~63m` towering western sea-cliff mountain massif** crowned by an **`~80m` ruined Gothic Citadel silhouette** dropping sheerly into the western ocean.
-- **Zero Arcade Tutorial Corridors**: All onboarding obstacles live diegetically inside real centuries-old island ruins (collapsed dry-stone sheepfold wall, ruined coastal watch-courtyard wall, storm-felled archway rubble, and a buried bridge-watch culvert) — **no boxed gym corridors and no floating tutorial billboards**.
-- **Natural Open-World Boundaries**: Gradual beaches remain freely walkable while deep storm surf (`Y < -1.35m`) naturally washes players ashore; inland beyond [[Hearthshore]] (`8`), the continuous `580m`-long mainland coastline rises into unscalable **`55–64m` Highland mountain cliffs** with a storm-collapsed landslide blocking the eastern inland toll pass.
+## Locked Visual & Landscape Reference Board (`docs/assets/wakeshore_refs/`)
+- **Macro Island Silhouette & Coastal Terraces**: St Michael's Mount & storm-lashed coastal citadel massif — rocky cliffs stepped with stone garden terraces rising toward an unmistakable crowning stone ruin/abbey visible across the whole island (replacing any need for a world map):
+  ![[ref_01_st_michaels_mount.png]]
+  ![[ref_02_cliff_abbey_terraces.jpg]]
+  ![[ref_05_terraced_gardens_cliff.jpg]]
+  ![[ref_06_storm_island_silhouette.jpg]]
+- **Readable Sandy Footpath vs. Dense Forest/Rock Containment**: One unmistakable pale sandy/packed-dirt human trail winding naturally through thick dark-green woods and rocky ridges so players stay intuitively guided without linear corridors or invisible walls:
+  ![[ref_03_island_sandy_path_layout.jpg]]
+- **Pastoral Farming, Barns & Storm-Ruined Village**: Overgrown garden plots, hay/crates, wooden barns, animal pens, thatched/timber cottages, stone well, broken carts, dead twisted trees, and scattered bones under storm clouds:
+  ![[ref_04_pastoral_farming_area.jpg]]
+  ![[ref_09_abandoned_pastoral_village.jpg]]
+- **Outer Storm Sea Arches & Swallowed-Island Spires**: Natural coastal rock arches, stormy turquoise-grey channels, and jagged ocean spires rising out of the surrounding [[Wither Storm]]:
+  ![[ref_07_coastal_sea_arches.jpg]]
+  ![[ref_08_wither_storm_spires.jpg]]
+- **Dungeon Approach & Vertical Subterranean Quarry/Crypt Interior**: Moody *Demon's Souls* / *Stormveil* sloped stone ruins & brazier-flanked gatehouse leading into a vertical cavern-quarry/crypt with timber scaffolding, cranes, carts, ledges, and overhead skylights:
+  ![[ref_11_boletaria_stone_ruins.jpg]]
+  ![[ref_12_stormveil_approach_gate.jpg]]
+  ![[ref_10_subterranean_quarry_cavern.jpg]]
 
-## Full Chapter 1 Geography & Progression (`1` → `8`)
-- **Island 1 — Stormwake Islet (`1` → `2`, ~`175m × 155m`, Separate Outer Island)**:
-  - **`1` — Awakening Stone Altar `(84, 16.5, 190)`**: High southern granite crest flanked by elevated coastal hills (`Y = 18.5–22.5m`), sunken stone summoning dais ringed by shattered & floating emerald/gold [[Withershards]], swirling [[Wither Storm]] mist, overhead emerald god-ray shaft, weathered standing monoliths (leaving the NW First-Step Vista & spawn camera corridor wide open), and the first [[Soul Shrine]]. [[Eterna]] spawns unarmed with **0 spells** clutching a glowing green [[Withershards|Withershard]] (`glowing_withershard`) while [[Eterna|Older Eterna]] delivers the text-only cold-open whisper.
-  - **`2` — Winding Stormwake Moorland Descent & Waygate (`~115m` sculpted elevation drop `16.5m → 6.5m`)**: Cobble-and-dirt hillside trail bordered by stone trail cairns and cliffside curbs passing a ruined stone waygate, the starter **`Weathered Driftwood Stick`** (`starter_stick`), a weathered shepherd's stone fold (`Y = 11.2m`), and storm-lashed bridgehead arch guarded by **2 Wither Hounds** and the first **floating Wraith** (*Witcher 3*-style phase-vanish ambush + arcane bolt).
-  - **Bridge 1 — Wakeshore Strait Viaduct (`51m`, 4-Arch Stone Bridge, `(10, 6.5, 102) → (-26, 7.0, 66)`)**: Grounded coastal masonry abutments, cutwater piers descending into the deep strait (`Y < -2.0m`), and weathered stone parapets crossing from Stormwake Islet onto Main Wakeshore Island.
-- **Island 2 — Main Wakeshore Island (`3` → `7`, ~`340m × 300m`, Believable Human-Scale Island)**:
-  - **`3` — Fisherman's Cove, Abandoned Terraced Settlement (*Wakeshore Hollow*) & Sea-Bluff Chapel (`Y = 2.2m → 16.0m`)**:
-    - Bridge 1 lands at a weathered customs watch-post (`Y = 7.0m`) with a cobbled slipway dropping down to a sheltered **Fisherman's Cove & Wooden Jetty** (`Y = 2.2m`) and derelict skiffs.
-    - Inland sits **Wakeshore Hollow** (`Y = 9.5–10.6m`), an empty, once-inhabited terraced coastal settlement (**zero living NPCs**): cobbled village square & ancient stone well, two boarded-up weathered cottages, two collapsed stone cottage shells on deep hillside plinths, dry-stone terrace walls, a fallen militia barricade holding the baseline **`Rusted Broadsword`** (`rusted_broadsword`), and patrolling **Wither Hounds** & **Wraiths**.
-    - An eastern hillside path climbs to the **`15.5m` Sea-Bluff Ruined Gothic Chapel & Graveyard Knoll** guarded by a Wraith and rewarding explorers with the optional **`Ancient Steel Sword`** (`ancient_steel_sword`) and a `TreasureChest`.
-    - North out of the hollow, a brazier-lit **Ruined Pillar Colonnade** (`9.8m → 16.0m`) climbs into a **26-step Stone Stairway** (`16.0m → 23.0m`) ascending the headland.
-  - **`4` — Watchman's Promontory & [[The Island Keeper]]'s Isolated House `(-28, 23.0, -46)`**:
-    - **Architectural Rationale**: Perched on a commanding `23.0m` cliff bastion (`3.3m` deep masonry plinth) at the exact central hinge where one solitary lookout maintains clear sightlines over **Stormwake Strait (South)**, the **Mountain Dungeon Gatehouse (West)**, and the **Sealed Mainland Bridge (Northeast)** — explaining why [[Theron]]'s royal envoy built his lone house here after the rest of the village fled.
-    - Houses the **sole NPC on all of Wakeshore** (`Old Man` / [[The Island Keeper]]) beside his lantern-lit `TimberCottage`, 2nd [[Soul Shrine]], and crossroads signpost. Explains the 45-year gap, [[The Crater]], [[Withershards]], and [[Lucian]]'s takeover, **teaches `Conjure Light`** (first spell), and points west into the mountain dungeon.
-  - **`5` — Wakeshore Barrow: Multi-Loop Two-Tier Mountain Dungeon `(-84 → -176, 23.5m → 14.0m / 18.0m)`** *(dashed complex — built from [[Dungeon Design]] & reverse-engineered *Dungeons — Revisited* `BleakFallsBarrow03` topology)*:
-    - Reached along a `56m` ruined highland causeway (`23.0m → 23.5m`), the twin-towered gatehouse is anchored by layered granite buttresses directly into the **`68m` western mountain massif** crowned by an **`82m` ruined Gothic Citadel silhouette**.
-    - Crossing inside triggers **`DungeonAtmosphereZone`** (shifting coastal sky mood into dim dusty-stone Gouraud ambient + damp teal-slate subterranean fog `RGB 75,99,97` + HUD `WAKESHORE BARROW` so **`Conjure Light`** shines).
-    - **Interconnected 2-Tier Multi-Loop Layout (`Y = 18.0m` Upper Crypt / `Y = 14.0m` Lower Cavern, `ΔY = 4.0m`)**:
-      1. **Entry Crypt Hub (`Y=18m`)**: Conduit Receptor Altar (**Puzzle A Point B**), **Glyph Tablet #1 (`I: STORM`)**, West bridge vista, North cavern descent, and South passage to a **One-Way Barred Shortcut Door** (`DungeonBarredDoor`).
-      2. **Flooded Stream Cavern (`Y=14m`)**: Raw cave walls, subterranean waterfall & glowing stream, creeping mist, and Wraith ambush — splitting West into the underpass beneath the bridge and NW up stairs onto the North Upper Balcony.
-      3. **Two-Tier Overpass Rotunda (`Y=18m` Upper Bridge/Balcony over `Y=14m` Sunken Basin)**: `16m`-high vaulted hall with a fake PS1 skylight beam (`PsxLightShaft`) illuminating a raised central island dais (`Y=15m`, **Glyph Tablet #2 `II: SERPENT`**) directly beneath the crossing stone overpass bridge.
-      4. **Western Relic Crypt (`Y=14m`) & Secret Vault (`S`)**: Houses **Puzzle A Point A (`Warden's Conduit Core`)** + a hidden pull-chain sliding open a **Secret Masonry Wall** (`DungeonSecretWall`) to a tucked-away Reliquary Chest.
-      5. **Swinging-Blade Trap Corridor (`T`, `Y=18m`)**: 3 oscillating iron pendulum scythes (`DungeonBladeTrap`, damaging both player and lured enemies) with a hidden side **Disarm Lever**, leading directly behind the **One-Way Barred Shortcut Door** back to the Entry Hub (offering a fast risky return loop vs. the slower cavern return loop when carrying the Warden Core).
-      6. **Sanctum Lock Gallery (`Y=18m`)**: Raised Conduit Portcullis (unlocked by Puzzle A + illuminating **Glyph Tablet #3 `III: SPIRE`**) → **Puzzle B (`DungeonSymbolLock`)**: 3 rotating carved rune pillars (`STORM · SERPENT · SPIRE`) + Sanctum Seal Lever unsealing the Boss Entry Tunnel to `Point 6`.
-  - **`6` — Colossal Shattered-Dome Boss Cavern `(-148, 18.0, -118)`** *(dashed complex)*: `44m`-diameter sunken circular subterranean arena lit by an emerald-tinted storm skylight shaft and rimmed with [[Withershards]] veins. Houses **[[Shard Golem]]** — defeating it grants **`golem_heart` (*Shard Golem Heart*)**, lights an emerald beacon above node `7`, raises the eastern **Boss Shortcut Portcullis** opening onto a **`160m` northern cliffside trail** back to `7`, and moves [[The Island Keeper]] to the bridgehead.
-  - **`7` — Sealed Mainland Bridge Gatehouse & `86m` 6-Arch Great Bridge `(34, 15.0, -124) → (124, 9.0, -124)`**: Fortified crenellated twin-tower sea-cliff gatehouse housing the emerald **`Wakeshore Mainland Seal`** (`interactable_locked_gate.gd`, `required_key_id = "golem_heart"`). Unlocking triggers [[The Island Keeper]]'s final testament (*wasiat* warning of mainland dangers and naming `[Person X]` in [[Hearthshore]]) before he **literally vanishes into emerald [[Withershards]] mist**; crossing spans the `86m` 6-arch Great Bridge flanked by towering sea stacks.
-- **Continuous Mainland Coastline (`8` — Chapter 1 End)**:
-  - **`8` — [[Hearthshore]] Coastal Arrival `(166, 6.5, -124)`** *(dashed settlement ring)*: Built along a **`580m`-long unbroken eastern mainland shoreline** with an arrival arch, sheltered northern harbor bay, wooden pier, 5 moored boats, coastal cottages & inn, third [[Soul Shrine]], and storm-collapsed inland mountain toll pass. Crossing the arrival arch triggers **`HEARTHSHORE COAST · CHAPTER I COMPLETE (WAKESHORE)`**.
+## Canon Chapter 1 Flow & Layout Blueprint (Overhaul Target — Ends at Great Bridge)
 
-## Implementation Notes
-- Active playable Chapter 1 scene: `scenes/levels/wakeshore.tscn` + `scripts/world/wakeshore.gd` (`_GeneratedWakeshore`: `@tool` fast PackedArray `644×581m` heightfield, `72,000` swaying 1-triangle meadow grass blades, `340` golden oak/pine trees, `240` granite outcrops, sea stacks, Wither Hounds + floating Wraiths `scenes/entities/enemies/enemy_wraith.tscn`, `starter_stick`/`rusted_broadsword`/`ancient_steel_sword`, `Conjure Light` `conjured_light_orb.gd`, excavated mountain dungeon shell + [[Shard Golem]] `golem_heart`, Old Man vanish sequence, and natural storm-tide boundary — verified by `tests/test_wakeshore_world.gd`, see [[ARCHITECTURE]]).
+### Zone A — Outer Islet: Awakening Altar & Controls Onboarding (`1` → `2`)
+1. **Cold Open & Area Title Card**: Screen **fades in from full black** with **`WAKESHORE`** centered on screen (*Elden Ring* / *Dark Souls* style — same fade-in + area banner triggers on respawn and major area entry). [[Eterna]] awakens amnesiac at the weathered stone altar holding a glowing green [[Withershards|Withershard]] and `0` spells. **[[Eterna|Older Eterna]]** speaks immediately as **bare unattributed text only** (zero speaker label, zero voiceover).
+2. **Grounded Starter Stick Pickup (NEVER Stuck in Stone)**: [[Eterna]] picks up their starter **`Weathered Driftwood Stick`** (`starter_stick`) naturally from the ground beside fallen branches, broken shepherd fencing, or collapsed timber — **never jammed upright in a stone pedestal**.
+3. **Organic Movement & Combat Onboarding**: Exploring the outer islet naturally teaches every baseline control through real ruined-island terrain (zero arcade gym boxes):
+   - **`WASD` / Left Stick** navigation along the winding sandy path,
+   - **`Shift` / Hold `B` Sprint** & **`B` Tap Roll** across broken rubble / hound lunges,
+   - **`L3` / `C` Crouch** under a low collapsed timber/stone overhang or fallen tree trunk,
+   - **Basic Attack (`R1` / `LMB`)** & early combat against **feral Wither Hounds** and a first **Wraith**.
+4. **Bridge 1**: Stone bridge crossing the storm strait from the outer islet onto **Main Wakeshore Island**.
+
+### Zone B — Main Wakeshore Island: Forest Entry, Pastoral Ruins & The Old Shepherd (`3` → `4`)
+5. **Forest Welcome & Stone Gateway (`3`)**: Immediately across Bridge 1, [[Eterna]] is greeted by a **dense atmospheric forest** framing a **weathered stone gateway** (signaling entry into the old island settlement).
+6. **Obvious Winding Sandy Footpath & Natural Containment**:
+   - A single unmistakable **sandy / packed-dirt human trail** winds organically inward (obvious to follow, yet curving naturally rather than a straight ruler corridor).
+   - Both sides of the trail are naturally bounded by **dense forest thickets, steep rock ridges, cliff outcrops, boulders, or waist-high dense overgrown plains/trees** — preventing players from wandering aimlessly into empty margins while preserving genuine map-less exploration.
+7. **Pastoral Settlement, Gardens, Barns & Church Ruins**: Pushing past the woods reveals Wakeshore's abandoned heart — overgrown **gardens (kebun)**, empty livestock pens, weathered **barns**, crumbling **thatched-roof cottages (*rumah jerami*)**, a ruined stone well & cartwheel, stray bones, and an abandoned **church / wayside shrines** haunted by **Wraiths** and **feral Hounds**. Baseline **`Rusted Broadsword`** sits along the main trail; an optional **`Ancient Steel Sword`** rewards exploring a side ruin/churchyard alcove.
+8. **The Lone Inhabited House — [[The Island Keeper]] (`4`)**: The winding sandy path naturally funnels the player to the **single occupied cottage** amid terraced gardens, inhabited by the **old shepherd** (sole NPC on Wakeshore).
+   - Explains Wakeshore's survival against the [[Wither Storm]], [[The Crater]], [[Withershards]], and mainland unrest under [[Lucian]] (from an anti-government perspective).
+   - Teaches [[Eterna]]'s first spell — **`Conjure Light`** — and explains that the **Great Bridge** to the mainland is sealed, requiring a glowing green stone hidden inside the island's hilltop/cliffside dungeon.
+
+### Zone C — Hilltop Ruin / Subterranean Dungeon, Boss Fog Gate & [[Shard Golem]] (`5` → `6`)
+9. **Ominous Stone Approach & Multi-Room Dungeon (`5`)**: Ascending the cracked, brazier-lit stone approach (*Stormveil* / *Boletaria* framing) beneath the towering cliffside abbey ruin leads into Wakeshore's subterranean crypt/quarry dungeon (combining [[Dungeon Design]] multi-loop rooms + timber scaffolding/carts/skylights):
+   - **Room-to-Room Door Unlocks**: Explore multiple interconnected rooms and loops to unbar/unlock sequential doors and shortcuts.
+   - **Puzzle + Escort Gate to Boss**: Solve the **Symbol / Pattern-Match Door Lock** and **Escort / Carry the Relic Object (Point A → Point B)** to unlock the final passage toward the boss chamber.
+10. **Pre-Boss [[Soul Shrine]] & Interactive Boss Fog Gate**:
+    - Immediately before the boss arena stands a dedicated **[[Soul Shrine]]** so boss retry runs are tight and frustration-free.
+    - The boss chamber entrance is sealed by a shimmering **Boss Fog Wall** (*Elden Ring* golden-amber or *Dark Souls* spectral grey). [[Eterna]] must **interact (`[E / Y] Traverse Fog`)** to step into the arena — once inside, **exit is locked until either [[Shard Golem]] falls or [[Eterna]] dies**.
+11. **[[Shard Golem]] Boss Fight (`6`)**: Defeating the colossus yields the **Shard Golem Heart** (`golem_heart`) and opens a loop-back shortcut trail toward the Great Bridge.
+
+### Zone D — Sealed Great Bridge (`7` — Chapter 1 Scope End)
+12. **Unsealing the Bridge & Final Testament**: Using `golem_heart` breaks the emerald seal on the **Great Bridge Gatehouse**. [[The Island Keeper]] arrives one final time, delivers his warning & testament (*wasiat* pointing to **`Person X`** in [[Hearthshore]]), and **literally vanishes into emerald [[Withershards]] mist**.
+13. **End at the Bridge (NO Mainland Mass)**: **Remove the mainland [[Hearthshore]] island/coastline from `wakeshore.tscn`** — the playable Chapter 1 slice concludes cleanly upon unlocking and stepping onto / crossing the **Great Bridge** (transitioning to a Chapter 1 Complete card until Arc 2 is built).
+
+## Intentional [[Soul Shrine]] Placement (Zero Awkward Spots)
+Strictly **3 purposeful POI checkpoints** across the entire island:
+1. **Shrine 1 — Awakening / Outer Islet Threshold** *(anchor for Zone A onboarding & Bridge 1 crossing)*.
+2. **Shrine 2 — Abandoned Churchyard / Old Shepherd's Crossroads** *(central hub POI anchoring pastoral exploration & the dungeon ascent)*.
+3. **Shrine 3 — Dungeon Sanctum Ante-Chamber (Directly Before the Boss Fog Gate)** *(dedicated pre-boss respawn checkpoint)*.
+
+## Implementation Status & Active Overhaul Queue
+- Current scene `scenes/levels/wakeshore.tscn` + `scripts/world/wakeshore.gd` is an earlier procedural prototype that needs a **ground-up layout & world-building overhaul** to match this locked blueprint (removing the mainland coast, fixing the starter stick placement, building the thatched pastoral village/gardens/barns/church, adding the dense forest + stone gateway + unmistakable sandy trail containment, moving Shrine 3 directly before the Boss Fog Gate, adding the interactive Boss Fog Wall, and adding the fade-in-from-black + centered `WAKESHORE` title banner).
+- **Next Dedicated Sessions**:
+  1. Finalize exact zone-by-zone map blueprint (coordinates, exact POIs, onboarding beats, dungeon room graph, fog-gate color) → rebuild `wakeshore.tscn` / `wakeshore.gd`.
+  2. Dedicated session on **Wakeshore Combat Polish**: [[Shard Golem]], Wraith, and Wither Hound movesets, animations, and telegraphing.
 
 ## Connections
-- Crosses from node `7` over the `86m` Great Bridge directly onto the continuous southwest [[Hearthshore]] mainland coast (node `8` — see [[World Progression]]).
+- Crosses from node `7` over the Great Bridge toward [[Hearthshore]] (`8` — deferred until Wakeshore is finalized; see [[World Progression]]).

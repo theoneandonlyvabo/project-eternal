@@ -11,9 +11,10 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
 - **Persecution Under [[Lucian]]**: Communities and locations that worship Soul Shrines are **watched and raided by [[Lucian]]'s military and followers** *(faction names TBD)*, who enforce the [[Citadel of Solvar]]'s false white orthodoxy.
 - **The *Lisan al Gaib* Prophecy (*Dune* Vibe)**: Throughout the journey, the player receives glimpses of believers who recognize or suspect [[Eterna]] is the prophesied **Chosen One and saviour** — even while fearing the coming destruction as inevitable destiny.
 
-## Visual Design (*Hokora* Shrine)
+## Visual Design (*Hokora* Shrine) & Placement Discipline
 - Miniature roadside shrine (~`1.38m` tall, roughly `3/4` of [[Eterna]]'s `1.78m` height) resting on a tapered mossy concrete pillar pedestal.
 - Weathered dark-timber chamber with sloped overhanging patina roof + ridge beam, housing a central hanging lantern that emits a **breathing glowing green light** and **Minecraft-style `8×8` 4-frame pixel billboard flipbook** green soul wisps (`scenes/props/soul_shrine.tscn`, following [[VISUAL_STYLE]]).
+- **Intentional POI Placement Rule**: Never place Soul Shrines randomly or awkwardly in empty mid-road spots. Every Soul Shrine must anchor a natural **Point of Interest (POI) and meaningful checkpoint** — e.g., an awakening/threshold landmark, an abandoned village churchyard or hub cottage, or **directly outside a Boss Fog Gate** before a major boss fight.
 
 ## Rest Ritual (Emerald-Green Fog), Hub Menu & Death/Respawn Loop (30 TPS)
 - **Kindle, Sit & Emerald-Green Fog Veil (`E` / `Y`)**: Interacting with a Soul Shrine does **not** jump straight into a menu. Instead, it plays a *Dark Souls*-style atmospheric rest transition (`42` ticks @ 30 TPS):
