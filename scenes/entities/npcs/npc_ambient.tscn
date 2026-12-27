@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/npc_base.gd" id="1_npc_amb"]
+
+[node name="NPCAmbient" type="CharacterBody3D"]
+script = ExtResource("1_npc_amb")
+npc_name = "Scout"
+is_dedicated_npc = false
+body_variant = "humanoid_classic"
+tunic_color = Color(0.28, 0.26, 0.20, 1)

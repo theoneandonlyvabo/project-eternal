@@ -6,14 +6,14 @@ class_name FactionSystem
 #   - Zero negative rival penalties: helping one faction NEVER lowers favor with another.
 #   - No main-story plot lockouts.
 #   - Standing unlocks build-aligned utility & world perks (Hearthshore shop discount,
-#     Dreadcoast spell power, Greymore defense/poise, Citadel vitality/acuity).
+#     Wyrmreach spell power, Greymore defense/poise, Citadel vitality/acuity).
 
 signal favor_changed(faction_id: String, new_favor: int, delta: int, tier_name: String)
 
 const TIER_THRESHOLDS := [0, 20, 50, 85]
 const TIER_NAMES := ["STRANGER", "KNOWN", "TRUSTED", "SWORN"]
 
-const FACTION_ORDER := ["hearthshore", "dreadcoast", "greymore", "citadel_solvar"]
+const FACTION_ORDER := ["hearthshore", "wyrmreach", "greymore", "citadel_solvar"]
 
 const FACTION_DB: Dictionary = {
 	"hearthshore": {
@@ -24,12 +24,12 @@ const FACTION_DB: Dictionary = {
 		"desc": "Merchants, farmers, and wayfarers holding the coastal heartland together between Loops. High favor grants steeper merchant discounts.",
 		"perk_summary": "Merchant Buy Discount: 0% / 10% / 20% / 30%",
 	},
-	"dreadcoast": {
-		"id": "dreadcoast",
-		"name": "Dreadcoast Arcanum",
-		"subtitle": "Sorcerers & Drael's Lineage",
+	"wyrmreach": {
+		"id": "wyrmreach",
+		"name": "Wyrmreach Arcanum",
+		"subtitle": "Mountain Sorcerers & Dragon Lineage",
 		"color": Color(0.38, 0.86, 0.98),
-		"desc": "Keepers of crater-born sorcery and the remnants of dragon-blood incantations. High favor sharpens all Arcane spell damage.",
+		"desc": "Northern mountain sorcerers preserving the dragon-born art of magic under Drael's lineage. High favor sharpens all Arcane spell damage.",
 		"perk_summary": "Spell Power Bonus: +0% / +6% / +12% / +18%",
 	},
 	"greymore": {
@@ -52,7 +52,7 @@ const FACTION_DB: Dictionary = {
 
 var favor: Dictionary = {
 	"hearthshore": 0,
-	"dreadcoast": 0,
+	"wyrmreach": 0,
 	"greymore": 0,
 	"citadel_solvar": 0,
 }
@@ -109,11 +109,11 @@ func get_shop_discount_pct() -> float:
 
 
 func get_stat_bonuses() -> Dictionary:
-	var dc := get_tier_index("dreadcoast")
+	var wr := get_tier_index("wyrmreach")
 	var gm := get_tier_index("greymore")
 	var cs := get_tier_index("citadel_solvar")
 
-	var arc_bonus := 0.06 * float(dc)
+	var arc_bonus := 0.06 * float(wr)
 	var def_table := [0.0, 3.0, 6.0, 10.0]
 	var poise_table := [0.0, 6.0, 12.0, 20.0]
 	var hp_table := [0.0, 10.0, 20.0, 35.0]
@@ -135,7 +135,7 @@ func get_active_perk_description(faction_id: String) -> String:
 		"hearthshore":
 			var pct := int(roundf(get_shop_discount_pct() * 100.0))
 			return "Active Perk: %d%% Merchant Buy Discount" % pct if pct > 0 else "Active Perk: None (reach 20 Favor for 10% Discount)"
-		"dreadcoast":
+		"wyrmreach":
 			var pct := t * 6
 			return "Active Perk: +%d%% Arcane Spell Power" % pct if pct > 0 else "Active Perk: None (reach 20 Favor for +6% Spell Power)"
 		"greymore":

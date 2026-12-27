@@ -31,7 +31,7 @@ Now on **`main`**, those foundations move into **Godot 4.8** as a **third-person
 
 > Witherfeld is what remains after godhood stopped being rhetorical. The Crater didn't end anything — it redistributed. Power scattered into shards, and everything that breathes has been reaching for them ever since.
 >
-> Beyond the isolated rocks of **Yves Isles**, **Hearthshore** still smells like a beginning — populated, trading, trying to live. To the north, **Greymore**'s iron authority clashes endlessly against the ancient dragon-tamer sorcerers of **Dreadcoast**. At the center rises the spotless white silence of the **Citadel of Solvar**, sealing the lone path to **Godspire**. Everywhere in between, common folk kneel before **Soul Shrines** in quiet prayer, whispering of a figure bound to destiny.
+> Beyond the storm-lashed shores of **Wakeshore**, **Hearthshore** still smells like a beginning — populated, trading, trying to live. To the north, **Greymore**'s iron authority clashes endlessly against the ancient mountain sorcerers of **Wyrmreach**. At the center rises the spotless white silence of the **Citadel of Solvar**, hiding the lone passage to **Oathspire**. Everywhere in between, common folk kneel before **Soul Shrines** in quiet prayer, whispering of a figure bound to destiny.
 >
 > *As long as all things persist, humanity will remain.*
 
@@ -71,14 +71,17 @@ Now on **`main`**, those foundations move into **Godot 4.8** as a **third-person
 
 ```text
 .
+├── assets/                # snake_case models, animations, fonts, shaders, PSX textures, UI art
 ├── docs/                  # Obsidian Knowledge Vault (design, lore, regions, systems, visual spec)
+├── resources/             # Shared Godot resources (eternafall_theme.tres)
 ├── scenes/
-│   ├── levels/            # Playable test areas (hearthshore_plains.tscn, test_level.tscn)
-│   ├── player/            # Low-poly articulated humanoid & third-person RPG camera rig
-│   └── props/             # Reusable low-poly world props (bench, lamp_post)
-├── scripts/
-│   ├── player/            # Third-person RPG movement, camera, procedural animation
-│   └── world/             # Deterministic @tool low-poly terrain & scatter generators
+│   ├── entities/          # Bosses, enemies, and NPC scenes (bosses/, enemies/, npcs/)
+│   ├── levels/            # Playable & dev levels (wakeshore.tscn, sandbox_gym.tscn)
+│   ├── modular/           # Reusable @tool level-building prefabs (architecture, doors, interactables)
+│   ├── player/            # Playable Eterna humanoid & third-person RPG camera rig
+│   ├── props/             # World props (soul_shrine, timber_cottage, bench, lamp_post)
+│   └── ui/                # PS1 HUD, inventory, dialogue, interact prompt, death overlay
+├── scripts/               # GDScript modules mirroring scenes/ + systems/, weapons/, vfx/, debug/
 └── project.godot          # Godot 4.8 project configuration
 ```
 

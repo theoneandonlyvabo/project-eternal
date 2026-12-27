@@ -8,8 +8,8 @@ Core animation engineering & artistic rules for **ETERNAFALL** across [[Eterna]]
 ## 1. Mixamo-First Sourcing & Reference Rule (Mandatory)
 **Before authoring, scripting, or synthesizing ANY animation**, always search **Mixamo** (`https://www.mixamo.com`) first for an authentic motion-capture source clip or direct motion reference:
 1. **Check Mixamo First**: Search Mixamo's humanoid mocap library for the exact action (locomotion, sword/2H/polearm/magic attacks, rolls, hit reactions, climbs, emotes, boss telegraphs) to obtain clean biomechanical weight transfer, hip shift, spine twist, and follow-through arcs — never invent stiff robotic procedural keyframes from scratch when real mocap exists.
-2. **Existing Retargeted Libraries**: Cross-check our retargeted 23-bone `SkeletonProfileHumanoid` (`%GeneralSkeleton`) libraries (`UAL_Standard.res`, `UAL2_Standard.res`, `MeleeLib.res`) alongside Mixamo FBX imports before adding duplicate clips.
-3. **Retarget Pipeline**: Export Mixamo clips (`FBX`, `30 fps`, *Without Skin* or *In Place* for locomotion) and retarget cleanly onto Godot 4's `SkeletonProfileHumanoid` (`%GeneralSkeleton`) so [[Eterna]] (`player_male_body.glb`), humanoid NPCs (`player_humanoid.glb`), and rigged enemies (`low_poly_psx_skeleton.glb`) share every clip natively.
+2. **Existing Retargeted Libraries**: Cross-check our retargeted 23-bone `SkeletonProfileHumanoid` (`%GeneralSkeleton`) libraries (`ual_standard.res`, `ual2_standard.res`, `melee_lib.res`) alongside Mixamo FBX imports before adding duplicate clips.
+3. **Retarget Pipeline**: Export Mixamo clips (`FBX`, `30 fps`, *Without Skin* or *In Place* for locomotion) and retarget cleanly onto Godot 4's `SkeletonProfileHumanoid` (`%GeneralSkeleton`) so [[Eterna]] (`humanoid_base.glb`), humanoid NPCs (`humanoid_classic.glb`), and rigged enemies (`enemy_skeleton.glb`) share every clip natively.
 4. **Non-Humanoid / Quadruped Exception**: Only when a rig cannot retarget Mixamo humanoid mocap (e.g., quadruped `Wither Hound` or giant articulated [[Shard Golem]]), still use Mixamo / real motion reference for timing, silhouette contrast, and weight arcs before implementing 30 TPS procedural animation.
 
 ## 2. Masahiro Sakurai 4-Phase Attack Animation Architecture
@@ -32,7 +32,7 @@ Every melee/unarmed attack is structured into **4 unmistakable phases** (never f
      - `move_cancel_s`: Pushing L3 walks cleanly out of trailing recovery (`abort_full_action(0.16)`).
 
 ## 3. Runtime Trimmed Mixamo `ComboLib` & 3–5 Hit Weapon Movesets
-Built at `PlayerAnimController.setup()` via exact boundary-interpolated trimming of Mixamo mocap clips in `MeleeLib.res` (`ComboLib/MixamoStab`, `MixamoCrossSlash`, `MixamoUppercut`, `MixamoHeavySpin`, `MixamoHeavyUppercut`) plus expanded `DualLib` mirrors (`LeftSlash3`, `PairedLight4`, `LeftHook`):
+Built at `PlayerAnimController.setup()` via exact boundary-interpolated trimming of Mixamo mocap clips in `melee_lib.res` (`ComboLib/MixamoStab`, `MixamoCrossSlash`, `MixamoUppercut`, `MixamoHeavySpin`, `MixamoHeavyUppercut`) plus expanded `DualLib` mirrors (`LeftSlash3`, `PairedLight4`, `LeftHook`):
 - **Medium 2H (`Broadsword`, `Longsword`, `Katana`, `Staff`) — 5-Hit**: `Sword_Heavy_A` → `Sword_Heavy_B` → `Sword_Heavy_C` → `ComboLib/MixamoHeavySpin` (360° whirlwind) → `ComboLib/MixamoHeavyUppercut` (launcher).
 - **Colossal 2H (`Dragonslayer`, `Greataxe`, `War Mace`) — 4-Hit**: `Sword_Heavy_A` → `Sword_Heavy_B` → `ComboLib/MixamoHeavySpin` → `Sword_Heavy_Slam`.
 - **1H Sword (`Falchion`, `Saber`) — 5-Hit**: `Sword_Regular_A_Full` → `Sword_Regular_B_Full` → `Sword_Regular_C` → `ComboLib/MixamoCrossSlash` → `Sword_Dash`.
@@ -43,7 +43,7 @@ Built at `PlayerAnimController.setup()` via exact boundary-interpolated trimming
 - **Unarmed Brawler — 4-Hit**: `Punch_Jab` → `Punch_Cross` → `DualLib/LeftHook` → `Melee_Hook_Full` (via Ping-Pong `UpperXFade`).
 
 ## 4. Calibrated Player Attack Profiles (`SAKURAI_ATTACK_PROFILES`, 27 Clips)
-Measured directly via 30 TPS forward kinematics on `player_male_body.glb` (`%GeneralSkeleton`):
+Measured directly via 30 TPS forward kinematics on `humanoid_base.glb` (`%GeneralSkeleton`):
 
 | Clip | Snap (`s` / `spd`) | Active Strike (`s` / `spd`) | Follow Hold (`s` / `spd`) | IASA Cancel / Move / Unlock (`s`) |
 |---|---|---|---|---|

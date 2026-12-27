@@ -13,9 +13,9 @@ func _init() -> void:
 	var ts := TextServerManager.get_primary_interface()
 	var wght_tag: int = ts.name_to_tag("wght") if ts else 2003265652
 
-	var almendra_bold: FontFile = load("res://assets/fonts/Almendra-Bold.ttf")
-	var almendra_reg: FontFile = load("res://assets/fonts/Almendra-Regular.ttf")
-	var garamond_file: FontFile = load("res://assets/fonts/EBGaramond.ttf")
+	var almendra_bold: FontFile = load("res://assets/fonts/almendra_bold.ttf")
+	var almendra_reg: FontFile = load("res://assets/fonts/almendra_regular.ttf")
+	var garamond_file: FontFile = load("res://assets/fonts/eb_garamond.ttf")
 
 	var font_body := FontVariation.new()
 	font_body.base_font = garamond_file

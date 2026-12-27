@@ -31,8 +31,8 @@ func _assert_true(cond: bool, msg: String) -> void:
 
 
 func _run() -> void:
-	var packed := load("res://scenes/levels/yves_isles.tscn") as PackedScene
-	_assert_true(packed != null, "yves_isles.tscn must load cleanly")
+	var packed := load("res://scenes/levels/wakeshore.tscn") as PackedScene
+	_assert_true(packed != null, "wakeshore.tscn must load cleanly")
 	if packed == null:
 		quit(1)
 		return
@@ -160,8 +160,8 @@ func _run() -> void:
 	_assert_true(bool(world.get("_boss_shortcut_open")), "Defeating Shard Golem must open the Boss Shortcut Portcullis")
 	_assert_true(bool(world.get("_keeper_moved_to_bridge")), "Defeating Shard Golem must move Old Man to Bridge 2 for final testament")
 
-	var lock_ped := world.find_child("SacredBridgeLockPedestal", true, false)
-	_assert_true(lock_ped != null, "SacredBridgeLockPedestal must exist at Point 7")
+	var lock_ped := world.find_child("MainlandBridgeSealPedestal", true, false)
+	_assert_true(lock_ped != null, "MainlandBridgeSealPedestal must exist at Point 7")
 	if lock_ped:
 		lock_ped.call("interact", player)
 		_assert_true(bool(lock_ped.get("is_unlocked")), "Bridge Seal must unlock once player holds golem_heart")

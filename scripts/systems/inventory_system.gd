@@ -389,17 +389,17 @@ const ITEM_DB: Dictionary = {
 		"desc": "Carved iron censer shard resonating with Soul Shrine flame. Fortifies guard stability and sharpens Acuity.",
 		"stats": {"guard_stability": 18.0, "acuity_gain_mult": 0.14},
 	},
-	"ember_talisman": {
-		"id": "ember_talisman",
-		"name": "Cinder Fang Talisman",
-		"short_name": "CINDER FANG",
+	"wyrm_fang_talisman": {
+		"id": "wyrm_fang_talisman",
+		"name": "Wyrm Fang Talisman",
+		"short_name": "WYRM FANG",
 		"slot": "off_hand",
 		"category": "gear",
 		"weight": 1.4,
 		"value": 120,
 		"is_quest": false,
 		"color": Color(0.96, 0.80, 0.42),
-		"desc": "Warm dragon-bone splinter steeped in Drael's old bloodline. Heightens Acuity buildup on clean exchanges.",
+		"desc": "Warm dragon-bone splinter steeped in Drael's old Wyrmreach bloodline. Heightens Acuity buildup on clean exchanges.",
 		"stats": {"acuity_gain_mult": 0.20, "damage_mult": 0.08},
 	},
 	# === ACCESSORIES ===
@@ -510,18 +510,6 @@ const ITEM_DB: Dictionary = {
 		"is_quest": true,
 		"color": Color(0.44, 1.0, 0.72),
 		"desc": "The luminous emerald Withershard core wrenched from the Shard Golem inside Wakeshore's mountain dungeon. Channels enough power to break the Mainland Bridge seal. Quest item (Value: 1).",
-		"effect": {},
-	},
-	"yves_bridge_key": {
-		"id": "yves_bridge_key",
-		"name": "Sacred Bridge Key",
-		"category": "world",
-		"slot": "quest",
-		"max_stack": 1,
-		"value": 1,
-		"is_quest": true,
-		"color": Color(0.98, 0.84, 0.36),
-		"desc": "A weathered iron ward-key stolen into the Yves Isles dungeon. Unseals the Sacred Bridge gate to Hearthshore. Quest key (Value: 1).",
 		"effect": {},
 	},
 }
@@ -651,7 +639,7 @@ func _ready() -> void:
 
 
 func _init_starter_loadout() -> void:
-	# Default sandbox loadout (TestLevel / UI tests): Broadsword + full combat spell catalog
+	# Default sandbox loadout (SandboxGym / UI tests): Broadsword + full combat spell catalog
 	learned_spells = ["wither_bolt", "crater_nova", "soul_lance", "conjure_wisp", "aegis_of_ash", "conjure_light"]
 	restrict_to_learned_spells = false
 	active_spell_idx = 1 # Wither Bolt in sandbox tests
@@ -767,7 +755,7 @@ func get_shop_catalog() -> Array[String]:
 		"broadsword", "knight_longsword", "ashen_katana", "iron_mace", "greataxe", "dragonslayer",
 		"crater_wand", "elder_staff",
 		"crimson_vial", "arcane_draught", "lucid_shard",
-		"greymore_plate", "iron_relic", "ember_talisman", "iron_greaves", "shrine_sigil",
+		"greymore_plate", "iron_relic", "wyrm_fang_talisman", "iron_greaves", "shrine_sigil",
 	]
 
 

@@ -418,18 +418,18 @@ func _test_modular_prefabs_load() -> void:
 		"res://scenes/modular/interactables/item_pickup_pedestal.tscn",
 		"res://scenes/modular/interactables/weapon_dragonslayer_pickup.tscn",
 		"res://scenes/modular/interactables/weapon_broadsword_pickup.tscn",
-		"res://scenes/modular/entities/enemy_sparring_guard.tscn",
-		"res://scenes/modular/entities/enemy_arcane_acolyte.tscn",
-		"res://scenes/modular/entities/enemy_shield_knight.tscn",
-		"res://scenes/modular/entities/enemy_wither_hound.tscn",
-		"res://scenes/modular/entities/enemy_wraith.tscn",
-		"res://scenes/modular/entities/enemy_training_dummy.tscn",
-		"res://scenes/modular/entities/boss_shard_golem.tscn",
-		"res://scenes/modular/entities/npc_story.tscn",
-		"res://scenes/modular/entities/npc_ambient.tscn",
-		"res://scenes/modular/entities/npc_blacksmith.tscn",
-		"res://scenes/modular/entities/npc_merchant.tscn",
-		"res://scenes/props/dark_fantasy_house.tscn",
+		"res://scenes/entities/enemies/enemy_skeleton.tscn",
+		"res://scenes/entities/enemies/enemy_arcane_acolyte.tscn",
+		"res://scenes/entities/enemies/enemy_shield_knight.tscn",
+		"res://scenes/entities/enemies/enemy_wither_hound.tscn",
+		"res://scenes/entities/enemies/enemy_wraith.tscn",
+		"res://scenes/entities/enemies/enemy_training_dummy.tscn",
+		"res://scenes/entities/bosses/boss_shard_golem.tscn",
+		"res://scenes/entities/npcs/npc_story.tscn",
+		"res://scenes/entities/npcs/npc_ambient.tscn",
+		"res://scenes/entities/npcs/npc_blacksmith.tscn",
+		"res://scenes/entities/npcs/npc_merchant.tscn",
+		"res://scenes/props/timber_cottage.tscn",
 		"res://scenes/props/soul_shrine.tscn",
 		"res://scenes/props/bench.tscn",
 		"res://scenes/props/lamp_post.tscn",
@@ -443,7 +443,7 @@ func _test_modular_prefabs_load() -> void:
 		if inst == null:
 			_fail("Modular prefab failed to instantiate: " + p)
 		else:
-			if p.begins_with("res://scenes/modular/") and inst.get_script() == null:
-				_fail("Modular prefab script failed to load: " + p)
+			if (p.begins_with("res://scenes/modular/") or p.begins_with("res://scenes/entities/")) and inst.get_script() == null:
+				_fail("Prefab script failed to load: " + p)
 			inst.free()
 	print("OK: All %d modular level/prop prefabs loaded & instantiated cleanly!" % prefabs.size())

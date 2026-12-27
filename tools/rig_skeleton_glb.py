@@ -2,7 +2,7 @@
 """
 Rig and skin NobleCrow's 'Low Poly PSX Skeleton' (CC-BY-4.0) onto Godot 4's
 23-bone SkeletonProfileHumanoid (T-Pose) so it plays all animations from
-UAL_Standard.res and MeleeLib.res natively via %GeneralSkeleton with zero
+ual_standard.res and melee_lib.res natively via %GeneralSkeleton with zero
 retargeting distortion, while preserving the original mesh, UVs, normals,
 alpha-mask PSX texture (Nearest filter), and CC-BY-4.0 attribution metadata.
 """
@@ -639,7 +639,7 @@ def rig_skeleton_glb(input_path, output_path):
                 "wrapT": 10497,
             }
         ],
-        "images": [{"bufferView": bv_img, "mimeType": "image/png", "name": "SkeletonPSX"}],
+        "images": [{"bufferView": bv_img, "mimeType": "image/png", "name": "albedo"}],
         "textures": [{"sampler": 0, "source": 0}],
         "materials": [
             {
@@ -706,6 +706,6 @@ if __name__ == "__main__":
     src = sys.argv[1] if len(sys.argv) > 1 else "/Users/bytedance/Downloads/low_poly_psx_skeleton.glb"
     dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "assets", "characters", "low_poly_psx_skeleton.glb",
+        "assets", "models", "characters", "enemy_skeleton.glb",
     )
     rig_skeleton_glb(src, dst)

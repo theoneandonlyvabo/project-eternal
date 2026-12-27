@@ -15,7 +15,7 @@ A lightweight **Favor / Reputation → Build & World-Utility** system designed t
 Standing tiers progress strictly additively (`Stranger` `0` → `Known` `20` → `Trusted` `50` → `Sworn` `85`) with **zero negative rival penalties**:
 - **[[Hearthshore]]** *(Hearthshore Compact — Populated Trade & Civilian Heartland)*:
   - Rewards trade/barter advantages and cheaper `ShopUI` prices (**`0%` / `10%` / `20%` / `30%`** buy discount across tiers, handling charisma/barter utility through reputation rather than bloating [[Core Stats]]).
-- **[[Wyrmreach]]** *(Wyrmreach Arcanum — Mountain Sorcerers / [[Dragons]] Lineage; legacy code ID `dreadcoast` in `faction_system.gd`)*:
+- **[[Wyrmreach]]** *(Wyrmreach Arcanum — Mountain Sorcerers / [[Dragons]] Lineage; code ID `wyrmreach` in `faction_system.gd`)*:
   - Rewards magic-oriented items, [[Dragons|dragon]] & arcane boons/stats (**`+0%` / `+6%` / `+12%` / `+18%`** Arcane Spell Power across tiers, tied to [[Core Stats|Magicka]] and [[Drael]]).
 - **[[Greymore]]** *(Greymore Vanguard — Ironworks & Military Discipline)*:
   - Rewards heavy iron armaments (`Greymore Iron Cuirass`) and defensive fortification (**`+0` / `+3 DEF, +6 Poise` / `+6 DEF, +12 Poise` / `+10 DEF, +20 Poise`** across tiers).

@@ -33,7 +33,7 @@ static func apply_ps1_nearest(ctrl: Control) -> void:
 
 static func get_display_font(_bold: bool = false) -> Font:
 	if _display_font == null:
-		var f: FontFile = load("res://assets/fonts/Almendra-Bold.ttf")
+		var f: FontFile = load("res://assets/fonts/almendra_bold.ttf")
 		_display_font = FontVariation.new()
 		_display_font.base_font = f
 		_display_font.spacing_glyph = 1
@@ -44,7 +44,7 @@ static func get_body_font() -> Font:
 	if _body_font == null:
 		var ts := TextServerManager.get_primary_interface()
 		var wght_tag: int = ts.name_to_tag("wght") if ts else 2003265652
-		var f: FontFile = load("res://assets/fonts/EBGaramond.ttf")
+		var f: FontFile = load("res://assets/fonts/eb_garamond.ttf")
 		_body_font = FontVariation.new()
 		_body_font.base_font = f
 		_body_font.variation_opentype = { wght_tag: 550 }
@@ -53,7 +53,7 @@ static func get_body_font() -> Font:
 
 static func get_italic_font() -> Font:
 	if _italic_font == null:
-		var f: FontFile = load("res://assets/fonts/EBGaramond-Italic.ttf")
+		var f: FontFile = load("res://assets/fonts/eb_garamond_italic.ttf")
 		_italic_font = FontVariation.new()
 		_italic_font.base_font = f
 	return _italic_font

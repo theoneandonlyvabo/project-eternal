@@ -10,11 +10,11 @@ const PATH_ORDER := ["unbound", "shattered_edge", "iron_sentinel", "crater_condu
 const PATH_DB: Dictionary = {
 	"unbound": {
 		"id": "unbound",
-		"name": "Path of the Unbound",
-		"short_name": "UNBOUND",
-		"faction_tie": "Hearthshore / Free Wanderer",
+		"name": "None (No Path)",
+		"short_name": "NONE",
+		"faction_tie": "Neutral Baseline",
 		"color": Color(0.84, 0.86, 0.78),
-		"summary": "Balanced neutral combat rules. Full access to real-time Parry, Riposte, Arcane, and Acuity.",
+		"summary": "Walks no Path — balanced neutral combat rules with full access to Parry, Riposte, Arcane, and Acuity.",
 		"rule_note": "Standard Parry (8f) · Standard Riposte (2.6x) · No stat penalties.",
 		"mods": {
 			"parry_enabled": true,
@@ -81,7 +81,7 @@ const PATH_DB: Dictionary = {
 		"id": "crater_conduit",
 		"name": "Path of the Crater Conduit",
 		"short_name": "CONDUIT",
-		"faction_tie": "Dreadcoast Arcanists",
+		"faction_tie": "Wyrmreach Arcanum",
 		"color": Color(0.34, 0.88, 0.98),
 		"summary": "Channels raw Crater resonance through wands and staves. Cheaper, deadlier spells at the cost of fragility.",
 		"rule_note": "-25% Spell Arcane Cost · +28% Spell Power · +3 Spell Acuity · -15% Max HP.",

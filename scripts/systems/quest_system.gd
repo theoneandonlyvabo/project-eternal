@@ -41,7 +41,7 @@ func _init_default_quests() -> void:
 		{
 			"id": "communion_of_ash",
 			"title": "Communion of Ash",
-			"faction_id": "dreadcoast",
+			"faction_id": "wyrmreach",
 			"favor_reward": 25,
 			"shards_reward": 80,
 			"coins_reward": 40,

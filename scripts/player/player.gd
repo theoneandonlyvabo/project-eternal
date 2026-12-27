@@ -433,12 +433,12 @@ func _detect_zone_label() -> void:
 	if scene_root == null:
 		return
 	var n := scene_root.name.to_lower()
-	if "yves" in n or "wakeshore" in n:
+	if "wakeshore" in n:
 		player_hud.set_zone_name("WAKESHORE")
 	elif "hearthshore" in n:
 		player_hud.set_zone_name("HEARTHSHORE")
-	elif "test" in n:
-		player_hud.set_zone_name("TEST GYM")
+	elif "sandbox" in n or "gym" in n or "test" in n:
+		player_hud.set_zone_name("SANDBOX GYM")
 	else:
 		player_hud.set_zone_name(scene_root.name.to_upper())
 

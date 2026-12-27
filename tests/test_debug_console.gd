@@ -48,9 +48,9 @@ func _run() -> void:
 	_assert_true(not HitboxDebug.enabled, "HitboxDebug.enabled should stay false when DebugConsole starts")
 	_assert_true(not dbg.get_node("Root").visible, "DebugConsole Root must be invisible initially")
 
-	# 2. Spawn TestEnemy & ShardGolemBoss and verify red hit areas stay HIDDEN while Debug Mode is OFF!
-	var enemy_scene := load("res://scenes/modular/entities/enemy_sparring_guard.tscn") as PackedScene
-	var boss_scene := load("res://scenes/modular/entities/boss_shard_golem.tscn") as PackedScene
+	# 2. Spawn EnemyBase & ShardGolemBoss and verify red hit areas stay HIDDEN while Debug Mode is OFF!
+	var enemy_scene := load("res://scenes/entities/enemies/enemy_skeleton.tscn") as PackedScene
+	var boss_scene := load("res://scenes/entities/bosses/boss_shard_golem.tscn") as PackedScene
 	var enemy: Node3D = enemy_scene.instantiate()
 	var boss: Node3D = boss_scene.instantiate()
 	root.add_child(enemy)

@@ -1,15 +1,15 @@
 extends StaticBody3D
 
-# Key-locked iron portcullis gate (used at Point 7 Sacred Mainland Bridge on Yves Isles).
+# Key-locked iron portcullis gate (used at Point 7 Sealed Mainland Bridge on Wakeshore).
 # Checks actor.inventory.get_item_count(required_key_id) > 0; once unlocked, smoothly raises the gate.
 
 signal gate_unlocked(actor: Node3D)
 
-@export var gate_title: String = "Sacred Bridge Gate"
-@export var required_key_id: String = "yves_bridge_key"
-@export var required_key_name: String = "Sacred Bridge Key"
-@export var locked_hint_banner: String = "SEALED BY MAINLAND WARD  ·  RECOVER THE KEY FROM THE DUNGEON"
-@export var unlocked_banner: String = "SACRED BRIDGE UNSEALED  ·  CROSS TO HEARTHSHORE"
+@export var gate_title: String = "Wakeshore Mainland Seal"
+@export var required_key_id: String = "golem_heart"
+@export var required_key_name: String = "Shard Golem Heart"
+@export var locked_hint_banner: String = "SEALED BY MAINLAND WARD  ·  RECOVER THE GOLEM HEART FROM THE DUNGEON"
+@export var unlocked_banner: String = "MAINLAND BRIDGE UNSEALED  ·  CROSS TO HEARTHSHORE"
 @export var interact_range: float = 3.2
 @export var gate_lift_height: float = 4.6
 @export var linked_gate_path: NodePath

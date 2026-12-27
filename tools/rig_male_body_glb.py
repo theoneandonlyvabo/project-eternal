@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Rig and skin the low-poly male body GLB (/Users/bytedance/Downloads/low-poly_male_body.glb)
-onto Godot 4's exact 23-bone SkeletonProfileHumanoid (T-Pose) as res://assets/models/player_male_body.glb.
+onto Godot 4's exact 23-bone SkeletonProfileHumanoid (T-Pose) as res://assets/models/characters/humanoid_base.glb.
 
 Preserves the original faceted 560-tri mesh, normals, UVs, and material while unfolding
-the A-pose arms cleanly into canonical T-pose so UAL_Standard.res, UAL2_Standard.res,
-MeleeLib.res, TwoHandGripModifier, weapons, dual-wield, and sheathing work natively via
+the A-pose arms cleanly into canonical T-pose so ual_standard.res, ual2_standard.res,
+melee_lib.res, TwoHandGripModifier, weapons, dual-wield, and sheathing work natively via
 HumanoidRoot/GeneralSkeleton with zero retargeting distortion.
 """
 
@@ -231,7 +231,7 @@ HAND_TIP_R_A = (-HAND_TIP_L_A[0], HAND_TIP_L_A[1], HAND_TIP_L_A[2])
 UPPER_ARM_LEN = v_len(v_sub(ELBOW_L_A, SHOULDER_L_A))  # ~0.220m
 FOREARM_LEN   = v_len(v_sub(WRIST_L_A, ELBOW_L_A))     # ~0.289m
 
-# Exact SkeletonProfileHumanoid 23-bone hierarchy (identical indices to player_humanoid.glb!)
+# Exact SkeletonProfileHumanoid 23-bone hierarchy (identical indices to humanoid_classic.glb!)
 BONE_SPECS = [
     ("Root",           None,            (0.000, 0.000,  0.000), (0.0,  0.0,  0.0,  1.0)),
     ("Hips",           "Root",          (0.000, 0.880, -0.015), (0.0,  0.0,  0.0,  1.0)),
@@ -706,6 +706,6 @@ if __name__ == "__main__":
     src = sys.argv[1] if len(sys.argv) > 1 else "/Users/bytedance/Downloads/low-poly_male_body.glb"
     dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "assets", "models", "player_male_body.glb",
+        "assets", "models", "characters", "humanoid_base.glb",
     )
     rig_male_body_glb(src, dst)

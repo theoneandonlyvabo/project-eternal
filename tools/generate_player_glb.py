@@ -2,7 +2,7 @@
 """
 Generate a PSX low-poly bald lean humanoid GLB (feet to head, no jar, no weapons)
 rigged natively to Godot 4's SkeletonProfileHumanoid (23 bones, T-Pose) so it
-plays all 121 animations from Cat's Modular Souls-like Template (MeleeLib.res)
+plays all 121 animations from Cat's Modular Souls-like Template (melee_lib.res)
 directly with zero retargeting distortion.
 """
 
@@ -530,4 +530,8 @@ def export_glb(output_path):
 
 
 if __name__ == "__main__":
-    export_glb("/Users/aireladrivano/eternafall/assets/models/player_humanoid.glb")
+    dst = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "assets", "models", "characters", "humanoid_classic.glb",
+    )
+    export_glb(dst)
