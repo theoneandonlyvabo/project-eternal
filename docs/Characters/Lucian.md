@@ -12,7 +12,7 @@ Ruler of the [[Citadel of Solvar]] and the **penultimate / final world boss** bl
 
 ## Power & Story Role
 - Rose to become King of the world through **lies, sheer conviction, and persuasion** after [[Theron]] vanished — convincing people that he holds the ultimate truth. Backed militarily by his genuinely formidable "Holy Knight" subordinate commanding [[Greymore]].
-- **Cult-Like Military & Followers *(name TBD — eerily pure, sterile-white cult vibe, e.g., weirder/creepier than "Order of the Light")***: Settlements and shrines worshipping the unseen god of the [[Soul Shrine|Soul Shrines]] are **surveilled and violently raided** by Lucian's cult-military. His faction also **murdered [[Drael]]'s pureblood [[Dragons|Dragon]] wife**, fueling [[Drael]]'s vengeance.
+- **Cult-Like Military & Followers *(name pending approval — eerily pure, sterile-white cult vibe, weirder/creepier than "Order of the Light")***: Settlements and shrines worshipping the unseen god of the [[Soul Shrine|Soul Shrines]] are **surveilled and violently raided** by Lucian's cult-military. His faction also **murdered [[Drael]]'s [[Dragons|Dragon]]-blooded wife**, fueling [[Drael]]'s vengeance.
 - One of the three simultaneous multi-faction powers reshaping [[Witherfeld]] (royal orthodoxy vs. [[Orion]]'s reality takeover vs. [[Drael]]'s pre-god restoration).
 - Must be defeated in the throne room of the [[Citadel of Solvar]] (after breaking [[Theron]]'s 3 Seal Nodes, rescuing [[Eterna]]'s captured ally from [[Greyhold]], and surviving [[Orion]]'s ambush in [[Greymore]]) to shatter the illusion hiding the door to [[Oathspire]].
 

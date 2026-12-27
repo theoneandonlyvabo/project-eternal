@@ -9,7 +9,7 @@ Map of Content for the narrative, mythology, characters, and geography of [[With
 - **Deliberate Meaning Rule**: Every item, NPC, and location must serve a clear narrative or thematic purpose. If it contributes nothing to the world or story, question whether it should exist.
 
 ## Story Spine
-1. Ages before [[The Crater]], [[Dragons]] inhabit [[Witherfeld]] and **create magic**; northern settlers of [[Wyrmreach]] revere them under [[Drael]] and his pureblood Dragon wife.
+1. Ages before [[The Crater]], [[Dragons]] inhabit [[Witherfeld]] and **create magic**; northern settlers of [[Wyrmreach]] revere them under **[[Drael]]** (one of the land's strongest sorcerers) and his **[[Dragons|Dragon]]-blooded wife**.
 2. [[Theron|Theron the Forsworn Blade]] names [[Witherfeld]] and reigns as first god; later, [[The Crater]] strikes, delivering the concept of power and scattering [[Withershards]].
 3. An ordinary human — [[Eterna]] — gains power from [[The Crater]]. Fearing [[Eterna]], [[Theron]] flees reality into a pocket dimension and becomes myth; [[Eterna]] steps in and becomes a literal part of reality itself (**linear Time**), trapped inside [[The Time Loop]].
 4. Across infinite loops, [[Eterna|Older Eterna]] fails to appoint [[Orion]] (who brute-forced corrupted red time), then steps outside time as the **Narrator** to pave the way for a new-timeline [[Eterna]].

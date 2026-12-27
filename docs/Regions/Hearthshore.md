@@ -10,6 +10,7 @@ tags: [region, heartland]
 - Center of population, settlements, and trade; relatively peaceful with minimal rebellion, war, or anomalies — smells like a beginning.
 - Key space for grounded, lived-in RPG interactions (see [[GAME_DESIGN]] and NPCs like [[Claude]]).
 - **[[Faction System|Faction Favor]]**: Earning favor here improves barter/charisma perks and lowers shop prices across populated trade hubs.
+- **Regional Enemy Ecology *(detailed roster deferred to future session)***: Primarily **human mobs** and **undead (zombies / skeletons)**, reflecting Hearthshore's dense settlements and population.
 
 ## Arc 2 Entry Beats (Post-[[Wakeshore]])
 - **First Mainland Conflict — Wrecked Carriage on the Road**: Shortly after crossing from [[Wakeshore]], [[Eterna]] discovers a **wrecked carriage along the road with someone in need of help** — delivering an organic first glimpse of the royal government/regime without immediately confronting its leaders face-to-face.

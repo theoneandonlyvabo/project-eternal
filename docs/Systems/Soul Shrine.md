@@ -21,8 +21,8 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
   2. **Hidden World Reset (`ticks 16..28`)**: Behind the opaque green fog veil, the shrine is set as the active respawn checkpoint, HP/Stamina/Arcane restore to full, shrine-bound consumables (`Crimson Vial`, `Arcane Draught`, `Lucid Shard`) refill in [[Equipment & Inventory]], combat state clears, and world enemies reset silently.
   3. **Fog Clears (`ticks 28..42`)**: Once [[Eterna]] is seated, the emerald fog dissipates (`fog_intensity → 0.0`), the HUD returns, and the left-side **Soul Shrine Hub Menu** opens while keeping the seated character and shrine visible in frame.
 - **Soul Shrine Hub Menu (`SoulShrineUI`)**:
-  - **Level Up ([[Withershards]])**: Opens the ascension sub-panel to spend [[Withershards]] (and `[Working Name: Beating Heart]` for Core Skills) on [[Core Stats]] (`Attack`, `Defense`, `Arcane`) and their intersecting Skill Trees.
-  - **Fast Travel (Shrine-to-Shrine)**: Warp exclusively between discovered [[Soul Shrine|Soul Shrines]].
+  - **Level Up ([[Withershards]])**: Opens the ascension sub-panel to spend [[Withershards]] (and **`Beating Heart`** for Core Skills) on [[Core Stats]] (`Attack`, `Defense`, `Arcane`) and their intersecting Skill Trees.
+  - **Fast Travel (Shrine-to-Shrine — *Dark Souls 3* Waypoint List)**: Warp exclusively between discovered [[Soul Shrine|Soul Shrines]] selected from a **text/waypoint list** (grouped by region/name — **no full interactive overworld map**), reinforcing organic exploration and spatial memory across [[Witherfeld]] (see [[GAME_DESIGN]]).
     - *Lore Basis ("King Crimson" Time-Skip)*: [[Eterna]] physically still travels on foot between shrines; however, by linking to the Soul Shrine and perceiving the **future of the destination** via [[Withershards]], [[Eterna]] skips the intervening act of walking and arrives directly at the outcome.
   - **Walk a Path ([[Path System]])**: Opens the Path communion sub-panel to swear or switch between active Paths directly at the shrine.
   - **Open Inventory ([[Equipment & Inventory]])**: Opens `InventoryUI` while remaining seated at the shrine; closing `InventoryUI` returns straight back to the Soul Shrine Hub.
@@ -30,7 +30,7 @@ Bonfire-style diegetic checkpoints scattered across [[Witherfeld]], tying respaw
 - **Death & Respawn Sequence (`DeathOverlayUI`)**:
   1. Player collapses cleanly onto the ground (`MeleeLib/Die1`).
   2. Screen fades to black while **`Y O U   D I E D`** fades in across a dark crimson band.
-  3. After **`YOU DIED`** fades out onto pure black, **[[Eterna|Older Eterna]]**'s narrator caption fades in — e.g., *"Now is not the time to die, arise."*
-  4. Behind the black curtain, the player awakens at the **last Soul Shrine** visited (full vitals, refilled flasks, enemies reset) and the screen fades back into [[Witherfeld]].
+  3. After **`YOU DIED`** fades out onto pure black, **[[Eterna|Older Eterna]]**'s unattributed narrator caption fades in (pure text only, never labeled with a speaker name) — e.g., *"Now is not the time to die, arise."*
+  4. Behind the black curtain, the player awakens at the **last Soul Shrine** visited (full vitals, refilled flasks, enemies reset) and the screen **fades in from full black with the centered Area Title Banner** (e.g., `WAKESHORE`, *Elden Ring* / *Dark Souls* style) — the same black fade-in + centered location title effect plays on initial spawn, awakening, and entering major areas.
 - **Rewind Illusion**: To ordinary people across [[Witherfeld]], **nothing happened**; they have no memory of [[Eterna]] dying.
 - **Aware Exceptions**: Only [[Eterna]] and select high-tier/time-attuned figures retain awareness across deaths — including **[[Orion]]**, **his subordinates**, and **[[Drael]]** — enabling reactive dialogue when the player returns.

@@ -21,5 +21,6 @@ The protagonist of **ETERNAFALL** — and, in an older incarnation outside time,
 - After failing to appoint [[Orion]] as a successor across infinite attempts, Older Eterna guides their own past self to become the replacement — speaking **immediately from [[Wakeshore]]'s cold open** with a **constant guiding echo** *(text-only; zero voiceover in the game)* and pulling them back to the last [[Soul Shrine]] whenever they die (*"Now is not the time to die, arise."*).
 - **Main Plot Twist**: The guiding voice throughout the entire game is the final opponent.
 
-## Writing Constraint
+## Writing & Presentation Constraints
 - Every narrator line must avoid being overly literal: it must work as mysterious guidance on a first playthrough and reveal a second, heavier meaning once the twist is known.
+- **Unattributed Text Only (No Speaker Label)**: Never display any speaker name or nameplate (never `"Eterna"`, `"Older Eterna"`, or `"Narrator"`) for the Narrator's text — display the text bare so the voice stays eerie and protects the final twist.

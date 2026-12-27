@@ -12,6 +12,7 @@ tags: [region, faction-hub]
 - **Constant War**: Locked in perpetual conflict with the ancient mountain sorcerers of [[Wyrmreach]].
 - **[[Theron]]'s Seal (Node #2)**: Eastern [[Greymore]] (nodes `27`–`28` in [[World Progression]]) holds the second of the **3 triangular Seal Nodes** binding [[Theron]] — **unguarded**, because it sits directly inside an active warzone/conflict area.
 - **[[Orion]]'s First Direct Battle**: When [[Eterna]] returns to the mainland through [[Greymore]] on the way to [[Lucian]] (after [[Greyhold]]), **[[Orion]]** finally appears in person for their first direct boss battle — where [[Eterna]] leaves him near-dead before his later return.
+- **Regional Enemy Ecology *(detailed roster deferred to future session)***: Heavy presence of **zombies / undead** reflecting the suffering populace under authoritarian war and oppression.
 
 ## Connections & History
 - **The Fractured `Grey-` Lands**: [[Greymore]], [[Greymark]], and [[Greyhold]] deliberately share the `Grey-` prefix because they were originally **one unified region** before a great war fractured the eastern lands into separate territories and offshore islands.

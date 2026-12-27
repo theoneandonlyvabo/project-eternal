@@ -19,7 +19,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Eterna]] *(Protagonist / Pure Timeweaver / Narrator / True Final Boss)*
 - [[Theron]] *(First God / Myth / The Coward — Pocket-Dimension Boss)*
 - [[Lucian]] *(King of [[Citadel of Solvar]] / False Hope)*
-- [[Drael]] *(Leader of [[Wyrmreach]], Preserved Heart of Slain Pureblood [[Dragons|Dragon]] Wife — Vengeance & Pre-God Restoration)*
+- [[Drael]] *(Leader of [[Wyrmreach]] & One of the Land's Strongest Sorcerers, Preserved Heart of Slain [[Dragons|Dragon]]-Blooded Wife — Vengeance & Pre-God Restoration)*
 - [[Orion]] *(Unseen Rival Until Boss Battle / Destruction & Corrupted Red Time Takeover)*
 - [[Vermillion]] *(Right-Hand Man of [[Orion]] / Principled & Relatable Devotee)*
 - [[Claude]] *(Curator NPC)*
@@ -36,9 +36,9 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 ## System Nodes
 - [[Core Gameplay Loop]] · [[World Progression]] · [[Dungeon Design]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
 
-## Active Development Focus
-- **Chapter 1 (Onboarding)**: [[Wakeshore]] (nodes `1`–`7` in [[World Progression]]) — define exact beats `1`–`7` and build greybox vertical slice in Godot before expanding to [[Hearthshore]] (`8`–`15`).
+## Active Development Focus (1-Month Scope Lock)
+- **Chapter 1 Only — [[Wakeshore]] (`1`–`7` in [[World Progression]])**: Dedicate the next month exclusively to fully fleshing out [[Wakeshore]] before touching mainland regions — specifically overhauling **world-building & map layout** from the ground up, plus a dedicated breakdown of **[[Wakeshore]] enemy & [[Shard Golem]] movesets, animations, and telegraphing**.
 
 ## Open Decisions
-- **Naming Queue**: Core Skill sacrifice sub-currency (`[Working Name: Beating Heart]` in [[Withershards]]), [[Lucian]]'s eerily pure-white cult-military faction, [[Drael]]'s slain pureblood [[Dragons|Dragon]] wife, [[Greymore]]'s "Holy Knight" military commander, placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]], Hearthshore Contact `Person X`, recurring early ally captured in [[Greyhold]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`).
-- **Deferred Design & Polish (Post-[[Wakeshore]] Vertical Slice)**: Audio & Sound Design (zero voiceover), Save/Load, Full World Map, exact cross-tree skill nodes (`Attack ↔ Defense`, `Defense ↔ Arcane`), Narrator constant-echo presentation, [[Vermillion]] split-event script, Boss fight gimmicks ([[Drael]], [[Orion]], [[Greymore]] Holy Knight, [[Theron]], [[Eterna|Older Eterna]]), Enemy Roster per mainland region, Ending structure, and [[Oathspire]] interior contents.
+- **Naming Queue**: [[Lucian]]'s eerily pure-white cult-military faction *(candidates proposed for approval)*, [[Drael]]'s slain [[Dragons|Dragon]]-blooded wife, [[Greymore]]'s "Holy Knight" military commander *(deferred)*, placeholder character names ([[Drael]], [[Orion]], [[The Island Keeper]], Hearthshore Contact `Person X`, recurring early ally captured in [[Greyhold]]), and remaining working region names ([[The Crater]] `___ Hollow` rename without `Cinder`; [[Greyhold]] rename deferred, e.g. `Greygaol`). *(Core Skill sub-currency locked as **`Beating Heart`**.)*
+- **Explicitly Deferred (Post-[[Wakeshore]] Vertical Slice)**: Audio & Sound Design (purely presentation/aesthetic; zero voiceover), Save/Load & Main Menu, in-depth Skill Tree nodes & cross-tree intersections, material crafting/alchemy, Timeweaver gameplay mechanics (lore-only for now), World Streaming / region transitions, Arc 2 ([[Hearthshore]]), Mainland enemy rosters & boss fight breakdowns ([[Drael]], [[Orion]], [[Greymore]] Holy Knight, [[Theron]], [[Eterna|Older Eterna]] — separate future sessions), [[Vermillion]] split-event script, Ending structure, and [[Oathspire]] interior contents. *(Full overworld GPS map is explicitly **excluded** in favor of native spatial exploration + *Dark Souls 3*-style [[Soul Shrine]] waypoint-list Fast Travel.)*

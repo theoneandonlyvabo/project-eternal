@@ -23,7 +23,9 @@ tags: [moc, design]
 - **Protagonist Philosophy (*Fallout: New Vegas*)**: [[Eterna]] starts as an ordinary person whose build and social identity are forged through the [[Faction System]] (favor-driven gear, skills, and world perks — without branching the main plot) and the [[Path System]].
 - **Movement vs. Combat Split**:
   - Exploration movement feels relaxed and fluid like a third-person RPG (implemented in [[ARCHITECTURE]]).
-  - [[Combat System]] applies the Soulslike enhancement (weapon weight, attack commitment, Guard Posture, lock-on, dodge, neutral real-time parry, 2-stage critical riposte — no stamina bar).
+  - [[Combat System]] applies the Soulslike enhancement (weapon weight, attack commitment, comfortable Stamina + Guard Posture, lock-on, dodge, neutral real-time parry, parry-only 2-stage critical riposte).
+- **Native Exploration Over Map Hand-Holding (*Dark Souls 3* Waypoint Model)**: Genuine spatial exploration is a core pillar — players learn and memorize [[Witherfeld]]'s geography organically instead of opening an icon-stuffed world map to follow markers. Fast travel uses a *Dark Souls 3*-style [[Soul Shrine]] waypoint name list rather than a full interactive map.
+- **Area Arrival / Spawn / Respawn Title Card (*Elden Ring* / *Dark Souls* Style)**: Spawning, awakening, respawning at a [[Soul Shrine]], or entering a major area fades in from full black while displaying the location name prominently centered on screen (e.g. `WAKESHORE`).
 
 ## Level Design Rule — Active Playspace Clarity vs. Peripheral Clutter
 - **Player-Dedicated Active Areas (Clear, Comfortable, Uncluttered)**: Wherever the player is intended to actively traverse, fight, dodge, platform, or interact — main roads, combat rings, boss arenas, stairways, doorways, [[Soul Shrine]] aprons, and NPC hubs — keep the footing and sightlines **clean, readable, and unobstructed** (clear stone/dirt/flagstone paths, zero tall grass or prop snags obscuring footwork or enemy telegraphs).
