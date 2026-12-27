@@ -6,8 +6,9 @@ tags: [character, boss]
 The first major boss encountered in **ETERNAFALL** — a colossal amalgam of craggy basalt boulders fused around a glowing green heart of raw [[Withershards]] (see [[Combat System]] and [[ARCHITECTURE]]).
 
 ## Lore & Story Role
-- Guards the final chamber of the [[Wakeshore]] dungeon (node `6` in [[World Progression]]).
-- **Chapter 1 Twist**: [[The Island Keeper]] sends [[Eterna]] into the dungeon to retrieve a glowing green stone last seen in the final chamber to power the sealed mainland bridge gate — only for the stone to reveal itself as the **living [[Withershards]] heart** animating this stone colossus.
+- Guards the final chamber of the [[Wakeshore]] catacomb/experiment dungeon (node `6` in [[World Progression]]).
+- **Origin (Failed Villager Experiments)**: Born from the [[Wakeshore]] villagers' reckless, unguarded experiments on fallen [[Withershards]] fragments inside their dug-out catacombs — stone masonry and excavated rock fusing around their concentrated shard core after the settlement collapsed.
+- **Chapter 1 Twist**: [[The Island Keeper]] (who refused to touch [[Withershards]] or enter the cursed catacombs) sends [[Eterna]] into the dungeon to retrieve the glowing green stone last seen in the final chamber to unseal the mainland bridge gate — only for the stone to reveal itself as the **living [[Withershards]] heart** animating this stone colossus.
 - Exemplifies the rule of [[Witherfeld]]'s anomalous monsters: unnatural creatures are powered by [[Withershards]], and slaying them lets [[Eterna]] claim their essence to imbue into their spirit.
 - Defeating it yields the **Golem Heart** required to unseal the mainland bridge to [[Hearthshore]].
 
