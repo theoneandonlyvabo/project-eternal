@@ -56,7 +56,7 @@ static func get_weapon_geometry(weapon_id: String) -> Dictionary:
 	# Returns pill hitbox endpoints along weapon local +Y, pill radius, 2H lower-hilt Y, and drawn euler degrees
 	match weapon_id:
 		"starter_stick":
-			return {"start": Vector3(0, 0.22, 0), "end": Vector3(0, 0.88, 0), "radius": 0.16, "lower_hilt_y": -0.09, "drawn_rot_deg": Vector3.ZERO}
+			return {"start": Vector3(0, 0.16, 0), "end": Vector3(0, 1.06, 0), "radius": 0.24, "lower_hilt_y": -0.09, "drawn_rot_deg": Vector3.ZERO}
 		"rusted_broadsword":
 			return {"start": Vector3(0, 0.24, 0), "end": Vector3(0, 0.82, 0), "radius": 0.17, "lower_hilt_y": -0.11, "drawn_rot_deg": Vector3(-6.0, 0.0, -12.0)}
 		"ancient_steel_sword":
