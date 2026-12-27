@@ -68,7 +68,10 @@ func interact(actor: Node3D) -> void:
 	if _actor_has_key(actor):
 		is_unlocked = true
 		if _seal_node:
-			_seal_node.visible = false
+			if _seal_node.has_method("break_chains"):
+				_seal_node.call("break_chains")
+			else:
+				_seal_node.visible = false
 		if actor and actor.has_signal("banner_requested"):
 			actor.banner_requested.emit(unlocked_banner, Color(0.98, 0.88, 0.44), 90)
 		gate_unlocked.emit(actor)

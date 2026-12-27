@@ -34,6 +34,8 @@ signal boss_encounter_ended
 signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 signal dialogue_action_requested(action_id: String, npc: Node3D)
 signal dialogue_ended(npc: Node3D)
+signal spell_cast(spell_id: String)
+signal spell_learned(spell_id: String)
 
 @export_group("Vitals & Stamina")
 @export var max_hp: float = 100.0
@@ -1961,6 +1963,7 @@ func _spawn_arcane_bolt() -> void:
 	var poise_mult := float(_effective_stats.get("poise_dmg_mult", 1.0))
 	var acuity_bonus := float(_effective_stats.get("spell_acuity_bonus", 0.0))
 	SpellSystem.execute_spell(self, spell, arc_mult, poise_mult, acuity_bonus)
+	spell_cast.emit(str(spell.get("id", "")))
 
 
 func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
@@ -1986,6 +1989,7 @@ func _apply_consumable_by_id(item_id: String, play_action_anim: bool) -> bool:
 		var sid := str(effect["learn_spell"])
 		if inventory.learn_spell(sid, true):
 			banner_requested.emit("SPELL LEARNED: " + sid.replace("_", " ").to_upper(), Color(0.86, 0.98, 0.72), 110)
+			spell_learned.emit(sid)
 	if play_action_anim:
 		_set_crouch(false)
 		# Elden Ring-style slow-walk while drinking flask!
@@ -2023,6 +2027,7 @@ func grant_item(item_id: String, amount: int = 1, auto_equip: bool = true) -> vo
 		var sid := str(eff["learn_spell"])
 		if inventory.learn_spell(sid, true):
 			banner_requested.emit("SPELL LEARNED: " + sid.replace("_", " ").to_upper(), Color(0.86, 0.98, 0.72), 110)
+			spell_learned.emit(sid)
 			return
 	var added := false
 	if str(def.get("category", "")) == "gear":
@@ -2252,6 +2257,18 @@ func _reset_world_enemies() -> void:
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(node) and node.has_method("reset_for_shrine_respawn"):
 			node.reset_for_shrine_respawn()
+
+
+func is_using_gamepad() -> bool:
+	return _using_gamepad
+
+
+func trigger_instant_death() -> void:
+	if _is_dead:
+		return
+	hp = 0.0
+	health_changed.emit(0.0, max_hp, -max_hp)
+	_begin_death_sequence()
 
 
 func _begin_death_sequence() -> void:

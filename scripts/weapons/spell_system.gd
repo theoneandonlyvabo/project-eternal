@@ -11,6 +11,7 @@ class_name SpellSystem
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 const ConjuredWispScript := preload("res://scripts/entities/conjured_wisp.gd")
 const ConjuredLightOrbScript := preload("res://scripts/entities/conjured_light_orb.gd")
+const WitherLanternAuraScript := preload("res://scripts/entities/wither_lantern_aura.gd")
 
 
 static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: float, poise_mult: float, spell_acuity_bonus: float = 0.0) -> Dictionary:
@@ -38,6 +39,10 @@ static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: fl
 		"light":
 			var light_ticks := int(roundf(float(spell.get("duration_sec", 60.0)) * 30.0))
 			return _cast_conjure_light(player, light_ticks, col)
+		"lantern":
+			var lantern_ticks := int(roundf(float(spell.get("duration_sec", 22.0)) * 30.0))
+			var l_radius := float(spell.get("radius", 4.8))
+			return _cast_wither_lantern(player, dmg, l_radius, lantern_ticks, col)
 		_:
 			return _cast_projectile(player, dmg, poise, col, 1.8 + spell_acuity_bonus)
 
@@ -222,6 +227,27 @@ static func _cast_conjure_light(player: Node3D, duration_ticks: int, col: Color)
 	orb.global_position = player.global_position + Vector3(0.45, 2.05, 0.0)
 	_spawn_expanding_ring_vfx(parent, player.global_position + Vector3(0.0, 1.45, 0.0), 1.15, col)
 	return {"type": "light", "node": orb}
+
+
+static func _cast_wither_lantern(player: Node3D, tick_dmg: float, radius: float, duration_ticks: int, col: Color) -> Dictionary:
+	var parent := player.get_tree().current_scene if player.get_tree() and player.get_tree().current_scene else player.get_parent()
+	if parent == null:
+		return {"type": "lantern", "node": null}
+	for existing in player.get_tree().get_nodes_in_group("wither_lantern_auras"):
+		if is_instance_valid(existing) and "owner_player" in existing and existing.get("owner_player") == player:
+			existing.queue_free()
+
+	var aura := Node3D.new()
+	aura.set_script(WitherLanternAuraScript)
+	aura.set("owner_player", player)
+	aura.set("tick_damage", tick_dmg)
+	aura.set("aura_radius", radius)
+	aura.set("remaining_ticks", duration_ticks)
+	aura.set("tint_color", col)
+	parent.add_child(aura)
+	aura.global_position = player.global_position
+	_spawn_expanding_ring_vfx(parent, player.global_position + Vector3(0.0, 0.35, 0.0), radius, col)
+	return {"type": "lantern", "node": aura}
 
 
 # --- TRANSIENT 30 TPS PSX SPELL VFX HELPERS ---

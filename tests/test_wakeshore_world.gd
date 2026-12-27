@@ -1,15 +1,5 @@
 extends SceneTree
-# Headless functional & topography verification for Chapter 1: WAKESHORE
-# Verifies:
-#   1. Scene loads cleanly with 3.5m elevation terrain & zero sea-channel breaks on every road/bridge
-#   2. Cold-open canon loadout: unarmed, 0 learned spells, holding Glowing Withershard
-#   3. Sole NPC invariant: exactly 1 NPC on all of Wakeshore (Old Man / The Island Keeper)
-#   4. All 3 Wakeshore weapon pickups exist & equip cleanly (starter_stick, rusted_broadsword, ancient_steel_sword)
-#   5. Wither Hounds & floating Wraiths spawn cleanly (plus Wraith phase-vanish & ranged AI state test)
-#   6. Old Man teaches Conjure Light via dialogue action -> casting spawns ConjuredLightOrb
-#   7. Defeating Shard Golem drops golem_heart, opens shortcut, moves Old Man to Bridge 2, unlocks gate,
-#      and completing Old Man's testament literally vanishes him from the world!
-#
+# Headless functional & topography verification for Chapter 1: WAKESHORE (Crescent-Bay Overhaul)
 # Run:
 #   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tests/test_wakeshore_world.gd
 
@@ -47,244 +37,228 @@ func _run() -> void:
 	var player := world.get_node_or_null("Player")
 	_assert_true(player != null, "Player node must exist in Wakeshore")
 
-	# 1. Verify Cold-Open Canon Loadout (Unarmed, 0 spells, Glowing Withershard in bag, HUD = WAKESHORE)
+	# 1. Cold-Open Loadout + AreaTitleOverlay + Unattributed Death Narrator Check
 	var inv: InventorySystem = player.get("inventory")
 	_assert_true(inv != null, "Player must have InventorySystem")
-	_assert_true(str(inv.equipped.get("main_hand", "")) == "", "Wakeshore cold open must start unarmed (got '%s')" % str(inv.equipped.get("main_hand", "")))
+	_assert_true(str(inv.equipped.get("main_hand", "")) == "", "Wakeshore cold open must start unarmed")
 	_assert_true(inv.get_active_spell().is_empty(), "Wakeshore cold open must start with 0 learned spells")
 	_assert_true(inv.get_item_count("glowing_withershard") == 1, "Player must awaken holding 1 Glowing Withershard")
+	var area_overlay := world.get_node_or_null("AreaTitleOverlay") as AreaTitleOverlay
+	_assert_true(area_overlay != null, "AreaTitleOverlay must be attached for fade-in & WAKESHORE title card")
+	var death_ui := player.get_node_or_null("DeathOverlayUI")
+	if death_ui != null:
+		death_ui.call("start_death_sequence")
+		var spk := death_ui.get("speaker_label") as Label
+		_assert_true(spk == null or (not spk.visible and spk.text.is_empty()), "Death narrator must NEVER display speaker name 'ETERNA'")
+		death_ui.set("is_active", false)
+		var rc := death_ui.get("root_control") as Control
+		if rc:
+			rc.visible = false
 
-	# 2. Verify Elevation Continuity Across Every Key Landmark & Walkway!
-	var wakeshore_script: Script = world.get_script() as Script
-	var h_altar: float = wakeshore_script.call("get_terrain_height", 84.0, 190.0)
-	var h_br1_a: float = wakeshore_script.call("get_terrain_height", 10.0, 102.0)
-	var h_strait1: float = wakeshore_script.call("get_terrain_height", -8.0, 84.0)
-	var h_br1_b: float = wakeshore_script.call("get_terrain_height", -26.0, 66.0)
-	var h_cove: float = wakeshore_script.call("get_terrain_height", -4.0, 52.0)
-	var h_hollow: float = wakeshore_script.call("get_terrain_height", -50.0, 38.0)
-	var h_chapel: float = wakeshore_script.call("get_terrain_height", -12.0, 22.0)
-	var h_keeper: float = wakeshore_script.call("get_terrain_height", -28.0, -46.0)
-	var h_gatehouse: float = wakeshore_script.call("get_terrain_height", -84.0, -48.0)
-	var h_bridge2: float = wakeshore_script.call("get_terrain_height", 34.0, -124.0)
-	var h_strait2: float = wakeshore_script.call("get_terrain_height", 80.0, -124.0)
-	var h_mainland: float = wakeshore_script.call("get_terrain_height", 166.0, -124.0)
+	# 2. Crescent-Bay Elevation Continuity & Zero Mainland Mass Check!
+	var ws: Script = world.get_script() as Script
+	var h_altar: float = ws.call("get_terrain_height", 110.0, 128.0)
+	var h_br1_a: float = ws.call("get_terrain_height", 70.0, 62.0)
+	var h_strait1: float = ws.call("get_terrain_height", 69.0, 44.0)
+	var h_br1_b: float = ws.call("get_terrain_height", 68.0, 26.0)
+	var h_gateway: float = ws.call("get_terrain_height", 44.0, -70.0)
+	var h_bridge_n: float = ws.call("get_terrain_height", 4.0, -132.0)
+	var h_beyond_bridge: float = ws.call("get_terrain_height", 4.0, -206.0)
+	var h_village: float = ws.call("get_terrain_height", -64.0, -14.0)
+	var h_shepherd: float = ws.call("get_terrain_height", -88.0, -12.0)
+	var h_basement: float = ws.call("get_terrain_height", -93.0, -11.4)
+	var h_church: float = ws.call("get_terrain_height", -36.0, 12.0)
+	var h_abbey: float = ws.call("get_terrain_height", -104.0, 96.0)
 
-	_assert_true(absf(h_altar - 16.5) < 0.8, "Altar crest must sit near Y=16.5m (got %.2f)" % h_altar)
-	_assert_true(absf(h_br1_a - 6.5) < 0.8, "Bridge 1 Abutment A must sit near Y=6.5m (got %.2f)" % h_br1_a)
-	_assert_true(h_strait1 < -2.0, "Bridge 1 ocean strait must be deep sea below sea level (got %.2f)" % h_strait1)
-	_assert_true(absf(h_br1_b - 7.0) < 0.8, "Bridge 1 Abutment B must sit near Y=7.0m (got %.2f)" % h_br1_b)
-	_assert_true(absf(h_cove - 2.2) < 0.9, "Fisherman's Cove beach must slope gently to Y=2.2m (got %.2f)" % h_cove)
-	_assert_true(absf(h_hollow - 9.5) < 0.8, "Wakeshore Hollow square must sit near Y=9.5m (got %.2f)" % h_hollow)
-	_assert_true(absf(h_chapel - 15.5) < 0.8, "Eastern Sea-Bluff Chapel must sit near Y=15.5m (got %.2f)" % h_chapel)
-	_assert_true(absf(h_keeper - 23.0) < 0.8, "Watchman's Promontory (Old Man house) must sit at Y=23.0m (got %.2f)" % h_keeper)
-	_assert_true(h_keeper > h_hollow + 10.0, "Old Man's promontory must tower significantly over the abandoned settlement")
-	_assert_true(absf(h_gatehouse - 23.5) < 1.0, "Cliffside Dungeon Gatehouse must sit near Y=23.5m (got %.2f)" % h_gatehouse)
-	_assert_true(absf(h_bridge2 - 15.0) < 0.8, "Sealed Bridge 2 Promontory must sit near Y=15.0m (got %.2f)" % h_bridge2)
-	_assert_true(h_strait2 < -2.0, "Bridge 2 ocean strait must be deep sea below sea level (got %.2f)" % h_strait2)
-	_assert_true(absf(h_mainland - 6.5) < 0.9, "Mainland Hearthshore coast must sit near Y=6.5m (got %.2f)" % h_mainland)
+	_assert_true(absf(h_altar - 14.0) < 0.9, "Indoor Awakening Shrine must sit near Y=14.0m (got %.2f)" % h_altar)
+	_assert_true(absf(h_br1_a - 8.5) < 0.9, "Suspension Bridge South Abutment must sit near Y=8.5m (got %.2f)" % h_br1_a)
+	_assert_true(h_strait1 < -2.0, "Suspension Bridge ocean strait must be deep sea (got %.2f)" % h_strait1)
+	_assert_true(absf(h_br1_b - 9.0) < 0.9, "Suspension Bridge North Landing must sit near Y=9.0m (got %.2f)" % h_br1_b)
+	_assert_true(absf(h_gateway - 15.0) < 1.0, "East Saddle Stone Gateway must sit near Y=15.0m (got %.2f)" % h_gateway)
+	_assert_true(absf(h_bridge_n - 16.0) < 0.9, "Northern Great Bridge Gatehouse must sit near Y=16.0m (got %.2f)" % h_bridge_n)
+	_assert_true(h_beyond_bridge < -5.0, "No mainland landmass may exist beyond Great Bridge (got %.2f)" % h_beyond_bridge)
+	_assert_true(absf(h_village - 11.5) < 0.9, "Pastoral Village must sit near Y=11.5m (got %.2f)" % h_village)
+	_assert_true(absf(h_shepherd - 13.0) < 1.2, "Old Shepherd terrace must sit near Y=13.0m (got %.2f)" % h_shepherd)
+	_assert_true(h_basement < 9.2, "Old Shepherd secret basement terrain must be excavated below Y=9.2m (got %.2f)" % h_basement)
+	_assert_true(absf(h_church - 9.0) < 1.0, "Hidden Church cove must sit near Y=9.0m (got %.2f)" % h_church)
+	_assert_true(absf(h_abbey - 27.0) < 1.2, "Hilltop Abbey Gatehouse must sit near Y=27.0m (got %.2f)" % h_abbey)
 
-	# Verify EVERY road polyline stays continuously dry & walkable with zero sudden cliff drops!
+	# Verify EVERY road segment stays continuously dry & comfortably walkable!
 	var walkways := [
-		[Vector2(84.0, 190.0), Vector2(64.0, 166.0)],
-		[Vector2(64.0, 166.0), Vector2(46.0, 142.0)],
-		[Vector2(46.0, 142.0), Vector2(26.0, 118.0)],
-		[Vector2(26.0, 118.0), Vector2(10.0, 102.0)],
-		[Vector2(-26.0, 66.0), Vector2(-50.0, 38.0)],
-		[Vector2(-50.0, 38.0), Vector2(-48.0, 22.0)],
-		[Vector2(-48.0, 30.0), Vector2(-12.0, 22.0)],
-		[Vector2(-48.0, 22.0), Vector2(-35.0, -14.0)],
-		[Vector2(-28.0, -46.0), Vector2(-84.0, -48.0)],
-		[Vector2(-28.0, -46.0), Vector2(-4.0, -84.0)],
-		[Vector2(-4.0, -84.0), Vector2(34.0, -124.0)],
-		[Vector2(-124.0, -118.0), Vector2(34.0, -124.0)],
+		[Vector2(110.0, 128.0), Vector2(96.0, 112.0)],
+		[Vector2(96.0, 112.0), Vector2(84.0, 96.0)],
+		[Vector2(84.0, 96.0), Vector2(70.0, 62.0)],
+		[Vector2(68.0, 26.0), Vector2(78.0, -4.0)],
+		[Vector2(78.0, -4.0), Vector2(66.0, -38.0)],
+		[Vector2(66.0, -38.0), Vector2(44.0, -70.0)],
+		[Vector2(44.0, -70.0), Vector2(24.0, -102.0)],
+		[Vector2(24.0, -102.0), Vector2(4.0, -132.0)],
+		[Vector2(4.0, -132.0), Vector2(-18.0, -102.0)],
+		[Vector2(-18.0, -102.0), Vector2(-44.0, -74.0)],
+		[Vector2(-44.0, -74.0), Vector2(-64.0, -14.0)],
+		[Vector2(-64.0, -14.0), Vector2(-66.0, 26.0)],
+		[Vector2(-66.0, 26.0), Vector2(-44.0, 52.0)],
+		[Vector2(-44.0, 52.0), Vector2(-56.0, 86.0)],
+		[Vector2(-56.0, 86.0), Vector2(-104.0, 96.0)],
 	]
 	for seg in walkways:
 		var a: Vector2 = seg[0]
 		var b: Vector2 = seg[1]
-		var prev_h: float = wakeshore_script.call("get_terrain_height", a.x, a.y)
+		var prev_h: float = ws.call("get_terrain_height", a.x, a.y)
 		for s in range(1, 21):
 			var p2 := a.lerp(b, float(s) / 20.0)
-			var ch: float = wakeshore_script.call("get_terrain_height", p2.x, p2.y)
-			_assert_true(ch > 1.5, "Walkway dipped into ocean at %s (y=%.2f)" % [p2, ch])
-			var step_d := a.distance_to(b) / 20.0
-			var grade := absf(ch - prev_h) / maxf(0.1, step_d)
+			var ch: float = ws.call("get_terrain_height", p2.x, p2.y)
+			_assert_true(ch > 2.0, "Walkway dipped into sea at %s (y=%.2f)" % [p2, ch])
+			var grade := absf(ch - prev_h) / maxf(0.1, a.distance_to(b) / 20.0)
 			_assert_true(grade < 0.55, "Walkway too steep (grade=%.2f) near %s" % [grade, p2])
 			prev_h = ch
 
-	# 3. Verify SOLE NPC Invariant (Only Old Man exists on all of Wakeshore!)
+	# 3. Sole NPC Invariant + 3 Intentional Soul Shrines
 	var npcs := get_nodes_in_group("npcs")
 	_assert_true(npcs.size() == 1, "Wakeshore must contain strictly 1 NPC (Old Man), found %d" % npcs.size())
-	if npcs.size() == 1:
-		_assert_true(str(npcs[0].get("npc_name")) == "Old Man", "Sole NPC must be 'Old Man'")
+	var shrines := get_nodes_in_group("soul_shrines")
+	_assert_true(shrines.size() == 3, "Wakeshore must contain strictly 3 intentional POI Soul Shrines (found %d)" % shrines.size())
 
-	# 4. Verify All 3 Wakeshore Weapon Pickups Exist & Equip Cleanly
+	# 4. All 3 Wakeshore Weapons + Hidden Church 2-Wraith Ambush!
 	var stick := world.find_child("StarterDriftwoodStick", true, false)
 	var rusted := world.find_child("WakeshoreRustedBroadsword", true, false)
 	var ancient := world.find_child("ExplorerAncientSteelSword", true, false)
-	_assert_true(stick != null, "StarterDriftwoodStick pickup must exist on Stormwake Islet")
-	_assert_true(rusted != null, "WakeshoreRustedBroadsword pickup must exist in Wakeshore Hollow")
-	_assert_true(ancient != null, "ExplorerAncientSteelSword optional pickup must exist in Bluff Chapel")
+	_assert_true(stick != null and rusted != null and ancient != null, "All 3 Wakeshore weapon pickups must exist")
 	if stick:
 		stick.call("interact", player)
 		_assert_true(str(inv.equipped.get("main_hand", "")) == "starter_stick", "Picking up stick must equip starter_stick")
 	if rusted:
 		rusted.call("interact", player)
 		_assert_true(str(inv.equipped.get("main_hand", "")) == "rusted_broadsword", "Picking up rusted broadsword must equip rusted_broadsword")
+	var wraiths_before := 0
+	for en in get_nodes_in_group("enemies"):
+		if "enemy_archetype" in en and str(en.get("enemy_archetype")) == "wraith":
+			wraiths_before += 1
 	if ancient:
 		ancient.call("interact", player)
 		_assert_true(str(inv.equipped.get("main_hand", "")) == "ancient_steel_sword", "Picking up ancient steel sword must equip ancient_steel_sword")
-
-	# 5. Verify Wither Hounds & Floating Wraiths Spawn Cleanly + Wraith Archetype Works
-	var hound_count := 0
-	var wraith_count := 0
+		_assert_true(bool(world.get("_church_ambush_triggered")), "Picking up Ancient Steel Sword in Hidden Church must trigger Wraith ambush")
+	var wraiths_after := 0
 	for en in get_nodes_in_group("enemies"):
-		var arch := str(en.get("enemy_archetype")) if "enemy_archetype" in en else ""
-		if arch == "wither_hound":
-			hound_count += 1
-		elif arch == "wraith":
-			wraith_count += 1
-	_assert_true(hound_count >= 4, "Expected >= 4 Wither Hounds across Wakeshore (found %d)" % hound_count)
-	_assert_true(wraith_count >= 3, "Expected >= 3 Floating Wraiths across Wakeshore (found %d)" % wraith_count)
+		if "enemy_archetype" in en and str(en.get("enemy_archetype")) == "wraith":
+			wraiths_after += 1
+	_assert_true(wraiths_after == wraiths_before + 2, "Hidden Church ambush must spawn 2 Wraiths (before=%d after=%d)" % [wraiths_before, wraiths_after])
 
-	# 6. Verify Old Man Teaches Conjure Light & Casting Spawns Light Orb
-	world.call("_on_dialogue_action_requested", "teach_conjure_light", npcs[0] if not npcs.is_empty() else null)
-	_assert_true(inv.has_spell("conjure_light"), "Old Man action must teach conjure_light")
-	_assert_true(str(inv.get_active_spell().get("id", "")) == "conjure_light", "conjure_light must become active spell immediately")
-	var cast_res: Dictionary = SpellSystem.execute_spell(player, inv.get_active_spell(), 1.0, 1.0, 0.0)
-	_assert_true(str(cast_res.get("type", "")) == "light" and cast_res.get("node") != null, "Casting conjure_light must spawn ConjuredLightOrb")
-	await physics_frame
+	# 5. Old Shepherd Book of Conjure Light -> Read Book -> Cast Practice!
+	world.call("_on_dialogue_action_requested", "give_conjure_book", npcs[0])
+	_assert_true(inv.get_item_count("tome_conjure_light") == 1, "Old Shepherd must hand over Book of Conjure Light into inventory")
+	_assert_true(not inv.has_spell("conjure_light"), "Player must read the book to learn Conjure Light (not auto-learned)")
+	player.call("_apply_consumable_by_id", "tome_conjure_light", false)
+	_assert_true(inv.has_spell("conjure_light"), "Reading Book of Conjure Light must teach conjure_light")
+	player.global_position = npcs[0].global_position + Vector3(2.0, 0.0, 0.0)
+	player.call("_spawn_arcane_bolt")
+	_assert_true(bool(world.get("_conjure_light_practiced")), "Casting Conjure Light in front of Old Shepherd must complete practice beat")
 
-	# 6B. Verify Two-Tier Wakeshore Barrow Terrain Excavation, Atmosphere Zone, Loops, Traps, Secrets & Puzzles A/B!
-	for low_pt: Vector2 in [Vector2(-112.0, -72.0), Vector2(-134.0, -57.0), Vector2(-156.0, -55.0), Vector2(-170.0, -55.0)]:
-		var lh: float = wakeshore_script.call("get_terrain_height", low_pt.x, low_pt.y)
-		_assert_true(lh < 13.8, "Lower-tier dungeon terrain at %s must be excavated below Y=14.0m (got %.2f)" % [low_pt, lh])
-	for up_pt: Vector2 in [Vector2(-107.0, -48.0), Vector2(-138.0, -35.0), Vector2(-148.0, -78.0)]:
-		var uh: float = wakeshore_script.call("get_terrain_height", up_pt.x, up_pt.y)
-		_assert_true(uh < 17.8, "Upper-tier dungeon terrain at %s must be excavated below Y=18.0m (got %.2f)" % [up_pt, uh])
+	# 6. Secret Underground Basement Easter Egg -> WITHER LANTERN Spell!
+	var wl_tome := world.find_child("SecretBasement_WitherLanternTome", true, false)
+	_assert_true(wl_tome != null, "Old Shepherd's secret basement must contain SecretBasement_WitherLanternTome")
+	if wl_tome:
+		var wl_inter := wl_tome.find_child("PickupInteractable", true, false)
+		_assert_true(wl_inter != null, "SecretBasement_WitherLanternTome must have PickupInteractable")
+		if wl_inter:
+			wl_inter.call("interact", player)
+		_assert_true(inv.has_spell("wither_lantern"), "Picking up Basement Grimoire must teach wither_lantern")
+		var wl_res: Dictionary = SpellSystem.execute_spell(player, inv.get_active_spell(), 1.0, 1.0, 0.0)
+		_assert_true(str(wl_res.get("type", "")) == "lantern" and wl_res.get("node") != null, "Casting wither_lantern must spawn WitherLanternAura")
 
-	var atmo := world.find_child("WakeshoreBarrowAtmosphere", true, false) as DungeonAtmosphereZone
-	_assert_true(atmo != null, "WakeshoreBarrowAtmosphere must exist inside Wakeshore Barrow")
+	# 7. Top-Down Catacombs: Pitch-Dark Atmosphere, Wall Dart Traps, Fireball, Sanctum Key, 4-God Lock & Emerald Boss Fog Gate!
+	var atmo := world.find_child("WakeshoreCatacombsAtmosphere", true, false) as DungeonAtmosphereZone
+	_assert_true(atmo != null, "WakeshoreCatacombsAtmosphere must exist")
 	if atmo != null:
-		player.global_position = Vector3(-107.0, 18.2, -48.0)
-		for _t in range(18):
+		player.global_position = Vector3(-124.0, 22.2, 96.0)
+		for _t in range(20):
 			await physics_frame
-		_assert_true(atmo.is_player_inside, "Atmosphere zone must detect player inside Entry Crypt Hub")
-		_assert_true(atmo.blend_t > 0.85, "Atmosphere zone must smoothly blend into indoor Skyrim barrow mood (got %.2f)" % atmo.blend_t)
+		_assert_true(atmo.is_player_inside and atmo.blend_t > 0.85, "Atmosphere zone must activate inside Catacombs")
 		var env_node := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
 		if env_node and env_node.environment:
-			_assert_true(env_node.environment.ambient_light_energy < 0.45, "Indoor ambient must dim for Conjure Light (got %.2f)" % env_node.environment.ambient_light_energy)
+			_assert_true(env_node.environment.ambient_light_energy < 0.14, "Catacombs must be pitch-dark without Conjure Light (got %.2f)" % env_node.environment.ambient_light_energy)
 
-	# One-Way Barred Shortcut Door (Dungeons Revisited ER_barredDoorMessage)
-	var barred := world.find_child("BarredCryptShortcutDoor", true, false) as DungeonBarredDoor
-	_assert_true(barred != null, "BarredCryptShortcutDoor must exist in South wing")
-	if barred != null:
-		player.global_position = Vector3(-115.5, 18.2, -35.0) # East (barred) side
-		barred.interact(player)
-		_assert_true(not barred.is_unbarred, "Barred door must stay locked from the East (front) side")
-		player.global_position = Vector3(-120.5, 18.2, -35.0) # West (loop-around) side
-		barred.interact(player)
-		_assert_true(barred.is_unbarred, "Barred door must unbar from the West (loop-around) side")
+	var dart1 := world.find_child("CatacombDartTrap_1", true, false) as DungeonDartTrap
+	var dart2 := world.find_child("CatacombDartTrap_2", true, false) as DungeonDartTrap
+	_assert_true(dart1 != null and dart2 != null, "Catacombs must use grounded Wall Shooting Dart Traps")
 
-	# Swinging Blade Traps + Wall Disarm Lever
-	var disarm_lever := world.find_child("BladeCorridorDisarmLever", true, false) as DungeonTrapLever
-	_assert_true(disarm_lever != null and disarm_lever.linked_traps.size() == 3, "BladeCorridorDisarmLever must link 3 swinging blade traps")
-	if disarm_lever != null:
-		_assert_true(disarm_lever.linked_traps[0].is_armed, "Blade traps must start armed")
-		disarm_lever.interact(player)
-		_assert_true(disarm_lever.is_disarmed and not disarm_lever.linked_traps[0].is_armed, "Pulling disarm lever must disarm linked blade traps")
+	var fb_tome := world.find_child("DungeonFireballSpellTome", true, false)
+	_assert_true(fb_tome != null, "Dungeon must contain hidden Fireball Spell Tome")
+	if fb_tome:
+		var fb_inter := fb_tome.find_child("PickupInteractable", true, false)
+		if fb_inter:
+			fb_inter.call("interact", player)
+		_assert_true(inv.has_spell("fireball"), "Picking up Fireball Tome must teach fireball")
 
-	# Secret Sliding Masonry Wall + Reliquary Chest
-	var secret_chain := world.find_child("SecretVaultPullChain", true, false) as DungeonSecretWall
-	var secret_chest := world.find_child("BarrowSecretReliquaryChest", true, false)
-	_assert_true(secret_chain != null and secret_chest != null, "SecretVaultPullChain and BarrowSecretReliquaryChest must exist")
-	if secret_chain != null:
-		secret_chain.interact(player)
-		_assert_true(secret_chain.is_open, "Pulling hidden chain must open secret masonry wall")
-	if secret_chest != null:
-		secret_chest.call("interact", player)
-		_assert_true(bool(secret_chest.get("is_open")), "Secret reliquary chest must open cleanly")
+	var skey := world.find_child("CatacombSanctumKeyPickup", true, false)
+	_assert_true(skey != null, "Quarry must hold CatacombSanctumKeyPickup")
+	if skey:
+		var sk_inter := skey.find_child("PickupInteractable", true, false)
+		if sk_inter:
+			sk_inter.call("interact", player)
+		_assert_true(inv.get_item_count("sanctum_key") == 1, "Picking up key must grant sanctum_key")
 
-	# Puzzle A (Carry/Escort CTF: Western Crypt Cradle -> Entry Hub Conduit Receptor Altar -> Conduit Portcullis)
-	var cradle := world.find_child("PuzzleA_WardenCoreCradle", true, false) as DungeonRelicCradle
-	var socket := world.find_child("PuzzleA_ConduitReceptorAltar", true, false) as DungeonRelicSocket
-	var conduit_gate := world.find_child("SanctumConduitPortcullis", true, false) as Node3D
-	_assert_true(cradle != null and socket != null and conduit_gate != null, "Puzzle A nodes (cradle, socket, conduit gate) must exist")
-	if cradle != null and socket != null and conduit_gate != null:
-		var cg_y0 := conduit_gate.position.y
-		socket.interact(player)
-		_assert_true(not socket.is_powered, "Conduit Altar must reject activation before carrying Warden Core")
-		cradle.interact(player)
-		_assert_true(str(player.get_meta(DungeonRelicCradle.META_KEY, "")) == cradle.relic_id, "Picking up core must set carried relic meta")
-		_assert_true(player.get_node_or_null(DungeonRelicCradle.ORB_NODE_NAME) != null, "Picking up core must attach glowing carried orb to Player")
-		socket.interact(player)
-		_assert_true(socket.is_powered and cradle.is_delivered, "Delivering core to Conduit Altar must complete Puzzle A")
-		_assert_true(player.get_node_or_null(DungeonRelicCradle.ORB_NODE_NAME) == null, "Delivering core must clear carried orb from Player")
-		for _t in range(10):
-			await physics_frame
-		_assert_true(conduit_gate.position.y > cg_y0 + 0.3, "Completing Puzzle A must raise SanctumConduitPortcullis")
-
-	# Puzzle B (3-Pillar Pattern-Match Door Lock -> Boss Sanctum Gate)
+	# 4-God Pantheon Symbol Lock [0=LUCIAN, 1=DRAEL, 2=ORION, 3=ETERNA]
 	var sym_lock := world.find_child("PuzzleB_SanctumSymbolLock", true, false) as DungeonSymbolLock
-	var boss_gate := world.find_child("SanctumBossSealGate", true, false) as Node3D
-	_assert_true(sym_lock != null and boss_gate != null and sym_lock.pillars.size() == 3, "Puzzle B lock, 3 rune pillars, and boss seal gate must exist")
-	if sym_lock != null and boss_gate != null:
-		var bg_y0 := boss_gate.position.y
+	_assert_true(sym_lock != null and sym_lock.pillars.size() == 4, "4-God Pantheon Symbol Lock must have 4 rotating pillars")
+	if sym_lock != null:
 		sym_lock.interact(player)
-		_assert_true(not sym_lock.is_solved, "Symbol lock must reject initial mismatched pillar combination")
-		# Rotate each pillar until it matches solution [0, 1, 2] (STORM, SERPENT, SPIRE)
-		for pi in range(3):
+		_assert_true(not sym_lock.is_solved, "4-God Lock must reject initial scrambled pillars")
+		for pi in range(4):
 			var p_node: DungeonRunePillar = sym_lock.pillars[pi]
 			var guard := 0
-			while p_node.current_symbol != sym_lock.solution[pi] and guard < 4:
+			while p_node.current_symbol != sym_lock.solution[pi] and guard < 5:
 				p_node.interact(player)
 				guard += 1
 		sym_lock.interact(player)
-		_assert_true(sym_lock.is_solved, "Aligned STORM-SERPENT-SPIRE pillars must solve Puzzle B")
-		for _t in range(10):
-			await physics_frame
-		_assert_true(boss_gate.position.y > bg_y0 + 0.3, "Solving Puzzle B must raise SanctumBossSealGate")
+		_assert_true(sym_lock.is_solved, "Aligned 4-God Pantheon pillars (LUCIAN/DRAEL/ORION/ETERNA) must solve Puzzle B")
 
-	# Verify all outdoor & dungeon stairs use smooth sloped ramps with stair textures (NEVER literal step boxes!)
-	var prom_slope := world.find_child("PromontoryStairSlope", true, false) as StaticBody3D
-	var crypt_slope := world.find_child("CryptEntryStairSlope", true, false) as StaticBody3D
-	_assert_true(prom_slope != null, "PromontoryStoneStairs must use smooth sloped ramp PromontoryStairSlope")
-	_assert_true(crypt_slope != null, "Crypt Entry Stairs must use smooth sloped ramp CryptEntryStairSlope")
-	for slope_node in [prom_slope, crypt_slope]:
-		if slope_node != null:
-			var smesh: MeshInstance3D = slope_node.get_node_or_null("Mesh") as MeshInstance3D
-			var scol: CollisionShape3D = slope_node.get_node_or_null("Collision") as CollisionShape3D
-			_assert_true(smesh != null and smesh.mesh is ArrayMesh and smesh.mesh.get_surface_count() == 2, "%s must have 2-surface sloped ArrayMesh (tread + sides)" % slope_node.name)
-			_assert_true(scol != null and scol.shape is ConcavePolygonShape3D, "%s must use smooth sloped trimesh collider" % slope_node.name)
+	# Sanctum Key Door -> Activates Emerald Boss Fog Gate!
+	var key_ped := world.find_child("SanctumKeyDoorPedestal", true, false)
+	var fog_gate := world.find_child("BossEmeraldFogGate", true, false) as DungeonBossFogGate
+	_assert_true(key_ped != null and fog_gate != null, "SanctumKeyDoorPedestal and BossEmeraldFogGate must exist")
+	if key_ped != null and fog_gate != null:
+		key_ped.call("interact", player)
+		_assert_true(bool(key_ped.get("is_unlocked")), "Sanctum Boss Door must unlock with sanctum_key")
+		_assert_true(fog_gate.is_door_unlocked and fog_gate.is_fog_active, "Unlocking Sanctum Door must arm BossEmeraldFogGate")
+		player.global_position = fog_gate.global_position - Vector3(2.0, 0.0, 0.0)
+		fog_gate.interact(player)
+		_assert_true(fog_gate.is_player_trapped_inside, "Traversing Emerald Fog must seal player inside Boss Arena until victory or death")
 
-	# Verify exiting back outside the dungeon restores exterior coastal atmosphere
-	if atmo != null:
-		player.global_position = Vector3(-60.0, 23.6, -48.0)
-		for _t in range(18):
-			await physics_frame
-		_assert_true(not atmo.is_player_inside and atmo.blend_t < 0.15, "Exiting dungeon must restore exterior Wakeshore atmosphere")
+	# Verify Sloped Stairs (ZERO literal step boxes!)
+	var b_stair := world.find_child("BasementStairSlope", true, false) as StaticBody3D
+	var c_stair := world.find_child("CatacombStairSlope", true, false) as StaticBody3D
+	_assert_true(b_stair != null and c_stair != null, "Basement & Catacomb stairs must use ModularStairs smooth sloped ramps")
 
-	# 7. Verify Shard Golem Defeat -> Golem Heart -> Bridge Seal Unlock -> Old Man Testament -> Literal Vanish!
+	# 8. Boss Victory -> Golem Heart -> Shortcut Open -> Bridge Emerald Chains Shatter -> Old Man Vanishes w/ Full Gear -> Storm Complete!
 	world.call("_on_dungeon_boss_defeated", null)
-	_assert_true(inv.get_item_count("golem_heart") == 1, "Defeating Shard Golem must grant 1 Shard Golem Heart (golem_heart)")
-	_assert_true(bool(world.get("_boss_shortcut_open")), "Defeating Shard Golem must open the Boss Shortcut Portcullis")
-	_assert_true(bool(world.get("_keeper_moved_to_bridge")), "Defeating Shard Golem must move Old Man to Bridge 2 for final testament")
+	if fog_gate != null:
+		fog_gate.on_boss_defeated()
+		_assert_true(not fog_gate.is_fog_active and not fog_gate.is_player_trapped_inside, "Defeating Shard Golem must dissolve BossEmeraldFogGate")
+	_assert_true(inv.get_item_count("golem_heart") == 1, "Defeating Shard Golem must grant golem_heart")
+	_assert_true(bool(world.get("_boss_shortcut_open")), "Defeating Shard Golem must open One-Way Shortcut Door")
 
-	var lock_ped := world.find_child("MainlandBridgeSealPedestal", true, false)
-	_assert_true(lock_ped != null, "MainlandBridgeSealPedestal must exist at Point 7")
-	if lock_ped:
-		lock_ped.call("interact", player)
-		_assert_true(bool(lock_ped.get("is_unlocked")), "Bridge Seal must unlock once player holds golem_heart")
+	var bridge_ped := world.find_child("MainlandBridgeSealPedestal", true, false)
+	var chains := world.find_child("MainlandEmeraldChains", true, false) as EmeraldChainBarrier
+	_assert_true(bridge_ped != null and chains != null, "Great Bridge must have seal pedestal and Doctor-Doom EmeraldChainBarrier")
+	if bridge_ped != null:
+		bridge_ped.call("interact", player)
+		_assert_true(bool(bridge_ped.get("is_unlocked")), "Great Bridge Seal must unlock with golem_heart")
+		_assert_true(chains.is_broken, "Unlocking Great Bridge must shatter MainlandEmeraldChains")
+	_assert_true(bool(world.get("_keeper_vanished")), "Old Shepherd must vanish when Great Bridge is unsealed")
+	var bundle := world.find_child("OldShepherdBelongings", true, false)
+	_assert_true(bundle != null, "Vanished Old Shepherd must leave behind OldShepherdBelongings")
+	if bundle:
+		bundle.call("interact", player)
+		_assert_true(inv.gear_items.has("shepherd_hood") and inv.gear_items.has("shepherd_cloak") and inv.gear_items.has("shepherd_boots") and inv.gear_items.has("shepherd_crook"), "Looting OldShepherdBelongings must grant his full Armor Set & Crook")
 
-	var keeper_ref: Node3D = world.get("_keeper_npc")
-	_assert_true(keeper_ref != null and is_instance_valid(keeper_ref), "Old Man must still be standing at Bridge 2 before testament ends")
-	world.call("_on_dialogue_action_requested", "keeper_testament_done", keeper_ref)
-	world.call("_on_dialogue_ended", keeper_ref)
-	await process_frame
-	_assert_true(bool(world.get("_keeper_vanished")), "Old Man must literally vanish after delivering his final testament")
-	_assert_true(world.get("_keeper_npc") == null, "Old Man reference must be cleared upon vanishing")
+	# Fight forward across Great Bridge into Wither Storm -> triggers Chapter I Complete!
+	player.global_position = Vector3(4.0, 16.2, -186.0)
+	await physics_frame
+	_assert_true(bool(world.get("_chapter_complete_triggered")), "Pushing through the Great Bridge storm must trigger Chapter I Complete")
 
 	world.queue_free()
 	await process_frame
 
-	print("Wakeshore World & Canon Verification Results: %d failed" % _failed)
+	print("Wakeshore Crescent-Bay Overhaul Verification Results: %d failed" % _failed)
 	quit(1 if _failed > 0 else 0)

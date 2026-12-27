@@ -8,7 +8,7 @@ extends StaticBody3D
 signal lock_solved(actor: Node3D)
 signal lock_rejected(actor: Node3D)
 
-@export var solution: PackedInt32Array = PackedInt32Array([0, 1, 2])
+@export var solution: PackedInt32Array = PackedInt32Array([0, 1, 2, 3])
 @export var gate_lift_height: float = 5.4
 @export var interact_range: float = 3.0
 
@@ -113,7 +113,7 @@ func interact(actor: Node3D) -> void:
 			(_seal_crystal.material_override as StandardMaterial3D).albedo_color = Color(0.40, 1.0, 0.72)
 		if actor != null and actor.has_signal("banner_requested"):
 			actor.banner_requested.emit(
-				"ANCIENT GLYPHS ALIGNED  ·  SANCTUM GATE TO THE SHATTERED DOME OPEN",
+				"THE FOUR GODS ALIGN  ·  SANCTUM PASSAGE UNSEALED",
 				Color(0.46, 1.0, 0.74),
 				130
 			)
@@ -122,7 +122,7 @@ func interact(actor: Node3D) -> void:
 		if actor != null:
 			if actor.has_signal("banner_requested"):
 				actor.banner_requested.emit(
-					"THE SEAL REJECTS THE PATTERN  ·  FIND THE 3 CARVED TABLETS IN THE BARROW",
+					"THE SEAL REJECTS THE PATTERN  ·  FIND THE 4 CARVED TABLETS IN THE CATACOMBS",
 					Color(1.0, 0.54, 0.28),
 					105
 				)

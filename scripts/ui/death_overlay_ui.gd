@@ -69,8 +69,10 @@ func start_death_sequence() -> void:
 	_death_count += 1
 
 	_reset_visuals()
+	# Unattributed bare Narrator text ONLY (never reveal speaker name "ETERNA"!)
 	if speaker_label:
-		speaker_label.text = "ETERNA"
+		speaker_label.text = ""
+		speaker_label.visible = false
 	if caption_label:
 		caption_label.text = _current_line
 		caption_label.visible_characters = 0

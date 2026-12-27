@@ -162,16 +162,31 @@ void sky() {
 		cloud_col = mix(cloud_col, cloud_lit_color, clamp(silver_lining * 0.65, 0.0, 1.0));
 		cloud_col += cloud_rim_color * pow(clamp(silver_lining, 0.0, 1.0), 2.2) * (0.28 + pow(moon_dot, 6.0) * 0.95);
 
-		// 4. Distant muffled cloud-sheet lightning + ghostly forked vein glow inside storm pockets
+		// 4. Distant muffled cloud-sheet lightning + crisp PSX-style emerald-green forked sky bolts!
 		if (lightning_strength > 0.001) {
 			vec3 l_dir = normalize(lightning_dir);
 			float l_dot = max(dot(dir, l_dir), 0.0);
-			float pocket = pow(l_dot, 7.0);
-			// Ridged noise crackle veins visible only inside the active lightning pocket
+			float pocket = pow(l_dot, 6.5);
+			// Pixel-stepped PSX vertical lightning fork descending from clouds to horizon
+			vec2 l_horiz = normalize(l_dir.xz + vec2(0.0001));
+			vec2 l_perp = vec2(-l_horiz.y, l_horiz.x);
+			vec2 d_horiz = normalize(dir.xz + vec2(0.0001));
+			float ang_x = dot(d_horiz, l_perp);
+			float q_y = floor(up * 44.0) / 44.0;
+			float jitter = (hash21(vec2(q_y * 19.0, floor(l_dir.x * 13.0))) - 0.5) * 0.048
+				+ (hash21(vec2(q_y * 7.0, floor(l_dir.z * 11.0))) - 0.5) * 0.075;
+			float bolt_dist = abs(ang_x - jitter);
+			float bolt_mask = step(bolt_dist, 0.0085) * step(0.02, up) * step(up, 0.58) * step(0.70, l_dot);
+			// Secondary jagged branch splitting mid-way down
+			float branch_off = (0.34 - q_y) * 0.24 + jitter * 1.4;
+			float branch_mask = step(abs(ang_x - branch_off), 0.0055) * step(0.10, up) * step(up, 0.34) * step(0.70, l_dot);
+			float bolt_glow = smoothstep(0.055, 0.0, bolt_dist) * step(0.01, up) * step(up, 0.60) * step(0.65, l_dot);
+
 			float crack_n = fbm4(cloud_uv * 3.8 + vec2(t30 * 0.3, -t30 * 0.2));
 			float vein = pow(clamp(1.0 - abs(crack_n * 2.0 - 1.0), 0.0, 1.0), 14.0);
-			float sheet_glow = pocket * (0.45 + 0.55 * (1.0 - thickness_shade * 0.6));
-			cloud_col += lightning_color * lightning_strength * (sheet_glow * 1.25 + vein * pow(l_dot, 12.0) * 2.8);
+			float sheet_glow = pocket * (0.50 + 0.50 * (1.0 - thickness_shade * 0.55));
+			cloud_col += lightning_color * lightning_strength * (sheet_glow * 1.35 + vein * pow(l_dot, 10.0) * 2.6 + bolt_glow * 0.95);
+			cloud_col = mix(cloud_col, mix(lightning_color, vec3(0.92, 1.0, 0.94), 0.55) * 1.65, clamp((bolt_mask + branch_mask) * lightning_strength, 0.0, 1.0));
 		}
 
 		// Composite clouds over moon & deep cosmic sky (clouds partially veil the moon!)
