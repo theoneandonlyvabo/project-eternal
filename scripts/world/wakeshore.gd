@@ -34,6 +34,7 @@ const GENERATED_CONTAINER_NAME := "_GeneratedWakeshore"
 const SEA_LEVEL_Y: float = 0.0
 const SEABED_Y: float = -14.0
 const DUNGEON_FLOOR_Y: float = 18.0
+const DUNGEON_LOWER_Y: float = 14.0
 const BRIDGE_KEY_ID: String = "golem_heart"
 
 const SOUL_SHRINE_SCENE: PackedScene = preload("res://scenes/props/soul_shrine.tscn")
@@ -51,6 +52,7 @@ const SHARD_GOLEM_SCENE: PackedScene = preload("res://scenes/entities/bosses/bos
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/entities/npcs/npc_story.tscn")
 
 const LOCKED_GATE_SCRIPT: Script = preload("res://scripts/world/interactable_locked_gate.gd")
+const BARROW_BUILDER_SCRIPT := preload("res://scripts/world/wakeshore_barrow_builder.gd")
 
 @onready var _world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
 @onready var _sun_light: DirectionalLight3D = get_node_or_null("DirectionalLight3D")
@@ -81,6 +83,7 @@ var _conjure_light_taught: bool = false
 
 var _last_dry_pos: Vector3 = Vector3(86.0, 17.2, 195.0)
 var _tide_cooldown_ticks: int = 0
+var _dungeon_atmosphere: DungeonAtmosphereZone = null
 
 
 func _ready() -> void:
@@ -272,9 +275,11 @@ func _update_distant_storm_lightning(delta: float) -> void:
 		strength = clampf(pulse_a + pulse_b, 0.0, 1.15)
 
 	sky_mat.set_shader_parameter("lightning_strength", strength)
-	if _sun_light:
-		_sun_light.light_energy = _base_sun_energy + strength * 0.26
-		_sun_light.light_color = _base_sun_color.lerp(Color(0.95, 1.0, 0.80, 1.0), clampf(strength * 0.45, 0.0, 0.5))
+	var indoor_blend := _dungeon_atmosphere.blend_t if (_dungeon_atmosphere != null and is_instance_valid(_dungeon_atmosphere)) else 0.0
+	if _sun_light and indoor_blend < 0.95:
+		var outdoor_w := 1.0 - indoor_blend
+		_sun_light.light_energy = lerpf(_dungeon_atmosphere.indoor_sun_energy if _dungeon_atmosphere != null else 0.12, _base_sun_energy + strength * 0.26, outdoor_w)
+		_sun_light.light_color = _base_sun_color.lerp(Color(0.95, 1.0, 0.80, 1.0), clampf(strength * 0.45 * outdoor_w, 0.0, 0.5))
 
 
 # ---------------------------------------------------------------------------
@@ -332,8 +337,9 @@ static func _main_isle_mask(x: float, z: float) -> float:
 	var m_se_road := 1.0 - smoothstep(20.0, 34.0, _seg_dist(p, Vector2(-26.0, 66.0), Vector2(-50.0, 38.0)))
 	# Eastern Sea-Bluff Chapel Headland around (-12, 22)
 	var m_chapel := 1.0 - smoothstep(20.0, 38.0, Vector2(x + 12.0, z - 22.0).length())
-	# Massive NW Boss Mountain Massif around (-148, -118)
+	# Massive NW Boss Mountain Massif around (-148, -118) + Western Barrow Crypt cliff massif around (-162, -56)
 	var m_boss := 1.0 - smoothstep(38.0, 64.0, Vector2(x + 148.0, z + 118.0).length())
+	var m_west_crypt := 1.0 - smoothstep(26.0, 48.0, Vector2(x + 162.0, z + 56.0).length())
 	# Solid NE Highland Ridges linking Watchman's Promontory (-28, -46) & Boss Shortcut (-124, -118) to Bridge 2 (34, -124)
 	var m_ridge_p4_p7 := 1.0 - smoothstep(24.0, 42.0, _seg_dist(p, Vector2(-28.0, -46.0), Vector2(30.0, -124.0)))
 	var m_ridge_p6_p7 := 1.0 - smoothstep(20.0, 38.0, _seg_dist(p, Vector2(-124.0, -118.0), Vector2(30.0, -124.0)))
@@ -341,7 +347,7 @@ static func _main_isle_mask(x: float, z: float) -> float:
 
 	var m := maxf(
 		maxf(m_core, maxf(m_se, maxf(m_cove_land, m_se_road))),
-		maxf(maxf(m_chapel, m_boss), maxf(m_ne, maxf(m_ridge_p4_p7, m_ridge_p6_p7)))
+		maxf(maxf(m_chapel, maxf(m_boss, m_west_crypt)), maxf(m_ne, maxf(m_ridge_p4_p7, m_ridge_p6_p7)))
 	)
 	# Organic curving sea bays + clean Bridge 1 & Bridge 2 ocean straits
 	var east_bay := 1.0 - smoothstep(16.0, 32.0, Vector2(x - 28.0, z + 26.0).length())
@@ -365,16 +371,31 @@ static func _mainland_coast_mask(x: float, z: float) -> float:
 
 
 static func get_dungeon_excavation_mask(x: float, z: float) -> float:
-	# Cleanly excavates terrain beneath Y = 18.0m dungeon floor slabs inside the western mountain massif
+	# Cleanly excavates terrain beneath Y = 18.0m upper barrow wings + Y = 14.0m lower caverns + Boss Rotunda
 	var p := Vector2(x, z)
-	var d_h1 := _seg_dist(p, Vector2(-96.0, -48.0), Vector2(-114.0, -48.0))
-	var d_h2 := _seg_dist(p, Vector2(-114.0, -48.0), Vector2(-114.0, -84.0))
-	var d_h3 := _seg_dist(p, Vector2(-114.0, -84.0), Vector2(-148.0, -84.0))
-	var d_entry := _seg_dist(p, Vector2(-148.0, -84.0), Vector2(-148.0, -98.0))
-	var hall_d := minf(minf(d_h1, d_h2), minf(d_h3, d_entry))
-	var m_halls := 1.0 - smoothstep(7.2, 12.5, hall_d)
+	# Entry Crypt Hub + South Antechamber + Trap Corridor (Y = 18.0m)
+	var d_entry := _seg_dist(p, Vector2(-99.0, -48.0), Vector2(-121.0, -48.0))
+	var d_south := _seg_dist(p, Vector2(-108.0, -36.0), Vector2(-156.0, -35.0))
+	# North Sanctum Lock Gallery + Boss Entry Tunnel (Y = 18.0m)
+	var d_sanctum := _seg_dist(p, Vector2(-132.0, -78.0), Vector2(-154.0, -78.0))
+	var d_boss_tun := _seg_dist(p, Vector2(-148.0, -84.0), Vector2(-148.0, -98.0))
+	var hall_d := minf(minf(d_entry, d_south), minf(d_sanctum, d_boss_tun))
+	var m_upper := 1.0 - smoothstep(8.2, 13.5, hall_d)
 	var m_rotunda := 1.0 - smoothstep(23.5, 30.0, p.distance_to(Vector2(-148.0, -118.0)))
-	return maxf(m_halls, m_rotunda)
+	return maxf(maxf(m_upper, m_rotunda), get_dungeon_lower_excavation_mask(x, z))
+
+
+static func get_dungeon_lower_excavation_mask(x: float, z: float) -> float:
+	# Deeply excavates terrain beneath Y = 14.0m lower-tier stream cavern, 2-tier rotunda basin,
+	# western relic crypt, secret reliquary vault, and descending/climbing cavern stairways!
+	var p := Vector2(x, z)
+	var d_cavern := _seg_dist(p, Vector2(-104.0, -72.0), Vector2(-126.0, -74.0))
+	var d_n_stairs := _seg_dist(p, Vector2(-108.0, -58.0), Vector2(-108.0, -68.0))
+	var d_basin := _seg_dist(p, Vector2(-126.0, -57.0), Vector2(-142.0, -57.0))
+	var d_crypt := _seg_dist(p, Vector2(-148.0, -55.0), Vector2(-174.0, -55.0))
+	var d_sw_stairs := _seg_dist(p, Vector2(-155.0, -48.0), Vector2(-155.0, -38.0))
+	var low_d := minf(minf(d_cavern, d_n_stairs), minf(minf(d_basin, d_crypt), d_sw_stairs))
+	return 1.0 - smoothstep(11.5, 16.5, low_d)
 
 
 static func get_road_distance(x: float, z: float) -> float:
@@ -627,9 +648,11 @@ static func get_terrain_height(x: float, z: float) -> float:
 		var f_p7 := 1.0 - smoothstep(10.5, 22.0, p.distance_to(Vector2(34.0, -124.0)))
 		land_h = lerpf(land_h, 15.0, f_p7)
 
-		# 10. Clean Mountain Dungeon Excavation below Y=18.0m floor slabs + Descending Entry Stair depression
+		# 10. Clean Two-Tier Mountain Dungeon Excavation (Upper Y=18.0m & Lower Y=14.0m) + Entry Stair depression
 		var d_mask := get_dungeon_excavation_mask(x, z)
-		land_h = lerpf(land_h, DUNGEON_FLOOR_Y - 0.85, d_mask)
+		land_h = lerpf(land_h, DUNGEON_FLOOR_Y - 0.95, d_mask)
+		var d_low_mask := get_dungeon_lower_excavation_mask(x, z)
+		land_h = lerpf(land_h, DUNGEON_LOWER_Y - 1.25, d_low_mask)
 
 		var f_ramp := 1.0 - smoothstep(5.5, 11.5, _seg_dist(p, Vector2(-84.0, -48.0), Vector2(-98.0, -48.0)))
 		land_h = lerpf(land_h, lerpf(22.9, DUNGEON_FLOOR_Y - 0.85, _seg_t(p, Vector2(-84.0, -48.0), Vector2(-98.0, -48.0))), f_ramp)
@@ -658,6 +681,7 @@ func _rebuild_world() -> void:
 	_boss_shortcut_gate = null
 	_bridge_key_beacon = null
 	_keeper_npc = null
+	_dungeon_atmosphere = null
 	_boss_shortcut_open = false
 	_boss_defeated_handled = false
 	_chapter_complete_triggered = false
@@ -688,7 +712,7 @@ func _rebuild_world() -> void:
 	_build_bridge_1_strait(container, mats)
 	_build_point3_wakeshore_settlement(container, rng, mats)
 	_build_point4_keepers_promontory(container, rng, mats)
-	_build_point5_dungeon_shell(container, mats)
+	_build_point5_dungeon_shell(container, mats, rng)
 	_build_point6_boss_rotunda(container, rng, mats)
 	_build_point7_mainland_bridge(container, mats)
 	_build_point8_hearthshore_coast(container, rng, mats)
@@ -1555,10 +1579,11 @@ func _build_point4_keepers_promontory(parent: Node3D, rng: RandomNumberGenerator
 		var npc := NPC_STORY_SCENE.instantiate()
 		npc.name = "TheIslandKeeper"
 		npc.position = Vector3(4.2, 0.1, -0.4)
-		npc.rotation.y = deg_to_rad(-115.0)
+		npc.set("initial_facing_yaw", deg_to_rad(-115.0))
 		npc.set("npc_name", "Old Man")
 		npc.set("is_dedicated_npc", true)
 		npc.set("npc_role", "story")
+		npc.set("loot_pool_id", "npc_island_keeper")
 		npc.set("tunic_color", Color(0.24, 0.34, 0.28))
 		npc.set("dialogue_tree", _build_keeper_cottage_dialogue())
 		zone.add_child(npc)
@@ -1644,11 +1669,11 @@ func _build_keeper_testament_dialogue() -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
-# POINT 5 — MOUNTAIN DUNGEON EXTERIOR, CLIFFSIDE GATEHOUSE & CLEAN SHELL
-# (Interior room puzzles intentionally left clean for upcoming dungeon breakdown!)
+# POINT 5 — WAKESHORE BARROW: TWO-TIER MULTI-LOOP MOUNTAIN DUNGEON
+# (Reverse-engineered from Dungeons - Revisited + locked Puzzles A & B!)
 # ---------------------------------------------------------------------------
 
-func _build_point5_dungeon_shell(parent: Node3D, mats: Dictionary) -> void:
+func _build_point5_dungeon_shell(parent: Node3D, mats: Dictionary, rng: RandomNumberGenerator) -> void:
 	var zone := Node3D.new()
 	zone.name = "Point5_MountainDungeonExteriorAndShell"
 	parent.add_child(zone)
@@ -1696,61 +1721,11 @@ func _build_point5_dungeon_shell(parent: Node3D, mats: Dictionary) -> void:
 	_add_static_box(zone, Vector3(-91.5, 23.4, -44.5), Vector3(16.0, 12.0, 1.0), mats["dungeon_wall"])
 	_add_static_box(zone, Vector3(-91.5, 28.0, -48.0), Vector3(16.4, 1.2, 8.2), mats["stone_dark"])
 
-	# 4. Clean Vaulted Subterranean Structural Shell (dimly lit so Conjure Light shines — puzzle rooms TBD!)
-	_build_dungeon_corridor(
-		zone, "DungeonShell_EntryHall",
-		Vector3(-108.0, DUNGEON_FLOOR_Y, -48.0),
-		Vector3(21.0, 6.4, 10.0),
-		{"west": true, "east": false, "north": false, "south": true},
-		mats
-	)
-	_add_static_box(zone, Vector3(-104.2, DUNGEON_FLOOR_Y + 3.2, -53.0), Vector3(14.5, 6.4, 0.9), mats["dungeon_wall"])
-	_add_wall_sconce(zone, Vector3(-101.0, DUNGEON_FLOOR_Y + 3.2, -43.5), mats, 1.35)
-
-	_build_dungeon_corridor(
-		zone, "DungeonShell_NorthWing",
-		Vector3(-114.0, DUNGEON_FLOOR_Y, -68.5),
-		Vector3(8.0, 6.4, 31.0),
-		{"west": false, "east": true, "north": true, "south": false},
-		mats
-	)
-	_add_static_box(zone, Vector3(-118.0, DUNGEON_FLOOR_Y + 3.2, -66.6), Vector3(0.9, 6.4, 27.2), mats["dungeon_wall"])
-	_add_wall_sconce(zone, Vector3(-110.6, DUNGEON_FLOOR_Y + 3.2, -68.0), mats, 1.20)
-
-	_build_dungeon_corridor(
-		zone, "DungeonShell_BossGallery",
-		Vector3(-135.0, DUNGEON_FLOOR_Y, -84.0),
-		Vector3(34.5, 6.4, 8.0),
-		{"west": true, "east": false, "north": false, "south": true},
-		mats
-	)
-	_add_static_box(zone, Vector3(-131.3, DUNGEON_FLOOR_Y + 3.2, -88.0), Vector3(26.8, 6.4, 0.9), mats["dungeon_wall"])
-	_add_wall_sconce(zone, Vector3(-135.0, DUNGEON_FLOOR_Y + 3.2, -80.5), mats, 1.25)
-
-	_build_dungeon_corridor(
-		zone, "BossEntryTunnel",
-		Vector3(-148.0, DUNGEON_FLOOR_Y, -92.5),
-		Vector3(7.6, 6.4, 9.2),
-		{"west": true, "east": true, "north": false, "south": false},
-		mats
-	)
-	_add_brazier(zone, Vector3(-150.6, DUNGEON_FLOOR_Y, -95.2), mats, 2.2)
-	_add_brazier(zone, Vector3(-145.4, DUNGEON_FLOOR_Y, -95.2), mats, 2.2)
+	# 4. Full Two-Tier Multi-Loop Wakeshore Barrow Interior (Atmosphere, Loops, Overpass, Traps, Secrets, Puzzles A & B)
+	_dungeon_atmosphere = BARROW_BUILDER_SCRIPT.build_barrow(zone, mats, rng)
 
 	# 5. Colossal Ruined Gothic Citadel Silhouette crowning the 68m mountain roof
 	_build_mountain_citadel_cap(zone, mats)
-
-	# Minimal atmospheric pickups inside shell (detailed puzzle rooms & encounters coming next!)
-	if not Engine.is_editor_hint():
-		var vial := PICKUP_PEDESTAL_SCENE.instantiate()
-		vial.name = "DungeonCrimsonVial"
-		vial.position = Vector3(-101.0, DUNGEON_FLOOR_Y, -51.0)
-		vial.set("item_name", "Crimson Vial")
-		vial.set("item_id", "crimson_vial")
-		vial.set("grant_withershards", 0)
-		vial.set("respawn_ticks", 0)
-		vial.set("glow_color", Color(0.95, 0.28, 0.28, 1.0))
-		zone.add_child(vial)
 
 
 func _build_dungeon_corridor(parent: Node3D, node_name: String, center: Vector3, size: Vector3, walls: Dictionary, mats: Dictionary) -> void:
@@ -1793,10 +1768,11 @@ func _build_mountain_citadel_cap(parent: Node3D, mats: Dictionary) -> void:
 	parent.add_child(cap)
 
 	var crags := [
-		{"p": Vector3(-106.0, 31.0, -48.0), "s": Vector3(28.0, 12.0, 22.0), "r": Vector3(0.06, 0.10, -0.08)},
-		{"p": Vector3(-116.0, 34.0, -68.0), "s": Vector3(24.0, 16.0, 36.0), "r": Vector3(-0.07, -0.14, 0.06)},
-		{"p": Vector3(-134.0, 35.0, -84.0), "s": Vector3(38.0, 18.0, 22.0), "r": Vector3(0.05, 0.16, 0.08)},
-		{"p": Vector3(-164.0, 38.0, -64.0), "s": Vector3(36.0, 22.0, 34.0), "r": Vector3(-0.08, 0.08, -0.12)},
+		{"p": Vector3(-106.0, 35.0, -48.0), "s": Vector3(28.0, 12.0, 22.0), "r": Vector3(0.06, 0.10, -0.08)},
+		{"p": Vector3(-114.0, 39.0, -72.0), "s": Vector3(26.0, 15.0, 28.0), "r": Vector3(-0.07, -0.14, 0.06)},
+		{"p": Vector3(-142.0, 38.0, -82.0), "s": Vector3(38.0, 16.0, 22.0), "r": Vector3(0.05, 0.16, 0.08)},
+		{"p": Vector3(-164.0, 41.5, -58.0), "s": Vector3(38.0, 20.0, 34.0), "r": Vector3(-0.08, 0.08, -0.12)},
+		{"p": Vector3(-138.0, 34.0, -35.0), "s": Vector3(48.0, 14.0, 16.0), "r": Vector3(0.04, -0.06, 0.05)},
 	]
 	for cr in crags:
 		_add_static_box(cap, cr["p"], cr["s"], mats["cliff_rock"], cr["r"])
@@ -1968,11 +1944,16 @@ func _on_dungeon_boss_defeated(_boss: Node3D = null) -> void:
 func _move_keeper_to_bridge_for_testament() -> void:
 	if _keeper_moved_to_bridge or _keeper_vanished:
 		return
+	if _keeper_npc == null or not is_instance_valid(_keeper_npc):
+		return
+	if _keeper_npc.has_method("is_dead") and bool(_keeper_npc.is_dead()):
+		return
 	_keeper_moved_to_bridge = true
-	if _keeper_npc != null and is_instance_valid(_keeper_npc):
-		_keeper_npc.global_position = Vector3(24.0, get_terrain_height(24.0, -121.0) + 0.1, -121.0)
-		_keeper_npc.rotation.y = deg_to_rad(-82.0)
-		_keeper_npc.set("dialogue_tree", _build_keeper_testament_dialogue())
+	_keeper_npc.global_position = Vector3(24.0, get_terrain_height(24.0, -121.0) + 0.1, -121.0)
+	_keeper_npc.rotation.y = 0.0
+	if _keeper_npc.has_method("set_facing_world_yaw"):
+		_keeper_npc.call("set_facing_world_yaw", deg_to_rad(-82.0), 1.0)
+	_keeper_npc.set("dialogue_tree", _build_keeper_testament_dialogue())
 
 
 # ---------------------------------------------------------------------------
@@ -2820,7 +2801,7 @@ func _spawn_wither_hound(parent: Node3D, node_name: String, pos: Vector3, yaw: f
 	var enemy := WITHER_HOUND_SCENE.instantiate()
 	enemy.name = node_name
 	enemy.position = pos
-	enemy.rotation.y = yaw
+	enemy.set("initial_facing_yaw", yaw)
 	enemy.set("max_hp", hp_val)
 	enemy.set("attack_damage", dmg_val)
 	parent.add_child(enemy)
@@ -2830,7 +2811,7 @@ func _spawn_wraith(parent: Node3D, node_name: String, pos: Vector3, yaw: float, 
 	var enemy := WRAITH_ENEMY_SCENE.instantiate()
 	enemy.name = node_name
 	enemy.position = pos
-	enemy.rotation.y = yaw
+	enemy.set("initial_facing_yaw", yaw)
 	enemy.set("max_hp", hp_val)
 	enemy.set("attack_damage", dmg_val)
 	parent.add_child(enemy)
