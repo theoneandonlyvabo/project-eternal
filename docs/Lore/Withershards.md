@@ -11,6 +11,7 @@ Glowing green reality-enchanting stones scattered across [[Witherfeld]] followin
 - **Monster Power Source**: Every unnatural or anomalous monster across [[Witherfeld]] (including the [[Shard Golem]] on [[Wakeshore]]) is powered by Withershards.
 - **Spirit Imbuement**: Slaying anomalous monsters allows [[Eterna]] to claim their Withershards. Absorbing them **imbues into [[Eterna]]'s spirit**, reshaping what they know and comprehend — explaining both character progression ([[Core Stats]] & Skill Trees) and [[Soul Shrine]] Fast Travel (perceiving the future destination to skip the journey).
 - **Projections & Embodiments**: Strong lingering vows or echoes bound to Withershards can manifest as corporeal projections/embodiments — such as [[The Island Keeper]] on [[Wakeshore]], who literally vanishes once his final testament is delivered.
+- **Prophetic Visions & Hubris ([[Wakeshore]] Catastrophe)**: Consuming or experimenting with Withershards can inflict vivid glimpses of the future (*cenayang* / prophetic foresight). On [[Wakeshore]], villagers who consumed fallen fragments foresaw the coming [[Wither Storm]] devouring the islands and drove themselves to ruin building monumental stone shelters and running unguarded catacomb experiments.
 - **Chapter 1 Hook**: [[Eterna]] awakens on [[Wakeshore]] already holding a glowing green Withershard with no memory of where it came from.
 
 ## Gameplay Role & Sub-Currency
