@@ -39,7 +39,10 @@ const NATURE_TEX_PATHS := {
 	"psx_mossy_ashlar": "res://assets/textures/psx/stone_brick/mossy_stone_ashlar.png",
 	"psx_mossy_cobble": "res://assets/textures/psx/stone_brick/mossy_cobblestone.png",
 	"psx_mossy_flagstone": "res://assets/textures/psx/stone_brick/mossy_green_flagstone.png",
-	"psx_stair_stone": "res://assets/textures/psx/stairs/examples/stone_01.png",
+	"psx_stair_stone": "res://assets/textures/psx/stairs/examples/stone_01_stairs.png",
+	"psx_stair_stone_02": "res://assets/textures/psx/stairs/examples/stone_02_stairs.png",
+	"psx_stair_bricks": "res://assets/textures/psx/stairs/examples/bricks_01_stairs.png",
+	"psx_stair_carpet_red": "res://assets/textures/psx/stairs/examples/carpet_red_stairs.png",
 	"psx_dirty_brick": "res://assets/textures/psx/stone_brick/dirty_red_brick.png",
 	"psx_old_planks": "res://assets/textures/psx/wood_planks/old_weathered_planks.png",
 	"psx_medieval_wood": "res://assets/textures/psx/wood_planks/medieval_generic_wood.png",
@@ -122,6 +125,22 @@ static func make_psx_uv_material(tint: Color, pattern: String, uv_repeat: Vector
 	mat.roughness = 1.0
 	mat.uv1_triplanar = false
 	mat.uv1_scale = Vector3(uv_repeat.x, uv_repeat.y, 1.0)
+	return mat
+
+
+static func make_psx_stair_material(tint: Color, pattern: String = "psx_stair_stone") -> StandardMaterial3D:
+	# Dedicated slope-UV Gouraud PSX stair material (uv1_triplanar = false, scale = 1 so vertex UVs control exact tread count)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = tint
+	mat.albedo_texture = get_texture(pattern)
+	mat.metallic = 0.0
+	mat.roughness = 1.0
+	mat.uv1_triplanar = false
+	mat.uv1_scale = Vector3.ONE
 	return mat
 
 

@@ -496,5 +496,12 @@ func _test_modular_prefabs_load() -> void:
 		else:
 			if (p.begins_with("res://scenes/modular/") or p.begins_with("res://scenes/entities/")) and inst.get_script() == null:
 				_fail("Prefab script failed to load: " + p)
+			if p.ends_with("modular_stairs.tscn"):
+				root.add_child(inst)
+				await process_frame
+				var sb := inst.find_child("SlopedStairBody", true, false) as StaticBody3D
+				if sb == null:
+					_fail("ModularStairs must generate a single smooth SlopedStairBody (never literal step boxes!)")
+				root.remove_child(inst)
 			inst.free()
 	print("OK: All %d modular level/prop prefabs loaded & instantiated cleanly!" % prefabs.size())

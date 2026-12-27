@@ -244,6 +244,18 @@ func _run() -> void:
 			await physics_frame
 		_assert_true(boss_gate.position.y > bg_y0 + 0.3, "Solving Puzzle B must raise SanctumBossSealGate")
 
+	# Verify all outdoor & dungeon stairs use smooth sloped ramps with stair textures (NEVER literal step boxes!)
+	var prom_slope := world.find_child("PromontoryStairSlope", true, false) as StaticBody3D
+	var crypt_slope := world.find_child("CryptEntryStairSlope", true, false) as StaticBody3D
+	_assert_true(prom_slope != null, "PromontoryStoneStairs must use smooth sloped ramp PromontoryStairSlope")
+	_assert_true(crypt_slope != null, "Crypt Entry Stairs must use smooth sloped ramp CryptEntryStairSlope")
+	for slope_node in [prom_slope, crypt_slope]:
+		if slope_node != null:
+			var smesh: MeshInstance3D = slope_node.get_node_or_null("Mesh") as MeshInstance3D
+			var scol: CollisionShape3D = slope_node.get_node_or_null("Collision") as CollisionShape3D
+			_assert_true(smesh != null and smesh.mesh is ArrayMesh and smesh.mesh.get_surface_count() == 2, "%s must have 2-surface sloped ArrayMesh (tread + sides)" % slope_node.name)
+			_assert_true(scol != null and scol.shape is ConcavePolygonShape3D, "%s must use smooth sloped trimesh collider" % slope_node.name)
+
 	# Verify exiting back outside the dungeon restores exterior coastal atmosphere
 	if atmo != null:
 		player.global_position = Vector3(-60.0, 23.6, -48.0)

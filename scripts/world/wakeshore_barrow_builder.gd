@@ -120,8 +120,8 @@ static func build_barrow(zone: Node3D, mats: Dictionary, rng: RandomNumberGenera
 	# 2. NORTH CAVERN STAIRS & FLOODED STREAM CAVERN (Y=18 -> Y=14, Raw Cave!)
 	# -----------------------------------------------------------------------
 	var cavern := _room_group(barrow, "Room2_FloodedStreamCavern")
-	# North Cavern Stairs descending Z[-55..-65], X[-111..-105], Y=18 -> Y=14
-	_build_stairs_z(cavern, -108.0, -55.0, -65.0, Y_UP, Y_LOW, 5.8, 12, mats["stair_stone"])
+	# North Cavern Stairs descending Z[-55..-65], X[-111..-105], Y=18 -> Y=14 (smooth sloped stair ramp!)
+	_build_stairs_z(cavern, -108.0, -55.0, -65.0, Y_UP, Y_LOW, 5.8, 12, mats.get("stair_dungeon", mats["stair_stone"]), mats["dungeon_wall"])
 	_box(cavern, Vector3(-111.4, Y_LOW + 5.8, -60.0), Vector3(1.1, 11.6, 11.0), mats["cliff_rock"])
 	_box(cavern, Vector3(-104.6, Y_LOW + 5.8, -60.0), Vector3(1.1, 11.6, 11.0), mats["cliff_rock"])
 	_box(cavern, Vector3(-108.0, Y_UP + 6.4, -60.0), Vector3(7.6, 1.1, 11.2), mats["cliff_rock"])
@@ -156,7 +156,7 @@ static func build_barrow(zone: Node3D, mats: Dictionary, rng: RandomNumberGenera
 	_add_sconce(cavern, Vector3(-113.5, Y_LOW + 2.8, -65.8), mats, atmo, 1.20, 7.5, 2.8)
 
 	# NW Cavern Stairs climbing West X[-122..-130], Z[-79..-73], Y=14 -> Y=18 up to North Sanctum Balcony!
-	_build_stairs_x(cavern, -76.0, -122.0, -130.0, Y_LOW, Y_UP, 5.8, 12, mats["stair_stone"])
+	_build_stairs_x(cavern, -76.0, -122.0, -130.0, Y_LOW, Y_UP, 5.8, 12, mats.get("stair_dungeon", mats["stair_stone"]), mats["dungeon_wall"])
 	_box(cavern, Vector3(-126.0, Y_LOW + 5.6, -79.4), Vector3(9.2, 11.2, 1.0), mats["cliff_rock"])
 	_box(cavern, Vector3(-126.0, Y_LOW + 5.6, -72.6), Vector3(9.2, 11.2, 1.0), mats["cliff_rock"])
 	_box(cavern, Vector3(-126.0, Y_UP + 6.4, -76.0), Vector3(9.4, 1.0, 7.6), mats["cliff_rock"])
@@ -334,8 +334,8 @@ static func build_barrow(zone: Node3D, mats: Dictionary, rng: RandomNumberGenera
 	# 7. SOUTH GUARD ANTECHAMBER (Looping directly back to Entry Crypt Hub!)
 	# -----------------------------------------------------------------------
 	var south_wing := _room_group(barrow, "Room6_BladeTrapAndBarredShortcut")
-	# SW Stairs climbing South Z[-46..-36], X[-158..-152], Y=14 -> Y=18
-	_build_stairs_z(south_wing, -155.0, -46.0, -36.0, Y_LOW, Y_UP, 5.8, 12, mats["stair_stone"])
+	# SW Stairs climbing South Z[-46..-38], X[-158..-152], Y=14 -> Y=18 (flush with Blade Trap Corridor floor!)
+	_build_stairs_z(south_wing, -155.0, -46.0, -38.0, Y_LOW, Y_UP, 5.8, 12, mats.get("stair_dungeon", mats["stair_stone"]), mats["dungeon_wall"])
 	_box(south_wing, Vector3(-158.4, Y_LOW + 5.4, -41.0), Vector3(1.0, 10.8, 11.2), mats["dungeon_wall"])
 	_box(south_wing, Vector3(-151.6, Y_LOW + 5.4, -41.0), Vector3(1.0, 10.8, 11.2), mats["dungeon_wall"])
 	_box(south_wing, Vector3(-155.0, Y_UP + 5.8, -41.0), Vector3(7.6, 1.0, 11.4), mats["stone_dark"])
@@ -525,22 +525,36 @@ static func _spawn_enemy(parent: Node3D, scene: PackedScene, node_name: String, 
 	parent.add_child(en)
 
 
-static func _build_stairs_z(parent: Node3D, center_x: float, z_start: float, z_end: float, y_start: float, y_end: float, width: float, steps: int, mat: Material) -> void:
-	var step_depth := absf(z_end - z_start) / float(steps)
-	for i in range(steps):
-		var t := (float(i) + 0.5) / float(steps)
-		var sz := lerpf(z_start, z_end, t)
-		var sy := lerpf(y_start, y_end, t)
-		_box(parent, Vector3(center_x, sy - 0.24, sz), Vector3(width, 0.48, step_depth + 0.18), mat)
+static func _build_stairs_z(parent: Node3D, center_x: float, z_start: float, z_end: float, y_start: float, y_end: float, width: float, steps: int, mat: Material, side_mat: Material = null) -> void:
+	ModularStairs.build_sloped_stair_between(
+		parent,
+		Vector3(center_x, y_start, z_start),
+		Vector3(center_x, y_end, z_end),
+		width,
+		steps,
+		mat,
+		side_mat,
+		0.75,
+		4.0,
+		2.0,
+		"SlopedStairsZ"
+	)
 
 
-static func _build_stairs_x(parent: Node3D, center_z: float, x_start: float, x_end: float, y_start: float, y_end: float, width: float, steps: int, mat: Material) -> void:
-	var step_depth := absf(x_end - x_start) / float(steps)
-	for i in range(steps):
-		var t := (float(i) + 0.5) / float(steps)
-		var sx := lerpf(x_start, x_end, t)
-		var sy := lerpf(y_start, y_end, t)
-		_box(parent, Vector3(sx, sy - 0.24, center_z), Vector3(step_depth + 0.18, 0.48, width), mat)
+static func _build_stairs_x(parent: Node3D, center_z: float, x_start: float, x_end: float, y_start: float, y_end: float, width: float, steps: int, mat: Material, side_mat: Material = null) -> void:
+	ModularStairs.build_sloped_stair_between(
+		parent,
+		Vector3(x_start, y_start, center_z),
+		Vector3(x_end, y_end, center_z),
+		width,
+		steps,
+		mat,
+		side_mat,
+		0.75,
+		4.0,
+		2.0,
+		"SlopedStairsX"
+	)
 
 
 static func _add_sconce(parent: Node3D, pos: Vector3, mats: Dictionary, atmo: DungeonAtmosphereZone, energy: float, rng_m: float, phase: float) -> void:

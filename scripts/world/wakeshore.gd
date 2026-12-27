@@ -751,7 +751,8 @@ func _create_palette_materials() -> Dictionary:
 		"granite_pale": PsxTexturePalette.make_psx_material(Color(1.06, 1.08, 1.04), "bedrock", 0.34),
 		"cobble": PsxTexturePalette.make_psx_material(Color(1.62, 1.56, 1.40), "psx_mossy_cobble", 0.52),
 		"flagstone": PsxTexturePalette.make_psx_material(Color(1.22, 1.24, 1.12), "psx_mossy_flagstone", 0.48),
-		"stair_stone": PsxTexturePalette.make_psx_material(Color(0.76, 0.78, 0.74), "psx_stair_stone", 0.48),
+		"stair_stone": PsxTexturePalette.make_psx_stair_material(Color(0.94, 0.96, 0.90), "psx_stair_stone"),
+		"stair_dungeon": PsxTexturePalette.make_psx_stair_material(Color(1.42, 1.46, 1.50), "psx_stair_bricks"),
 		"dungeon_wall": PsxTexturePalette.make_psx_material(Color(1.10, 1.14, 1.18), "psx_slate_bricks", 0.36),
 		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(1.28, 1.28, 1.22), "psx_mossy_cobble", 0.46),
 		"gothic_frieze": PsxTexturePalette.make_psx_material(Color(2.20, 2.12, 1.92), "psx_gothic_frieze", 0.42),
@@ -1394,7 +1395,7 @@ func _build_point3_wakeshore_settlement(parent: Node3D, rng: RandomNumberGenerat
 			_add_brazier(col_root, Vector3(bp_l.x, get_terrain_height(bp_l.x, bp_l.y), bp_l.y), mats, 2.2)
 			_add_brazier(col_root, Vector3(bp_r.x, get_terrain_height(bp_r.x, bp_r.y), bp_r.y), mats, 2.2)
 
-	# 8. Grand Weathered 26-Step Stone Stairway ascending (-35, 16.0, -14) -> (-30, 23.0, -32) to Watchman's Promontory!
+	# 8. Grand Weathered Stone Stairway (smooth sloped ramp with PS1/N64 stair texture — NEVER literal steps!)
 	var stair_start := Vector3(-35.0, 16.0, -14.0)
 	var stair_end := Vector3(-30.0, 23.0, -32.0)
 	var s_delta := stair_end - stair_start
@@ -1406,12 +1407,19 @@ func _build_point3_wakeshore_settlement(parent: Node3D, rng: RandomNumberGenerat
 	stairs.rotation.y = s_yaw
 	zone.add_child(stairs)
 
-	var step_count := 26
-	for si in range(step_count):
-		var frac := (float(si) + 0.5) / float(step_count)
-		var sy := frac * s_delta.y
-		var sz := frac * s_horiz
-		_add_static_box(stairs, Vector3(0.0, sy - 0.26, sz), Vector3(5.4, 0.56, (s_horiz / float(step_count)) + 0.16), mats["stair_stone"])
+	ModularStairs.build_sloped_stair_between(
+		stairs,
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(0.0, s_delta.y, s_horiz),
+		5.4,
+		26,
+		mats["stair_stone"],
+		mats["stone_parapet"],
+		0.95,
+		8.0,
+		1.0,
+		"PromontoryStairSlope"
+	)
 	var pitch_ang := atan2(s_delta.y, s_horiz)
 	_add_static_box(stairs, Vector3(-3.0, s_delta.y * 0.5 + 0.45, s_horiz * 0.5), Vector3(0.80, 3.2, s_delta.length() + 1.6), mats["stone_parapet"], Vector3(-pitch_ang, 0.0, 0.0))
 	_add_static_box(stairs, Vector3(3.0, s_delta.y * 0.5 + 0.45, s_horiz * 0.5), Vector3(0.80, 3.2, s_delta.length() + 1.6), mats["stone_parapet"], Vector3(-pitch_ang, 0.0, 0.0))
@@ -1710,13 +1718,20 @@ func _build_point5_dungeon_shell(parent: Node3D, mats: Dictionary, rng: RandomNu
 	_add_brazier(gatehouse, Vector3(4.2, 0.0, -3.4), mats, 3.2)
 	_add_brazier(gatehouse, Vector3(4.2, 0.0, 3.4), mats, 3.2)
 
-	# 3. Wide Descending Stone Crypt Entry Stairs: (-85, 23.5, -48) -> (-98, 18.0, -48)
-	var ramp_steps := 16
-	for rs in range(ramp_steps):
-		var t := float(rs) / float(ramp_steps - 1)
-		var rx := lerpf(-85.0, -98.0, t)
-		var ry := lerpf(23.4, DUNGEON_FLOOR_Y, t)
-		_add_static_box(zone, Vector3(rx, ry - 0.22, -48.0), Vector3(1.25, 0.44, 6.2), mats["stair_stone"])
+	# 3. Wide Descending Stone Crypt Entry Stairs (smooth sloped ramp with PS1 stair texture): (-84.5, 23.4, -48) -> (-98.5, 18.0, -48)
+	ModularStairs.build_sloped_stair_between(
+		zone,
+		Vector3(-84.5, 23.4, -48.0),
+		Vector3(-98.5, DUNGEON_FLOOR_Y, -48.0),
+		6.2,
+		16,
+		mats["stair_dungeon"],
+		mats["dungeon_wall"],
+		0.85,
+		4.0,
+		2.0,
+		"CryptEntryStairSlope"
+	)
 	_add_static_box(zone, Vector3(-91.5, 23.4, -51.5), Vector3(16.0, 12.0, 1.0), mats["dungeon_wall"])
 	_add_static_box(zone, Vector3(-91.5, 23.4, -44.5), Vector3(16.0, 12.0, 1.0), mats["dungeon_wall"])
 	_add_static_box(zone, Vector3(-91.5, 28.0, -48.0), Vector3(16.4, 1.2, 8.2), mats["stone_dark"])

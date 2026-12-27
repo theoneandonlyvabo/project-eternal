@@ -40,7 +40,7 @@ Technical implementation reference for **ETERNAFALL** in Godot 4.8, aligned with
   - `enemies/` — `enemy_skeleton.tscn`, `enemy_arcane_acolyte.tscn`, `enemy_shield_knight.tscn`, `enemy_wither_hound.tscn`, `enemy_wraith.tscn` (floating hooded specter with phase-vanish behind-player ambush & ranged emerald bolt), `enemy_training_dummy.tscn` (all powered by `scripts/entities/enemy_base.gd` / `EnemyBase`).
   - `npcs/` — `npc_story.tscn`, `npc_ambient.tscn`, `npc_blacksmith.tscn` (`Bram`), `npc_merchant.tscn` (`Vael`) (all powered by `scripts/entities/npc_base.gd` / `NPCBase`).
 - `scenes/modular/` & `scripts/modular/` — Drag-and-drop `@tool` modular level-building prefabs (assemble any new level cleanly in editor):
-  - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn`, `modular_crouch_tunnel.tscn`.
+  - `architecture/` — `modular_block.tscn`, `modular_wall.tscn`, `modular_ramp.tscn`, `modular_stairs.tscn` (`ModularStairs` — smooth sloped ramp with UV-aligned PS1/N64 stair textures & `build_sloped_stair_between` static factory; never literal step boxes), `modular_crouch_tunnel.tscn`.
   - `atmosphere/` — `psx_light_shaft.tscn` (fake PS1 god-ray cone/window frustum + 30 TPS dust motes), `psx_mist_card.tscn` (layered drifting low-lying PSX mist ribbons).
   - `nature/` — `psx_grass_patch.tscn` (dense swaying oversized 1-triangle tall *Elden Ring* `0.34m–0.76m` `32×32` jabrik PSX grass `MultiMesh` patch with player-parting bend).
   - `doors/` — `door_hinged_wooden.tscn`, `door_sliding_gate.tscn`, `lever_switch.tscn` (`modular_lever_switch.gd`).
