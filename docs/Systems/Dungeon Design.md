@@ -67,3 +67,16 @@ Quantitative structural patterns extracted directly from `DungeonsRevisited.esp`
 6. **Readable Grounded Mechanical Traps & Measured Loot**: Use sparse, physically plausible traps (such as wall-mounted shooting dart traps rather than unrealistic giant swinging sky-axes) that punish carelessness and can hit lured enemies; pair hidden vaults with scattered low-value RPG clutter (coins, bones, skulls, leather) plus deliberate build rewards (e.g. `Fireball` spell).
 7. **Paced Encounter Density (`~1 enemy per 200–350 m²`)**: `BleakFallsBarrow03` places `6` enemies across `1,551 m²` (`1 / 258 m²`), and `BleakFallsBarrow01` places `22` across `8,241 m²` — leaving quiet, atmospheric breathing corridors between deliberate ambushes and vertical patrols.
 
+## Reverse-Engineered Benchmarks (*Hammet's Dungeon Pack 3 SE*, `HammetDungeon03.esm`)
+Spatial, lighting, and prop-density benchmarks extracted from `HammetDungeon03.esm` (`34` interior dungeons, `NAVM`/`REFR`/`ACHR`/`XCLL`/`BOOK`) used strictly as architectural & pacing reference (zero mod assets copied):
+1. **Top-to-Bottom Spiral Descent + Separate Flank Exit (`Skeldrun02`, `Dunrock01`)**:
+   - `Skeldrun02` (*Skeldrun Sanctum*, `73×111m`, `1,673 m²`, real `ΔZ = 18.5m`) enters HIGH (`+14.6m`), spirals downward through tiered catacomb wings to a deep lower Sanctum/Boss basin (`-3.8m`), and exits via a dedicated one-way exit door (`D`) out the flank — directly matching [[Wakeshore]]'s Hilltop Abbey → Catacombs/Quarry → lower cliff exit flow.
+   - `Dunrock01` (*Dunrock Mine*, `50×80m`, `722 m²`, real `ΔZ = 7.1m`, `8` enemies, `301` props) models a tight, punchy `8–10` minute quarry/mine loop entering high, branching into subterranean excavation loops, and exiting low.
+2. **Dense Peripheral Clutter (`~42–58 refs / 100 m²` in Dungeons, `~140–208 refs / 100 m²` in Cottages)**:
+   - Across all `34` Hammet interiors, median prop density is **`44` placed objects per `100 m²`** (floor rubble clusters, hanging roots, stone shelves, broken blocks, excavation tables, scattered pots/coffers, strongboxes) concentrated along margins and corners so rooms never read as bare greybox cubes.
+   - Grounded medieval house interiors (`Jundral01`, `7×14m` = `75 m²`, `155` props, `Amb RGB(32,38,33)`, `Fog RGB(23,33,22)`, `fog_far = 64m`, `fog_pow = 0.6`) demonstrate tight, lived-in clutter density and dark moss-green gloom inside humble timber cottages.
+3. **Environmental Expedition Storytelling (`16` Notes/Journals & Dead Adventurers)**:
+   - Every major dig/catacomb opens with a visible **abandoned excavation camp** (carts, crates, worktable, field note/journal explaining why they dug there, etched stone tablets, and fallen bodies deeper in) — translating directly to [[Wakeshore]]'s frantic Withershard-prophecy dig sites and **2–4 placeholder notes**.
+4. **Compact Chapter 1 Target (Combining *Dungeons Revisited* + *Hammet Pack 3*)**:
+   - For [[Wakeshore]]'s ~30-minute total runtime (with ~`8–12 min` inside the dungeon), target a **`~900–1,400 m²`** walkable footprint (`ΔZ ≈ 12–16m` top-to-bottom descent), **`40–50` peripheral props per `100 m²`**, and **`~6–8` paced dungeon enemies** (`1 / 150–200 m²`) plus **[[Shard Golem]]** behind the **Emerald Boss Fog Wall**.
+
