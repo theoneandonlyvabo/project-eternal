@@ -21,12 +21,21 @@ aliases: [Yves Isles]
 - **Atmosphere**: Heavy overcast dark grey-green storm sky + **PSX-style emerald-green lightning flashes**, **dense island-wide atmospheric fog** (far thicker than early prototype), Pure PSX Gouraud lighting (zero unnatural modern lighting), plus subtle retro atmospheric optics (subtle fog-bloom/depth-feel within PSX constraints).
 - **Ocean Boundary**: Stepping/falling deep into the ocean causes **instant death** (respawning at last [[Soul Shrine]]).
 - **Reference Board**:
+  - **Locked Macro Island Shape & Road Topology** *(crescent/horseshoe main island framing a central storm bay + regular non-C Awakening Islet at Bottom-Right)*:
+    ![[ref_00_wakeshore_macro_map.jpg]]
   - *Hilltop Abbey & Coastal Terraces*: ![[ref_01_st_michaels_mount.png]] ![[ref_02_cliff_abbey_terraces.jpg]] ![[ref_05_terraced_gardens_cliff.jpg]] ![[ref_06_storm_island_silhouette.jpg]]
   - *Winding Sandy Footpath & Forest Containment*: ![[ref_03_island_sandy_path_layout.jpg]]
   - *Pastoral Gardens, Barns & Storm-Ruined Village*: ![[ref_04_pastoral_farming_area.jpg]] ![[ref_09_abandoned_pastoral_village.jpg]]
   - *Storm Sea Arches & Swallowed-Island Spires*: ![[ref_07_coastal_sea_arches.jpg]] ![[ref_08_wither_storm_spires.jpg]]
   - *Dungeon Stone Approach & Quarry/Catacomb Interior*: ![[ref_11_boletaria_stone_ruins.jpg]] ![[ref_12_stormveil_approach_gate.jpg]] ![[ref_10_subterranean_quarry_cavern.jpg]]
-  - *(Macro Island Layout Sketch pending user attachment.)*
+
+## Locked Macro Compass & Crescent Loop Geography (Ref: `ref_00_wakeshore_macro_map.jpg`)
+- **Central Storm Bay**: Open stormy cove studded with sea stacks, sunken rocks, and a lonely ruined sea-tower — creating a dramatic **Detik-0 cross-bay vista** so every major landmark is visible on the horizon without any world map.
+- **Southeast / Bottom-Right — Awakening Islet (Zone A)**: Regular natural rocky/green outer island (**NOT** the C-shape from the raw map sketch). Houses the indoor Awakening Shrine, `starter_stick`, basic controls onboarding, and **Bridge 1** (rickety wooden-rope suspension bridge) crossing North onto the Main Island's Eastern Arm.
+- **East → Northeast Arm — Untamed Forest & Stone Gateway (Zone B Entry)**: Winding sandy footpath climbs northwest through neglected dark woods, bounded by coastal mountain cliffs on the right and forest/bay cliffs on the left, passing through the **weathered Stone Gateway** wall at the northeast saddle.
+- **Far North Apex — Triangle Crossroads & Sealed Great Bridge (Zone D Goal)**: The sandy road forms a distinct **triangular loop around a wooded northern knoll**; its northern point launches the **sturdy British-style stone Great Bridge** straight North into the roaring [[Wither Storm]] (initially sealed by Doctor-Doom-style ghostly translucent emerald chains — planting the Chapter 1 goal early as the player passes by!).
+- **Central-West Arm — Abandoned Pastoral Settlement, Hidden Church & Old Shepherd (Zone B Hub)**: Heading southwest down the western sandy road (flanked by western mountain ridges & dense inner woods) leads to the **abandoned pastoral village** (3–4 enterable collapsed thatched houses, 1 barn, well, carts, 2–3 garden/pasture plots, Shrine #2, `Rusted Broadsword`), an **off-path hidden church** (`Ancient Steel Sword` + Wraith ambush), and **[[The Island Keeper]]'s lone intact house** positioned on the **left/west side of the main road** with its generous natural garden and secret underground basement (`Wither Lantern`).
+- **Southwest / Bottom-Left Massif — Hilltop Abbey & Subterranean Catacombs/Quarry (Zone C)**: Continuing south-southwest into the rugged bottom-left wooded mountain headland leads up to the **Hilltop Abbey stone gatehouse** → top-to-bottom descent into the Catacombs/Quarry (`Fireball`, wall darts, Sanctum Key, 4-God Symbol Lock) → **Shrine #3** → **Emerald Boss Fog Wall** → **[[Shard Golem]]** dome → **Souls-style One-Way Shortcut Door** exiting back near the **Central-West Village / Old Shepherd's House** for a direct return to the Old Shepherd and north back up to the **Great Bridge**!
 
 ## Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)
 
