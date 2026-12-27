@@ -20,12 +20,13 @@ Soulslike combat enhancement layered on top of comfortable third-person RPG expl
   - **Full Bar (`100%` — Peak Acuity · Unbroken, `10s` drain — PURE Mini-Stagger, ZERO Riposte)**:
     1. **Pure Mini-Stagger Every Attack**: Every landed strike mini-staggers normal enemies (`28` ticks, upright recoil) and briefly interrupts/recoils bosses like [[Shard Golem]] (`12` ticks, breaking non-airborne windups) — **NEVER opens enemies or bosses to Riposte**.
     2. **Uninterruptible Attack Hyper-Armor**: If hit mid-attack during Peak Acuity, the player takes HP damage and Acuity wipes to `0%`, **but the active attack and combo buffer are NOT canceled** (zero hit-flinch).
-- **Arcane Pool & 5 Spell Archetypes (`scripts/weapons/spell_system.gd`, `scripts/entities/conjured_wisp.gd`)**: Governed by [[Core Stats|Arcane]] (slow passive regen + **Arcane Draught** refill). Spells are learned diegetically from **missions, purchased/studied spell books, or direct NPC trainers** (distinct from [[Withershards]]). Cast via `1` / `D-Pad Up` (or `R2`/`Q` while wielding a Magic 1H Wand or Magic 2H Staff); cycle spells via `5` / `T` or holding `D-Pad Up`:
-  1. **Projectile (`PROJ` — Wither Bolt, `20` Arc)**: Traveling luminous Withershard orb homing along aim/lock-on.
-  2. **Area (`AREA` — Crater Nova, `30` Arc)**: Expanding `5.2m` radial shockwave dealing heavy AoE & poise break.
-  3. **Cast / Hitscan (`CAST` — Soul Lance, `24` Arc)**: Instant `22m` piercing arcane light beam along camera/lock-on ray (occluded only by solid walls).
-  4. **Conjure / Spawn (`CONJ` — Wither Wisp, `34` Arc)**: Summons an orbiting autonomous familiar (`20s`) that tracks nearby enemies and fires violet bolts every `1.1s`.
-  5. **Buff / Self (`BUFF` — Aegis of Ash, `28` Arc)**: `15s` self-buff aura granting `+25%` physical & spell damage, `-25%` damage taken, and `+40` Poise & Guard Stability.
+- **Arcane Pool & Spell Archetypes (`scripts/weapons/spell_system.gd`, `scripts/entities/conjured_wisp.gd`)**: Governed by [[Core Stats|Arcane]] (slow passive regen + **Arcane Draught** refill). Spells are learned diegetically from **missions, purchased/studied spell books, or direct NPC trainers** (distinct from [[Withershards]]). Cast via `1` / `D-Pad Up` (or `R2`/`Q` while wielding a Magic 1H Wand or Magic 2H Staff); cycle spells via `5` / `T` or holding `D-Pad Up`:
+  1. **Utility Illumination (`Conjure Light`)**: Learned on [[Wakeshore]] via [[The Island Keeper]]'s Spell Book (read → practice cast); summons a hovering light orb essential for pitch-dark dungeons.
+  2. **Projectile (`PROJ` — Wither Bolt, `20` Arc; `Fireball` found in [[Wakeshore]] dungeon)**: Traveling luminous/fiery orb homing along aim/lock-on.
+  3. **Area / Decay Aura (`AREA` — Crater Nova, `30` Arc; `Wither Lantern` Easter Egg in [[The Island Keeper]]'s underground basement)**: Radial burst (`Crater Nova`) or sustained spectral lantern aura inflicting continuous AoE decay DPS (`Wither Lantern`).
+  4. **Cast / Hitscan (`CAST` — Soul Lance, `24` Arc)**: Instant `22m` piercing arcane light beam along camera/lock-on ray (occluded only by solid walls).
+  5. **Conjure / Spawn (`CONJ` — Wither Wisp, `34` Arc)**: Summons an orbiting autonomous familiar (`20s`) that tracks nearby enemies and fires violet bolts every `1.1s`.
+  6. **Buff / Self (`BUFF` — Aegis of Ash, `28` Arc)**: `15s` self-buff aura granting `+25%` physical & spell damage, `-25%` damage taken, and `+40` Poise & Guard Stability.
 - **Weapon Arsenal (12 Classes Across 4 Grips), Universal Animation Library 2 (`ual2_standard.res`), Pill Hitboxes & Movesets**:
   - **Unique Per-Weapon Combo Chains & Post-Loop Recovery Cooldown**:
     - Every weapon class has its own distinct combo chain length and Mixamo/UAL2 sequence (`Player.get_weapon_combo_length`):
