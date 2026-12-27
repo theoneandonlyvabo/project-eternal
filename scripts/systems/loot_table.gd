@@ -2,8 +2,9 @@ extends RefCounted
 class_name LootTable
 
 # Dedicated per-mob, per-enemy, per-boss, and per-NPC randomized loot tables.
-# Every creature and person in Witherfeld rolls its own pool on death and spawns
-# physical LootDrop pickups scattered onto the ground around the corpse.
+# Every slain creature or person rolls its own loot pool on death and attaches
+# ONE single corpse loot container (LootDrop in corpse mode) onto the fallen body,
+# which opens LootPopupUI on [E / Y] so the player can inspect and loot items individually or Take All.
 
 const LootDropScript := preload("res://scripts/world/loot_drop.gd")
 
@@ -144,6 +145,18 @@ static func resolve_npc_pool_id(npc: Node) -> String:
 	return "npc_ambient"
 
 
+static func resolve_entity_display_name(entity: Node, fallback_pool: String) -> String:
+	if entity != null:
+		for prop in ["entity_name", "boss_name", "npc_name"]:
+			if prop in entity:
+				var val := str(entity.get(prop)).strip_edges()
+				if not val.is_empty():
+					return val
+		if not str(entity.name).is_empty():
+			return str(entity.name).replace("_", " ")
+	return fallback_pool.replace("npc_", "").replace("boss_", "").replace("_", " ").capitalize()
+
+
 static func roll_pool(pool_id: String, killer_inventory: InventorySystem = null) -> Array[Dictionary]:
 	var rng := _get_rng()
 	var table: Array = POOLS.get(pool_id, [])
@@ -165,9 +178,25 @@ static func roll_pool(pool_id: String, killer_inventory: InventorySystem = null)
 			var def: Dictionary = InventorySystem.ITEM_DB.get(iid, {})
 			if str(def.get("category", "")) == "gear" and killer_inventory != null and killer_inventory.gear_items.has(iid):
 				var fallback_coins := maxi(15, int(roundf(float(def.get("value", 60)) * 0.55)))
-				results.append({"item_id": "", "amount": 1, "coins": fallback_coins, "shards": 0})
+				results.append({
+					"item_id": "",
+					"name": "Coin Pouch",
+					"amount": 1,
+					"coins": fallback_coins,
+					"shards": 0,
+					"color": Color(0.98, 0.84, 0.34),
+					"auto_equip": false,
+				})
 			else:
-				results.append({"item_id": iid, "amount": qty, "coins": 0, "shards": 0})
+				results.append({
+					"item_id": iid,
+					"name": str(def.get("name", iid.capitalize())),
+					"amount": qty,
+					"coins": 0,
+					"shards": 0,
+					"color": def.get("color", Color(0.88, 0.84, 0.72)),
+					"auto_equip": false,
+				})
 		else:
 			var c_min := int(entry.get("coins_min", 0))
 			var c_max := maxi(c_min, int(entry.get("coins_max", c_min)))
@@ -176,44 +205,42 @@ static func roll_pool(pool_id: String, killer_inventory: InventorySystem = null)
 			var c_amt := rng.randi_range(c_min, c_max) if c_max > 0 else 0
 			var s_amt := rng.randi_range(s_min, s_max) if s_max > 0 else 0
 			if c_amt > 0 or s_amt > 0:
-				results.append({"item_id": "", "amount": 1, "coins": c_amt, "shards": s_amt})
+				results.append({
+					"item_id": "",
+					"name": "Coins" if c_amt > 0 else "Withershards",
+					"amount": 1,
+					"coins": c_amt,
+					"shards": s_amt,
+					"color": Color(0.98, 0.84, 0.34) if c_amt > 0 else Color(0.46, 0.96, 0.74),
+					"auto_equip": false,
+				})
 
 	# Special anti-softlock canon drop: killing The Island Keeper before learning Conjure Light drops his spell tome!
 	if pool_id == "npc_island_keeper" and killer_inventory != null and not killer_inventory.has_spell("conjure_light"):
-		results.append({"item_id": "tome_conjure_light", "amount": 1, "coins": 0, "shards": 0})
+		var tdef: Dictionary = InventorySystem.ITEM_DB.get("tome_conjure_light", {})
+		results.append({
+			"item_id": "tome_conjure_light",
+			"name": str(tdef.get("name", "Scroll of Conjure Light")),
+			"amount": 1,
+			"coins": 0,
+			"shards": 0,
+			"color": tdef.get("color", Color(0.56, 1.0, 0.78)),
+			"auto_equip": false,
+		})
 
-	# Guarantee every slain mob/person drops at least one reward even if custom pool had all low chances
+	# Guarantee every slain mob/person drops at least one reward
 	if results.is_empty():
-		results.append({"item_id": "wither_essence", "amount": 1, "coins": 0, "shards": 0})
+		var edef: Dictionary = InventorySystem.ITEM_DB.get("wither_essence", {})
+		results.append({
+			"item_id": "wither_essence",
+			"name": str(edef.get("name", "Wither Essence")),
+			"amount": 1,
+			"coins": 0,
+			"shards": 0,
+			"color": edef.get("color", Color(0.42, 0.96, 0.72)),
+			"auto_equip": false,
+		})
 	return results
-
-
-static func _visual_kind_for_item(item_id: String, def: Dictionary, is_coin: bool) -> String:
-	if is_coin:
-		return "coin"
-	var id_low := item_id.to_lower()
-	if id_low.contains("meat") or id_low.contains("ration"):
-		return "meat"
-	if id_low.contains("leather"):
-		return "leather"
-	if id_low.contains("shroud") or id_low.contains("cloth"):
-		return "cloth"
-	if id_low.contains("essence") or id_low.contains("remnant") or id_low.contains("shard") or id_low.contains("dust"):
-		return "essence"
-	if id_low.contains("bone"):
-		return "bone"
-	if id_low.contains("iron") or id_low.contains("ingot") or id_low.contains("plate") or id_low.contains("stone") or id_low.contains("locket"):
-		return "iron"
-	if id_low.contains("pouch") or id_low.contains("coin"):
-		return "coin"
-	if id_low.contains("tome") or id_low.contains("scroll"):
-		return "scroll"
-	var cat := str(def.get("category", ""))
-	if cat == "gear":
-		return "gear"
-	if str(def.get("slot", "")) == "consumable":
-		return "consumable"
-	return "material"
 
 
 static func _ground_point(world_3d: World3D, target_xz: Vector3, fallback_y: float) -> Vector3:
@@ -233,61 +260,60 @@ static func _ground_point(world_3d: World3D, target_xz: Vector3, fallback_y: flo
 	return Vector3(target_xz.x, fallback_y, target_xz.z)
 
 
-static func spawn_drops_for(pool_id: String, origin: Vector3, parent: Node, killer: Node = null) -> Array[Node3D]:
-	var spawned: Array[Node3D] = []
+static func spawn_corpse_loot_for(pool_id: String, source_body: Node3D, parent: Node, killer: Node = null, display_name: String = "") -> Node3D:
 	if parent == null:
-		return spawned
+		return null
 
 	var killer_inv: InventorySystem = null
 	if killer != null and is_instance_valid(killer) and "inventory" in killer:
 		killer_inv = killer.get("inventory") as InventorySystem
 
 	var rolled := roll_pool(pool_id, killer_inv)
-	var rng := _get_rng()
-	var base_angle := rng.randf_range(0.0, TAU)
-	var count := rolled.size()
+	var corpse_title := display_name if not display_name.is_empty() else resolve_entity_display_name(source_body, pool_id)
+	var origin := source_body.global_position if (source_body != null and is_instance_valid(source_body)) else Vector3.ZERO
+
 	var world_3d: World3D = null
 	if parent is Node3D:
 		world_3d = (parent as Node3D).get_world_3d()
-	elif killer is Node3D:
-		world_3d = (killer as Node3D).get_world_3d()
+	elif source_body != null and is_instance_valid(source_body):
+		world_3d = source_body.get_world_3d()
+	var grounded := _ground_point(world_3d, origin, origin.y)
 
-	var is_boss_drop := (pool_id == "boss_shard_golem")
-	var spread_min := 1.45 if is_boss_drop else 0.72
-	var spread_max := 2.60 if is_boss_drop else 1.42
+	var container := Node3D.new()
+	container.set_script(LootDropScript)
+	container.name = "CorpseLoot_%s" % corpse_title.replace(" ", "_").replace("(", "").replace(")", "")
+	parent.add_child(container)
+	container.global_position = grounded
+	var range_m := 4.4 if pool_id == "boss_shard_golem" else 3.2
+	container.call("setup_corpse_loot", corpse_title, rolled, source_body, pool_id, range_m)
+	return container
 
-	for i in range(count):
-		var entry: Dictionary = rolled[i]
-		var iid := str(entry.get("item_id", ""))
-		var amt := int(entry.get("amount", 1))
-		var coins_amt := int(entry.get("coins", 0))
-		var shards_amt := int(entry.get("shards", 0))
-		var def: Dictionary = InventorySystem.ITEM_DB.get(iid, {}) if not iid.is_empty() else {}
 
-		var drop := Node3D.new()
-		drop.set_script(LootDropScript)
-		drop.name = "LootDrop_%s_%d" % [iid if not iid.is_empty() else "coins", i]
-		drop.set("item_id", iid)
-		drop.set("item_name", str(def.get("name", iid.capitalize())) if not def.is_empty() else ("Coin Pouch" if coins_amt > 0 else "Withershard"))
-		drop.set("amount", amt)
-		drop.set("grant_coins", coins_amt)
-		drop.set("grant_withershards", shards_amt)
-		drop.set("auto_equip_gear", false)
+static func spawn_drops_for(pool_id: String, origin: Vector3, parent: Node, killer: Node = null, source_body: Node3D = null, display_name: String = "") -> Array[Node3D]:
+	# Spawns 1 single corpse loot container anchored on the slain body (holding all rolled loot for popup inspection).
+	var spawned: Array[Node3D] = []
+	if parent == null:
+		return spawned
+	if source_body != null and is_instance_valid(source_body):
+		var c := spawn_corpse_loot_for(pool_id, source_body, parent, killer, display_name)
+		if c != null:
+			spawned.append(c)
+		return spawned
 
-		var is_coin_only := iid.is_empty() and coins_amt > 0
-		var vkind := _visual_kind_for_item(iid, def, is_coin_only)
-		drop.set("drop_visual_kind", vkind)
-		var col: Color = def.get("color", Color(0.98, 0.82, 0.30) if is_coin_only else Color(0.42, 0.96, 0.72))
-		drop.set("glow_color", col)
+	var killer_inv: InventorySystem = null
+	if killer != null and is_instance_valid(killer) and "inventory" in killer:
+		killer_inv = killer.get("inventory") as InventorySystem
+	var rolled := roll_pool(pool_id, killer_inv)
+	var corpse_title := display_name if not display_name.is_empty() else resolve_entity_display_name(null, pool_id)
+	var world_3d: World3D = (parent as Node3D).get_world_3d() if parent is Node3D else null
+	var grounded := _ground_point(world_3d, origin, origin.y)
 
-		var ang := base_angle + (TAU / float(maxi(1, count))) * float(i) + rng.randf_range(-0.28, 0.28)
-		var dist := rng.randf_range(spread_min, spread_max)
-		var target_xz := origin + Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
-		var land_pos := _ground_point(world_3d, target_xz, origin.y)
-		var launch_pos := origin + Vector3(0.0, 0.95 if not is_boss_drop else 1.85, 0.0)
-
-		parent.add_child(drop)
-		drop.call("setup_arc", launch_pos, land_pos, rng.randf_range(0.62, 0.95), rng.randi_range(10, 14))
-		spawned.append(drop)
-
+	var container := Node3D.new()
+	container.set_script(LootDropScript)
+	container.name = "CorpseLoot_%s" % corpse_title.replace(" ", "_")
+	parent.add_child(container)
+	container.global_position = grounded
+	var range_m := 4.4 if pool_id == "boss_shard_golem" else 3.2
+	container.call("setup_corpse_loot", corpse_title, rolled, null, pool_id, range_m)
+	spawned.append(container)
 	return spawned

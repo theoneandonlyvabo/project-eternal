@@ -787,7 +787,7 @@ func _die(killer: Node3D) -> void:
 
 	var drop_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	var pool_id := LootTableScript.resolve_npc_pool_id(self)
-	LootTableScript.spawn_drops_for(pool_id, global_position, drop_parent, killer_actor)
+	LootTableScript.spawn_corpse_loot_for(pool_id, self, drop_parent, killer_actor, npc_name)
 	HitboxDebug.log("COMBAT", "NPC %s slain (pool=%s)" % [npc_name, pool_id])
 
 	# Special Withershard projection emerald dissolve puff if The Island Keeper is slain

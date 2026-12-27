@@ -12,6 +12,7 @@ const SoulShrineUIScript := preload("res://scripts/ui/soul_shrine_ui.gd")
 const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
 const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
 const PauseMenuUIScript := preload("res://scripts/ui/pause_menu_ui.gd")
+const LootPopupUIScript := preload("res://scripts/ui/loot_popup_ui.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -170,6 +171,7 @@ var _in_inventory: bool = false
 var _in_pause_menu: bool = false
 var _in_shrine_menu: bool = false
 var _in_service_menu: bool = false
+var _in_loot_menu: bool = false
 var factions: FactionSystem = null
 var quests: QuestSystem = null
 var _pause_ui: CanvasLayer = null
@@ -189,6 +191,7 @@ const SHRINE_STAND_TICKS: int = 28
 var _shrine_ui: CanvasLayer = null
 var _blacksmith_ui: CanvasLayer = null
 var _shop_ui: CanvasLayer = null
+var _loot_ui: CanvasLayer = null
 var _arcane_buff_ticks: int = 0
 var _dpad_up_hold_ticks: int = 0
 var _dpad_up_cycled: bool = false
@@ -221,7 +224,7 @@ var _action_lock_ticks: int = 0
 var _upper_action_ticks: int = 0
 var _upper_is_punch: bool = false
 var _upper_is_combo_finisher: bool = false
-var _upper_loop_cooldown_ticks: int = 11
+var _upper_loop_cooldown_ticks: int = 4
 var _upper_move_mult: float = 0.68
 var _hit_stop_ticks: int = 0
 var _parry_active_ticks: int = 0
@@ -269,7 +272,7 @@ var _attack_acuity_gain: float = 5.5
 var _attack_lunge_speed: float = 0.0
 var _attack_is_heavy: bool = false
 var _attack_is_combo_finisher: bool = false
-var _attack_loop_cooldown_ticks: int = 12
+var _attack_loop_cooldown_ticks: int = 5
 var _attack_hand_mode: String = "main" # "main" | "off" | "both"
 var _attack_trail_started: bool = false
 var _attack_hit_targets: Array[int] = []
@@ -403,6 +406,11 @@ func _ready() -> void:
 	_pause_ui.pause_resumed.connect(_on_pause_menu_closed)
 	_pause_ui.open_inventory_requested.connect(_on_pause_open_inventory_requested)
 	_pause_ui.respawn_at_shrine_requested.connect(_on_pause_respawn_requested)
+
+	_loot_ui = LootPopupUIScript.new()
+	_loot_ui.name = "LootPopupUI"
+	add_child(_loot_ui)
+	_loot_ui.loot_closed.connect(_on_loot_popup_closed)
 
 	# Spawn starter equipped weapon & armor visuals since Inventory._ready ran before signal hookup
 	if inventory:
@@ -635,10 +643,12 @@ func _set_using_gamepad(flag: bool) -> void:
 		_shop_ui.set_input_mode(_using_gamepad)
 	if _pause_ui and _pause_ui.has_method("set_input_mode"):
 		_pause_ui.set_input_mode(_using_gamepad)
+	if _loot_ui and _loot_ui.has_method("set_input_mode"):
+		_loot_ui.set_input_mode(_using_gamepad)
 
 
 func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dictionary) -> void:
-	if _in_dialogue or _in_inventory or _in_pause_menu or _is_dead or dialogue_ui == null:
+	if _in_dialogue or _in_inventory or _in_pause_menu or _in_loot_menu or _is_dead or dialogue_ui == null:
 		return
 	if quests != null:
 		quests.on_npc_talked(npc_name)
@@ -711,7 +721,7 @@ func _on_dialogue_closed() -> void:
 
 
 func _open_inventory_menu(initial_tab: String = "") -> void:
-	if _in_inventory or _in_pause_menu or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or inventory_ui == null or inventory == null:
+	if _in_inventory or _in_pause_menu or _in_dialogue or _in_shrine_menu or _in_service_menu or _in_loot_menu or _is_dead or inventory_ui == null or inventory == null:
 		return
 	_in_inventory = true
 	_clear_combat_states()
@@ -726,7 +736,7 @@ func _open_inventory_menu(initial_tab: String = "") -> void:
 
 
 func _open_pause_menu() -> void:
-	if _in_pause_menu or _in_inventory or _in_dialogue or _in_shrine_menu or _in_service_menu or _is_dead or _pause_ui == null:
+	if _in_pause_menu or _in_inventory or _in_dialogue or _in_shrine_menu or _in_service_menu or _in_loot_menu or _is_dead or _pause_ui == null:
 		return
 	_in_pause_menu = true
 	_clear_combat_states()
@@ -780,7 +790,7 @@ func _on_inventory_closed() -> void:
 
 
 func open_blacksmith_menu(_npc: Node3D = null) -> void:
-	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _is_dead or _blacksmith_ui == null or inventory == null:
+	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _in_loot_menu or _is_dead or _blacksmith_ui == null or inventory == null:
 		return
 	_in_service_menu = true
 	_clear_combat_states()
@@ -795,7 +805,7 @@ func open_blacksmith_menu(_npc: Node3D = null) -> void:
 
 
 func open_shop_menu(_npc: Node3D = null) -> void:
-	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _is_dead or _shop_ui == null or inventory == null:
+	if _in_service_menu or _in_shrine_menu or _in_inventory or _in_dialogue or _in_loot_menu or _is_dead or _shop_ui == null or inventory == null:
 		return
 	_in_service_menu = true
 	_clear_combat_states()
@@ -816,6 +826,41 @@ func _on_service_menu_closed() -> void:
 	_in_service_menu = false
 	_dialogue_exit_cooldown_ticks = 5
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func open_loot_popup(corpse: Node3D) -> void:
+	if _in_loot_menu or _in_service_menu or _in_shrine_menu or _in_inventory or _in_pause_menu or _in_dialogue or _is_dead or _loot_ui == null or inventory == null:
+		return
+	if corpse == null or not is_instance_valid(corpse):
+		return
+	if corpse.has_method("is_empty") and bool(corpse.is_empty()):
+		return
+	_in_loot_menu = true
+	_clear_combat_states()
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_loot_ui.open_loot(corpse, self, inventory, _using_gamepad)
+	if screen_stack and _loot_ui.root_control:
+		screen_stack.push_screen("loot_popup", _loot_ui.root_control, _loot_ui.get_default_focus_control())
+
+
+func _on_loot_popup_closed() -> void:
+	if screen_stack:
+		screen_stack.pop_screen("loot_popup")
+	_in_loot_menu = false
+	_dialogue_exit_cooldown_ticks = 5
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func is_in_loot_menu() -> bool:
+	return _in_loot_menu
+
+
+func get_loot_ui() -> CanvasLayer:
+	return _loot_ui
 
 
 func _on_shrine_inventory_requested() -> void:
@@ -922,20 +967,20 @@ func _latch_dodge_release() -> void:
 func _buffer_attack(atk_type: String) -> void:
 	if _dialogue_exit_cooldown_ticks > 0:
 		return
-	# Strict commitment guard: ignore accidental double-tap during the first 30% of an active sword swing,
-	# while ALWAYS latching deliberate presses during the remaining 70%, hit-stop, rolls, blocks, or locks!
+	# Strict commitment guard: ignore accidental double-tap during the first 15% of an active sword swing,
+	# while ALWAYS latching deliberate presses during the remaining 85%, hit-stop, rolls, blocks, or locks!
 	if _attack_tick >= 0:
-		var buffer_start := int(float(_attack_total_ticks) * 0.30)
+		var buffer_start := int(float(_attack_total_ticks) * 0.15)
 		if _attack_tick < buffer_start:
 			return
-	elif _upper_action_ticks > 0 and _upper_is_punch and _upper_action_ticks > 10:
+	elif _upper_action_ticks > 0 and _upper_is_punch and _upper_action_ticks > 12:
 		return
 	_buffered_attack_type = atk_type
 	_buffered_attack_ticks = 14
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_dead or _in_dialogue or _in_inventory or _in_pause_menu or _in_shrine_menu or _in_service_menu or HitboxDebug.is_typing_command():
+	if _is_dead or _in_dialogue or _in_inventory or _in_pause_menu or _in_shrine_menu or _in_service_menu or _in_loot_menu or HitboxDebug.is_typing_command():
 		return
 
 	if event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START:
@@ -1048,7 +1093,7 @@ func _physics_process(delta: float) -> void:
 		_step_soul_shrine_rest(delta)
 		return
 
-	if _in_inventory or _in_pause_menu or _in_service_menu or HitboxDebug.is_typing_command():
+	if _in_inventory or _in_pause_menu or _in_service_menu or _in_loot_menu or HitboxDebug.is_typing_command():
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -1999,6 +2044,74 @@ func grant_currency(shards: int, coins_amount: int, banner_text: String = "") ->
 		banner_requested.emit(banner_text, Color(0.46, 0.94, 0.78), 64)
 
 
+func grant_loot_entry(entry: Dictionary, emit_banner: bool = true) -> String:
+	if inventory == null:
+		return ""
+	var iid := str(entry.get("item_id", ""))
+	var amt := maxi(1, int(entry.get("amount", 1)))
+	var coins_amt := int(entry.get("coins", 0))
+	var shards_amt := int(entry.get("shards", 0))
+	var auto_eq := bool(entry.get("auto_equip", false))
+
+	if not iid.is_empty():
+		var def := inventory.get_item_def(iid)
+		if def.is_empty():
+			return ""
+		var eff: Dictionary = def.get("effect", {})
+		if eff.has("learn_spell"):
+			var sid := str(eff["learn_spell"])
+			inventory.learn_spell(sid, true)
+			var sp_label := "SPELL: " + sid.replace("_", " ").to_upper()
+			if emit_banner:
+				banner_requested.emit("SPELL LEARNED: " + sid.replace("_", " ").to_upper(), Color(0.86, 0.98, 0.72), 96)
+			return sp_label
+		var added := false
+		if str(def.get("category", "")) == "gear":
+			added = inventory.add_gear(iid, auto_eq)
+		else:
+			added = inventory.add_world_item(iid, amt)
+		if added:
+			var label := str(def.get("name", iid)).to_upper() + (" ×%d" % amt if amt > 1 else "")
+			if emit_banner:
+				banner_requested.emit("LOOTED: " + label, def.get("color", Color(0.92, 0.86, 0.64)), 56)
+			return label
+		return ""
+
+	var parts: Array[String] = []
+	if shards_amt > 0:
+		inventory.add_withershards(shards_amt)
+		parts.append("+%d SHARDS" % shards_amt)
+	if coins_amt > 0:
+		inventory.add_coins(coins_amt)
+		parts.append("+%d COINS" % coins_amt)
+	var cur_label := " · ".join(parts)
+	if emit_banner and not cur_label.is_empty():
+		banner_requested.emit("LOOTED: " + cur_label, Color(0.98, 0.84, 0.36), 56)
+	return cur_label
+
+
+func grant_loot_batch(entries: Array[Dictionary]) -> void:
+	var labels: Array[String] = []
+	var learned_spell_msg := ""
+	for entry in entries:
+		var lbl := grant_loot_entry(entry, false)
+		if lbl.begins_with("SPELL: "):
+			learned_spell_msg = lbl
+		elif not lbl.is_empty():
+			labels.append(lbl)
+	if not learned_spell_msg.is_empty():
+		banner_requested.emit("SPELL LEARNED: " + learned_spell_msg.trim_prefix("SPELL: "), Color(0.86, 0.98, 0.72), 96)
+		return
+	if labels.is_empty():
+		return
+	var summary := ""
+	if labels.size() <= 3:
+		summary = " · ".join(labels)
+	else:
+		summary = "%s · %s +%d MORE" % [labels[0], labels[1], labels.size() - 2]
+	banner_requested.emit("LOOTED: " + summary, Color(0.94, 0.86, 0.56), 68)
+
+
 func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	if _in_shrine_menu or _is_dead:
 		return
@@ -2164,6 +2277,8 @@ func _begin_death_sequence() -> void:
 			_blacksmith_ui.close_menu()
 		if _shop_ui and _shop_ui.is_open:
 			_shop_ui.close_menu()
+	if _in_loot_menu and _loot_ui and _loot_ui.is_open:
+		_loot_ui.close_menu()
 	_is_sitting_at_shrine = false
 	_arcane_buff_ticks = 0
 	_clear_combat_states()
@@ -3084,89 +3199,89 @@ func _trigger_main_hand_normal() -> bool:
 	if drawn_sword and (grip == "1h" or grip == "1h_magic"):
 		spend_stamina(stamina_1h_light_cost)
 		var chaining_1h := _combo_window_ticks > 0
-		# A1. Stick / Club (starter_stick): Crude 2-Hit Chain (Downward Whack -> Wild Backhand) + 12t loop cooldown!
+		# A1. Stick / Club (starter_stick): Crude 2-Hit Chain (Downward Whack -> Wild Backhand) + 5t loop cooldown!
 		if active_wid == "starter_stick":
 			_combo_step = ((_combo_step % 2) + 1) if chaining_1h else 1
-			var spd_st := 0.96 * wt_speed
+			var spd_st := 1.00 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 25, 6, 13, 15, 20, base_dmg * dmg_mult, 2.0, 2.8, spd_st, false, "main", false, 12)
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 20, 5, 11, 12, 16, base_dmg * dmg_mult, 2.0, 2.8, spd_st, false, "main", false, 5)
 			else:
-				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 27, 7, 14, 18, 23, base_dmg * 1.18 * dmg_mult, 2.4, 3.3, spd_st, true, "main", true, 12)
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 21, 6, 12, 14, 17, base_dmg * 1.18 * dmg_mult, 2.4, 3.3, spd_st, true, "main", true, 5)
 			return true
-		# A2. Dagger (iron_dagger): Rapid 5-Hit Assassin Chain + 10t loop cooldown!
+		# A2. Dagger (iron_dagger): Rapid 5-Hit Assassin Chain + 4t loop cooldown!
 		if active_wid == "iron_dagger":
 			_combo_step = ((_combo_step % 5) + 1) if chaining_1h else 1
-			var spd := 1.16 * wt_speed
+			var spd := 1.18 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 22, 5, 11, 13, 17, base_dmg * dmg_mult, 2.0, 3.0, spd, false, "main", false, 10)
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 18, 4, 10, 11, 14, base_dmg * dmg_mult, 2.0, 3.0, spd, false, "main", false, 4)
 			elif _combo_step == 2:
-				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 23, 6, 12, 15, 19, base_dmg * 1.06 * dmg_mult, 2.1, 3.2, spd, false, "main", false, 10)
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 19, 5, 10, 12, 15, base_dmg * 1.06 * dmg_mult, 2.1, 3.2, spd, false, "main", false, 4)
 			elif _combo_step == 3:
 				var c3: StringName = &"ComboLib/MixamoUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoUppercut")) else &"UAL2/Sword_Regular_C"
-				_start_weapon_attack(c3, 25, 7, 14, 17, 21, base_dmg * 1.14 * dmg_mult, 2.3, 3.5, spd * 1.02, false, "main", false, 10)
+				_start_weapon_attack(c3, 21, 6, 12, 14, 17, base_dmg * 1.14 * dmg_mult, 2.3, 3.5, spd * 1.02, false, "main", false, 4)
 			elif _combo_step == 4:
-				_start_weapon_attack(&"UAL2/Sword_Dash", 27, 6, 13, 19, 23, base_dmg * 1.22 * dmg_mult, 2.5, 4.5, spd * 1.04, false, "main", false, 10)
+				_start_weapon_attack(&"UAL2/Sword_Dash", 22, 5, 11, 14, 18, base_dmg * 1.22 * dmg_mult, 2.5, 4.5, spd * 1.04, false, "main", false, 4)
 			else:
 				var c5: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Regular_C"
-				_start_weapon_attack(c5, 24, 5, 11, 15, 19, base_dmg * 1.40 * dmg_mult, 2.9, 5.0, spd * 1.06, true, "main", true, 10)
+				_start_weapon_attack(c5, 19, 4, 10, 12, 15, base_dmg * 1.40 * dmg_mult, 2.9, 5.0, spd * 1.06, true, "main", true, 4)
 			return true
-		# A3. Rapier (needle_rapier): 5-Hit Fencer Thrust Chain + 11t loop cooldown!
+		# A3. Rapier (needle_rapier): 5-Hit Fencer Thrust Chain + 4t loop cooldown!
 		if active_wid == "needle_rapier":
 			_combo_step = ((_combo_step % 5) + 1) if chaining_1h else 1
-			var spd := 1.08 * wt_speed
-			if _combo_step == 1:
-				var r1: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Dash"
-				_start_weapon_attack(r1, 24, 5, 11, 15, 19, base_dmg * dmg_mult, 2.2, 4.4, spd * 1.04, false, "main", false, 11)
-			elif _combo_step == 2:
-				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 25, 6, 13, 16, 20, base_dmg * 1.06 * dmg_mult, 2.2, 3.5, spd, false, "main", false, 11)
-			elif _combo_step == 3:
-				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 12, 15, 19, base_dmg * 1.12 * dmg_mult, 2.4, 3.8, spd, false, "main", false, 11)
-			elif _combo_step == 4:
-				var r4: StringName = &"ComboLib/MixamoCrossSlash" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoCrossSlash")) else &"UAL2/Sword_Regular_B_Full"
-				_start_weapon_attack(r4, 25, 6, 13, 16, 20, base_dmg * 1.20 * dmg_mult, 2.6, 4.0, spd * 1.02, false, "main", false, 11)
-			else:
-				_start_weapon_attack(&"UAL2/Sword_Dash", 28, 6, 14, 20, 24, base_dmg * 1.38 * dmg_mult, 3.0, 5.2, spd * 1.04, true, "main", true, 11)
-			return true
-		# A4. Magic 1H Wand (crater_wand): 3-Hit Arcane Baton Chain + 11t loop cooldown!
-		if active_wid == "crater_wand":
-			_combo_step = ((_combo_step % 3) + 1) if chaining_1h else 1
 			var spd := 1.10 * wt_speed
 			if _combo_step == 1:
-				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 24, 6, 13, 15, 19, base_dmg * dmg_mult, 2.0, 2.6, spd, false, "main", false, 11)
+				var r1: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Dash"
+				_start_weapon_attack(r1, 19, 4, 10, 12, 15, base_dmg * dmg_mult, 2.2, 4.4, spd * 1.04, false, "main", false, 4)
 			elif _combo_step == 2:
-				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 25, 6, 13, 16, 20, base_dmg * 1.08 * dmg_mult, 2.1, 2.8, spd, false, "main", false, 11)
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 20, 5, 11, 13, 16, base_dmg * 1.06 * dmg_mult, 2.2, 3.5, spd, false, "main", false, 4)
+			elif _combo_step == 3:
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 19, 5, 10, 12, 15, base_dmg * 1.12 * dmg_mult, 2.4, 3.8, spd, false, "main", false, 4)
+			elif _combo_step == 4:
+				var r4: StringName = &"ComboLib/MixamoCrossSlash" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoCrossSlash")) else &"UAL2/Sword_Regular_B_Full"
+				_start_weapon_attack(r4, 20, 5, 11, 13, 16, base_dmg * 1.20 * dmg_mult, 2.6, 4.0, spd * 1.02, false, "main", false, 4)
+			else:
+				_start_weapon_attack(&"UAL2/Sword_Dash", 22, 5, 12, 15, 18, base_dmg * 1.38 * dmg_mult, 3.0, 5.2, spd * 1.04, true, "main", true, 4)
+			return true
+		# A4. Magic 1H Wand (crater_wand): 3-Hit Arcane Baton Chain + 5t loop cooldown!
+		if active_wid == "crater_wand":
+			_combo_step = ((_combo_step % 3) + 1) if chaining_1h else 1
+			var spd := 1.12 * wt_speed
+			if _combo_step == 1:
+				_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 19, 5, 11, 12, 15, base_dmg * dmg_mult, 2.0, 2.6, spd, false, "main", false, 5)
+			elif _combo_step == 2:
+				_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 20, 5, 11, 13, 16, base_dmg * 1.08 * dmg_mult, 2.1, 2.8, spd, false, "main", false, 5)
 			else:
 				var w3: StringName = &"ComboLib/MixamoStab" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoStab")) else &"UAL2/Sword_Dash"
-				_start_weapon_attack(w3, 24, 5, 11, 15, 19, base_dmg * 1.18 * dmg_mult, 2.4, 3.4, spd, true, "main", true, 11)
+				_start_weapon_attack(w3, 19, 4, 10, 12, 15, base_dmg * 1.18 * dmg_mult, 2.4, 3.4, spd, true, "main", true, 5)
 			return true
-		# A5. Curved Falchion / Cavalry Saber: 4-Hit Swashbuckler Flow + 12t loop cooldown!
+		# A5. Curved Falchion / Cavalry Saber: 4-Hit Swashbuckler Flow + 5t loop cooldown!
 		_combo_step = ((_combo_step % 4) + 1) if chaining_1h else 1
-		var spd_sw := 1.00 * wt_speed
+		var spd_sw := 1.04 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 26, 6, 13, 15, 20, base_dmg * dmg_mult, 2.2, 3.4, spd_sw, false, "main", false, 12)
+			_start_weapon_attack(&"UAL2/Sword_Regular_A_Full", 21, 5, 11, 13, 16, base_dmg * dmg_mult, 2.2, 3.4, spd_sw, false, "main", false, 5)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 27, 7, 14, 17, 22, base_dmg * 1.08 * dmg_mult, 2.2, 3.6, spd_sw, false, "main", false, 12)
+			_start_weapon_attack(&"UAL2/Sword_Regular_B_Full", 22, 6, 12, 14, 17, base_dmg * 1.08 * dmg_mult, 2.2, 3.6, spd_sw, false, "main", false, 5)
 		elif _combo_step == 3:
 			var s3: StringName = &"ComboLib/MixamoCrossSlash" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoCrossSlash")) else &"UAL2/Sword_Regular_B_Full"
-			_start_weapon_attack(s3, 26, 6, 13, 17, 21, base_dmg * 1.18 * dmg_mult, 2.5, 4.0, spd_sw * 1.02, false, "main", false, 12)
+			_start_weapon_attack(s3, 21, 5, 11, 13, 17, base_dmg * 1.18 * dmg_mult, 2.5, 4.0, spd_sw * 1.02, false, "main", false, 5)
 		else:
-			_start_weapon_attack(&"UAL2/Sword_Regular_C", 35, 13, 23, 26, 31, base_dmg * 1.36 * dmg_mult, 3.0, 4.6, spd_sw * 1.04, true, "main", true, 12)
+			_start_weapon_attack(&"UAL2/Sword_Regular_C", 27, 10, 18, 21, 24, base_dmg * 1.36 * dmg_mult, 3.0, 4.6, spd_sw * 1.04, true, "main", true, 5)
 		return true
 
-	# B. Heavy 2H Weapons — Unique 3-Hit Chains per Archetype (Hammer / Greataxe / Heavy Sword) + 17-18t loop cooldown!
+	# B. Heavy 2H Weapons — Unique 3-Hit Chains per Archetype (Hammer / Greataxe / Heavy Sword) + 7-8t loop cooldown!
 	# B1. Hammer / Flanged War Mace (iron_mace): 3-Hit Crushing Chain (Side Bash -> Upward Skull-Crusher -> Ground Slam!)
 	if drawn_sword and active_wid == "iron_mace":
 		spend_stamina(stamina_colossal_light_cost)
 		var chaining_m := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 3) + 1) if chaining_m else 1
-		var spd_m := 1.10 * wt_speed
+		var spd_m := 1.14 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 44, 13, 23, 29, 35, base_dmg * dmg_mult, 3.2, 3.6, spd_m, false, "main", false, 17)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 34, 11, 19, 23, 28, base_dmg * dmg_mult, 3.2, 3.6, spd_m, false, "main", false, 7)
 		elif _combo_step == 2:
 			var m2: StringName = &"ComboLib/MixamoHeavyUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavyUppercut")) else &"UAL2/Sword_Heavy_B"
-			_start_weapon_attack(m2, 42, 11, 21, 28, 34, base_dmg * 1.18 * dmg_mult, 3.6, 4.0, spd_m * 0.98, false, "main", false, 17)
+			_start_weapon_attack(m2, 33, 9, 18, 22, 27, base_dmg * 1.18 * dmg_mult, 3.6, 4.0, spd_m * 1.00, false, "main", false, 7)
 		else:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 54, 16, 24, 37, 45, base_dmg * 1.48 * dmg_mult, 4.4, 4.5, spd_m * 1.02, true, "main", true, 17)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 40, 14, 21, 28, 34, base_dmg * 1.48 * dmg_mult, 4.4, 4.5, spd_m * 1.04, true, "main", true, 7)
 		return true
 
 	# B2. Bearded Greataxe (greataxe): 3-Hit Cleaving Chain (Felling Chop -> 360° Whirlwind Spin -> Executioner Cleave!)
@@ -3174,15 +3289,15 @@ func _trigger_main_hand_normal() -> bool:
 		spend_stamina(stamina_colossal_light_cost)
 		var chaining_a := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 3) + 1) if chaining_a else 1
-		var spd_a := 1.08 * wt_speed
+		var spd_a := 1.12 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 46, 13, 23, 30, 36, base_dmg * dmg_mult, 3.2, 3.8, spd_a, false, "main", false, 17)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 36, 11, 19, 24, 29, base_dmg * dmg_mult, 3.2, 3.8, spd_a, false, "main", false, 7)
 		elif _combo_step == 2:
 			var a2: StringName = &"ComboLib/MixamoHeavySpin" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavySpin")) else &"UAL2/Sword_Heavy_C"
-			_start_weapon_attack(a2, 46, 12, 22, 30, 38, base_dmg * 1.20 * dmg_mult, 3.7, 4.2, spd_a, false, "main", false, 17)
+			_start_weapon_attack(a2, 36, 10, 19, 24, 30, base_dmg * 1.20 * dmg_mult, 3.7, 4.2, spd_a, false, "main", false, 7)
 		else:
 			var a3: StringName = &"ComboLib/MixamoHeavyRelease" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavyRelease")) else &"UAL2/Sword_Heavy_Slam"
-			_start_weapon_attack(a3, 48, 12, 22, 32, 40, base_dmg * 1.50 * dmg_mult, 4.4, 4.6, spd_a * 1.02, true, "main", true, 17)
+			_start_weapon_attack(a3, 36, 10, 18, 24, 30, base_dmg * 1.50 * dmg_mult, 4.4, 4.6, spd_a * 1.04, true, "main", true, 7)
 		return true
 
 	# B3. Heavy / Colossal Sword (dragonslayer): 3-Hit Colossal Chain (R->L Sweep -> Heavy Reverse Heave -> Overhead Slab Slam!)
@@ -3191,134 +3306,134 @@ func _trigger_main_hand_normal() -> bool:
 		var chaining_gs := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 3) + 1) if chaining_gs else 1
 		var speed_scale := clampf(wt_speed / 0.68, 0.95, 1.22)
-		var t1 := int(roundf(50.0 / speed_scale))
-		var t2 := int(roundf(45.0 / speed_scale))
+		var t1 := int(roundf(38.0 / speed_scale))
+		var t2 := int(roundf(35.0 / speed_scale))
 		if _combo_step == 1:
-			var spd := 1.12 * wt_speed
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", t1, int(t1 * 0.30), int(t1 * 0.52), int(t1 * 0.66), int(t1 * 0.80), base_dmg * dmg_mult, 3.2, 3.8, spd, false, "main", false, 18)
+			var spd := 1.16 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", t1, int(t1 * 0.30), int(t1 * 0.52), int(t1 * 0.64), int(t1 * 0.78), base_dmg * dmg_mult, 3.2, 3.8, spd, false, "main", false, 8)
 		elif _combo_step == 2:
-			var spd := 1.10 * wt_speed
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", t2, int(t2 * 0.28), int(t2 * 0.54), int(t2 * 0.68), int(t2 * 0.82), base_dmg * 1.18 * dmg_mult, 3.6, 4.0, spd, false, "main", false, 18)
-		else:
 			var spd := 1.14 * wt_speed
-			_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 56, 16, 24, 38, 46, base_dmg * 1.54 * dmg_mult, 4.4, 4.6, spd, true, "main", true, 18)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", t2, int(t2 * 0.28), int(t2 * 0.54), int(t2 * 0.66), int(t2 * 0.80), base_dmg * 1.18 * dmg_mult, 3.6, 4.0, spd, false, "main", false, 8)
+		else:
+			var spd := 1.18 * wt_speed
+			_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 42, 14, 21, 29, 36, base_dmg * 1.54 * dmg_mult, 4.4, 4.6, spd, true, "main", true, 8)
 		return true
 
-	# C. Katana (ashen_katana): Distinct 6-Hit Lightning Iaido Chain + 14t loop cooldown!
+	# C. Katana (ashen_katana): Distinct 6-Hit Lightning Iaido Chain + 6t loop cooldown!
 	#    Heavy_A -> Heavy_B -> Heavy_C -> MixamoSlashRelease (Flash Cut) -> MixamoHeavySpin -> MixamoHeavyUppercut!
 	if drawn_sword and active_wid == "ashen_katana":
 		spend_stamina(stamina_2h_light_cost)
 		var chaining_k := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 6) + 1) if chaining_k else 1
-		var spd_k := 1.18 * wt_speed
+		var spd_k := 1.22 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 30, 9, 17, 21, 25, base_dmg * dmg_mult, 2.3, 3.5, spd_k, false, "main", false, 14)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 24, 8, 15, 17, 21, base_dmg * dmg_mult, 2.3, 3.5, spd_k, false, "main", false, 6)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 30, 8, 16, 20, 25, base_dmg * 1.06 * dmg_mult, 2.4, 3.7, spd_k * 1.02, false, "main", false, 14)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 24, 7, 14, 16, 20, base_dmg * 1.06 * dmg_mult, 2.4, 3.7, spd_k * 1.02, false, "main", false, 6)
 		elif _combo_step == 3:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 30, 7, 15, 20, 25, base_dmg * 1.12 * dmg_mult, 2.6, 3.9, spd_k * 1.02, false, "main", false, 14)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 24, 6, 13, 16, 20, base_dmg * 1.12 * dmg_mult, 2.6, 3.9, spd_k * 1.02, false, "main", false, 6)
 		elif _combo_step == 4:
 			var k4: StringName = &"ComboLib/MixamoSlashRelease" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoSlashRelease")) else &"UAL2/Sword_Dash"
-			_start_weapon_attack(k4, 28, 6, 15, 20, 24, base_dmg * 1.18 * dmg_mult, 2.8, 4.4, spd_k * 1.06, false, "main", false, 14)
+			_start_weapon_attack(k4, 22, 5, 13, 16, 19, base_dmg * 1.18 * dmg_mult, 2.8, 4.4, spd_k * 1.06, false, "main", false, 6)
 		elif _combo_step == 5:
 			var k5: StringName = &"ComboLib/MixamoHeavySpin" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavySpin")) else &"UAL2/Sword_Heavy_B"
-			_start_weapon_attack(k5, 34, 10, 19, 24, 29, base_dmg * 1.26 * dmg_mult, 3.0, 4.5, spd_k * 1.04, false, "main", false, 14)
+			_start_weapon_attack(k5, 27, 8, 16, 19, 23, base_dmg * 1.26 * dmg_mult, 3.0, 4.5, spd_k * 1.04, false, "main", false, 6)
 		else:
 			var k6: StringName = &"ComboLib/MixamoHeavyUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavyUppercut")) else &"UAL2/Sword_Heavy_Slam"
-			_start_weapon_attack(k6, 34, 8, 17, 24, 29, base_dmg * 1.44 * dmg_mult, 3.5, 4.7, spd_k * 1.04, true, "main", true, 14)
+			_start_weapon_attack(k6, 27, 7, 15, 19, 23, base_dmg * 1.44 * dmg_mult, 3.5, 4.7, spd_k * 1.04, true, "main", true, 6)
 		return true
 
-	# D. Magic 2H Staff (elder_staff): Distinct 3-Hit Sweeping Staff Chain + 13t loop cooldown!
+	# D. Magic 2H Staff (elder_staff): Distinct 3-Hit Sweeping Staff Chain + 5t loop cooldown!
 	if drawn_sword and grip == "2h_magic":
 		spend_stamina(stamina_2h_light_cost)
 		var chaining_st := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 3) + 1) if chaining_st else 1
-		var spd_stf := 1.04 * wt_speed
+		var spd_stf := 1.08 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 34, 10, 19, 23, 28, base_dmg * dmg_mult, 2.3, 3.2, spd_stf, false, "main", false, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 27, 8, 16, 18, 22, base_dmg * dmg_mult, 2.3, 3.2, spd_stf, false, "main", false, 5)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 33, 9, 18, 22, 27, base_dmg * 1.10 * dmg_mult, 2.5, 3.5, spd_stf, false, "main", false, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 26, 7, 15, 18, 22, base_dmg * 1.10 * dmg_mult, 2.5, 3.5, spd_stf, false, "main", false, 5)
 		else:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 35, 8, 17, 24, 29, base_dmg * 1.24 * dmg_mult, 2.9, 3.8, spd_stf, true, "main", true, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 27, 7, 15, 19, 23, base_dmg * 1.24 * dmg_mult, 2.9, 3.8, spd_stf, true, "main", true, 5)
 		return true
 
 	# E. Medium 2H Swords (broadsword, rusted_broadsword, ancient_steel_sword, knight_longsword):
-	#    Distinct 4-Hit Knightly Flow (Heavy_A -> Heavy_B -> Heavy_C -> MixamoHeavyUppercut Finisher) + 13t loop cooldown!
+	#    Distinct 4-Hit Knightly Flow (Heavy_A -> Heavy_B -> Heavy_C -> MixamoHeavyUppercut Finisher) + 5t loop cooldown!
 	if drawn_sword and grip == "2h":
 		spend_stamina(stamina_2h_light_cost)
 		var chaining_2h := _combo_window_ticks > 0
 		_combo_step = ((_combo_step % 4) + 1) if chaining_2h else 1
-		var spd_base := 1.05 * wt_speed
+		var spd_base := 1.09 * wt_speed
 		if _combo_step == 1:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 34, 10, 19, 23, 28, base_dmg * dmg_mult, 2.4, 3.4, spd_base, false, "main", false, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_A", 27, 8, 16, 18, 22, base_dmg * dmg_mult, 2.4, 3.4, spd_base, false, "main", false, 5)
 		elif _combo_step == 2:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 33, 9, 18, 22, 27, base_dmg * 1.08 * dmg_mult, 2.6, 3.7, spd_base * 1.02, false, "main", false, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_B", 26, 7, 15, 18, 22, base_dmg * 1.08 * dmg_mult, 2.6, 3.7, spd_base * 1.02, false, "main", false, 5)
 		elif _combo_step == 3:
-			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 34, 8, 17, 23, 28, base_dmg * 1.18 * dmg_mult, 2.8, 4.0, spd_base * 1.00, false, "main", false, 13)
+			_start_weapon_attack(&"UAL2/Sword_Heavy_C", 27, 7, 15, 18, 22, base_dmg * 1.18 * dmg_mult, 2.8, 4.0, spd_base * 1.02, false, "main", false, 5)
 		else:
 			var h4: StringName = &"ComboLib/MixamoHeavyUppercut" if (anim_player and anim_player.has_animation(&"ComboLib/MixamoHeavyUppercut")) else &"UAL2/Sword_Heavy_Slam"
-			_start_weapon_attack(h4, 36, 9, 18, 25, 31, base_dmg * 1.40 * dmg_mult, 3.4, 4.4, spd_base * 1.02, true, "main", true, 13)
+			_start_weapon_attack(h4, 28, 7, 15, 20, 24, base_dmg * 1.40 * dmg_mult, 3.4, 4.4, spd_base * 1.04, true, "main", true, 5)
 		return true
 
-	# F. Fluid Upper-Body Unarmed 4-Hit Brawler (Jab -> Cross -> Mirrored LeftHook -> Right Haymaker Finisher) + 11t loop cooldown!
+	# F. Fluid Upper-Body Unarmed 4-Hit Brawler (Jab -> Cross -> Mirrored LeftHook -> Right Haymaker Finisher) + 4t loop cooldown!
 	spend_stamina(stamina_unarmed_light_cost)
 	var chaining_punch := _combo_window_ticks > 0
 	_combo_step = ((_combo_step % 4) + 1) if chaining_punch else 1
 	_upper_is_punch = true
 	_upper_is_combo_finisher = (_combo_step == 4)
-	_upper_loop_cooldown_ticks = 11
-	_upper_move_mult = 0.72
+	_upper_loop_cooldown_ticks = 4
+	_upper_move_mult = 0.76
 	var aim_fwd := Vector3(sin(aim_yaw), 0.0, cos(aim_yaw)).normalized()
 	if Vector2(velocity.x, velocity.z).length() < 1.8:
 		velocity.x = lerpf(velocity.x, aim_fwd.x * 2.2, 0.55)
 		velocity.z = lerpf(velocity.z, aim_fwd.z * 2.2, 0.55)
 
 	if _combo_step == 1:
-		_upper_action_ticks = 11
-		_pending_hit_ticks = 4
+		_upper_action_ticks = 8
+		_pending_hit_ticks = 3
 		_pending_hit_damage = 14.0 * dmg_mult
 		_pending_hit_acuity = 2.0
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
-			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Jab", 1.18, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Jab", 1.24, 0.14)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(2, int(est["active_start"]))
-				_upper_action_ticks = maxi(_pending_hit_ticks + 4, int(est["cancel_tick"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 2, int(est["cancel_tick"]))
 	elif _combo_step == 2:
-		_upper_action_ticks = 14
-		_pending_hit_ticks = 5
+		_upper_action_ticks = 10
+		_pending_hit_ticks = 4
 		_pending_hit_damage = 17.0 * dmg_mult
 		_pending_hit_acuity = 2.2
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
-			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Cross", 1.16, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(&"UAL/Punch_Cross", 1.22, 0.14)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(3, int(est["active_start"]))
-				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 3, int(est["cancel_tick"]))
 	elif _combo_step == 3:
-		_upper_action_ticks = 15
-		_pending_hit_ticks = 6
+		_upper_action_ticks = 11
+		_pending_hit_ticks = 5
 		_pending_hit_damage = 20.0 * dmg_mult
 		_pending_hit_acuity = 2.5
 		_pending_hit_is_heavy = false
 		if _anim_ctrl:
 			var lhook: StringName = &"DualLib/LeftHook" if (anim_player and anim_player.has_animation(&"DualLib/LeftHook")) else &"UAL2/Melee_Hook_Full"
-			var est := _anim_ctrl.play_upper_attack_action(lhook, 1.16, 0.16)
+			var est := _anim_ctrl.play_upper_attack_action(lhook, 1.22, 0.14)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(3, int(est["active_start"]))
-				_upper_action_ticks = maxi(_pending_hit_ticks + 5, int(est["cancel_tick"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 3, int(est["cancel_tick"]))
 	else:
-		_upper_action_ticks = 17
-		_pending_hit_ticks = 6
+		_upper_action_ticks = 12
+		_pending_hit_ticks = 5
 		_pending_hit_damage = 25.0 * dmg_mult
 		_pending_hit_acuity = 2.8
 		_pending_hit_is_heavy = true
 		if _anim_ctrl:
 			var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
-			var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.06, 0.20)
+			var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.12, 0.16)
 			if not est.is_empty():
 				_pending_hit_ticks = maxi(3, int(est["active_start"]))
-				_upper_action_ticks = maxi(_pending_hit_ticks + 6, int(est["cancel_tick"]))
+				_upper_action_ticks = maxi(_pending_hit_ticks + 3, int(est["cancel_tick"]))
 	return true
 
 
@@ -3353,22 +3468,22 @@ func _trigger_main_hand_power() -> bool:
 	if drawn_sword and grip == "1h":
 		spend_stamina(stamina_1h_heavy_cost)
 		_combo_step = 0
-		var spd := 0.96 * wt_speed
-		_start_weapon_attack(&"UAL2/Sword_Dash", 31, 6, 15, 22, 26, base_dmg * 1.50 * dmg_mult, 3.1, 5.4, spd, true, "main", true, 12)
+		var spd := 1.02 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Dash", 24, 5, 13, 16, 20, base_dmg * 1.50 * dmg_mult, 3.1, 5.4, spd, true, "main", true, 5)
 		return true
 
 	if drawn_sword and (active_wid == "dragonslayer" or active_wid == "greataxe" or active_wid == "iron_mace"):
 		spend_stamina(stamina_colossal_heavy_cost)
 		_combo_step = 0
-		var spd := 1.16 * wt_speed
-		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 58, 18, 28, 40, 48, base_dmg * 1.70 * dmg_mult, 4.5, 4.4, spd, true, "main", true, 18)
+		var spd := 1.20 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 42, 14, 22, 29, 36, base_dmg * 1.70 * dmg_mult, 4.5, 4.4, spd, true, "main", true, 8)
 		return true
 
 	if drawn_sword and grip == "2h":
 		spend_stamina(stamina_2h_heavy_cost)
 		_combo_step = 0
-		var spd := 1.08 * wt_speed
-		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 46, 14, 22, 32, 38, base_dmg * 1.58 * dmg_mult, 3.5, 4.5, spd, true, "main", true, 14)
+		var spd := 1.12 * wt_speed
+		_start_weapon_attack(&"UAL2/Sword_Heavy_Slam", 35, 12, 19, 24, 30, base_dmg * 1.58 * dmg_mult, 3.5, 4.5, spd, true, "main", true, 6)
 		return true
 
 	# Fluid Upper-Body Unarmed Heavy Hook (UAL2/Melee_Hook_Full — Sakurai 4-phase snap + haymaker follow-through)
@@ -3376,10 +3491,10 @@ func _trigger_main_hand_power() -> bool:
 	_combo_step = 0
 	_upper_is_punch = true
 	_upper_is_combo_finisher = true
-	_upper_loop_cooldown_ticks = 12
-	_upper_move_mult = 0.60
-	_upper_action_ticks = 19
-	_pending_hit_ticks = 7
+	_upper_loop_cooldown_ticks = 5
+	_upper_move_mult = 0.65
+	_upper_action_ticks = 14
+	_pending_hit_ticks = 6
 	_pending_hit_damage = 28.0 * dmg_mult
 	_pending_hit_acuity = 2.8
 	_pending_hit_is_heavy = true
@@ -3388,10 +3503,10 @@ func _trigger_main_hand_power() -> bool:
 	velocity.z = lerpf(velocity.z, aim_fwd.z * 3.0, 0.55)
 	if _anim_ctrl:
 		var hook_clip: StringName = &"UAL2/Melee_Hook_Full" if (anim_player and anim_player.has_animation(&"UAL2/Melee_Hook_Full")) else &"UAL/Punch_Cross"
-		var est := _anim_ctrl.play_upper_attack_action(hook_clip, 0.96, 0.20)
+		var est := _anim_ctrl.play_upper_attack_action(hook_clip, 1.04, 0.16)
 		if not est.is_empty():
-			_pending_hit_ticks = maxi(4, int(est["active_start"]))
-			_upper_action_ticks = maxi(_pending_hit_ticks + 7, int(est["cancel_tick"]))
+			_pending_hit_ticks = maxi(3, int(est["active_start"]))
+			_upper_action_ticks = maxi(_pending_hit_ticks + 4, int(est["cancel_tick"]))
 	return true
 
 
@@ -3435,16 +3550,16 @@ func _trigger_offhand_attack() -> bool:
 		var pair_dmg := (m_base * dmg_mult + o_base * off_dmg_mult) * 0.72
 		if _offhand_combo_step == 1:
 			var c1: StringName = &"DualLib/PairedLight1" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight1")) else &"UAL2/Sword_Regular_A_Full"
-			_start_weapon_attack(c1, 26, 6, 14, 16, 21, pair_dmg, 2.7, 3.8, spd, false, "both", false, 12)
+			_start_weapon_attack(c1, 21, 5, 12, 13, 17, pair_dmg, 2.7, 3.8, spd * 1.04, false, "both", false, 5)
 		elif _offhand_combo_step == 2:
 			var c2: StringName = &"DualLib/PairedLight2" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight2")) else &"UAL2/Sword_Regular_B_Full"
-			_start_weapon_attack(c2, 27, 7, 15, 17, 22, pair_dmg * 1.10, 2.9, 4.1, spd, false, "both", false, 12)
+			_start_weapon_attack(c2, 22, 6, 13, 14, 18, pair_dmg * 1.10, 2.9, 4.1, spd * 1.04, false, "both", false, 5)
 		elif _offhand_combo_step == 3:
 			var c3: StringName = &"DualLib/PairedLight3" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight3")) else &"UAL2/Sword_Regular_C"
-			_start_weapon_attack(c3, 35, 13, 23, 26, 30, pair_dmg * 1.22, 3.2, 4.4, spd * 1.02, false, "both", false, 12)
+			_start_weapon_attack(c3, 27, 10, 18, 21, 24, pair_dmg * 1.22, 3.2, 4.4, spd * 1.06, false, "both", false, 5)
 		else:
 			var c4: StringName = &"DualLib/PairedLight4" if (anim_player and anim_player.has_animation(&"DualLib/PairedLight4")) else &"UAL2/Sword_Dash"
-			_start_weapon_attack(c4, 30, 6, 15, 21, 25, pair_dmg * 1.38, 3.6, 5.0, spd * 1.02, true, "both", true, 12)
+			_start_weapon_attack(c4, 24, 5, 13, 16, 20, pair_dmg * 1.38, 3.6, 5.0, spd * 1.06, true, "both", true, 5)
 		return true
 
 	# B. MISMATCHED OFF-HAND 1H LEFT 3-HIT COMBO (LeftSlash1 -> LeftSlash2 -> LeftSlash3)
@@ -3452,21 +3567,21 @@ func _trigger_offhand_attack() -> bool:
 	_set_crouch(false)
 	var chaining_l := _combo_window_ticks > 0
 	_offhand_combo_step = ((_offhand_combo_step % 3) + 1) if chaining_l else 1
-	var spd_l := 1.04 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
+	var spd_l := 1.08 * CombatImpactCalculator.get_weapon_swing_speed_mult(off_wt)
 	var off_base := float(off_wdef.get("stats", {}).get("damage", 16.0))
 	if _offhand_combo_step == 1:
 		var cl1: StringName = &"DualLib/LeftSlash1" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash1")) else &"UAL2/Sword_Regular_A_Full"
-		_start_weapon_attack(cl1, 24, 6, 13, 15, 19, off_base * off_dmg_mult, 2.1, 3.3, spd_l, false, "off", false, 11)
+		_start_weapon_attack(cl1, 19, 5, 11, 12, 15, off_base * off_dmg_mult, 2.1, 3.3, spd_l, false, "off", false, 4)
 	elif _offhand_combo_step == 2:
 		var cl2: StringName = &"DualLib/LeftSlash2" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash2")) else &"UAL2/Sword_Regular_B_Full"
-		_start_weapon_attack(cl2, 25, 7, 14, 16, 21, off_base * 1.10 * off_dmg_mult, 2.3, 3.6, spd_l, false, "off", false, 11)
+		_start_weapon_attack(cl2, 20, 6, 12, 13, 16, off_base * 1.10 * off_dmg_mult, 2.3, 3.6, spd_l, false, "off", false, 4)
 	else:
 		var cl3: StringName = &"DualLib/LeftSlash3" if (anim_player and anim_player.has_animation(&"DualLib/LeftSlash3")) else &"UAL2/Sword_Regular_C"
-		_start_weapon_attack(cl3, 33, 13, 21, 24, 29, off_base * 1.28 * off_dmg_mult, 2.7, 4.0, spd_l * 1.02, true, "off", true, 11)
+		_start_weapon_attack(cl3, 26, 10, 17, 19, 23, off_base * 1.28 * off_dmg_mult, 2.7, 4.0, spd_l * 1.04, true, "off", true, 4)
 	return true
 
 
-func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, move_cancel_tick: int, dmg: float, acuity_gain: float, lunge: float, anim_spd: float, is_heavy: bool = false, hand_mode: String = "main", is_combo_finisher: bool = false, loop_cooldown_ticks: int = 12) -> void:
+func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: int, act_end: int, cancel_tick: int, move_cancel_tick: int, dmg: float, acuity_gain: float, lunge: float, anim_spd: float, is_heavy: bool = false, hand_mode: String = "main", is_combo_finisher: bool = false, loop_cooldown_ticks: int = 5) -> void:
 	_attack_tick = 0
 	_attack_total_ticks = total_ticks
 	_attack_active_start = act_start
@@ -3670,7 +3785,7 @@ func get_debug_combat_summary() -> Dictionary:
 
 
 func _update_hitbox_visuals() -> void:
-	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _in_pause_menu and not _in_shrine_menu and not _in_service_menu and not _is_dead
+	var show_dbg := HitboxDebug.enabled and not _in_dialogue and not _in_inventory and not _in_pause_menu and not _in_shrine_menu and not _in_service_menu and not _in_loot_menu and not _is_dead
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = show_dbg
 		if show_dbg:

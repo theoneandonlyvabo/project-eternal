@@ -87,6 +87,7 @@ var _flash_meshes: Array[MeshInstance3D] = []
 var _flash_emission_mats: Array[StandardMaterial3D] = []
 var _current_anim: StringName = &""
 var _player_ref: Node3D = null
+var _active_corpse_loot: Node3D = null
 
 # Vision cone detection & 5s de-aggro state (30 TPS)
 var _detect_ticks: int = 0
@@ -526,6 +527,9 @@ func _sync_vision_cone_visual() -> void:
 
 
 func reset_for_shrine_respawn() -> void:
+	if _active_corpse_loot != null and is_instance_valid(_active_corpse_loot):
+		_active_corpse_loot.queue_free()
+	_active_corpse_loot = null
 	_is_dead = false
 	_is_alerted = false
 	_detect_ticks = 0
@@ -1413,7 +1417,9 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		var drop_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 		var pool_id := LootTableScript.resolve_enemy_pool_id(self)
 		var killer_node: Node = attacker if attacker != null else _player_ref
-		LootTableScript.spawn_drops_for(pool_id, global_position, drop_parent, killer_node)
+		if _active_corpse_loot != null and is_instance_valid(_active_corpse_loot):
+			_active_corpse_loot.queue_free()
+		_active_corpse_loot = LootTableScript.spawn_corpse_loot_for(pool_id, self, drop_parent, killer_node, entity_name)
 		var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
 		if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
 			quest_actor.on_enemy_defeated(self)
@@ -1843,7 +1849,7 @@ func _step_sparring_ai(delta: float) -> void:
 			var dir := to_player.normalized()
 			var fy := get_facing_yaw()
 			var align := Vector3(sin(fy), 0.0, cos(fy)).dot(dir)
-			var move_scale := clampf((align - 0.50) / 0.50, 0.0, 1.0)
+			var move_scale := clampf((align - 0.84) / 0.16, 0.0, 1.0)
 			velocity.x = dir.x * move_speed * move_scale
 			velocity.z = dir.z * move_speed * move_scale
 			var chase_clip: StringName = &"UAL/Walk_Relaxed" if move_scale > 0.2 else &"UAL/Idle"
@@ -1882,10 +1888,10 @@ func _step_sparring_ai(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 	else:
 		var dir := to_wp.normalized()
-		set_facing_world_yaw(atan2(dir.x, dir.z), clampf(11.0 * delta, 0.0, 1.0))
+		set_facing_world_yaw(atan2(dir.x, dir.z), clampf(13.5 * delta, 0.0, 1.0))
 		var fy := get_facing_yaw()
 		var align := Vector3(sin(fy), 0.0, cos(fy)).dot(dir)
-		var move_scale := clampf((align - 0.55) / 0.45, 0.0, 1.0)
+		var move_scale := clampf((align - 0.86) / 0.14, 0.0, 1.0)
 		velocity.x = dir.x * (move_speed * 0.65) * move_scale
 		velocity.z = dir.z * (move_speed * 0.65) * move_scale
 		_play_anim(&"UAL/Walk_Relaxed" if move_scale > 0.25 else &"UAL/Idle", 0.20, 0.78)

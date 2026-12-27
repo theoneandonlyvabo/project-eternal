@@ -102,33 +102,63 @@ func _test_wakeshore_ai_facing_detection_and_keeper_kill() -> void:
 		if chase_vel.length() > 0.3:
 			_assert_true(chase_fwd.dot(chase_vel.normalized()) > 0.85, "Alerted Hound must face chase velocity (zero moonwalk, dot=%.2f)" % chase_fwd.dot(chase_vel.normalized()))
 
-		# 3. Kill the Wither Hound and verify dedicated physical LootDrops spawn!
-		var drops_before := get_nodes_in_group("world_loot_drops").size()
+		# 3. Kill the Wither Hound and verify EXACTLY 1 single corpse loot container spawns & opens LootPopupUI!
+		var drops_before := 0
+		for d in get_nodes_in_group("world_loot_drops"):
+			if is_instance_valid(d) and not d.is_queued_for_deletion():
+				drops_before += 1
 		hound.call("take_hit", 999.0, player, {"hit_stop_frames": 2, "pushes_back": false})
 		await physics_frame
 		_assert_true(bool(hound.call("is_dead")), "Wither Hound must die when HP reaches 0")
-		var all_drops := get_nodes_in_group("world_loot_drops")
-		_assert_true(all_drops.size() > drops_before, "Killing Wither Hound must spawn physical LootDrop nodes")
+		var corpse_drops: Array = []
+		for d in get_nodes_in_group("world_loot_drops"):
+			if is_instance_valid(d) and not d.is_queued_for_deletion():
+				corpse_drops.append(d)
+		_assert_true(corpse_drops.size() == drops_before + 1, "Killing Wither Hound must spawn EXACTLY 1 corpse loot container (before=%d, after=%d)" % [drops_before, corpse_drops.size()])
+
+		var hound_corpse: Node3D = corpse_drops[corpse_drops.size() - 1]
+		_assert_true(bool(hound_corpse.get("is_corpse_container")), "Spawned loot node must be a single-body corpse container")
+		var entries: Array = hound_corpse.call("get_loot_entries")
+		_assert_true(entries.size() >= 2, "Wither Hound corpse container must list >= 2 rolled items (got %d)" % entries.size())
 
 		var saw_meat := false
 		var saw_leather := false
-		var inv: InventorySystem = player.get("inventory")
-		for d in all_drops:
-			var iid := str(d.get("item_id"))
-			var amt := int(d.get("amount"))
+		for entry in entries:
+			var iid := str(entry.get("item_id", ""))
+			var amt := int(entry.get("amount", 0))
 			if iid == "hound_meat":
 				saw_meat = true
-				_assert_true(amt >= 2 and amt <= 3, "Wither Hound must drop 2-3 hound_meat (got %d)" % amt)
+				_assert_true(amt >= 2 and amt <= 3, "Wither Hound must roll 2-3 hound_meat (got %d)" % amt)
 			elif iid == "wither_leather":
 				saw_leather = true
-				_assert_true(amt >= 1 and amt <= 2, "Wither Hound must drop 1-2 wither_leather (got %d)" % amt)
-			d.call("interact", player)
-		_assert_true(saw_meat, "Wither Hound must drop hound_meat")
-		_assert_true(saw_leather, "Wither Hound must drop wither_leather")
-		_assert_true(inv.get_item_count("hound_meat") >= 2, "Picking up hound_meat LootDrop must add to InventorySystem")
-		_assert_true(inv.get_item_count("wither_leather") >= 1, "Picking up wither_leather LootDrop must add to InventorySystem")
+				_assert_true(amt >= 1 and amt <= 2, "Wither Hound must roll 1-2 wither_leather (got %d)" % amt)
+		_assert_true(saw_meat, "Wither Hound corpse must contain hound_meat")
+		_assert_true(saw_leather, "Wither Hound corpse must contain wither_leather")
 
-	# 4. Verify Old Man (The Island Keeper) faces player accurately, is killable, and drops Conjure Light Scroll if unlearned!
+		# Interact with slain body -> opens LootPopupUI! Take 1 item individually, then Take All!
+		hound_corpse.call("interact", player)
+		await process_frame
+		_assert_true(bool(player.call("is_in_loot_menu")), "Interacting with slain body must open LootPopupUI")
+		var loot_ui: CanvasLayer = player.call("get_loot_ui")
+		_assert_true(loot_ui != null and int(loot_ui.call("get_listed_item_count")) == entries.size(), "LootPopupUI must list every item on the corpse")
+
+		var initial_entry_cnt := entries.size()
+		loot_ui.call("take_item_at", 0)
+		await process_frame
+		if initial_entry_cnt > 1:
+			_assert_true(bool(player.call("is_in_loot_menu")), "LootPopupUI must remain open while unlooted items stay on corpse")
+			_assert_true(int(hound_corpse.call("get_remaining_count")) == initial_entry_cnt - 1, "Taking 1 item must decrement corpse loot count")
+
+		loot_ui.call("take_all_items")
+		await process_frame
+		_assert_true(not bool(player.call("is_in_loot_menu")), "Take All must empty corpse and close LootPopupUI")
+		_assert_true(not is_instance_valid(hound_corpse) or bool(hound_corpse.call("is_empty")), "Corpse container must be emptied and freed after Take All")
+
+		var inv: InventorySystem = player.get("inventory")
+		_assert_true(inv.get_item_count("hound_meat") >= 2, "Looting hound_meat via LootPopupUI must add to InventorySystem")
+		_assert_true(inv.get_item_count("wither_leather") >= 1, "Looting wither_leather via LootPopupUI must add to InventorySystem")
+
+	# 4. Verify Old Man (The Island Keeper) faces player accurately, is killable, and spawns 1 corpse containing Conjure Light Scroll!
 	var keeper := world.find_child("TheIslandKeeper", true, false) as CharacterBody3D
 	_assert_true(keeper != null, "TheIslandKeeper must exist in Wakeshore")
 	if keeper and player:
@@ -149,24 +179,32 @@ func _test_wakeshore_ai_facing_detection_and_keeper_kill() -> void:
 		_assert_true(bool(keeper.call("is_hostile")), "Striking Old Man must make him hostile")
 		_assert_true(not bool(keeper.call("can_interact", player)), "Hostile Old Man must disable peaceful talk prompt")
 
-		# Kill Old Man -> drops dedicated npc_island_keeper loot + Scroll of Conjure Light!
+		# Kill Old Man -> spawns 1 corpse loot container with npc_island_keeper loot + Scroll of Conjure Light!
 		keeper.call("take_hit", 500.0, player, {"hit_stop_frames": 3, "pushes_back": false})
 		await physics_frame
 		_assert_true(bool(keeper.call("is_dead")), "Old Man must be killable")
+		var keeper_corpse: Node3D = null
+		for d in get_nodes_in_group("world_loot_drops"):
+			if is_instance_valid(d) and not d.is_queued_for_deletion():
+				keeper_corpse = d
+		_assert_true(keeper_corpse != null, "Slaying Old Man must spawn 1 corpse loot container")
 		var found_scroll := false
 		var found_remnant := false
-		for d in get_nodes_in_group("world_loot_drops"):
-			if not is_instance_valid(d) or d.is_queued_for_deletion():
-				continue
-			var iid := str(d.get("item_id"))
-			if iid == "tome_conjure_light":
-				found_scroll = true
-			elif iid == "keeper_remnant":
-				found_remnant = true
-			d.call("interact", player)
-		_assert_true(found_remnant, "Slaying Old Man must drop keeper_remnant")
-		_assert_true(found_scroll, "Slaying Old Man before learning Conjure Light must drop tome_conjure_light")
-		_assert_true(inv2.has_spell("conjure_light"), "Picking up tome_conjure_light must teach conjure_light (anti-softlock)")
+		if keeper_corpse != null:
+			for entry in keeper_corpse.call("get_loot_entries"):
+				var iid := str(entry.get("item_id", ""))
+				if iid == "tome_conjure_light":
+					found_scroll = true
+				elif iid == "keeper_remnant":
+					found_remnant = true
+			keeper_corpse.call("interact", player)
+			await process_frame
+			var lui: CanvasLayer = player.call("get_loot_ui")
+			lui.call("take_all_items")
+			await process_frame
+		_assert_true(found_remnant, "Slaying Old Man must put keeper_remnant on his corpse")
+		_assert_true(found_scroll, "Slaying Old Man before learning Conjure Light must put tome_conjure_light on his corpse")
+		_assert_true(inv2.has_spell("conjure_light"), "Looting tome_conjure_light from corpse popup must teach conjure_light (anti-softlock)")
 
 	world.queue_free()
 	await process_frame
@@ -245,7 +283,7 @@ func _test_sandbox_all_mobs_and_npcs_killable_with_loot() -> void:
 		for d in get_nodes_in_group("world_loot_drops"):
 			if is_instance_valid(d) and not d.is_queued_for_deletion():
 				after_cnt += 1
-		_assert_true(after_cnt > before_cnt, "Killing %s MUST spawn physical LootDrops (before=%d, after=%d)" % [tname, before_cnt, after_cnt])
+		_assert_true(after_cnt == before_cnt + 1, "Killing %s MUST spawn EXACTLY 1 corpse loot container (before=%d, after=%d)" % [tname, before_cnt, after_cnt])
 
 	# Verify consuming loot drops (wither_essence imbues Withershards, hound_meat heals HP, merchant_ledger_pouch adds Coins)
 	var shards_before := inv.withershards

@@ -27,6 +27,7 @@ func _run_tests() -> void:
 	await _test_soul_shrine_ui_layout_and_focus()
 	await _test_blacksmith_ui_layout_and_focus()
 	await _test_shop_ui_layout_and_focus()
+	await _test_loot_popup_ui_layout_and_focus()
 	await _test_pause_menu_ui_layout_and_focus()
 	await _test_debug_console_layout()
 	await _test_modular_prefabs_load()
@@ -320,6 +321,56 @@ func _test_shop_ui_layout_and_focus() -> void:
 		vp.queue_free()
 		await process_frame
 	print("OK: ShopUI (Buy & Sell) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+
+func _test_loot_popup_ui_layout_and_focus() -> void:
+	var loot_ui_script := load("res://scripts/ui/loot_popup_ui.gd")
+	var loot_drop_script := load("res://scripts/world/loot_drop.gd")
+	for sz_v in SIZES:
+		var sz: Vector2i = sz_v
+		var vp := SubViewport.new()
+		vp.size = sz
+		root.add_child(vp)
+		var inv := InventorySystem.new()
+		vp.add_child(inv)
+		var corpse := Node3D.new()
+		corpse.set_script(loot_drop_script)
+		vp.add_child(corpse)
+		var sample_entries: Array[Dictionary] = [
+			{"item_id": "hound_meat", "name": "Hound Meat", "amount": 3, "coins": 0, "shards": 0, "color": Color(0.76, 0.30, 0.24), "auto_equip": false},
+			{"item_id": "wither_leather", "name": "Withered Leather", "amount": 2, "coins": 0, "shards": 0, "color": Color(0.56, 0.40, 0.24), "auto_equip": false},
+			{"item_id": "wither_essence", "name": "Wither Essence", "amount": 1, "coins": 0, "shards": 0, "color": Color(0.42, 0.96, 0.72), "auto_equip": false},
+			{"item_id": "", "name": "Coins", "amount": 1, "coins": 42, "shards": 0, "color": Color(0.98, 0.84, 0.34), "auto_equip": false},
+		]
+		corpse.call("setup_corpse_loot", "Wither Hound", sample_entries, null, "wither_hound", 3.2)
+
+		var ui: CanvasLayer = loot_ui_script.new()
+		vp.add_child(ui)
+		await process_frame
+
+		ui.call("open_loot", corpse, null, inv, true)
+		await process_frame
+		await process_frame
+
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "LootPopupUI", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("LootPopupUI has NULL focus owner on open at %s (gamepad stranded!)" % [sz])
+		if int(ui.call("get_listed_item_count")) != 4:
+			_fail("LootPopupUI expected 4 listed items at %s (got %d)" % [sz, int(ui.call("get_listed_item_count"))])
+
+		ui.call("take_item_at", 0)
+		await process_frame
+		if vp.gui_get_focus_owner() == null:
+			_fail("LootPopupUI lost focus after taking 1 item at %s" % [sz])
+
+		ui.call("take_all_items")
+		await process_frame
+		if bool(ui.get("is_open")):
+			_fail("LootPopupUI should auto-close after Take All at %s" % [sz])
+
+		vp.queue_free()
+		await process_frame
+	print("OK: LootPopupUI layout, single-take, take-all & gamepad focus verified across 16:9, 21:9, 4:3")
 
 
 func _test_pause_menu_ui_layout_and_focus() -> void:

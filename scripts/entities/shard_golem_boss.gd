@@ -102,6 +102,7 @@ var _mini_stagger_ticks: int = 0
 # Jump Smash trajectory state
 var _jump_start_pos: Vector3 = Vector3.ZERO
 var _jump_target_pos: Vector3 = Vector3.ZERO
+var _active_corpse_loot: Node3D = null
 
 
 func _ready() -> void:
@@ -521,6 +522,9 @@ func trigger_encounter(actor: Node3D = null) -> void:
 
 
 func reset_for_shrine_respawn() -> void:
+	if _active_corpse_loot != null and is_instance_valid(_active_corpse_loot):
+		_active_corpse_loot.queue_free()
+	_active_corpse_loot = null
 	var was_active := _encounter_active
 	_is_dead = false
 	_encounter_active = false
@@ -646,7 +650,9 @@ func _die(killer: Node3D) -> void:
 		killer.grant_currency(reward_withershards, reward_coins, "GREAT FOE FELLED  ·  +%d WITHERSHARDS" % reward_withershards)
 	var drop_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	var pool_id := LootTableScript.resolve_enemy_pool_id(self)
-	LootTableScript.spawn_drops_for(pool_id, global_position, drop_parent, killer if killer != null else _player_ref)
+	if _active_corpse_loot != null and is_instance_valid(_active_corpse_loot):
+		_active_corpse_loot.queue_free()
+	_active_corpse_loot = LootTableScript.spawn_corpse_loot_for(pool_id, self, drop_parent, killer if killer != null else _player_ref, boss_name)
 	boss_defeated.emit(self)
 	HitboxDebug.log("BOSS", "%s defeated!" % boss_name)
 	encounter_ended.emit(self)
