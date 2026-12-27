@@ -104,14 +104,18 @@ func _draw() -> void:
 			if pt.length() <= inner_limit:
 				_draw_px_diamond(center + pt, 1, Color(0.92, 0.82, 0.50, 1.0))
 
-		# 4. NPCs ("npcs") — ivory pixel squares
+		# 4. NPCs ("npcs") — ivory pixel squares (crimson if provoked, hidden when slain)
 		for node in get_tree().get_nodes_in_group("npcs"):
 			if not (node is Node3D) or not is_instance_valid(node):
+				continue
+			if node.has_method("is_dead") and bool(node.is_dead()):
 				continue
 			var rel := (node as Node3D).global_position - p_pos
 			var pt := Vector2(rel.x, rel.z) * scale_px
 			if pt.length() <= inner_limit:
-				_draw_px_sq(center + pt, 2.0, Color(0.90, 0.90, 0.86, 1.0))
+				var is_hostile_npc := node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player())
+				var npc_col := Color(0.84, 0.20, 0.18, 1.0) if is_hostile_npc else Color(0.90, 0.90, 0.86, 1.0)
+				_draw_px_sq(center + pt, 2.0, npc_col)
 
 		# 5. Soul Shrines ("soul_shrines" — clamped to inner compass rim, jade pixel diamond)
 		for node in get_tree().get_nodes_in_group("soul_shrines"):

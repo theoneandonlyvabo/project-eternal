@@ -98,10 +98,13 @@ func _find_target() -> Node3D:
 
 	var best: Node3D = null
 	var best_d := detect_range
-	for node in get_tree().get_nodes_in_group("enemies"):
+	for node in get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node):
 			continue
 		if node.has_method("is_dead") and bool(node.is_dead()):
+			continue
+		# Auto-attack enemies, and only attack NPCs that have been provoked into hostility
+		if node.is_in_group("npcs") and not (node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player())):
 			continue
 		var en := node as Node3D
 		var d := global_position.distance_to(en.global_position)

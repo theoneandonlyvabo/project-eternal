@@ -26,8 +26,18 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
 - **Blacksmith Forge (`Bram`, `npc_blacksmith.tscn`, `BlacksmithUI`)**: Spend **Coins** (`35 + tier × 30`) to reinforce any owned weapon from **`+0` up to `+10`** (`+14%` weapon damage per tier; catalyst upgrades also amplify spell power).
 - **Merchant Shop (`Vael`, `npc_merchant.tscn`, `ShopUI`)**: Full **BUY** & **SELL** tabs — purchase all 12 weapon classes, armor, relics, accessories, and consumables with **Coins**, or sell unwanted non-quest gear & consumables for Coins.
 - **Dual Currency**:
-  - **[[Withershards]]**: Earned from defeating enemies and world shard pickups; spent at [[Soul Shrine]] to level [[Core Stats]].
-  - **Coin**: Standard world currency spent at the **Blacksmith** (weapon upgrades) and **Merchant Shop** (buying/selling wares; affected by [[Hearthshore]] [[Faction System|barter perks]]).
+  - **[[Withershards]]**: Earned from defeating enemies, consuming dropped Essences (`Wither Essence`, `Wraith Essence`, `Colossus Essence`, `Envoy's Withershard Remnant`), and world shard pickups; spent at [[Soul Shrine]] to level [[Core Stats]].
+  - **Coin**: Standard world currency earned from kills, coin pouches, and selling mob/NPC loot at the **Merchant Shop** (`Vael`), spent at the **Blacksmith** (`Bram`) and shops (affected by [[Hearthshore]] [[Faction System|barter perks]]).
+
+## Dedicated Mob, Boss & NPC Loot Pools (`scripts/systems/loot_table.gd`, `scripts/world/loot_drop.gd`)
+- Every slain mob, enemy, boss, and NPC rolls its own **dedicated randomized loot pool** (`LootTable.POOLS`) and scatters physical, ground-raycasted PSX **`LootDrop`** pickups around the corpse (visible with nearby floating labels, `MinimapWidget` gold diamonds, and `[E / Y]` collection):
+  - **Wither Hound (`wither_hound`)**: `2–3` **Hound Meat** (consumable `+16 HP`), `1–2` **Withered Leather**, `45%` **Wither Essence** (`+35` [[Withershards]]).
+  - **Wraith (`wraith`)**: `1–2` **Wraith Essence** (`+55` [[Withershards]] + `20` Arcane), `1–2` **Tattered Shroud** (`85%`), chance of **Arcane Draught** / **Lucid Shard**.
+  - **PSX Skeleton (`skeleton`) / Skeleton Dummy (`training_dummy`)**: **Weathered Bone Shards** (`2–4` / `1–2`), **Rusted Iron Scrap**, chance of **Wither Essence** & **Crimson Vial**.
+  - **Arcane Acolyte (`arcane_acolyte`)**: `2–3` **Arcane Ash**, `1–2` **Arcane Draught**, **Wither Essence**, rare **Crater Wand** (converts to Coins if already owned).
+  - **Iron Shield Knight (`shield_knight`)**: `2–3` **Tempered Plate Scrap**, `2–4` **Rusted Iron Scrap**, **Wither Essence**, **Crimson Vial**, rare **Greymore Iron Cuirass**.
+  - **[[Shard Golem]] (`boss_shard_golem`)**: `2–3` **Colossus Essence** (`+180` [[Withershards]]), `3–5` **Living Stone Fragment**, `2–4` **Wither Essence**, `1–2` **Lucid Shard** (in addition to quest `Shard Golem Heart` on [[Wakeshore]]).
+  - **NPCs / People (`npc_story`, `npc_island_keeper`, `npc_ambient`, `npc_blacksmith`, `npc_merchant`)**: Role-dedicated drops including **Traveler's Ration**, **Woven Linen Cloth**, **Tarnished Keepsake**, **Forged Iron Ingot**, **Merchant's Coin Purse**, **Envoy's Withershard Remnant**, Coin pouches, and an anti-softlock **Scroll of Conjure Light** if [[The Island Keeper]] is slain before teaching the spell.
 
 ## Four-Corner Medieval HUD + Bottom-Center Boss Bar (`PlayerHUD`)
 - **Top-Left (`MedievalVitalBars`)**: Borderless *Elden Ring* × *Witcher 3* octagonal hammered-iron & brass **Arcane Crest Medallion** united with 3 sleek tapered metallic bars — **Vitality** (deep oxblood crimson + gold damage trail + transient hit delta), **Arcane** (deep twilight sapphire with subtle moonlit edge gleam), and **Acuity** (burnished ochre-gold brightening to `Unbroken` at 100%) — zero outer box border and zero numeric/hint clutter (medallion rune softly illuminates in combat).

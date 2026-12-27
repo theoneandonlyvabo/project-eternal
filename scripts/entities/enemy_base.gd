@@ -1790,8 +1790,11 @@ func _step_sparring_ai(delta: float) -> void:
 				return
 			elif dist_player <= alert_radius + 3.0:
 				var dir := to_player.normalized()
-				velocity.x = dir.x * move_speed
-				velocity.z = dir.z * move_speed
+				var fy := get_facing_yaw()
+				var align := Vector3(sin(fy), 0.0, cos(fy)).dot(dir)
+				var move_scale := clampf((align - 0.50) / 0.50, 0.0, 1.0)
+				velocity.x = dir.x * move_speed * move_scale
+				velocity.z = dir.z * move_speed * move_scale
 				return
 			else:
 				velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
@@ -1802,10 +1805,13 @@ func _step_sparring_ai(delta: float) -> void:
 			# Arcane Acolyte kites cleanly: turns in retreat direction while backing off (zero moonwalk!), faces player to cast!
 			if dist_player < 4.4:
 				var away_dir := -to_player.normalized() if dist_player > 0.05 else Vector3.BACK
-				velocity.x = away_dir.x * move_speed * 0.92
-				velocity.z = away_dir.z * move_speed * 0.92
-				set_facing_world_yaw(atan2(away_dir.x, away_dir.z), clampf(10.0 * delta, 0.0, 1.0))
-				_play_anim(&"UAL/Walk_Relaxed", 0.16, 1.08)
+				set_facing_world_yaw(atan2(away_dir.x, away_dir.z), clampf(12.0 * delta, 0.0, 1.0))
+				var fy := get_facing_yaw()
+				var align := Vector3(sin(fy), 0.0, cos(fy)).dot(away_dir)
+				var move_scale := clampf((align - 0.50) / 0.50, 0.0, 1.0)
+				velocity.x = away_dir.x * move_speed * 0.92 * move_scale
+				velocity.z = away_dir.z * move_speed * 0.92 * move_scale
+				_play_anim(&"UAL/Walk_Relaxed" if move_scale > 0.2 else &"UAL/Idle", 0.16, 1.08)
 				return
 			elif dist_player <= attack_range and _cooldown_ticks <= 0:
 				_state = "windup"
@@ -1835,9 +1841,12 @@ func _step_sparring_ai(delta: float) -> void:
 			return
 		elif dist_player > attack_range * 0.85 and dist_player <= alert_radius + 2.5:
 			var dir := to_player.normalized()
-			velocity.x = dir.x * move_speed
-			velocity.z = dir.z * move_speed
-			var chase_clip: StringName = &"UAL/Walk_Relaxed"
+			var fy := get_facing_yaw()
+			var align := Vector3(sin(fy), 0.0, cos(fy)).dot(dir)
+			var move_scale := clampf((align - 0.50) / 0.50, 0.0, 1.0)
+			velocity.x = dir.x * move_speed * move_scale
+			velocity.z = dir.z * move_speed * move_scale
+			var chase_clip: StringName = &"UAL/Walk_Relaxed" if move_scale > 0.2 else &"UAL/Idle"
 			_play_anim(chase_clip, 0.18, 1.05 if not is_knight else 0.88)
 			return
 		else:
@@ -1855,12 +1864,13 @@ func _step_sparring_ai(delta: float) -> void:
 		_play_anim(&"UAL/Idle", 0.18, 1.0)
 		return
 
-	# 3. Calm patrol loop around spawn anchor (with wall/obstacle reversal so mobs never stall!)
+	# 3. Calm patrol loop around spawn anchor (pivots cleanly before striding; reverses if blocked!)
 	var target_x := _spawn_pos.x + _patrol_dir * patrol_radius
 	var to_wp := Vector3(target_x - global_position.x, 0.0, _spawn_pos.z - global_position.z)
 	var moved_xz := Vector2(global_position.x - _last_patrol_pos.x, global_position.z - _last_patrol_pos.z).length()
 	_last_patrol_pos = global_position
-	if is_on_wall() or moved_xz < 0.012:
+	var cur_spd := Vector2(velocity.x, velocity.z).length()
+	if is_on_wall() or (cur_spd > 0.35 and moved_xz < 0.012):
 		_patrol_stuck_ticks += 1
 	else:
 		_patrol_stuck_ticks = 0
@@ -1868,12 +1878,17 @@ func _step_sparring_ai(delta: float) -> void:
 	if to_wp.length() < 0.45 or _patrol_stuck_ticks >= 14:
 		_patrol_dir *= -1.0
 		_patrol_stuck_ticks = 0
+		velocity.x = lerpf(velocity.x, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
 	else:
 		var dir := to_wp.normalized()
-		velocity.x = dir.x * (move_speed * 0.65)
-		velocity.z = dir.z * (move_speed * 0.65)
-		set_facing_world_yaw(atan2(dir.x, dir.z), clampf(8.5 * delta, 0.0, 1.0))
-		_play_anim(&"UAL/Walk_Relaxed", 0.20, 0.78)
+		set_facing_world_yaw(atan2(dir.x, dir.z), clampf(11.0 * delta, 0.0, 1.0))
+		var fy := get_facing_yaw()
+		var align := Vector3(sin(fy), 0.0, cos(fy)).dot(dir)
+		var move_scale := clampf((align - 0.55) / 0.45, 0.0, 1.0)
+		velocity.x = dir.x * (move_speed * 0.65) * move_scale
+		velocity.z = dir.z * (move_speed * 0.65) * move_scale
+		_play_anim(&"UAL/Walk_Relaxed" if move_scale > 0.25 else &"UAL/Idle", 0.20, 0.78)
 
 
 func _update_hitbox_visuals() -> void:
