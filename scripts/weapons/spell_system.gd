@@ -22,13 +22,13 @@ static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: fl
 
 	match stype:
 		"projectile":
-			return _cast_projectile(player, dmg, poise, col, 4.0 + spell_acuity_bonus)
+			return _cast_projectile(player, dmg, poise, col, 1.8 + spell_acuity_bonus)
 		"area":
 			var radius := float(spell.get("radius", 5.0))
-			return _cast_area(player, dmg, poise, radius, col, 5.0 + spell_acuity_bonus)
+			return _cast_area(player, dmg, poise, radius, col, 2.2 + spell_acuity_bonus)
 		"hitscan":
 			var max_range := float(spell.get("range", 22.0))
-			return _cast_hitscan(player, dmg, poise, max_range, col, 4.5 + spell_acuity_bonus)
+			return _cast_hitscan(player, dmg, poise, max_range, col, 2.0 + spell_acuity_bonus)
 		"conjure":
 			var dur_ticks := int(roundf(float(spell.get("duration_sec", 20.0)) * 30.0))
 			return _cast_conjure(player, dmg, poise, dur_ticks)
@@ -39,14 +39,14 @@ static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: fl
 			var light_ticks := int(roundf(float(spell.get("duration_sec", 60.0)) * 30.0))
 			return _cast_conjure_light(player, light_ticks, col)
 		_:
-			return _cast_projectile(player, dmg, poise, col, 4.0 + spell_acuity_bonus)
+			return _cast_projectile(player, dmg, poise, col, 1.8 + spell_acuity_bonus)
 
 
 static func execute_shatter_burst(player: Node3D, phys_dmg_mult: float, poise_mult: float) -> Dictionary:
 	# Path of the Shattered Edge (L2 replaces Parry with explosive crimson melee shockwave!)
 	var dmg := 28.0 * phys_dmg_mult
 	var poise := 42.0 * poise_mult
-	return _cast_area(player, dmg, poise, 4.4, Color(0.98, 0.34, 0.24), 6.0)
+	return _cast_area(player, dmg, poise, 4.4, Color(0.98, 0.34, 0.24), 2.6)
 
 
 static func _get_aim_direction(player: Node3D, spawn_pos: Vector3) -> Vector3:
@@ -91,7 +91,7 @@ static func _cast_area(player: Node3D, dmg: float, poise: float, radius: float, 
 	var hits := 0
 	var attacker_w: float = float(player.get_total_weight()) if player.has_method("get_total_weight") else 65.0
 	var acuity_on: bool = bool(player.is_acuity_active()) if player.has_method("is_acuity_active") else false
-	for node in player.get_tree().get_nodes_in_group("enemies"):
+	for node in player.get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
 			continue
 		if node.has_method("is_dead") and bool(node.is_dead()):
@@ -126,7 +126,7 @@ static func _cast_hitscan(player: Node3D, dmg: float, poise: float, max_range: f
 		var exclude: Array[RID] = []
 		if player is CollisionObject3D:
 			exclude.append((player as CollisionObject3D).get_rid())
-		for en_node in player.get_tree().get_nodes_in_group("enemies"):
+		for en_node in player.get_tree().get_nodes_in_group("damageable"):
 			if en_node is CollisionObject3D:
 				exclude.append((en_node as CollisionObject3D).get_rid())
 		for npc_node in player.get_tree().get_nodes_in_group("interactable"):
@@ -136,11 +136,11 @@ static func _cast_hitscan(player: Node3D, dmg: float, poise: float, max_range: f
 		if not wall_hit.is_empty():
 			end_p = wall_hit["position"]
 
-	# Find closest enemy capsule intersecting the instant hitscan ray segment [origin -> end_p]!
+	# Find closest damageable capsule intersecting the instant hitscan ray segment [origin -> end_p]!
 	var hit_enemy: Node3D = null
 	var hit_point: Vector3 = end_p
 	var best_t: float = INF
-	for node in player.get_tree().get_nodes_in_group("enemies"):
+	for node in player.get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
 			continue
 		if node.has_method("is_dead") and bool(node.is_dead()):

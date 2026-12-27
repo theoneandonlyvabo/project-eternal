@@ -510,7 +510,7 @@ func _refresh_all(focus_idx: int = 0) -> void:
 	if _active_tab == "level":
 		var stats_rows := [
 			{"key": "vitality", "label": "Vitality", "val": _inventory.vitality, "desc": "Raises Max HP (+2) and physical resilience."},
-			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Defense (+0.8), Poise (+1.5), Guard Stability (+3), and Carry Load."},
+			{"key": "endurance", "label": "Endurance", "val": _inventory.endurance, "desc": "Raises Max Stamina (+4), Defense (+0.8), Poise (+1.5), and Carry Load."},
 			{"key": "strength", "label": "Strength", "val": _inventory.strength, "desc": "Raises Physical Weapon Damage (+4% per point)."},
 			{"key": "magicka", "label": "Magicka", "val": _inventory.magicka, "desc": "Raises Max Arcane (+4) and Spell Power (+5% per point)."},
 		]
@@ -578,7 +578,7 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 		+ "%s\n\n"
 		+ "[color=#a69c88]Sworn Path[/color]    %s\n"
 		+ "[color=#a69c88]Max HP[/color]          %d       [color=#a69c88]Max Arcane[/color]    %d\n"
-		+ "[color=#a69c88]Guard[/color]            %d       [color=#a69c88]Equip Load[/color]    %.1f / %.1f\n"
+		+ "[color=#a69c88]Max Stamina[/color]   %d       [color=#a69c88]Equip Load[/color]    %.1f / %.1f\n"
 		+ "[color=#a69c88]Attack Power[/color]  %d%%    [color=#a69c88]Spell Power[/color]   %d%%\n"
 		+ "[color=#a69c88]Defense[/color]          %.1f     [color=#a69c88]Poise[/color]             %.0f"
 	) % [
@@ -586,7 +586,7 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 		stat_desc,
 		str(pdef["name"]),
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
-		int(roundf(float(st.get("max_guard_posture", 85.0)))), float(st["equip_load"]), float(st["max_equip_load"]),
+		int(roundf(float(st.get("max_stamina", 120.0)))), float(st["equip_load"]), float(st["max_equip_load"]),
 		int(roundf(float(st["phys_dmg_mult"]) * 100.0)), int(roundf(float(st["arcane_dmg_mult"]) * 100.0)),
 		float(st["defense"]), float(st["poise"]),
 	]

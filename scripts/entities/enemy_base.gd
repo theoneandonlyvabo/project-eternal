@@ -11,8 +11,10 @@ const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd")
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
+const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 
 @export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith") var enemy_archetype: String = "skeleton"
+@export var loot_pool_id: String = ""
 @export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
 @export var entity_name: String = "Skeleton"
 @export var is_sparring_ai: bool = false
@@ -46,6 +48,7 @@ var hp: float = 100.0
 var poise: float = 65.0
 var _poise_regen_delay: int = 0
 var _riposte_open_ticks: int = 0
+var _riposte_from_parry: bool = false
 var _parry_count: int = 0
 var _last_hit_was_shield_blocked: bool = false
 var _riposte_orb: MeshInstance3D = null
@@ -104,6 +107,8 @@ var _state_ticks: int = 0
 var _cooldown_ticks: int = 0
 var _status_clear_ticks: int = 0
 var _patrol_dir: float = 1.0
+var _patrol_stuck_ticks: int = 0
+var _last_patrol_pos: Vector3 = Vector3.ZERO
 var _hit_applied: bool = false
 var _hit_stop_ticks: int = 0
 var _saved_anim_speed: float = 1.0
@@ -118,17 +123,23 @@ var _last_impact_mini_staggered: bool = false
 
 func _ready() -> void:
 	add_to_group("enemies")
+	add_to_group("damageable")
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.35
 	hp = max_hp
 	poise = max_poise
 	_spawn_pos = global_position
-	_spawn_yaw = initial_facing_yaw if absf(initial_facing_yaw) > 0.0001 else rotation.y
+	_last_patrol_pos = global_position
+	var world_init_yaw := initial_facing_yaw if absf(initial_facing_yaw) > 0.0001 else global_rotation.y
+	rotation.y = 0.0
+	_spawn_yaw = world_init_yaw
 	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
 	_build_body()
 	PsxBlobShadow.attach_to(self, 0.56)
 
 
 func is_riposte_vulnerable() -> bool:
-	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0
+	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0 and _riposte_from_parry
 
 
 func get_riposte_range() -> float:
@@ -139,17 +150,18 @@ func get_riposte_stand_distance() -> float:
 	return 1.18
 
 
-func enter_riposte_vulnerable(banner_txt: String = "STANCE BROKEN! [R1] RIPOSTE", duration_ticks: int = 90) -> void:
-	if _is_dead:
+func enter_riposte_vulnerable(banner_txt: String = "PARRIED! [R1] RIPOSTE", duration_ticks: int = 90, from_parry: bool = true) -> void:
+	if _is_dead or not from_parry:
 		return
 	_state = "riposte_open"
 	_state_ticks = duration_ticks
 	_riposte_open_ticks = duration_ticks
+	_riposte_from_parry = true
 	_telegraph_orb.visible = false
 	if _riposte_orb:
 		_riposte_orb.visible = true
 	_set_status(banner_txt, Color(1.0, 0.90, 0.32), duration_ticks)
-	HitboxDebug.log("COMBAT", "%s stance broken -> riposte open (%dt)" % [entity_name, duration_ticks])
+	HitboxDebug.log("COMBAT", "%s parried -> riposte open (%dt)" % [entity_name, duration_ticks])
 	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
 		_play_anim(&"UAL2/Idle_Shield_Break", 0.08, 0.72, true)
 	elif _anim_player and _anim_player.has_animation(&"MeleeLib/Parried"):
@@ -164,13 +176,14 @@ func begin_riposte_victim(attacker: Node3D) -> void:
 	_state = "riposte_locked"
 	_state_ticks = 95
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	_telegraph_orb.visible = false
 	if _riposte_orb:
 		_riposte_orb.visible = false
 	velocity = Vector3.ZERO
-	if attacker and _visual:
+	if attacker:
 		var to_a := attacker.global_position - global_position
-		_visual.rotation.y = atan2(to_a.x, to_a.z)
+		set_facing_world_yaw(atan2(to_a.x, to_a.z), 1.0)
 	_set_status("CRITICAL!", Color(1.0, 0.86, 0.28), 64)
 	if _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break"):
 		_play_anim(&"UAL2/Idle_Shield_Break", 0.06, 0.42, true)
@@ -258,6 +271,7 @@ func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary, total_
 	if _is_dead:
 		return
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	poise = max_poise
 	if _riposte_orb:
 		_riposte_orb.visible = false
@@ -340,7 +354,26 @@ func get_detection_ratio() -> float:
 
 
 func get_facing_yaw() -> float:
-	return _visual.rotation.y if _visual else rotation.y
+	if _visual != null and is_inside_tree():
+		var fwd := _visual.global_basis.z
+		fwd.y = 0.0
+		if fwd.length_squared() > 0.0001:
+			return atan2(fwd.x, fwd.z)
+	if _visual != null:
+		return wrapf(rotation.y + _visual.rotation.y, -PI, PI)
+	return rotation.y
+
+
+func set_facing_world_yaw(world_yaw: float, lerp_weight: float = 1.0) -> void:
+	if _visual == null:
+		rotation.y = world_yaw if lerp_weight >= 1.0 else lerp_angle(rotation.y, world_yaw, lerp_weight)
+		return
+	var parent_yaw := global_rotation.y if is_inside_tree() else rotation.y
+	var target_local := wrapf(world_yaw - parent_yaw, -PI, PI)
+	if lerp_weight >= 1.0:
+		_visual.rotation.y = target_local
+	else:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_local, lerp_weight)
 
 
 func get_lock_on_position() -> Vector3:
@@ -358,6 +391,31 @@ func get_hurtbox_radius() -> float:
 	return 0.42
 
 
+func _has_line_of_sight_to_player() -> bool:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	if space == null:
+		return true
+	var eye_y := 0.88 if enemy_archetype == "wither_hound" else 1.50
+	var from_eye := global_position + Vector3(0.0, eye_y, 0.0)
+	var player_crouched := "_is_crouching" in _player_ref and bool(_player_ref.get("_is_crouching"))
+	var exclude: Array[RID] = [get_rid()]
+	if _player_ref is CollisionObject3D:
+		exclude.append((_player_ref as CollisionObject3D).get_rid())
+	for other in get_tree().get_nodes_in_group("damageable"):
+		if other is CollisionObject3D and other != self:
+			exclude.append((other as CollisionObject3D).get_rid())
+	var probe_ys: Array = [0.78, 1.08] if player_crouched else [1.18, 1.62]
+	for py_v in probe_ys:
+		var py := float(py_v)
+		var to_target := _player_ref.global_position + Vector3(0.0, py, 0.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_eye, to_target, 1, exclude))
+		if hit.is_empty():
+			return true
+	return false
+
+
 func _can_see_player() -> bool:
 	if _is_dead or not has_vision_cone or _player_ref == null or not is_instance_valid(_player_ref):
 		return false
@@ -369,23 +427,32 @@ func _can_see_player() -> bool:
 	if dist > vision_range:
 		return false
 	if dist > 0.25:
-		var fwd := Vector3(sin(get_facing_yaw()), 0.0, cos(get_facing_yaw())).normalized()
+		var yaw := get_facing_yaw()
+		var fwd := Vector3(sin(yaw), 0.0, cos(yaw)).normalized()
 		var cos_half := cos(deg_to_rad(vision_half_angle_deg))
 		if fwd.dot(flat / dist) < cos_half:
 			return false
-	# Line-of-sight check so walls/pillars block vision cone cleanly
-	var space := get_world_3d().direct_space_state
-	if space:
-		var from_eye := global_position + Vector3(0.0, 1.52, 0.0)
-		var player_crouched := "_is_crouching" in _player_ref and bool(_player_ref.get("_is_crouching"))
-		var to_target := _player_ref.global_position + Vector3(0.0, 0.78 if player_crouched else 1.20, 0.0)
-		var exclude: Array[RID] = [get_rid()]
-		if _player_ref is CollisionObject3D:
-			exclude.append((_player_ref as CollisionObject3D).get_rid())
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_eye, to_target, 1, exclude))
-		if not hit.is_empty():
-			return false
-	return true
+	return _has_line_of_sight_to_player()
+
+
+func _can_sense_player_nearby() -> bool:
+	if _is_dead or not has_vision_cone or _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	if "_is_dead" in _player_ref and bool(_player_ref.get("_is_dead")):
+		return false
+	var to_p := _player_ref.global_position - global_position
+	if absf(to_p.y) > 2.6:
+		return false
+	var dist := Vector2(to_p.x, to_p.z).length()
+	var player_crouched := "_is_crouching" in _player_ref and bool(_player_ref.get("_is_crouching"))
+	var p_spd := 0.0
+	if _player_ref is CharacterBody3D:
+		var pv := (_player_ref as CharacterBody3D).velocity
+		p_spd = Vector2(pv.x, pv.z).length()
+	var sense_radius := 1.25 if player_crouched else (5.2 if p_spd > 4.2 else 3.4)
+	if dist > sense_radius:
+		return false
+	return _has_line_of_sight_to_player()
 
 
 func _is_player_in_combat_radius() -> bool:
@@ -406,9 +473,12 @@ func _update_vision_and_alert() -> void:
 		return
 
 	var sees := _can_see_player()
+	var sensed := false if sees else _can_sense_player_nearby()
 	if not _is_alerted:
-		if sees:
-			_detect_ticks = mini(detect_time_ticks, _detect_ticks + 1)
+		if sees or sensed:
+			var flat_d := Vector2(_player_ref.global_position.x - global_position.x, _player_ref.global_position.z - global_position.z).length()
+			var step := 2 if (flat_d < 4.5 or sensed) else 1
+			_detect_ticks = mini(detect_time_ticks, _detect_ticks + step)
 			var pct := int(roundf(float(_detect_ticks) / float(maxi(1, detect_time_ticks)) * 100.0))
 			if _detect_ticks >= detect_time_ticks:
 				_is_alerted = true
@@ -464,6 +534,7 @@ func reset_for_shrine_respawn() -> void:
 	poise = max_poise
 	_poise_regen_delay = 0
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	_parry_count = 0
 	_last_hit_was_shield_blocked = false
 	if _riposte_orb:
@@ -479,6 +550,8 @@ func reset_for_shrine_respawn() -> void:
 	_cooldown_ticks = 0
 	_status_clear_ticks = 0
 	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
+	_patrol_stuck_ticks = 0
+	_last_patrol_pos = _spawn_pos
 	_hurt_flash_ticks = 0
 	_hit_flash_ticks = 0
 	_sync_hit_flash()
@@ -490,10 +563,12 @@ func reset_for_shrine_respawn() -> void:
 	_last_impact_pushed = false
 	_last_impact_mini_staggered = false
 	velocity = Vector3.ZERO
+	rotation.y = 0.0
 	global_position = _spawn_pos
 	if _visual:
+		_visual.visible = true
 		_visual.position = Vector3.ZERO
-		_visual.rotation.y = _spawn_yaw
+		set_facing_world_yaw(_spawn_yaw, 1.0)
 	if _body_col:
 		_body_col.disabled = false
 	if _hp_bar_pivot:
@@ -521,8 +596,8 @@ func _build_body() -> void:
 
 	_visual = Node3D.new()
 	_visual.name = "Visual"
-	_visual.rotation.y = _spawn_yaw
 	add_child(_visual)
+	set_facing_world_yaw(_spawn_yaw, 1.0)
 
 	_flash_meshes.clear()
 	_flash_emission_mats.clear()
@@ -1240,7 +1315,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	var strike_dir := hit_dir
 	if attacker:
 		var to_atk := attacker.global_position - global_position
-		_visual.rotation.y = atan2(to_atk.x, to_atk.z)
+		set_facing_world_yaw(atan2(to_atk.x, to_atk.z), 1.0)
 		if strike_dir.length_squared() < 0.001:
 			var away := global_position - attacker.global_position
 			away.y = 0.0
@@ -1262,7 +1337,12 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		_poise_regen_delay = 120
 		if poise <= 0.0:
 			poise = max_poise
-			enter_riposte_vulnerable("GUARD CRUSHED! [R1] RIPOSTE", 90)
+			_state = "staggered"
+			_state_ticks = 32
+			_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 12)
+			_set_status("GUARD CRUSHED!", Color(1.0, 0.78, 0.34), 32)
+			var gc_clip: StringName = &"UAL2/Idle_Shield_Break" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+			_play_anim(gc_clip, 0.06, 1.0, true)
 			return
 		var blk_clip: StringName = &"UAL2/Sword_Block" if (_anim_player and _anim_player.has_animation(&"UAL2/Sword_Block")) else &"MeleeLib/GuardBlocked"
 		_play_anim(blk_clip, 0.06, 1.15, true)
@@ -1301,55 +1381,63 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	_trigger_hit_flash(4 + hs_frames)
 
 	if hp <= 0.0:
-		if is_sparring_ai:
-			_is_dead = true
-			_is_alerted = false
-			_detect_ticks = 0
-			_lose_sight_ticks = 0
-			_state = "dead"
-			if _last_impact_pushed and _pending_pushback_ticks > 0:
-				_pushback_vel = _pending_pushback_vel
-				_pushback_ticks = _pending_pushback_ticks
-				_pushback_total_ticks = _pending_pushback_ticks
-				_pending_pushback_vel = Vector3.ZERO
-				_pending_pushback_ticks = 0
-			else:
-				velocity = Vector3.ZERO
-			_hit_stop_ticks = 0
-			if _visual:
-				_visual.position = Vector3.ZERO
-			if _vision_cone_vis:
-				_vision_cone_vis.visible = false
-			if _body_col and _pushback_ticks <= 0:
-				_body_col.disabled = true
-			if _hp_bar_pivot:
-				_hp_bar_pivot.visible = false
-			if attacker and attacker.has_method("grant_currency"):
-				attacker.grant_currency(reward_withershards, reward_coins, "+%d WITHERSHARDS  ·  +%d COINS" % [reward_withershards, reward_coins])
-			var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
-			if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
-				quest_actor.on_enemy_defeated(self)
-			HitboxDebug.log("COMBAT", "%s defeated (+%d Shards, +%d Coins)" % [entity_name, reward_withershards, reward_coins])
-			_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
-			return
+		_is_dead = true
+		_is_alerted = false
+		_detect_ticks = 0
+		_lose_sight_ticks = 0
+		_state = "dead"
+		if _last_impact_pushed and _pending_pushback_ticks > 0:
+			_pushback_vel = _pending_pushback_vel
+			_pushback_ticks = _pending_pushback_ticks
+			_pushback_total_ticks = _pending_pushback_ticks
+			_pending_pushback_vel = Vector3.ZERO
+			_pending_pushback_ticks = 0
 		else:
-			# Immortal Training Dummy resets after brief beat and grants practice shards
-			_reset_hp_ticks = 24
-			if attacker and attacker.has_method("grant_currency"):
-				attacker.grant_currency(15, 0)
+			velocity = Vector3.ZERO
+		_hit_stop_ticks = 0
+		if _visual:
+			_visual.visible = true
+			_visual.position = Vector3.ZERO
+		if _vision_cone_vis:
+			_vision_cone_vis.visible = false
+		if _riposte_orb:
+			_riposte_orb.visible = false
+		if _body_col and _pushback_ticks <= 0:
+			_body_col.disabled = true
+		if _hp_bar_pivot:
+			_hp_bar_pivot.visible = false
+		var shards_award := reward_withershards if is_sparring_ai else maxi(15, reward_withershards)
+		var coins_award := reward_coins if is_sparring_ai else maxi(5, reward_coins)
+		if attacker and attacker.has_method("grant_currency"):
+			attacker.grant_currency(shards_award, coins_award, "+%d WITHERSHARDS  ·  +%d COINS" % [shards_award, coins_award])
+		var drop_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+		var pool_id := LootTableScript.resolve_enemy_pool_id(self)
+		var killer_node: Node = attacker if attacker != null else _player_ref
+		LootTableScript.spawn_drops_for(pool_id, global_position, drop_parent, killer_node)
+		var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
+		if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
+			quest_actor.on_enemy_defeated(self)
+		HitboxDebug.log("COMBAT", "%s defeated (+%d Shards, +%d Coins, pool=%s)" % [entity_name, shards_award, coins_award, pool_id])
+		_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
+		return
 
 	var is_mini_stagger := bool(impact.get("mini_stagger", false))
 	var is_riposte_hit := bool(impact.get("is_riposte", false))
 	_last_impact_mini_staggered = is_mini_stagger
 
-	# Poise / Stance Break tracking (non-riposte hits drain poise; breaking poise opens enemy to Riposte!)
+	# Poise / Stance tracking: depleting poise staggers the enemy for combo follow-ups (NEVER opens Riposte — Parry ONLY!)
 	var poise_dmg := float(impact.get("poise_damage", 18.0))
 	if not is_riposte_hit and _riposte_open_ticks <= 0 and poise_dmg > 0.0:
 		poise = maxf(0.0, poise - poise_dmg)
 		_poise_regen_delay = 120 # 4.0s grace before poise recovers
 		if poise <= 0.0:
 			poise = max_poise
-			enter_riposte_vulnerable("STANCE BROKEN! [R1] RIPOSTE", 90)
+			_state = "staggered"
+			_state_ticks = 30
+			_cooldown_ticks = maxi(_cooldown_ticks, post_hit_attack_delay_ticks + 10)
+			_set_status("STAGGERED!", Color(1.0, 0.84, 0.42), 30)
+			var sb_clip: StringName = &"UAL2/Idle_Shield_Break" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+			_play_anim(sb_clip, 0.06, 1.08, true)
 			if _anim_player and _hit_stop_ticks > 0:
 				_anim_player.speed_scale = 0.0
 			return
@@ -1480,6 +1568,7 @@ func _physics_process(delta: float) -> void:
 			_riposte_orb.scale = Vector3(sc, sc, sc)
 			_riposte_orb.visible = _riposte_open_ticks > 0
 		if _riposte_open_ticks <= 0:
+			_riposte_from_parry = false
 			_state = "idle"
 			if _riposte_orb:
 				_riposte_orb.visible = false
@@ -1533,7 +1622,8 @@ func _fire_hostile_arcane_bolt() -> void:
 	var parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	if parent == null:
 		return
-	var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+	var yaw := get_facing_yaw()
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw)).normalized()
 	var spawn_p := global_position + fwd * 0.85 + Vector3(0.0, 1.38, 0.0)
 	var target_p := _player_ref.global_position + Vector3(0.0, 1.05, 0.0)
 	var aim_dir := (target_p - spawn_p).normalized()
@@ -1589,8 +1679,8 @@ func _step_sparring_ai(delta: float) -> void:
 				global_position = dest
 				var face_p := _player_ref.global_position - global_position
 				face_p.y = 0.0
-				if face_p.length_squared() > 0.001 and _visual:
-					_visual.rotation.y = atan2(face_p.x, face_p.z)
+				if face_p.length_squared() > 0.001:
+					set_facing_world_yaw(atan2(face_p.x, face_p.z), 1.0)
 			_spawn_wraith_smoke_puff(global_position)
 			_wraith_is_ranged_attack = false
 			_state = "windup"
@@ -1604,7 +1694,7 @@ func _step_sparring_ai(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		if dist_player > 0.1:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
+			set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
 		_telegraph_orb.visible = true
 		_state_ticks -= 1
 		if _state_ticks <= 0:
@@ -1627,7 +1717,8 @@ func _step_sparring_ai(delta: float) -> void:
 	if _state == "strike":
 		_telegraph_orb.visible = false
 		var is_ranged_strike := is_caster or (is_wraith and _wraith_is_ranged_attack)
-		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
+		var strike_yaw := get_facing_yaw()
+		var fwd := Vector3(sin(strike_yaw), 0.0, cos(strike_yaw))
 		var lunge_spd := 0.0 if is_ranged_strike else (8.6 if is_hound else (4.2 if is_wraith else (2.2 if is_knight else 2.6)))
 		velocity.x = fwd.x * lunge_spd
 		velocity.z = fwd.z * lunge_spd
@@ -1670,7 +1761,8 @@ func _step_sparring_ai(delta: float) -> void:
 	# 2. Alerted Combat AI per Archetype
 	var dist_home := Vector2(global_position.x - _spawn_pos.x, global_position.z - _spawn_pos.z).length()
 	if _is_alerted and _player_ref and dist_home < 19.0:
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
+		if not (is_caster and dist_player < 4.4):
+			set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(9.0 * delta, 0.0, 1.0))
 		if is_wraith:
 			# Wraith alternates Phase-Vanish Backstab Ambush (close/mid) and Ranged Magic Projectile (mid/far)
 			if dist_player <= 7.8 and _wraith_blink_cd <= 0 and _cooldown_ticks <= 0:
@@ -1707,11 +1799,12 @@ func _step_sparring_ai(delta: float) -> void:
 				return
 
 		if is_caster:
-			# Arcane Acolyte kites: backs off if player rushes < 4.4m, casts from 4.4..attack_range!
+			# Arcane Acolyte kites cleanly: turns in retreat direction while backing off (zero moonwalk!), faces player to cast!
 			if dist_player < 4.4:
 				var away_dir := -to_player.normalized() if dist_player > 0.05 else Vector3.BACK
 				velocity.x = away_dir.x * move_speed * 0.92
 				velocity.z = away_dir.z * move_speed * 0.92
+				set_facing_world_yaw(atan2(away_dir.x, away_dir.z), clampf(10.0 * delta, 0.0, 1.0))
 				_play_anim(&"UAL/Walk_Relaxed", 0.16, 1.08)
 				return
 			elif dist_player <= attack_range and _cooldown_ticks <= 0:
@@ -1744,9 +1837,7 @@ func _step_sparring_ai(delta: float) -> void:
 			var dir := to_player.normalized()
 			velocity.x = dir.x * move_speed
 			velocity.z = dir.z * move_speed
-			var chase_clip: StringName = &"UAL2/Idle_Shield" if (is_knight and _anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"UAL/Walk_Relaxed"
-			if is_knight:
-				chase_clip = &"UAL/Walk_Relaxed"
+			var chase_clip: StringName = &"UAL/Walk_Relaxed"
 			_play_anim(chase_clip, 0.18, 1.05 if not is_knight else 0.88)
 			return
 		else:
@@ -1756,24 +1847,32 @@ func _step_sparring_ai(delta: float) -> void:
 			_play_anim(guard_idle, 0.18, 1.0)
 			return
 
-	# While suspicious (? 0..2s), pause and stare toward player so player can clearly see & evade the cone!
+	# While suspicious (? 0..100%), pause and turn steadily toward player so stealth & detection feel fair and crisp!
 	if _detect_ticks > 0 and _player_ref and dist_player <= vision_range:
 		velocity.x = lerpf(velocity.x, 0.0, clampf(10.0 * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, 0.0, clampf(10.0 * delta, 0.0, 1.0))
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(3.5 * delta, 0.0, 1.0))
+		set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(6.5 * delta, 0.0, 1.0))
 		_play_anim(&"UAL/Idle", 0.18, 1.0)
 		return
 
-	# 3. Calm patrol loop around spawn anchor
+	# 3. Calm patrol loop around spawn anchor (with wall/obstacle reversal so mobs never stall!)
 	var target_x := _spawn_pos.x + _patrol_dir * patrol_radius
 	var to_wp := Vector3(target_x - global_position.x, 0.0, _spawn_pos.z - global_position.z)
-	if to_wp.length() < 0.45:
+	var moved_xz := Vector2(global_position.x - _last_patrol_pos.x, global_position.z - _last_patrol_pos.z).length()
+	_last_patrol_pos = global_position
+	if is_on_wall() or moved_xz < 0.012:
+		_patrol_stuck_ticks += 1
+	else:
+		_patrol_stuck_ticks = 0
+
+	if to_wp.length() < 0.45 or _patrol_stuck_ticks >= 14:
 		_patrol_dir *= -1.0
+		_patrol_stuck_ticks = 0
 	else:
 		var dir := to_wp.normalized()
 		velocity.x = dir.x * (move_speed * 0.65)
 		velocity.z = dir.z * (move_speed * 0.65)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(dir.x, dir.z), clampf(6.0 * delta, 0.0, 1.0))
+		set_facing_world_yaw(atan2(dir.x, dir.z), clampf(8.5 * delta, 0.0, 1.0))
 		_play_anim(&"UAL/Walk_Relaxed", 0.20, 0.78)
 
 

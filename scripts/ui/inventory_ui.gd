@@ -230,7 +230,7 @@ func _rebuild_stats_readout() -> void:
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
 	var dmg_pct := int(roundf(float(st["phys_dmg_mult"]) * 100.0))
 	var arc_pct := int(roundf(float(st["arcane_dmg_mult"]) * 100.0))
-	var guard_stab := int(roundf(float(st.get("max_guard_posture", 85.0))))
+	var max_sta := int(roundf(float(st.get("max_stamina", 120.0))))
 	var mit_pct := int(roundf((1.0 - float(st["damage_taken_mult"])) * 100.0))
 
 	var rows := [
@@ -239,7 +239,7 @@ func _rebuild_stats_readout() -> void:
 		["Vitality / Endurance", "%d  /  %d" % [_inventory.vitality, _inventory.endurance], MedievalUIStyle.COL_PARCHMENT],
 		["Strength / Magicka", "%d  /  %d" % [_inventory.strength, _inventory.magicka], MedievalUIStyle.COL_PARCHMENT],
 		["Max HP / Arcane", "%d  /  %d" % [int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"])))], MedievalUIStyle.COL_PARCHMENT],
-		["Guard / Poise", "%d  /  %.0f" % [guard_stab, float(st["poise"])], MedievalUIStyle.COL_PARCHMENT],
+		["Stamina / Poise", "%d  /  %.0f" % [max_sta, float(st["poise"])], MedievalUIStyle.COL_PARCHMENT],
 		["Attack / Spell Power", "%d%%  /  %d%%" % [dmg_pct, arc_pct], MedievalUIStyle.COL_PARCHMENT],
 		["Defense / Mitigation", "%.1f  (%d%%)" % [float(st["defense"]), mit_pct], MedievalUIStyle.COL_PARCHMENT],
 		["Total Mass", "%.1f kg" % float(st.get("total_weight", 65.0)), MedievalUIStyle.COL_PARCHMENT_DIM],

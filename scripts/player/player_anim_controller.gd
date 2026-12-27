@@ -114,6 +114,18 @@ const SAKURAI_ATTACK_PROFILES: Dictionary = {
 		"snap_spd": 1.80, "windup_spd": 1.08, "active_spd": 1.38, "hold_spd": 0.60, "return_spd": 1.22,
 		"frame1_blend": 0.78, "combo_xfade": 0.180,
 	},
+	&"ComboLib/MixamoSlashRelease": {
+		"snap_end": 0.06, "act_start": 0.15, "act_end": 0.44, "hold_end": 0.64,
+		"cancel_s": 0.56, "move_cancel_s": 0.68, "unlock_s": 0.84,
+		"snap_spd": 2.00, "windup_spd": 1.08, "active_spd": 1.48, "hold_spd": 0.60, "return_spd": 1.25,
+		"frame1_blend": 0.80, "combo_xfade": 0.155,
+	},
+	&"ComboLib/MixamoHeavyRelease": {
+		"snap_end": 0.09, "act_start": 0.22, "act_end": 0.36, "hold_end": 0.64,
+		"cancel_s": 0.62, "move_cancel_s": 0.78, "unlock_s": 0.96,
+		"snap_spd": 1.95, "windup_spd": 0.88, "active_spd": 1.45, "hold_spd": 0.56, "return_spd": 1.22,
+		"frame1_blend": 0.78, "combo_xfade": 0.180,
+	},
 	&"MeleeLib/LightJumpAttack": {
 		"snap_end": 0.18, "act_start": 0.20, "act_end": 0.34, "hold_end": 0.417,
 		"cancel_s": 0.385, "move_cancel_s": 0.405, "unlock_s": 0.417,
@@ -325,6 +337,8 @@ func _build_combo_library(ap: AnimationPlayer) -> void:
 		[&"MixamoUppercut", &"MeleeLib/SlashUppercut", 0.28],
 		[&"MixamoHeavySpin", &"MeleeLib/HeavySpin", 0.56],
 		[&"MixamoHeavyUppercut", &"MeleeLib/HeavyUppercut", 0.72],
+		[&"MixamoSlashRelease", &"MeleeLib/SlashRelease", 0.12],
+		[&"MixamoHeavyRelease", &"MeleeLib/HeavyRelease", 0.18],
 	]
 	for spec in specs:
 		var dst_name: StringName = spec[0]

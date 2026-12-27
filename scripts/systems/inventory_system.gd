@@ -469,8 +469,243 @@ const ITEM_DB: Dictionary = {
 		"value": 40,
 		"is_quest": false,
 		"color": Color(0.96, 0.86, 0.48),
-		"desc": "Clear crystal splinter that steadies combat perception. Grants +18 Acuity immediately.",
-		"effect": {"add_acuity": 18.0},
+		"desc": "Clear crystal splinter that steadies combat perception. Grants +12 Acuity immediately.",
+		"effect": {"add_acuity": 12.0},
+	},
+	# === WORLD INVENTORY: MOB, BEAST, UNDEAD & NPC LOOT DROPS ===
+	"hound_meat": {
+		"id": "hound_meat",
+		"name": "Hound Meat",
+		"short_name": "HOUND MEAT",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 12,
+		"is_quest": false,
+		"color": Color(0.84, 0.30, 0.26),
+		"desc": "Tough, sinewy beast flesh carved from a Wither Hound. Restores 16 HP when eaten, or sells for coin.",
+		"effect": {"heal_hp": 16.0},
+	},
+	"wither_leather": {
+		"id": "wither_leather",
+		"name": "Withered Leather",
+		"short_name": "LEATHER",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 16,
+		"is_quest": false,
+		"color": Color(0.62, 0.44, 0.28),
+		"desc": "Scarred, weather-hardened hide stripped from a slain Wither Hound. Prized for bindings and trade.",
+		"effect": {},
+	},
+	"wither_essence": {
+		"id": "wither_essence",
+		"name": "Wither Essence",
+		"short_name": "WITHER ESS.",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 35,
+		"is_quest": false,
+		"color": Color(0.36, 0.96, 0.68),
+		"desc": "Condensed emerald-black vapour left behind by slain anomalous creatures. Consume to imbue +35 Withershards.",
+		"effect": {"add_withershards": 35},
+	},
+	"spectral_essence": {
+		"id": "spectral_essence",
+		"name": "Wraith Essence",
+		"short_name": "WRAITH ESS.",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 48,
+		"is_quest": false,
+		"color": Color(0.46, 1.0, 0.80),
+		"desc": "Cold emerald smoke left when a Wraith dissolves. Consume to imbue +55 Withershards and restore 20 Arcane.",
+		"effect": {"add_withershards": 55, "restore_arcane": 20.0},
+	},
+	"tattered_shroud": {
+		"id": "tattered_shroud",
+		"name": "Tattered Shroud",
+		"short_name": "SHROUD",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 20,
+		"is_quest": false,
+		"color": Color(0.46, 0.52, 0.52),
+		"desc": "Threadbare burial cloth steeped in storm-mist from a slain Wraith.",
+		"effect": {},
+	},
+	"bone_shard": {
+		"id": "bone_shard",
+		"name": "Weathered Bone Shard",
+		"short_name": "BONE SHARD",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 10,
+		"is_quest": false,
+		"color": Color(0.86, 0.82, 0.72),
+		"desc": "Brittle marrow-dry bone splinter recovered from a fallen skeleton.",
+		"effect": {},
+	},
+	"rusted_iron_scrap": {
+		"id": "rusted_iron_scrap",
+		"name": "Rusted Iron Scrap",
+		"short_name": "IRON SCRAP",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 14,
+		"is_quest": false,
+		"color": Color(0.64, 0.54, 0.48),
+		"desc": "Pitted rivets and iron filings salvaged from fallen enemies and smithies.",
+		"effect": {},
+	},
+	"arcane_dust": {
+		"id": "arcane_dust",
+		"name": "Arcane Ash",
+		"short_name": "ARCANE ASH",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 24,
+		"is_quest": false,
+		"color": Color(0.56, 0.72, 0.98),
+		"desc": "Faintly luminous Crater-dust gathered from an Arcane Acolyte's vestments.",
+		"effect": {},
+	},
+	"knight_steel_plate": {
+		"id": "knight_steel_plate",
+		"name": "Tempered Plate Scrap",
+		"short_name": "PLATE SCRAP",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 32,
+		"is_quest": false,
+		"color": Color(0.76, 0.80, 0.86),
+		"desc": "Heavy riveted steel plating pried off a fallen Iron Shield Knight.",
+		"effect": {},
+	},
+	"golem_stone_core": {
+		"id": "golem_stone_core",
+		"name": "Living Stone Fragment",
+		"short_name": "STONE CORE",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 65,
+		"is_quest": false,
+		"color": Color(0.46, 0.78, 0.68),
+		"desc": "Dense basalt veined with glowing Withershard filaments shattered from the Shard Golem.",
+		"effect": {},
+	},
+	"colossus_essence": {
+		"id": "colossus_essence",
+		"name": "Colossus Essence",
+		"short_name": "COLOSSUS ESS.",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 120,
+		"is_quest": false,
+		"color": Color(0.50, 1.0, 0.72),
+		"desc": "A heavy, humming remnant of a fallen colossus. Consume to imbue +180 Withershards into your spirit.",
+		"effect": {"add_withershards": 180},
+	},
+	"traveler_ration": {
+		"id": "traveler_ration",
+		"name": "Traveler's Ration",
+		"short_name": "RATION",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 18,
+		"is_quest": false,
+		"color": Color(0.84, 0.68, 0.44),
+		"desc": "Dried bread, salted fish, and waxed cheese wrapped in linen. Restores 22 HP.",
+		"effect": {"heal_hp": 22.0},
+	},
+	"linen_cloth": {
+		"id": "linen_cloth",
+		"name": "Woven Linen Cloth",
+		"short_name": "LINEN CLOTH",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 14,
+		"is_quest": false,
+		"color": Color(0.82, 0.78, 0.70),
+		"desc": "Clean stitched tunic cloth salvaged from a fallen traveler.",
+		"effect": {},
+	},
+	"silver_locket": {
+		"id": "silver_locket",
+		"name": "Tarnished Keepsake",
+		"short_name": "KEEPSAKE",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 45,
+		"is_quest": false,
+		"color": Color(0.86, 0.88, 0.94),
+		"desc": "A scratched pewter locket carried close to the chest. Fetches solid coin from merchants.",
+		"effect": {},
+	},
+	"forged_ingot": {
+		"id": "forged_ingot",
+		"name": "Forged Iron Ingot",
+		"short_name": "IRON INGOT",
+		"slot": "material",
+		"category": "world",
+		"max_stack": 99,
+		"value": 38,
+		"is_quest": false,
+		"color": Color(0.74, 0.78, 0.84),
+		"desc": "Heavy bar of clean furnace-worked iron carried by a smith.",
+		"effect": {},
+	},
+	"merchant_ledger_pouch": {
+		"id": "merchant_ledger_pouch",
+		"name": "Merchant's Coin Purse",
+		"short_name": "COIN PURSE",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 65,
+		"is_quest": false,
+		"color": Color(0.98, 0.82, 0.34),
+		"desc": "A stitched leather purse clinking with assorted mainland coins. Consume to pocket +65 Coins.",
+		"effect": {"add_coins": 65},
+	},
+	"keeper_remnant": {
+		"id": "keeper_remnant",
+		"name": "Envoy's Withershard Remnant",
+		"short_name": "ENVOY SHARD",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 99,
+		"value": 90,
+		"is_quest": false,
+		"color": Color(0.46, 0.98, 0.74),
+		"desc": "A resonant emerald shard left where The Island Keeper fell, humming with a forty-five-year vow. Consume to imbue +120 Withershards.",
+		"effect": {"add_withershards": 120},
+	},
+	"tome_conjure_light": {
+		"id": "tome_conjure_light",
+		"name": "Scroll of Conjure Light",
+		"short_name": "LIGHT SCROLL",
+		"slot": "consumable",
+		"category": "world",
+		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
+		"color": Color(0.86, 0.98, 0.72),
+		"desc": "Weathered royal parchment inscribed with the illumination cantrip. Teaches Conjure Light.",
+		"effect": {"learn_spell": "conjure_light"},
 	},
 	# === WORLD INVENTORY: QUEST / KEY ITEMS (STRICT VALUE = 1!) ===
 	"shrine_bell": {
@@ -807,7 +1042,14 @@ func sell_item(item_id: String) -> bool:
 		var cnt := get_item_count(item_id)
 		if cnt <= 0:
 			return false
-		world_items[item_id] = cnt - 1
+		var next_cnt := cnt - 1
+		if next_cnt <= 0 and int(def.get("shrine_refill", 0)) <= 0:
+			world_items.erase(item_id)
+			if active_consumable_id == item_id:
+				var owned_c := get_owned_consumables()
+				active_consumable_id = owned_c[0] if not owned_c.is_empty() else ""
+		else:
+			world_items[item_id] = next_cnt
 		add_coins(sell_val)
 		inventory_changed.emit()
 		quick_slots_changed.emit()
@@ -1077,7 +1319,14 @@ func consume_item(item_id: String) -> Dictionary:
 	var count := get_item_count(item_id)
 	if count <= 0:
 		return {}
-	world_items[item_id] = count - 1
+	var next_cnt := count - 1
+	if next_cnt <= 0 and int(def.get("shrine_refill", 0)) <= 0:
+		world_items.erase(item_id)
+		if active_consumable_id == item_id:
+			var owned_c := get_owned_consumables()
+			active_consumable_id = owned_c[0] if not owned_c.is_empty() else ""
+	else:
+		world_items[item_id] = next_cnt
 	inventory_changed.emit()
 	quick_slots_changed.emit()
 	return def.get("effect", {})
@@ -1254,7 +1503,9 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 	var max_arcane := maxf(30.0, 40.0 + float(magicka) * 4.0 + bonus_arc)
 	var defense := float(endurance) * 0.8 + bonus_def
 	var poise := float(endurance) * 1.5 + bonus_poise
-	var max_guard_posture := maxf(50.0, 55.0 + float(endurance) * 3.0 + bonus_guard_stab + bonus_poise * 0.5)
+	var max_stamina := maxf(80.0, 80.0 + float(endurance) * 4.0 + bonus_guard_stab * 0.65)
+	var max_guard_posture := max_stamina
+	var stamina_regen_mult := 1.0
 	var phys_dmg_mult := (1.0 + float(strength - 10) * 0.04 + bonus_dmg_mult + float(pmods.get("phys_dmg_mult", 0.0))) * upg_mult
 	var arcane_dmg_mult := (1.0 + float(magicka - 10) * 0.05 + bonus_dmg_mult + bonus_arc_dmg_mult + float(pmods.get("arcane_dmg_mult", 0.0))) * (upg_mult if is_weapon_magic_catalyst(main_id) else 1.0)
 	var arcane_cost_mult := maxf(0.45, float(pmods.get("arcane_cost_mult", 1.0)) + bonus_arc_cost_mult)
@@ -1265,20 +1516,22 @@ func get_effective_stats(acuity_active: bool = false, buff_active: bool = false)
 	var poise_dmg_mult := float(pmods.get("poise_dmg_mult", 1.0))
 	var riposte_mult := 2.60 + float(pmods.get("riposte_mult_bonus", 0.0))
 
-	# Active Self Buff Spell (Aegis of Ash): +25% damage, -25% damage taken, +40 Poise & Guard Stability!
+	# Active Self Buff Spell (Aegis of Ash): +25% damage, -25% damage taken, +35% Stamina Regen & +40 Poise!
 	if buff_active:
 		phys_dmg_mult *= 1.25
 		arcane_dmg_mult *= 1.25
 		damage_taken_mult *= 0.75
 		poise += 40.0
-		max_guard_posture += 40.0
+		stamina_regen_mult *= 1.35
 
-	# PEAK ACUITY (UNBROKEN): Every attack mini-staggers enemies & attacks cannot be canceled/interrupted!
+	# PEAK ACUITY (UNBROKEN): Purely mini-staggers enemies on every hit & grants attack hyper-armor (NEVER opens Riposte!)
 	if acuity_active:
 		poise += 60.0
 
 	return {
 		"max_hp": max_hp,
+		"max_stamina": max_stamina,
+		"stamina_regen_mult": stamina_regen_mult,
 		"max_arcane": max_arcane,
 		"defense": defense,
 		"poise": poise,

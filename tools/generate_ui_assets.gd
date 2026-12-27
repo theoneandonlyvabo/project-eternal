@@ -1065,3 +1065,143 @@ func _gen_all_16x16_icons() -> void:
 		"................",
 		"................",
 	], ICON_DIR + "/icon_weight.png")
+
+	# 29. Hound Meat / Provisions
+	_paint_ascii([
+		"................",
+		"......kkkkkk....",
+		"....kkppppRRkk..",
+		"...kppRRRRRRrkk.",
+		"..kpRRRRwSRRRrk.",
+		"..kRRRRwSwRRRrk.",
+		"..kRRRRRSRRRrrk.",
+		"...kRRRRRRRrrk..",
+		"...kkRRRRrrkk...",
+		"....kwwkkk......",
+		"...kwSk.........",
+		"..kwSk..........",
+		"..kk............",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_meat.png")
+
+	# 30. Withered Leather Hide
+	_paint_ascii([
+		"................",
+		"...kkk....kkk...",
+		"..kLLlkkkkLLlk..",
+		"..kLLLLLLLLllk..",
+		"...kLLLLLLllk...",
+		"...kLLlLLlllk...",
+		"..kLLllllllook..",
+		"..kLLllllllook..",
+		"...kLlllloook...",
+		"...kLlllloook..",
+		"..kLLllkkllook..",
+		"..kllkk..kkook..",
+		"...kk......kk...",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_leather.png")
+
+	# 31. Wither / Spectral Essence
+	_paint_ascii([
+		".......kk.......",
+		"......kmmk......",
+		".....kmymmk.....",
+		"....kmmyymmk....",
+		"...kmmyyymJmk...",
+		"...kmmyyyJJmk...",
+		"..kJmmmyyJJJmk..",
+		"..kJJmmmyJJJjk..",
+		"...kJJmmJJJjk...",
+		"...kJJJJJJjjk...",
+		"....kJJJJjjk....",
+		".....kJJjjk.....",
+		"......kjjk......",
+		".......kk.......",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_essence.png")
+
+	# 32. Weathered Bone Shard
+	_paint_ascii([
+		"..........kkk...",
+		".........kwwSk..",
+		".........kwSSk..",
+		"........kwwSk...",
+		".......kwwSk....",
+		"......kwwSk.....",
+		".....kwwSk......",
+		"....kwwSk.......",
+		"...kwwSk........",
+		"..kwwSk.........",
+		".kwwSk..........",
+		".kwSSk..........",
+		"..kkk...........",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_bone.png")
+
+	# 33. Forged Iron Ingot / Scrap
+	_paint_ascii([
+		"................",
+		"................",
+		"......kkkkkk....",
+		".....kwSSSSsk...",
+		"....kwSSSSSSsk..",
+		"...kwSSSSSSsssk.",
+		"..kwSSSSSSssssk.",
+		"..kSSSSSSssssik.",
+		"..kSssssssssiik.",
+		"..kssssssssiiik.",
+		"...ksssssiiiik..",
+		"....kkkkkkkkk...",
+		"................",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_ingot.png")
+
+	# 34. Woven Linen / Tattered Shroud
+	_paint_ascii([
+		"................",
+		"...kkkkkkkkkk...",
+		"..kwwSSSSSSssk..",
+		"..kwSSSSSSSSsk..",
+		"..kwSSssssSSsk..",
+		"..kwSSSSSSSSsk..",
+		"..kSSssssssSsk..",
+		"..kSSSSSSSSssk..",
+		"..kSSssssssSsk..",
+		"..kSSsssssssik..",
+		"..kSskkSSkkssk..",
+		"..ksk..kk..ksk..",
+		"...k........k...",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_cloth.png")
+
+	# 35. Arcane Scroll / Tome
+	_paint_ascii([
+		"....kkkkkkkk....",
+		"...kGGGGGGGGk...",
+		"..kGyyyyyyyyGk..",
+		"...kkGyyyyGkk...",
+		"....kGyyyyGk....",
+		"....kGyJJyGk....",
+		"....kGymmyGk....",
+		"....kGyJJyGk....",
+		"....kGyyyyGk....",
+		"...kkGyyyyGkk...",
+		"..kGggggggggGk..",
+		"...kbbbbbbbbk...",
+		"....kkkkkkkk....",
+		"................",
+		"................",
+		"................",
+	], ICON_DIR + "/icon_scroll.png")

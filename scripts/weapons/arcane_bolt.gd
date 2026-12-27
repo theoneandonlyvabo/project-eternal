@@ -5,7 +5,7 @@ var speed: float = 16.0
 var damage: float = 26.0
 var poise_dmg: float = 14.0
 var tint_color: Color = Color(0.32, 0.88, 0.98)
-var acuity_gain: float = 4.0
+var acuity_gain: float = 1.8
 var shooter: Node3D = null
 var is_hostile_to_player: bool = false
 var max_ticks: int = 54 # 1.8s at 30 TPS
@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 	else:
-		for node in get_tree().get_nodes_in_group("enemies"):
+		for node in get_tree().get_nodes_in_group("damageable"):
 			if not (node is Node3D) or not is_instance_valid(node):
 				continue
 			if node.has_method("is_dead") and bool(node.is_dead()):

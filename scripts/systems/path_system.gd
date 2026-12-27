@@ -38,7 +38,7 @@ const PATH_DB: Dictionary = {
 		"faction_tie": "Greymore Vanguard",
 		"color": Color(0.96, 0.44, 0.28),
 		"summary": "Abandons defensive parrying for relentless aggression. Trades L2 Parry for an explosive Shatter Burst.",
-		"rule_note": "NO PARRY (L2 = Shatter Burst AoE) · +30% Physical Damage · +35% Stance Break.",
+		"rule_note": "NO PARRY (L2 = Shatter Burst AoE) · +30% Physical Damage · +35% Stagger.",
 		"mods": {
 			"parry_enabled": false,
 			"parry_burst_replace": true,
@@ -61,7 +61,7 @@ const PATH_DB: Dictionary = {
 		"faction_tie": "Citadel of Solvar",
 		"color": Color(0.92, 0.78, 0.42),
 		"summary": "Unshakable counter-fighter. Forgiving parries, firmer guard stability, and devastating ripostes.",
-		"rule_note": "Wider Parry (+3f) · +40% Riposte Crit · -25% Guard Posture Loss · -8% Move Speed.",
+		"rule_note": "Wider Parry (+3f) · +40% Riposte Crit · -25% Guard Stamina Loss · -8% Move Speed.",
 		"mods": {
 			"parry_enabled": true,
 			"parry_burst_replace": false,
@@ -84,7 +84,7 @@ const PATH_DB: Dictionary = {
 		"faction_tie": "Wyrmreach Arcanum",
 		"color": Color(0.34, 0.88, 0.98),
 		"summary": "Channels raw Crater resonance through wands and staves. Cheaper, deadlier spells at the cost of fragility.",
-		"rule_note": "-25% Spell Arcane Cost · +28% Spell Power · +3 Spell Acuity · -15% Max HP.",
+		"rule_note": "-25% Spell Arcane Cost · +28% Spell Power · +1.5 Spell Acuity · -15% Max HP.",
 		"mods": {
 			"parry_enabled": true,
 			"parry_burst_replace": false,
@@ -97,7 +97,7 @@ const PATH_DB: Dictionary = {
 			"guard_cost_mult": 1.10,
 			"max_hp_mult": 0.85,
 			"move_speed_mult": 1.0,
-			"spell_acuity_bonus": 3.0,
+			"spell_acuity_bonus": 1.5,
 		},
 	},
 }

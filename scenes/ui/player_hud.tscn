@@ -48,11 +48,11 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="TopLeft" type="Control" parent="Root/SafeMargin/HudFrame"]
-custom_minimum_size = Vector2(340, 64)
+custom_minimum_size = Vector2(340, 68)
 layout_mode = 1
 anchors_preset = 0
 offset_right = 340.0
-offset_bottom = 64.0
+offset_bottom = 68.0
 mouse_filter = 2
 script = ExtResource("4_vital_bars_script")
 
@@ -436,8 +436,8 @@ script = ExtResource("5_boss_bar_script")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 18.0
-offset_bottom = 74.0
+offset_top = 86.0
+offset_bottom = 142.0
 grow_horizontal = 2
 mouse_filter = 2
 

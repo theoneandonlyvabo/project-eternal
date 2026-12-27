@@ -699,10 +699,10 @@ func _refresh_telemetry_labels() -> void:
 	if p != null and p.has_method("get_debug_combat_summary"):
 		var s: Dictionary = p.call("get_debug_combat_summary")
 		var pos: Vector3 = s.get("pos", Vector3.ZERO)
-		_perf_line_3.text = "POS(%.1f,%.1f,%.1f) | %s | GRD %.0f/%.0f · ACU %.0f%%%s · %.1fkg" % [
+		_perf_line_3.text = "POS(%.1f,%.1f,%.1f) | %s | STA %.0f/%.0f · ACU %.0f%%%s · %.1fkg" % [
 			pos.x, pos.y, pos.z,
 			str(s.get("state", "IDLE")),
-			float(s.get("guard", 0.0)), float(s.get("max_guard", 100.0)),
+			float(s.get("stamina", s.get("guard", 0.0))), float(s.get("max_stamina", s.get("max_guard", 120.0))),
 			float(s.get("acuity", 0.0)),
 			("!" if bool(s.get("acuity_active", false)) else ""),
 			float(s.get("weight", 0.0)),

@@ -20,9 +20,11 @@ signal encounter_ended(boss: Node3D)
 const GolemBuilder := preload("res://scripts/entities/shard_golem_builder.gd")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
+const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 
 @export var boss_name: String = "SHARD GOLEM"
 @export var boss_subtitle: String = "COLOSSUS OF WITHERED STONE"
+@export var loot_pool_id: String = "boss_shard_golem"
 @export var boss_scale_ratio: float = 5.0 # ~5x player scale -> drives proportional Boss Fight camera zoom-out!
 @export var max_hp: float = 1000.0
 @export var max_poise: float = 140.0
@@ -59,6 +61,7 @@ var poise: float = 140.0
 var _poise_regen_delay: int = 0
 var _parry_count: int = 0
 var _riposte_open_ticks: int = 0
+var _riposte_from_parry: bool = false
 var _riposte_orb: MeshInstance3D = null
 var _is_dead: bool = false
 var _encounter_active: bool = false
@@ -105,16 +108,20 @@ func _ready() -> void:
 	hp = max_hp
 	poise = max_poise
 	_spawn_pos = global_position
-	_spawn_yaw = rotation.y
+	var world_init_yaw := global_rotation.y if is_inside_tree() else rotation.y
+	rotation.y = 0.0
+	_spawn_yaw = world_init_yaw
 	_build_boss()
+	set_facing_world_yaw(_spawn_yaw, 1.0)
 	PsxBlobShadow.attach_to(self, 2.55)
 	if not Engine.is_editor_hint():
 		add_to_group("enemies")
 		add_to_group("bosses")
+		add_to_group("damageable")
 
 
 func is_riposte_vulnerable() -> bool:
-	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0
+	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0 and _riposte_from_parry
 
 
 func get_riposte_range() -> float:
@@ -131,13 +138,14 @@ func begin_riposte_victim(attacker: Node3D) -> void:
 	_state = "riposte_locked"
 	_state_tick = 0
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	_hide_all_telegraphs()
 	if _riposte_orb:
 		_riposte_orb.visible = false
 	velocity = Vector3.ZERO
-	if attacker and _visual:
+	if attacker:
 		var to_a := attacker.global_position - global_position
-		_visual.rotation.y = atan2(to_a.x, to_a.z)
+		set_facing_world_yaw(atan2(to_a.x, to_a.z), 1.0)
 
 
 func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary) -> void:
@@ -180,7 +188,7 @@ func _on_parried_by_player(player: Node3D) -> void:
 	_hide_all_telegraphs()
 	_hit_applied = true
 	_spawn_rock_chips(global_position + Vector3(0.0, 2.5, 0.0), Vector3.UP, 10)
-	if _parry_count >= parries_to_break or poise <= 0.0:
+	if _parry_count >= parries_to_break:
 		_enter_boss_riposte_open(player)
 	else:
 		# Recoil briefly — needs more parries before colossal boss kneels for Riposte!
@@ -197,7 +205,8 @@ func _enter_boss_riposte_open(actor: Node3D = null) -> void:
 	poise = max_poise
 	_state = "riposte_open"
 	_state_tick = 0
-	_riposte_open_ticks = 105 # 3.5s kneeling stagger window!
+	_riposte_open_ticks = 105 # 3.5s kneeling parry-riposte window!
+	_riposte_from_parry = true
 	_mini_stagger_ticks = 0
 	_hide_all_telegraphs()
 	if _riposte_orb:
@@ -205,13 +214,14 @@ func _enter_boss_riposte_open(actor: Node3D = null) -> void:
 	_spawn_rock_chips(global_position + Vector3(0.0, 3.0, 0.0), Vector3.UP, 14)
 	var target_p: Node3D = actor if actor != null else _player_ref
 	if target_p and target_p.has_signal("banner_requested"):
-		target_p.banner_requested.emit("STANCE BROKEN  ·  [R1] RIPOSTE!", Color(1.0, 0.92, 0.36), 75)
+		target_p.banner_requested.emit("PARRY BREAK  ·  [R1] RIPOSTE!", Color(1.0, 0.92, 0.36), 75)
 
 
 func receive_riposte(damage: float, attacker: Node3D, impact: Dictionary, total_crit_display: float = -1.0) -> void:
 	if _is_dead:
 		return
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	_parry_count = 0
 	poise = max_poise
 	_state = "chase"
@@ -259,7 +269,26 @@ func get_lock_on_position() -> Vector3:
 
 
 func get_facing_yaw() -> float:
-	return _visual.rotation.y if _visual else rotation.y
+	if _visual != null and is_inside_tree():
+		var fwd := _visual.global_basis.z
+		fwd.y = 0.0
+		if fwd.length_squared() > 0.0001:
+			return atan2(fwd.x, fwd.z)
+	if _visual != null:
+		return wrapf(rotation.y + _visual.rotation.y, -PI, PI)
+	return rotation.y
+
+
+func set_facing_world_yaw(world_yaw: float, lerp_weight: float = 1.0) -> void:
+	if _visual == null:
+		rotation.y = world_yaw if lerp_weight >= 1.0 else lerp_angle(rotation.y, world_yaw, lerp_weight)
+		return
+	var parent_yaw := global_rotation.y if is_inside_tree() else rotation.y
+	var target_local := wrapf(world_yaw - parent_yaw, -PI, PI)
+	if lerp_weight >= 1.0:
+		_visual.rotation.y = target_local
+	else:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_local, lerp_weight)
 
 
 func get_hit_stop_ticks() -> int:
@@ -500,6 +529,7 @@ func reset_for_shrine_respawn() -> void:
 	_poise_regen_delay = 0
 	_parry_count = 0
 	_riposte_open_ticks = 0
+	_riposte_from_parry = false
 	if _riposte_orb:
 		_riposte_orb.visible = false
 	_state = "dormant"
@@ -515,10 +545,11 @@ func reset_for_shrine_respawn() -> void:
 	_last_impact_mini_staggered = false
 	_mini_stagger_ticks = 0
 	velocity = Vector3.ZERO
+	rotation.y = 0.0
 	global_position = _spawn_pos
 	if _visual:
 		_visual.position = Vector3.ZERO
-		_visual.rotation.y = _spawn_yaw
+		set_facing_world_yaw(_spawn_yaw, 1.0)
 	if _body_col:
 		_body_col.disabled = false
 	_hide_all_telegraphs()
@@ -567,14 +598,24 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		_die(attacker)
 		return
 
-	# Peak Acuity (UNBROKEN) mini-stagger OR Stance Break via Poise damage!
+	# Poise depletion staggers the boss briefly (NEVER opens Riposte — Parry ONLY!);
+	# Peak Acuity (Rage full) purely triggers mini-stagger recoil!
 	var is_riposte_hit := bool(impact.get("is_riposte", false))
 	var poise_dmg := float(impact.get("poise_damage", 18.0))
 	if not is_riposte_hit and _state != "riposte_open" and poise_dmg > 0.0:
 		poise = maxf(0.0, poise - poise_dmg)
-		_poise_regen_delay = 180 # 6.0s grace before boss stance regenerates
+		_poise_regen_delay = 180 # 6.0s grace before boss poise recovers
 		if poise <= 0.0 and _state != "jump_smash":
-			_enter_boss_riposte_open(attacker)
+			poise = max_poise
+			_mini_stagger_ticks = 18
+			_hide_all_telegraphs()
+			_state = "chase"
+			_state_tick = 0
+			_hit_applied = false
+			_cooldown_ticks = maxi(_cooldown_ticks, 18)
+			_spawn_rock_chips(spawn_p, Vector3.UP, 10)
+			if attacker and attacker.has_signal("banner_requested"):
+				attacker.banner_requested.emit("BOSS STAGGERED!", Color(1.0, 0.86, 0.44), 48)
 			return
 
 	if _last_impact_mini_staggered and _state != "jump_smash" and _state != "riposte_open":
@@ -603,6 +644,9 @@ func _die(killer: Node3D) -> void:
 	_spawn_rock_chips(global_position + Vector3(0.0, 3.0, 0.0), Vector3.UP, 24)
 	if killer and killer.has_method("grant_currency"):
 		killer.grant_currency(reward_withershards, reward_coins, "GREAT FOE FELLED  ·  +%d WITHERSHARDS" % reward_withershards)
+	var drop_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	var pool_id := LootTableScript.resolve_enemy_pool_id(self)
+	LootTableScript.spawn_drops_for(pool_id, global_position, drop_parent, killer if killer != null else _player_ref)
 	boss_defeated.emit(self)
 	HitboxDebug.log("BOSS", "%s defeated!" % boss_name)
 	encounter_ended.emit(self)
@@ -712,7 +756,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if dist_player > 0.2:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(4.0 * delta, 0.0, 1.0))
+			set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(4.0 * delta, 0.0, 1.0))
 		var t := clampf(float(_state_tick) / 30.0, 0.0, 1.0)
 		_set_glow_intensity(sin(t * PI) * 0.85)
 		_animate_awaken(t, delta)
@@ -763,6 +807,7 @@ func _physics_process(delta: float) -> void:
 			delta, 7.5
 		)
 		if _riposte_open_ticks <= 0:
+			_riposte_from_parry = false
 			_state = "chase"
 			_state_tick = 0
 			_cooldown_ticks = 26
@@ -794,7 +839,7 @@ func _step_chase(delta: float, to_player: Vector3, dist_player: float) -> void:
 	_set_glow_intensity(0.15)
 	if dist_player > 0.2:
 		var target_yaw := atan2(to_player.x, to_player.z)
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+		set_facing_world_yaw(target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
 	# Choose one of the 4 attacks when off cooldown!
 	if _cooldown_ticks <= 0 and dist_player <= 15.5:
@@ -840,7 +885,8 @@ func start_attack(attack_name: String) -> void:
 
 	if attack_name == "jump_smash":
 		_jump_start_pos = global_position
-		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+		var fy := get_facing_yaw()
+		var fwd := Vector3(sin(fy), 0.0, cos(fy)).normalized()
 		if _player_ref != null and is_instance_valid(_player_ref):
 			var delta_xz := _player_ref.global_position - global_position
 			delta_xz.y = 0.0
@@ -862,7 +908,7 @@ func _step_jab(delta: float, to_player: Vector3) -> void:
 
 	if _state_tick <= 22:
 		if _state_tick <= 14 and to_player.length_squared() > 0.04:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(3.2 * delta, 0.0, 1.0))
+			set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(3.2 * delta, 0.0, 1.0))
 		var u := float(_state_tick) / 22.0
 		_telegraph_jab.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.34, 0.16, lerpf(0.16, 0.44, u))
@@ -881,7 +927,8 @@ func _step_jab(delta: float, to_player: Vector3) -> void:
 		_telegraph_jab.visible = HitboxDebug.enabled
 		_telegraph_mat.albedo_color = Color(1.0, 0.14, 0.12, 0.56)
 		_set_glow_intensity(1.0)
-		var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
+		var fy := get_facing_yaw()
+		var fwd := Vector3(sin(fy), 0.0, cos(fy))
 		velocity.x = fwd.x * 3.8 * (1.0 - u * 0.5)
 		velocity.z = fwd.z * 3.8 * (1.0 - u * 0.5)
 		_pose_limbs(
@@ -906,7 +953,8 @@ func _step_jab(delta: float, to_player: Vector3) -> void:
 func _check_jab_hit() -> void:
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		return
-	var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+	var fy := get_facing_yaw()
+	var fwd := Vector3(sin(fy), 0.0, cos(fy)).normalized()
 	var right := fwd.cross(Vector3.UP).normalized()
 	var rel := _player_ref.global_position - global_position
 	var along := rel.x * fwd.x + rel.z * fwd.z
@@ -930,7 +978,7 @@ func _step_ground_smash(delta: float, to_player: Vector3) -> void:
 	if _state_tick <= 42:
 		# Track slowly in first half of delayed windup, then lock cone direction so player can dodge cleanly!
 		if _state_tick <= 22 and to_player.length_squared() > 0.04:
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_player.x, to_player.z), clampf(2.4 * delta, 0.0, 1.0))
+			set_facing_world_yaw(atan2(to_player.x, to_player.z), clampf(2.4 * delta, 0.0, 1.0))
 		var u := clampf(float(_state_tick) / 28.0, 0.0, 1.0)
 		var pulse := 0.5 + 0.5 * sin(float(_state_tick) * 0.55)
 		_telegraph_cone.visible = HitboxDebug.enabled
@@ -961,7 +1009,8 @@ func _step_ground_smash(delta: float, to_player: Vector3) -> void:
 			delta, 26.0
 		)
 		if _state_tick == 43:
-			var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y))
+			var fy := get_facing_yaw()
+			var fwd := Vector3(sin(fy), 0.0, cos(fy))
 			_spawn_cone_shockwave(fwd)
 		if not _hit_applied:
 			_check_ground_smash_hit()
@@ -988,7 +1037,8 @@ func _step_ground_smash(delta: float, to_player: Vector3) -> void:
 func _check_ground_smash_hit() -> void:
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		return
-	var fwd := Vector3(sin(_visual.rotation.y), 0.0, cos(_visual.rotation.y)).normalized()
+	var fy := get_facing_yaw()
+	var fwd := Vector3(sin(fy), 0.0, cos(fy)).normalized()
 	var rel := _player_ref.global_position - global_position
 	var flat := Vector3(rel.x, 0.0, rel.z)
 	var dist := flat.length()
@@ -1090,7 +1140,7 @@ func _step_jump_smash(delta: float, to_player: Vector3) -> void:
 	if _state_tick <= 26:
 		if _state_tick <= 14 and to_player.length_squared() > 0.04:
 			var dir := to_player.normalized()
-			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(dir.x, dir.z), clampf(3.8 * delta, 0.0, 1.0))
+			set_facing_world_yaw(atan2(dir.x, dir.z), clampf(3.8 * delta, 0.0, 1.0))
 			var d := clampf(to_player.length(), 4.5, 12.5)
 			_jump_target_pos = Vector3(global_position.x + dir.x * d, _spawn_pos.y, global_position.z + dir.z * d)
 		var u := float(_state_tick) / 26.0

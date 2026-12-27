@@ -62,6 +62,11 @@ var _hp: float = 100.0
 var _hp_trail_ratio: float = 1.0
 var _hp_trail_hold: int = 0
 
+var _max_stamina: float = 120.0
+var _stamina: float = 120.0
+var _stamina_trail_ratio: float = 1.0
+var _stamina_trail_hold: int = 0
+
 var _max_arcane: float = 80.0
 var _arcane: float = 80.0
 var _arcane_trail_ratio: float = 1.0
@@ -147,6 +152,8 @@ func bind_player(player: Node, inv: InventorySystem, quests: QuestSystem = null)
 	if player:
 		if player.has_signal("health_changed") and not player.health_changed.is_connected(set_health):
 			player.health_changed.connect(set_health)
+		if player.has_signal("stamina_changed") and not player.stamina_changed.is_connected(set_stamina):
+			player.stamina_changed.connect(set_stamina)
 		if player.has_signal("arcane_changed") and not player.arcane_changed.is_connected(set_arcane):
 			player.arcane_changed.connect(set_arcane)
 		if player.has_signal("acuity_changed") and not player.acuity_changed.is_connected(set_acuity):
@@ -355,6 +362,17 @@ func set_health(current_hp: float, max_hp: float, delta_amount: float = 0.0) -> 
 	_sync_vital_bars()
 
 
+func set_stamina(current_stamina: float, max_stamina_val: float, spent: bool = false) -> void:
+	_max_stamina = maxf(1.0, max_stamina_val)
+	_stamina = clampf(current_stamina, 0.0, _max_stamina)
+	var ratio := _stamina / _max_stamina
+	if spent:
+		_stamina_trail_hold = 8
+	elif ratio >= _stamina_trail_ratio:
+		_stamina_trail_ratio = ratio
+	_sync_vital_bars()
+
+
 func set_arcane(current_arcane: float, max_arcane: float, spent: bool = false) -> void:
 	_max_arcane = maxf(1.0, max_arcane)
 	_arcane = clampf(current_arcane, 0.0, _max_arcane)
@@ -478,6 +496,8 @@ func _sync_vital_bars() -> void:
 	vital_bars.set_values(
 		_hp / maxf(1.0, _max_hp),
 		_hp_trail_ratio,
+		_stamina / maxf(1.0, _max_stamina),
+		_stamina_trail_ratio,
 		_arcane / maxf(1.0, _max_arcane),
 		_arcane_trail_ratio,
 		_acuity / maxf(1.0, _max_acuity),
@@ -508,6 +528,17 @@ func _physics_process(delta: float) -> void:
 			dirty_vitals = true
 	elif _hp_trail_ratio < hp_r:
 		_hp_trail_ratio = hp_r
+		dirty_vitals = true
+
+	var sta_r := clampf(_stamina / maxf(1.0, _max_stamina), 0.0, 1.0)
+	if _stamina_trail_ratio > sta_r:
+		if _stamina_trail_hold > 0:
+			_stamina_trail_hold -= 1
+		else:
+			_stamina_trail_ratio = move_toward(_stamina_trail_ratio, sta_r, 0.85 * delta)
+			dirty_vitals = true
+	elif _stamina_trail_ratio < sta_r:
+		_stamina_trail_ratio = sta_r
 		dirty_vitals = true
 
 	var arc_r := clampf(_arcane / maxf(1.0, _max_arcane), 0.0, 1.0)

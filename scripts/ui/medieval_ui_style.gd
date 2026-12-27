@@ -93,6 +93,26 @@ static func get_item_icon(item_id: String, def: Dictionary = {}) -> Texture2D:
 		return get_icon("icon_vial_crimson")
 	if id_low.contains("arcane") or id_low.contains("draught"):
 		return get_icon("icon_vial_arcane")
+	if id_low.contains("meat") or id_low.contains("ration"):
+		return get_icon("icon_meat")
+	if id_low.contains("leather"):
+		return get_icon("icon_leather")
+	if id_low.contains("essence") or id_low.contains("remnant"):
+		return get_icon("icon_essence")
+	if id_low.contains("bone"):
+		return get_icon("icon_bone")
+	if id_low.contains("ingot") or id_low.contains("scrap") or id_low.contains("stone_core"):
+		return get_icon("icon_ingot")
+	if id_low.contains("cloth") or id_low.contains("shroud"):
+		return get_icon("icon_cloth")
+	if id_low.contains("tome") or id_low.contains("scroll"):
+		return get_icon("icon_scroll")
+	if id_low.contains("pouch") or id_low.contains("coin"):
+		return get_icon("icon_coin")
+	if id_low.contains("locket"):
+		return get_icon("icon_ring")
+	if id_low.contains("arcane_dust"):
+		return get_icon("icon_essence")
 	if id_low.contains("lucid") or id_low.contains("shard"):
 		return get_icon("icon_shard_lucid")
 	if id_low.contains("bell") or id_low.contains("key"):
