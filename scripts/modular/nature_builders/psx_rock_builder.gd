@@ -42,9 +42,10 @@ static func get_entries() -> Dictionary:
 static func build(asset_id: String, buckets: Dictionary) -> void:
 	var is_moss := asset_id.begins_with("rock_moss_")
 	var base_id := asset_id.replace("rock_moss_", "rock_") if is_moss else asset_id
-	var st_r: SurfaceTool = Lib.get_bucket(buckets, "rock_plain")
-	var st_m: SurfaceTool = Lib.get_bucket(buckets, "rock_moss") if is_moss else null
-	var mc := 0.48 if is_moss else 0.0
+	# Mossy variants use a single-surface PS1 organic triplanar moss-blend shader (zero hard Minecraft grass caps!)
+	var st_r: SurfaceTool = Lib.get_bucket(buckets, "rock_moss_blend" if is_moss else "rock_plain")
+	var st_m: SurfaceTool = null
+	var mc := 0.0
 
 	match base_id:
 		"rock_large_01":

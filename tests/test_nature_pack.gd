@@ -64,20 +64,39 @@ func _run() -> void:
 
 		# Verify every surface obeys Pure PSX material & existing-texture rules
 		for s in range(mesh.get_surface_count()):
-			var mat := mesh.surface_get_material(s) as StandardMaterial3D
-			_assert_true(mat != null, "Asset '%s' surface %d missing StandardMaterial3D" % [asset_id, s])
-			if mat == null:
-				continue
-			_assert_true(mat.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "Asset '%s' surface %d must use SHADING_MODE_PER_VERTEX" % [asset_id, s])
-			_assert_true(mat.specular_mode == BaseMaterial3D.SPECULAR_DISABLED, "Asset '%s' surface %d must disable specular" % [asset_id, s])
-			_assert_true(mat.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST, "Asset '%s' surface %d must use NEAREST filter" % [asset_id, s])
-			_assert_true(is_zero_approx(mat.metallic) and is_equal_approx(mat.roughness, 1.0), "Asset '%s' surface %d must keep metallic=0 roughness=1" % [asset_id, s])
-			_assert_true(mat.albedo_texture != null, "Asset '%s' surface %d must bind an existing PSX texture" % [asset_id, s])
-			if mat.albedo_texture != null:
-				var rp := mat.albedo_texture.resource_path
-				if not rp.is_empty():
-					used_textures[rp] = true
-					_assert_true(rp.begins_with("res://assets/textures/"), "Texture '%s' must come from existing res://assets/textures/" % rp)
+			var raw_mat := mesh.surface_get_material(s)
+			_assert_true(raw_mat != null, "Asset '%s' surface %d missing material" % [asset_id, s])
+			if raw_mat is StandardMaterial3D:
+				var mat := raw_mat as StandardMaterial3D
+				_assert_true(mat.shading_mode == BaseMaterial3D.SHADING_MODE_PER_VERTEX, "Asset '%s' surface %d must use SHADING_MODE_PER_VERTEX" % [asset_id, s])
+				_assert_true(mat.specular_mode == BaseMaterial3D.SPECULAR_DISABLED, "Asset '%s' surface %d must disable specular" % [asset_id, s])
+				_assert_true(mat.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST, "Asset '%s' surface %d must use NEAREST filter" % [asset_id, s])
+				_assert_true(is_zero_approx(mat.metallic) and is_equal_approx(mat.roughness, 1.0), "Asset '%s' surface %d must keep metallic=0 roughness=1" % [asset_id, s])
+				_assert_true(mat.albedo_texture != null, "Asset '%s' surface %d must bind an existing PSX texture" % [asset_id, s])
+				if mat.albedo_texture != null:
+					var rp := mat.albedo_texture.resource_path
+					if not rp.is_empty():
+						used_textures[rp] = true
+						_assert_true(rp.begins_with("res://assets/textures/"), "Texture '%s' must come from existing res://assets/textures/" % rp)
+			elif raw_mat is ShaderMaterial:
+				var sm := raw_mat as ShaderMaterial
+				_assert_true(sm.shader != null, "Asset '%s' surface %d ShaderMaterial missing shader" % [asset_id, s])
+				if sm.shader != null:
+					var code := sm.shader.code
+					_assert_true("vertex_lighting" in code and "specular_disabled" in code, "Asset '%s' surface %d shader must enforce vertex_lighting & specular_disabled" % [asset_id, s])
+					_assert_true("filter_nearest" in code, "Asset '%s' surface %d shader must use filter_nearest" % [asset_id, s])
+					var bound_tex := 0
+					for p_name in ["tex_rock", "tex_moss", "albedo_texture"]:
+						var tv: Variant = sm.get_shader_parameter(p_name)
+						if tv is Texture2D:
+							bound_tex += 1
+							var rp := (tv as Texture2D).resource_path
+							if not rp.is_empty():
+								used_textures[rp] = true
+								_assert_true(rp.begins_with("res://assets/textures/"), "Texture '%s' must come from existing res://assets/textures/" % rp)
+					_assert_true(bound_tex > 0, "Asset '%s' surface %d ShaderMaterial must bind existing PSX texture(s)" % [asset_id, s])
+			else:
+				_fail("Asset '%s' surface %d unsupported material type" % [asset_id, s])
 
 		# Verify .tscn prefab loads and instantiates cleanly
 		var prefab_path := "res://scenes/modular/nature/%s/%s.tscn" % [cat, asset_id]

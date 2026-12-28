@@ -49,13 +49,46 @@ const MAT_SPECS := {
 }
 
 static var _mat_cache: Dictionary = {}
+static var _mossy_rock_shader: Shader = null
 
 
 static func clear_cache() -> void:
 	_mat_cache.clear()
+	_mossy_rock_shader = null
 
 
-static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE, instance_color_group: String = "") -> StandardMaterial3D:
+static func get_mossy_rock_material(foliage_tint: Color = Color.WHITE, moss_coverage: float = 0.44) -> ShaderMaterial:
+	var base_moss := Color(1.04, 1.12, 0.68)
+	if foliage_tint != Color.WHITE:
+		base_moss = Color(base_moss.r * foliage_tint.r, base_moss.g * foliage_tint.g, base_moss.b * foliage_tint.b, 1.0)
+	var cache_key := "mossy_rock_sh_%d_%d_%d_%d" % [
+		int(round(base_moss.r * 100.0)),
+		int(round(base_moss.g * 100.0)),
+		int(round(base_moss.b * 100.0)),
+		int(round(moss_coverage * 100.0)),
+	]
+	if _mat_cache.has(cache_key):
+		return _mat_cache[cache_key] as ShaderMaterial
+
+	if _mossy_rock_shader == null:
+		_mossy_rock_shader = load("res://assets/shaders/psx_mossy_rock.gdshader") as Shader
+	var sm := ShaderMaterial.new()
+	sm.shader = _mossy_rock_shader
+	sm.set_shader_parameter("tex_rock", PsxTexturePalette.get_texture("bedrock"))
+	sm.set_shader_parameter("tex_moss", PsxTexturePalette.get_texture("ds_forest_moss"))
+	sm.set_shader_parameter("rock_uv_scale", 0.30)
+	sm.set_shader_parameter("moss_uv_scale", 0.36)
+	sm.set_shader_parameter("rock_tint", Vector3(0.76, 0.82, 0.80))
+	sm.set_shader_parameter("moss_tint", Vector3(base_moss.r, base_moss.g, base_moss.b))
+	sm.set_shader_parameter("moss_coverage", moss_coverage)
+	sm.set_shader_parameter("pixel_grid", 3.2)
+	_mat_cache[cache_key] = sm
+	return sm
+
+
+static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE, instance_color_group: String = "") -> Material:
+	if mat_key == "rock_moss_blend":
+		return get_mossy_rock_material(foliage_tint, 0.44)
 	var spec: Dictionary = MAT_SPECS.get(mat_key, MAT_SPECS["rock_plain"])
 	var grp := str(spec.get("group", ""))
 	var use_inst_col := (not instance_color_group.is_empty() and grp == instance_color_group)
@@ -534,12 +567,36 @@ static func append_rock_polyhedron(
 		return st_moss if score > (1.0 - moss_coverage * 1.45) else st_rock
 
 	var uv_d := 0.38
+	var h_min_y := center.y - radii.y * 0.12
+	var h_span := maxf(radii.y * 1.02, 0.05)
+	var add_rock_tri := func(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, outward_hint: Vector3) -> void:
+		var n := (c - a).cross(b - a)
+		if n.length_squared() < 1e-10:
+			return
+		if outward_hint.length_squared() > 1e-8 and n.dot(outward_hint) < 0.0:
+			var tmp := b; b = c; c = tmp
+			n = -n
+		n = n.normalized()
+		var an := n.abs()
+		var p_uv := func(p: Vector3) -> Vector2:
+			if an.y >= an.x and an.y >= an.z:
+				return Vector2(p.x, p.z) * uv_d
+			elif an.x >= an.z:
+				return Vector2(p.z, -p.y) * uv_d
+			return Vector2(p.x, -p.y) * uv_d
+		for p in [a, b, c]:
+			var nh := clampf((p.y - h_min_y) / h_span, 0.0, 1.0)
+			st.set_normal(n)
+			st.set_uv(p_uv.call(p))
+			st.set_uv2(Vector2(0.0, nh))
+			st.add_vertex(p)
+
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		add_tri_planar(st_rock, bot_c, ring_lo[ns], ring_lo[s], uv_d, Vector3.DOWN)
+		add_rock_tri.call(st_rock, bot_c, ring_lo[ns], ring_lo[s], Vector3.DOWN)
 		var st1: SurfaceTool = pick_st.call(ring_lo[s], ring_lo[ns], ring_hi[s], false, false)
-		add_tri_planar(st1, ring_lo[s], ring_lo[ns], ring_hi[s], uv_d, (ring_lo[s] + ring_lo[ns] + ring_hi[s]) / 3.0 - center)
+		add_rock_tri.call(st1, ring_lo[s], ring_lo[ns], ring_hi[s], (ring_lo[s] + ring_lo[ns] + ring_hi[s]) / 3.0 - center)
 		var st2: SurfaceTool = pick_st.call(ring_lo[ns], ring_hi[ns], ring_hi[s], false, false)
-		add_tri_planar(st2, ring_lo[ns], ring_hi[ns], ring_hi[s], uv_d, (ring_lo[ns] + ring_hi[ns] + ring_hi[s]) / 3.0 - center)
+		add_rock_tri.call(st2, ring_lo[ns], ring_hi[ns], ring_hi[s], (ring_lo[ns] + ring_hi[ns] + ring_hi[s]) / 3.0 - center)
 		var st3: SurfaceTool = pick_st.call(top_c, ring_hi[s], ring_hi[ns], true, false)
-		add_tri_planar(st3, top_c, ring_hi[s], ring_hi[ns], uv_d, (top_c + ring_hi[s] + ring_hi[ns]) / 3.0 - center)
+		add_rock_tri.call(st3, top_c, ring_hi[s], ring_hi[ns], (top_c + ring_hi[s] + ring_hi[ns]) / 3.0 - center)

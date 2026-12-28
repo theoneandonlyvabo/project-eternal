@@ -393,33 +393,24 @@ static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_co
 static func build_megalith_boulder_mesh(mossy: bool = false, seed_val: int = 313, use_instance_colors: bool = true) -> ArrayMesh:
 	# Monumental Limgrave geological bedrock boulder / stepped outcrop (scaled 4.5m..11m in world!).
 	# Broad flat-beveled blocky multi-mass silhouette, deep -0.85 underground skirt, world-space triplanar
-	# bedrock + mossy top strata -> feels like real buried geology bursting from the island, NEVER a tiny topping!
+	# bedrock or single-surface PS1 organic moss-blend shader (zero hard Minecraft grass-top slabs!).
 	var st_rock := SurfaceTool.new()
 	st_rock.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var st_moss: SurfaceTool = null
-	if mossy:
-		st_moss = SurfaceTool.new()
-		st_moss.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	var mc := 0.42 if mossy else 0.0
 	# Primary massive flat-topped boulder mass + 2 embedded stepped shoulder ledges (broad monumental scale!)
-	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(0.0, 0.0, 0.0), Vector3(1.48, 1.14, 1.24), 7, seed_val, mc, 0.08, true)
-	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(0.92, -0.06, 0.44), Vector3(0.90, 0.68, 0.82), 6, seed_val + 37, mc * 0.9, 0.06, true)
-	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(-0.82, -0.08, -0.40), Vector3(0.80, 0.60, 0.74), 6, seed_val + 79, mc * 0.8, 0.05, true)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, null, Vector3(0.0, 0.0, 0.0), Vector3(1.48, 1.14, 1.24), 7, seed_val, 0.0, 0.08, true)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, null, Vector3(0.92, -0.06, 0.44), Vector3(0.90, 0.68, 0.82), 6, seed_val + 37, 0.0, 0.06, true)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, null, Vector3(-0.82, -0.08, -0.40), Vector3(0.80, 0.60, 0.74), 6, seed_val + 79, 0.0, 0.05, true)
 
 	var mesh := ArrayMesh.new()
-	var rock_mat := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.70, 0.76, 0.75), "bedrock", 0.28, true)
-	rock_mat.vertex_color_use_as_albedo = use_instance_colors
 	var r_arr := st_rock.commit_to_arrays()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r_arr)
-	mesh.surface_set_material(0, rock_mat)
-
-	if mossy and st_moss != null:
-		var m_arr := st_moss.commit_to_arrays()
-		if not m_arr.is_empty() and (m_arr[Mesh.ARRAY_VERTEX] is PackedVector3Array) and not (m_arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-			var moss_mat := PsxTexturePalette.make_psx_material(Color(0.84, 0.92, 0.54), "ds_forest_moss", 0.34, true)
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m_arr)
-			mesh.surface_set_material(1, moss_mat)
+	if mossy:
+		mesh.surface_set_material(0, PsxNaturePrimitives.get_mossy_rock_material(Color.WHITE, 0.44))
+	else:
+		var rock_mat := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.70, 0.76, 0.75), "bedrock", 0.28, true)
+		rock_mat.vertex_color_use_as_albedo = use_instance_colors
+		mesh.surface_set_material(0, rock_mat)
 	return mesh
 
 
