@@ -1,10 +1,10 @@
 extends SceneTree
 
-# ETERNAFALL — Photo-Sampled PS1 Nature Texture Generator (128x128 World Nearest, Seamless, 4-bit 16-Color CLUT)
+# ETERNAFALL — Photo-Sampled PS1 Nature Texture Generator (64x64 World Nearest, Seamless, 4-bit 16-Color CLUT)
 # Follows authentic PlayStation 1 hardware limits (pwnisher / Jaybee):
-#   - Max PS1 VRAM texture page: 256x256 (atlases/trimsheets/characters)
-#   - Primary world/terrain/architecture surfaces: 128x128 Nearest (4-bit 16-color CLUT, zero mipmaps)
-#   - Small props & micro foliage cards: 32x32 - 64x64 Nearest
+#   - Max PS1 VRAM texture page: 256x256 (multi-component atlases)
+#   - Primary repeating world/terrain/architecture surfaces: 64x64 Nearest (4-bit 16-color CLUT, zero mipmaps)
+#   - Hero props/character sheets: 64x64 - 128x128 Nearest; micro foliage cards: 32x32 Nearest
 #
 # Run:
 #   godot --headless --path . -s res://tools/generate_psx_nature_textures.gd
@@ -12,7 +12,7 @@ extends SceneTree
 const SRC_DIR := "/Users/bytedance/.gemini/antigravity/brain/5bc0ff86-425a-4a21-a768-532a56ce9dcb/.user_uploaded"
 const OUT_DIR := "res://assets/textures/nature"
 const SHEET_OUT := "/Users/bytedance/.gemini/antigravity/brain/ee5cd532-147a-406d-ba27-26893ca037c3/scratch/psx_nature_contact_sheet.png"
-const TEX_SIZE := 128
+const TEX_SIZE := 64
 const GRASS_FLAKE_SRC := "media_1798213240924_bcf766ac.png"
 
 const BAYER4 := [

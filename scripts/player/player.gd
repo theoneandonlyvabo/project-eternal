@@ -553,7 +553,7 @@ func _refresh_player_armor_visual() -> void:
 		var cdef := inventory.get_item_def(chest_id)
 		var ccol: Color = cdef.get("color", Color(0.72, 0.74, 0.78))
 		tint = Color(0.92, 0.92, 0.94).lerp(ccol, 0.42) if use_plate else Color(0.86, 0.80, 0.72).lerp(ccol, 0.55)
-	var body_mat := PsxTexturePalette.make_psx_material(tint, tex_key, 1.15 if use_plate else 0.90)
+	var body_mat := PsxTexturePalette.make_psx_material(tint, tex_key, 0.80 if use_plate else 0.70)
 	for child in model_root.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if mi == null or mi.mesh == null:

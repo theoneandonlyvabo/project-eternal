@@ -10,7 +10,7 @@ albedo_color = Color(0.95, 0.9, 0.84, 1)
 albedo_texture = ExtResource("1_wood_tex")
 metallic = 0.0
 roughness = 1.0
-uv1_scale = Vector3(0.75, 0.75, 0.75)
+uv1_scale = Vector3(0.52, 0.52, 0.52)
 uv1_triplanar = true
 texture_filter = 0
 
@@ -21,7 +21,7 @@ albedo_color = Color(1.4, 1.44, 1.52, 1)
 albedo_texture = ExtResource("2_iron_tex")
 metallic = 0.0
 roughness = 1.0
-uv1_scale = Vector3(0.9, 0.9, 0.9)
+uv1_scale = Vector3(0.58, 0.58, 0.58)
 uv1_triplanar = true
 texture_filter = 0
 

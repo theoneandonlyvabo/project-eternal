@@ -17,7 +17,7 @@ uniform sampler2D tex_grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_dirt : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_pavement : source_color, filter_nearest, repeat_enable;
 
-uniform float uv_scale = 0.26;
+uniform float uv_scale = 0.46;
 uniform vec3 stone_tint : source_color = vec3(0.84, 0.88, 0.90);
 uniform vec3 grass_tint : source_color = vec3(0.84, 0.88, 0.62);
 uniform vec3 dirt_tint : source_color = vec3(0.96, 0.86, 0.72);

@@ -52,7 +52,7 @@ void fragment() {
 		if (use_triplanar) {
 			base_col *= sample_triplanar_nearest(v_world_pos, v_world_nrm);
 		} else {
-			base_col *= texture(albedo_texture, v_uv).rgb;
+			base_col *= texture(albedo_texture, v_uv * uv_scale.xy).rgb;
 		}
 	}
 

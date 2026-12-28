@@ -2,7 +2,7 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://1cxlg5cudn27"
+uid="uid://cn40r4tv6xqwc"
 path="res://.godot/imported/cinzel.ttf-0c1e9ff45380cb3c41b48c1cb0d409e6.fontdata"
 
 [deps]
@@ -25,7 +25,7 @@ modulate_color_glyphs=false
 hinting=2
 subpixel_positioning=0
 keep_rounding_remainders=true
-oversampling=1.0
+oversampling=0.0
 Fallbacks=null
 fallbacks=[]
 Compress=null

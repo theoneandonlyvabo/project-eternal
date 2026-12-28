@@ -1,9 +1,9 @@
 extends RefCounted
 class_name PsxTexturePalette
 
-# ETERNAFALL — Context-Driven PSX World (32x32) & Hero Prop (64x64/64x128) Texture Palette (Clean Nearest, Zero Dither)
-#   - Repeating world / terrain / architecture / grass flake textures: 32x32 Nearest
-#   - Identity-critical micro-detail props (doors, chests, gates, shrines, crates, barrels, windows): 64x64 / 64x128 Nearest
+# ETERNAFALL — Context-Driven PSX World (64x64) & Hero Prop (64x64/64x128) Texture Palette (Clean Nearest, Zero Dither)
+#   - Repeating world / terrain / architecture textures: 64x64 Nearest (<=16-color RGB555 CLUT); grass flake: 32x32 Nearest
+#   - Identity-critical micro-detail props & focal gothic reliefs: 64x64 / 64x128 Nearest (<=24-32 color RGB555 CLUT)
 
 const NATURE_TEX_PATHS := {
 	"grass": "res://assets/textures/nature/psx_grass.png",
@@ -29,7 +29,7 @@ const NATURE_TEX_PATHS := {
 	"shield_kite": "res://assets/textures/props/psx_shield_kite.png",
 	"armor_plate": "res://assets/textures/props/psx_armor_plate.png",
 	"tunic_cloth": "res://assets/textures/props/psx_tunic_cloth.png",
-	# Curated PSX texture library (assets/textures/psx/ — 32x32 repeated world, 64x64 focal gothic detail)
+	# Curated PSX texture library (assets/textures/psx/ — 64x64 repeated world & focal gothic detail, 32x32/64x64 stairs)
 	"psx_moss_ground": "res://assets/textures/psx/ground_organic/dark_moss_forest_ground.png",
 	"psx_sandstone_dirt": "res://assets/textures/psx/ground_organic/rough_sandstone_dirt.png",
 	"psx_cliff_rock": "res://assets/textures/psx/stone_brick/cracked_cliff_rock.png",
@@ -176,7 +176,7 @@ static func make_terrain_splat_material(
 	stone_tint: Color = Color(0.84, 0.88, 0.90),
 	pavement_pat: String = "psx_mossy_cobble",
 	pavement_tint: Color = Color(1.66, 1.60, 1.44),
-	uv_scale: float = 0.26
+	uv_scale: float = 0.46
 ) -> ShaderMaterial:
 	var sh := load(TERRAIN_SPLAT_SHADER_PATH) as Shader
 	var mat := ShaderMaterial.new()

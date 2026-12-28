@@ -447,7 +447,7 @@ func _build_telegraphs() -> void:
 	sm.top_radius = SPIN_RADIUS
 	sm.bottom_radius = SPIN_RADIUS
 	sm.height = 2.60
-	sm.radial_segments = 24
+	sm.radial_segments = 12
 	sm.rings = 1
 	sm.cap_top = false
 	sm.cap_bottom = false
@@ -464,7 +464,7 @@ func _build_telegraphs() -> void:
 	cm.top_radius = JUMP_SMASH_RADIUS
 	cm.bottom_radius = JUMP_SMASH_RADIUS
 	cm.height = 0.08
-	cm.radial_segments = 24
+	cm.radial_segments = 12
 	_telegraph_jump_circle.mesh = cm
 	_telegraph_jump_circle.material_override = _telegraph_mat
 	_telegraph_jump_circle.top_level = true

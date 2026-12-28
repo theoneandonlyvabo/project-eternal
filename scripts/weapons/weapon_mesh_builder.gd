@@ -96,8 +96,8 @@ static func get_weapon_geometry(weapon_id: String) -> Dictionary:
 static func _build_starter_stick() -> Node3D:
 	var root := Node3D.new()
 	root.name = "WeatheredDriftwoodStick"
-	var bark := PsxTexturePalette.make_psx_material(Color(0.58, 0.46, 0.34), "wood", 2.2)
-	var knot := PsxTexturePalette.make_psx_material(Color(0.42, 0.33, 0.24), "wood", 2.6)
+	var bark := PsxTexturePalette.make_psx_material(Color(0.58, 0.46, 0.34), "wood", 0.90)
+	var knot := PsxTexturePalette.make_psx_material(Color(0.42, 0.33, 0.24), "wood", 1.05)
 	var cord := _mat(Color(0.32, 0.26, 0.18), 0.92, 0.0)
 	_cyl(root, Vector3(0.0, -0.04, 0.0), 0.022, 0.019, 0.26, cord)
 	_cyl(root, Vector3(0.0, 0.30, 0.008), 0.024, 0.021, 0.46, bark)
@@ -109,7 +109,7 @@ static func _build_starter_stick() -> Node3D:
 static func _build_shepherd_crook() -> Node3D:
 	var root := Node3D.new()
 	root.name = "OldShepherdCrook"
-	var wood := PsxTexturePalette.make_psx_material(Color(0.52, 0.40, 0.28), "wood", 2.0)
+	var wood := PsxTexturePalette.make_psx_material(Color(0.52, 0.40, 0.28), "wood", 0.85)
 	var wrap := _mat(Color(0.26, 0.30, 0.24), 0.90, 0.0)
 	var iron := _mat(Color(0.34, 0.38, 0.36), 0.65, 0.50)
 	var glow := StandardMaterial3D.new()
@@ -129,8 +129,8 @@ static func _build_shepherd_crook() -> Node3D:
 static func _build_rusted_broadsword() -> Node3D:
 	var root := BroadswordBuilder.build_sword_node()
 	root.name = "RustedBroadsword"
-	var rust_blade := PsxTexturePalette.make_psx_material(Color(0.58, 0.42, 0.32), "blade_steel", 2.2)
-	var rust_iron := PsxTexturePalette.make_psx_material(Color(0.32, 0.24, 0.20), "blade_steel", 2.6)
+	var rust_blade := PsxTexturePalette.make_psx_material(Color(0.58, 0.42, 0.32), "blade_steel", 0.95)
+	var rust_iron := PsxTexturePalette.make_psx_material(Color(0.32, 0.24, 0.20), "blade_steel", 1.10)
 	for child in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if mi.name == "BladeMesh":

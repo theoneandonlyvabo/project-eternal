@@ -74,7 +74,7 @@ func _build_visuals() -> void:
 	var tm := TorusMesh.new()
 	tm.inner_radius = aura_radius - 0.16
 	tm.outer_radius = aura_radius
-	tm.rings = 16
+	tm.rings = 12
 	tm.ring_segments = 4
 	_ring_mesh.mesh = tm
 	var rmat := StandardMaterial3D.new()

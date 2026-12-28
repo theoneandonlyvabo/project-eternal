@@ -36,10 +36,10 @@ func _ready() -> void:
 
 
 func _apply_carved_shrine_textures() -> void:
-	# Apply dedicated 64x64 carved moss-rune stone & 32x32 slate roof textures to the Hokora shrine
+	# Apply dedicated 64x64 carved moss-rune stone & 64x64 slate roof textures to the Hokora shrine
 	var stone_mat := PsxTexturePalette.make_psx_prop_material(Color(0.90, 0.94, 0.90), "shrine_carved")
 	var dark_stone_mat := PsxTexturePalette.make_psx_prop_material(Color(0.68, 0.72, 0.70), "shrine_carved")
-	var roof_mat := PsxTexturePalette.make_psx_material(Color(0.60, 0.72, 0.66), "roof", 1.15)
+	var roof_mat := PsxTexturePalette.make_psx_material(Color(0.60, 0.72, 0.66), "roof", 0.60)
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi == lantern_core or mi.name.contains("LightShaft") or mi.name.contains("Mist"):
