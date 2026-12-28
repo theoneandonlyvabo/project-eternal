@@ -210,7 +210,7 @@ func _refresh_choice_labels() -> void:
 		var visited := _visited_choices.has(visit_key) and str(c.get("next", "")) != ""
 
 		var tag := str(c.get("tag", ""))
-		var label_txt := str(c.get("text", "..."))
+		var label_txt := str(c.get("text", c.get("label", "...")))
 		btn.text = "%s%s" % [(tag + " " if not tag.is_empty() else ""), label_txt]
 
 		var col := MedievalUIStyle.COL_GOLD_BRIGHT if is_sel else (MedievalUIStyle.COL_PARCHMENT_FAINT if visited else MedievalUIStyle.COL_PARCHMENT)

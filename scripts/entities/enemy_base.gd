@@ -48,12 +48,21 @@ const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 @export var arcane_damage_mult: float = -1.0
 
 # Zone-bound custom territory aggro (inspired by God's Tears Field Demon cornfield aggro)
-@export var use_territory_aggro: bool = false
+@export var use_territory_aggro: bool = false:
+	set(v):
+		use_territory_aggro = v
+		if is_inside_tree():
+			_sync_vision_cone_visual()
 @export var territory_half_extents: Vector3 = Vector3(8.0, 4.0, 8.0)
 @export var territory_area_path: NodePath = NodePath("")
 
 # Dormant / Statue head-snap stalking mode (stays eerie & still, snapping toward player until triggered)
-@export var dormant_statue_mode: bool = false
+@export var dormant_statue_mode: bool = false:
+	set(v):
+		dormant_statue_mode = v
+		if is_inside_tree() and not _is_dead and not _is_alerted:
+			_is_dormant = v
+			_sync_vision_cone_visual()
 @export var dormant_watch_radius: float = 13.0
 @export var dormant_wake_radius: float = 3.6
 

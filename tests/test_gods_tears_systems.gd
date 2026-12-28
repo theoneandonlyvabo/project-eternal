@@ -350,6 +350,15 @@ func _run_tests() -> void:
 		await physics_frame
 	_assert_true(not wraith.is_engaged_with_player(), "Territory-bound Wraith must cleanly de-aggro after player leaves territory")
 
+	# ------------------------------------------------------------------
+	# 7. Diegetic Belt Relic / Wither Lantern Socket on Player
+	# ------------------------------------------------------------------
+	inv.learn_spell("wither_lantern", true)
+	player.call("_refresh_belt_relic_visual")
+	_assert_true(str(player.call("get_belt_relic_visual_id")) == "wither_lantern", "Learning wither_lantern must mount 3D diegetic lantern on Player BeltRelicPivot")
+	var belt_prop := player.find_child("BeltDiegeticProp_wither_lantern", true, false)
+	_assert_true(belt_prop != null, "BeltDiegeticProp_wither_lantern 3D mesh node must exist on Player")
+
 	# Cleanup
 	WorldStateBankRef.clear_all()
 	arena.queue_free()

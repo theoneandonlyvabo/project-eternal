@@ -26,6 +26,8 @@ const PICKUP_PEDESTAL_SCENE: PackedScene = preload("res://scenes/modular/interac
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
 const SHARD_GOLEM_SCENE: PackedScene = preload("res://scenes/entities/bosses/boss_shard_golem.tscn")
+const SHORTCUT_LADDER_SCENE: PackedScene = preload("res://scenes/modular/architecture/shortcut_drop_ladder.tscn")
+const UNIVERSAL_PICKUP_SCENE: PackedScene = preload("res://scenes/modular/interactables/universal_item_pickup.tscn")
 const LOCKED_GATE_SCRIPT: Script = preload("res://scripts/world/interactable_locked_gate.gd")
 
 
@@ -196,8 +198,14 @@ static func build_catacombs(zone: Node3D, mats: Dictionary, rng: RandomNumberGen
 		chest2.set("bonus_coins", 35)
 		r2.add_child(chest2)
 
-		_spawn_wraith(r2, "CatacombWraith_1", Vector3(-140.5, Y_R2 + 0.1, 66.5), 0.4, 88.0, 15.0)
-		_spawn_hound(r2, "CatacombHound_1", Vector3(-126.5, Y_R2 + 0.1, 73.5), -1.8, 65.0, 11.0)
+		var cw := _spawn_wraith(r2, "CatacombWraith_1", Vector3(-140.5, Y_R2 + 0.1, 66.5), 0.4, 88.0, 15.0)
+		cw.set("use_territory_aggro", true)
+		cw.set("territory_half_extents", Vector3(13.5, 4.0, 8.5))
+		var ch := _spawn_hound(r2, "CatacombHound_1", Vector3(-126.5, Y_R2 + 0.1, 73.5), -1.8, 65.0, 11.0)
+		ch.set("use_territory_aggro", true)
+		ch.set("territory_half_extents", Vector3(13.5, 4.0, 8.5))
+		ch.set("can_stumble_fodder", true)
+		ch.set("stumble_chance", 0.22)
 		_spawn_clutter_pickup(r2, "CatacombClutter_Bone1", "Weathered Bone Shard", "bone_shard", Vector3(-131.5, Y_R2, 75.5))
 
 	# -----------------------------------------------------------------------
@@ -232,10 +240,19 @@ static func build_catacombs(zone: Node3D, mats: Dictionary, rng: RandomNumberGen
 	_build_boring_drill(r3, Vector3(-130.5, Y_R3, 41.2), mats)
 	_build_minecart(r3, Vector3(-135.0, Y_R3, 48.0), 0.35, mats)
 	_build_worktable(r3, Vector3(-126.2, Y_R3, 40.5), 0.0, mats)
-	# Overhead wooden quarry scaffolding walkway & hanging ceiling timbers
-	_mesh(r3, Vector3(-133.0, Y_R3 + 6.2, 40.0), Vector3(18.0, 0.35, 2.8), mats["wood_dungeon"])
+	# Walkable Upper Timber Quarry Catwalk (Y = Y_R3 + 4.0 = 18.0) + Kick-Down ShortcutDropLadder!
+	_box(r3, Vector3(-133.0, Y_R3 + 3.85, 40.0), Vector3(18.0, 0.32, 2.8), mats["wood_dungeon"])
 	for sx: float in [-141.0, -133.0, -125.0]:
-		_box(r3, Vector3(sx, Y_R3 + 3.1, 40.0), Vector3(0.45, 6.2, 0.45), mats["wood_dark"])
+		_box(r3, Vector3(sx, Y_R3 + 1.92, 40.0), Vector3(0.45, 3.84, 0.45), mats["wood_dark"])
+	# Kick-Down ShortcutDropLadder linking the Upper Quarry Catwalk (Y=18.0) down to the Quarry Floor (Y=14.0)
+	var q_ladder := SHORTCUT_LADDER_SCENE.instantiate() as Node3D
+	q_ladder.name = "QuarryScaffoldingShortcutLadder"
+	q_ladder.position = Vector3(-135.0, Y_R3 + 4.0, 41.42)
+	q_ladder.set("state_key", "wakeshore_quarry_ladder")
+	q_ladder.set("ladder_label", "Quarry Scaffolding Ladder")
+	q_ladder.set("segment_count", 4)
+	q_ladder.set("segment_height", 1.0)
+	r3.add_child(q_ladder)
 	_add_clutter_cluster(r3, Vector3(-141.5, Y_R3, 51.0), mats, rng)
 	_add_rubble_margin(r3, Vector3(-127.0, Y_R3, 52.0), 5, mats, rng)
 	_add_sconce(r3, Vector3(-126.0, Y_R3 + 2.8, 39.2), mats, atmo, 1.15, 7.0, 2.5)
@@ -256,8 +273,23 @@ static func build_catacombs(zone: Node3D, mats: Dictionary, rng: RandomNumberGen
 		skey.set("glow_color", Color(0.95, 0.84, 0.42, 1.0))
 		r3.add_child(skey)
 
-		_spawn_wraith(r3, "QuarryWraith_1", Vector3(-135.5, Y_R3 + 0.1, 44.5), 1.1, 95.0, 16.0)
-		_spawn_hound(r3, "QuarryHound_1", Vector3(-127.0, Y_R3 + 0.1, 47.0), -1.2, 72.0, 12.0)
+		# Upper Catwalk Explorer Reward using Universal @tool ItemPickup!
+		var catwalk_loot := UNIVERSAL_PICKUP_SCENE.instantiate() as Node3D
+		catwalk_loot.name = "QuarryCatwalkLucidShard"
+		catwalk_loot.position = Vector3(-128.5, Y_R3 + 4.02, 40.0)
+		catwalk_loot.set("item_preset", "lucid_shard")
+		catwalk_loot.set("display_name_override", "Miner's Lucid Shard")
+		catwalk_loot.set("state_key", "wakeshore_quarry_catwalk_shard")
+		catwalk_loot.set("grant_withershards", 35)
+		catwalk_loot.set("grounded_rest", false)
+		r3.add_child(catwalk_loot)
+
+		var qw := _spawn_wraith(r3, "QuarryWraith_1", Vector3(-135.5, Y_R3 + 0.1, 44.5), 1.1, 95.0, 16.0)
+		qw.set("use_territory_aggro", true)
+		qw.set("territory_half_extents", Vector3(11.5, 5.0, 8.5))
+		var qh := _spawn_hound(r3, "QuarryHound_1", Vector3(-127.0, Y_R3 + 0.1, 47.0), -1.2, 72.0, 12.0)
+		qh.set("use_territory_aggro", true)
+		qh.set("territory_half_extents", Vector3(11.5, 5.0, 8.5))
 		_spawn_clutter_pickup(r3, "QuarryClutter_Leather", "Withered Leather", "wither_leather", Vector3(-141.0, Y_R3, 49.5))
 		_spawn_clutter_pickup(r3, "QuarryClutter_Iron", "Rusted Iron Scrap", "rusted_iron_scrap", Vector3(-131.0, Y_R3, 43.2))
 
@@ -611,24 +643,26 @@ static func _build_stairs_z(parent: Node3D, x_center: float, z_from: float, z_to
 	)
 
 
-static func _spawn_wraith(parent: Node3D, node_name: String, pos: Vector3, yaw: float, hp_val: float, dmg_val: float) -> void:
-	var e := WRAITH_ENEMY_SCENE.instantiate()
+static func _spawn_wraith(parent: Node3D, node_name: String, pos: Vector3, yaw: float, hp_val: float, dmg_val: float) -> Node3D:
+	var e := WRAITH_ENEMY_SCENE.instantiate() as Node3D
 	e.name = node_name
 	e.position = pos
 	e.set("initial_facing_yaw", yaw)
 	e.set("max_hp", hp_val)
 	e.set("attack_damage", dmg_val)
 	parent.add_child(e)
+	return e
 
 
-static func _spawn_hound(parent: Node3D, node_name: String, pos: Vector3, yaw: float, hp_val: float, dmg_val: float) -> void:
-	var e := WITHER_HOUND_SCENE.instantiate()
+static func _spawn_hound(parent: Node3D, node_name: String, pos: Vector3, yaw: float, hp_val: float, dmg_val: float) -> Node3D:
+	var e := WITHER_HOUND_SCENE.instantiate() as Node3D
 	e.name = node_name
 	e.position = pos
 	e.set("initial_facing_yaw", yaw)
 	e.set("max_hp", hp_val)
 	e.set("attack_damage", dmg_val)
 	parent.add_child(e)
+	return e
 
 
 static func _add_sconce(parent: Node3D, pos: Vector3, mats: Dictionary, atmo: DungeonAtmosphereZone, energy: float, range_m: float, phase: float) -> void:

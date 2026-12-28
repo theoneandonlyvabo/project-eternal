@@ -13,6 +13,7 @@ const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
 const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
 const PauseMenuUIScript := preload("res://scripts/ui/pause_menu_ui.gd")
 const LootPopupUIScript := preload("res://scripts/ui/loot_popup_ui.gd")
+const UniversalItemPickupScript := preload("res://scripts/world/universal_item_pickup.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -382,6 +383,8 @@ func _ready() -> void:
 		inventory.equipment_changed.connect(_on_equipment_changed)
 		inventory.stats_changed.connect(_recalculate_stats)
 		inventory.path_changed.connect(_on_path_changed)
+		if inventory.has_signal("quick_slots_changed"):
+			inventory.quick_slots_changed.connect(_refresh_belt_relic_visual)
 	if player_hud and player_hud.has_method("bind_player"):
 		player_hud.bind_player(self, inventory, quests)
 
@@ -421,6 +424,8 @@ func _ready() -> void:
 		if InventorySystem.is_weapon_one_handed(str(inventory.equipped.get("off_hand", ""))):
 			_apply_equipped_offhand_visual(str(inventory.equipped["off_hand"]))
 	_refresh_player_armor_visual()
+	_setup_belt_relic_socket()
+	_refresh_belt_relic_visual()
 
 	# Derive initial stats from Core Stats + starter gear
 	_recalculate_stats(true)
@@ -537,8 +542,65 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		_apply_equipped_weapon_visual(item_id)
 	elif slot == "off_hand":
 		_apply_equipped_offhand_visual(item_id if InventorySystem.is_weapon_one_handed(item_id) else "")
+		_refresh_belt_relic_visual()
+	elif slot == "accessory":
+		_refresh_belt_relic_visual()
 	elif slot == "chest" or slot == "legs" or slot == "head":
 		_refresh_player_armor_visual()
+
+
+var _belt_relic_pivot: Node3D = null
+var _belt_relic_node: Node3D = null
+var _belt_relic_id: String = ""
+
+
+func _setup_belt_relic_socket() -> void:
+	if _belt_relic_pivot != null and is_instance_valid(_belt_relic_pivot):
+		return
+	var hip_socket := get_node_or_null("Visual/Model/HumanoidRoot/GeneralSkeleton/HipSheathSocket") as Node3D
+	var host: Node3D = hip_socket if hip_socket != null else visual
+	if host == null:
+		return
+	_belt_relic_pivot = Node3D.new()
+	_belt_relic_pivot.name = "BeltRelicPivot"
+	_belt_relic_pivot.position = Vector3(-0.22, -0.06, 0.14) if hip_socket != null else Vector3(-0.24, 0.94, 0.14)
+	host.add_child(_belt_relic_pivot)
+
+
+func _refresh_belt_relic_visual() -> void:
+	if _belt_relic_pivot == null or not is_instance_valid(_belt_relic_pivot):
+		_setup_belt_relic_socket()
+	if _belt_relic_pivot == null or inventory == null:
+		return
+	# Diegetic belt socket ("Devil vs. Scope"): display Wither Lantern if learned, else equipped non-weapon Relic!
+	var desired_id := ""
+	if inventory.has_spell("wither_lantern"):
+		desired_id = "wither_lantern"
+	else:
+		var off_id := str(inventory.equipped.get("off_hand", ""))
+		if not off_id.is_empty() and not InventorySystem.is_weapon_one_handed(off_id):
+			desired_id = off_id
+		else:
+			var acc_id := str(inventory.equipped.get("accessory", ""))
+			if not acc_id.is_empty():
+				desired_id = acc_id
+	if desired_id == _belt_relic_id:
+		return
+	if _belt_relic_node != null and is_instance_valid(_belt_relic_node):
+		_belt_relic_node.queue_free()
+		_belt_relic_node = null
+	_belt_relic_id = desired_id
+	if desired_id.is_empty():
+		return
+	var prop := UniversalItemPickupScript.build_prop_mesh_for_id(desired_id)
+	prop.name = "BeltDiegeticProp_" + desired_id
+	prop.scale = Vector3.ONE * (0.72 if "lantern" in desired_id else 0.58)
+	_belt_relic_pivot.add_child(prop)
+	_belt_relic_node = prop
+
+
+func get_belt_relic_visual_id() -> String:
+	return _belt_relic_id
 
 
 func _refresh_player_armor_visual() -> void:

@@ -16,6 +16,7 @@ Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryU
   - Physical damage scales off [[Core Stats|Strength]] and **Blacksmith Upgrades** (`+0..+10`); magic catalysts scale off [[Core Stats|Magicka]] and upgrades.
 - **Off-Hand (`Relic` OR 1H Dual Wield Weapon)**: Equips either a passive Relic (**Iron Shrine Relic**, **Wyrm Fang Talisman**) OR any owned **1H weapon** (`Iron Dagger`, `Curved Falchion`, `Cavalry Saber`, `Needle Rapier`, `Crater Wand`) via `[X]`/`[RMB]`/`[F]` in `InventoryUI` or `D-Pad Left` (`4`) for **True 1H Dual Wield** (`[PAIR]` Powerstance for matched 1H class; `[DUAL]` off-hand left combo for mismatched 1H; auto-tucks onto Right Hip when sheathing or two-handing a 2H weapon).
 - **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Attack Power & Acuity buildup).
+- **Diegetic Belt Socket (`BeltRelicPivot` on `HipSheathSocket`)**: Equipped non-weapon Relics/Accessories — or **`Wither Lantern`** once learned — automatically mount their 3D PSX mesh (`UniversalItemPickup.build_prop_mesh_for_id`) visibly onto [[Eterna]]'s hip belt in real time.
 
 ## Inventory, Item Values, Blacksmith & Merchant Economy
 - **Gear Inventory**: Stores Armors, Armaments, Relics, Accessories; equipping/unequipping recalculates derived stats immediately.
