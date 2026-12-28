@@ -364,17 +364,168 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.34)
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
-	var smesh := SphereMesh.new()
-	smesh.radius = 1.0
-	smesh.height = 1.35
-	smesh.radial_segments = 5
-	smesh.rings = 2
+	# Chiseled angular PSX rock boulder (irregular flat cleavage facets instead of generic uniform sphere)
 	var st := SurfaceTool.new()
-	st.create_from(smesh, 0)
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_craggy_rock_prism(st, Vector3.ZERO, Vector3(1.05, 0.72, 0.94), 6, 17)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
+	# Jagged angular vertical cliff-face rock buttress / protruding slate rib for dressing bare/straight cliffs.
+	# Normalized ~1.0 unit radius/height with a deep -0.35 base skirt so rotated/tilted placements never float.
+	var mat: Material = rock_mat
+	if mat == null:
+		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.30)
+		sm.vertex_color_use_as_albedo = use_instance_colors
+		mat = sm
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Primary towering jagged rock rib (sunk base -> broad shoulder -> craggy slanted crown)
+	_append_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.35, 0.98, 0.56, 0.24, 6, 41)
+	# Secondary stepped flanking spur (breaks straight wall silhouettes asymmetrically!)
+	_append_jagged_column(st, Vector3(0.58, -0.35, 0.22), 0.92, 0.68, 0.44, 0.18, 5, 83)
+	# Low jutting talus knee at base of buttress
+	_append_jagged_column(st, Vector3(-0.52, -0.32, 0.38), 0.56, 0.58, 0.36, 0.16, 5, 127)
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+static func build_coastal_sea_arch(
+	parent: Node3D,
+	pos: Vector3,
+	yaw: float = 0.0,
+	span_width: float = 44.0,
+	arch_height: float = 30.0,
+	seed_val: int = 123,
+	node_name: String = "CoastalSeaArch"
+) -> StaticBody3D:
+	# Monumental jagged PSX coastal sea arch (twin gnarled rock piers + irregular stepped arch lintel +
+	# grassy moss shoulder caps + tumbled base rubble — grounded deep below seabed so it never floats!).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.rotation.y = yaw
+	parent.add_child(body)
+
+	var st_rock := SurfaceTool.new()
+	st_rock.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_moss := SurfaceTool.new()
+	st_moss.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var half_span := span_width * 0.5
+	var base_y := -18.0
+	var pier_r_bot := clampf(span_width * 0.22, 6.5, 13.5)
+	var pier_r_top := pier_r_bot * 0.56
+
+	# 1. Twin massive asymmetric jagged sea-stack piers (left pier taller like coastal stack ref!)
+	var left_h := arch_height * rng.randf_range(1.06, 1.24)
+	var right_h := arch_height * rng.randf_range(0.92, 1.12)
+	_append_jagged_column(st_rock, Vector3(-half_span, base_y, 0.0), left_h - base_y, pier_r_bot, pier_r_bot * 0.72, pier_r_top * 0.74, 7, seed_val + 11)
+	_append_jagged_column(st_rock, Vector3(half_span, base_y, 0.0), right_h - base_y, pier_r_bot * 0.94, pier_r_bot * 0.68, pier_r_top * 0.78, 7, seed_val + 23)
+
+	# Flanking buttress spurs & fallen coastal rocks around each pier foot
+	for side: float in [-1.0, 1.0]:
+		var sx: float = side * half_span
+		for k in range(3):
+			var ang := rng.randf_range(0.0, TAU)
+			var dist := pier_r_bot * rng.randf_range(0.55, 1.05)
+			var spur_h := rng.randf_range(arch_height * 0.34, arch_height * 0.68)
+			var spur_r := pier_r_bot * rng.randf_range(0.32, 0.54)
+			_append_jagged_column(
+				st_rock,
+				Vector3(sx + cos(ang) * dist, base_y + 2.0, sin(ang) * dist),
+				spur_h - base_y,
+				spur_r,
+				spur_r * 0.65,
+				spur_r * 0.28,
+				5,
+				seed_val + int(side * 37.0) + k * 19
+			)
+		# Waterline tumbled scree boulders around pier feet
+		for b_i in range(4):
+			var bang := rng.randf_range(0.0, TAU)
+			var bdist := pier_r_bot * rng.randf_range(0.95, 1.55)
+			var bsc := Vector3(rng.randf_range(2.6, 5.4), rng.randf_range(1.6, 3.6), rng.randf_range(2.4, 5.0))
+			_append_craggy_rock_prism(
+				st_rock,
+				Vector3(sx + cos(bang) * bdist, rng.randf_range(-1.2, 1.8), sin(bang) * bdist),
+				bsc,
+				5,
+				seed_val + b_i * 43 + int(side * 13.0)
+			)
+
+	# 2. Irregular jagged multi-segment arched lintel bridging both piers
+	var segs := 8
+	var arch_pts: Array[Vector3] = []
+	var arch_radii: Array[float] = []
+	for i in range(segs + 1):
+		var t := float(i) / float(segs) # 0 = left pier -> 1 = right pier
+		var x := lerpf(-half_span * 0.92, half_span * 0.92, t)
+		var curve := sin(t * PI)
+		var y := arch_height * (0.58 + 0.38 * pow(curve, 0.78)) + rng.randf_range(-1.1, 1.1) * curve
+		var z := sin(t * PI * 2.0) * 1.6 + rng.randf_range(-0.9, 0.9) * curve
+		arch_pts.append(Vector3(x, y, z))
+		# Thicker haunches at piers, craggy sculpted keystone at crown
+		arch_radii.append(lerpf(pier_r_top * 0.95, pier_r_top * 0.56, curve) * rng.randf_range(0.90, 1.12))
+	for i in range(segs):
+		_append_limb(st_rock, arch_pts[i], arch_pts[i + 1], arch_radii[i], arch_radii[i + 1], 6)
+		# Craggy overhang rock fins along arch ridge
+		if i >= 1 and i <= segs - 2:
+			var mid := arch_pts[i].lerp(arch_pts[i + 1], 0.5)
+			_append_craggy_rock_prism(
+				st_rock,
+				mid + Vector3(0.0, arch_radii[i] * 0.55, rng.randf_range(-1.0, 1.0)),
+				Vector3(arch_radii[i] * 0.95, arch_radii[i] * 0.62, arch_radii[i] * 0.85),
+				5,
+				seed_val + i * 29
+			)
+
+	# 3. Mossy coastal turf caps crowning the twin sea-stack tops and arch shoulders!
+	_append_faceted_dome(st_moss, Vector3(-half_span, left_h - 0.6, 0.0), Vector3(pier_r_top * 0.92, 2.2, pier_r_top * 0.88), 6)
+	_append_faceted_dome(st_moss, Vector3(half_span, right_h - 0.6, 0.0), Vector3(pier_r_top * 0.88, 2.0, pier_r_top * 0.84), 6)
+	_append_faceted_dome(st_moss, arch_pts[segs / 2] + Vector3(0.0, arch_radii[segs / 2] * 0.72, 0.0), Vector3(pier_r_top * 0.95, 1.6, pier_r_top * 0.78), 6)
+
+	st_rock.generate_normals()
+	var rock_mesh := st_rock.commit()
+	rock_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.82, 0.86, 0.88), "bedrock", 0.24))
+	var mi_rock := MeshInstance3D.new()
+	mi_rock.name = "SeaArchRockMesh"
+	mi_rock.mesh = rock_mesh
+	mi_rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi_rock.visibility_range_end = 1750.0
+	body.add_child(mi_rock)
+
+	st_moss.generate_normals()
+	var moss_mesh := st_moss.commit()
+	moss_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.72, 0.80, 0.54), "grass", 0.32))
+	var mi_moss := MeshInstance3D.new()
+	mi_moss.name = "SeaArchMossCap"
+	mi_moss.mesh = moss_mesh
+	mi_moss.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi_moss.visibility_range_end = 1350.0
+	body.add_child(mi_moss)
+
+	# Simple lightweight collision for both piers
+	for side_i in range(2):
+		var sx := -half_span if side_i == 0 else half_span
+		var ph := left_h if side_i == 0 else right_h
+		var col := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = pier_r_bot * 0.75
+		cyl.height = ph - base_y
+		col.shape = cyl
+		col.position = Vector3(sx, (ph + base_y) * 0.5, 0.0)
+		body.add_child(col)
+
+	return body
 
 
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
@@ -587,3 +738,90 @@ static func _append_faceted_dome(st: SurfaceTool, center: Vector3, radii: Vector
 		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(top_c)
 		st.set_uv(Vector2(u0, 0.8)); st.add_vertex(ring_hi[s])
 		st.set_uv(Vector2(u1, 0.8)); st.add_vertex(ring_hi[ns])
+
+
+static func _append_craggy_rock_prism(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int = 6, seed_val: int = 17) -> void:
+	# Irregular faceted angular boulder/rock slab with chiseled cleavage planes (zero smooth-sphere look).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var bot_c := center + Vector3(rng.randf_range(-0.12, 0.12) * radii.x, -radii.y * 0.78, rng.randf_range(-0.12, 0.12) * radii.z)
+	var top_c := center + Vector3(rng.randf_range(-0.22, 0.22) * radii.x, radii.y * 0.96, rng.randf_range(-0.22, 0.22) * radii.z)
+	var ring_low: Array[Vector3] = []
+	var ring_hi: Array[Vector3] = []
+	for s in range(segs):
+		var ang := (float(s) / float(segs)) * TAU + rng.randf_range(-0.22, 0.22)
+		var r_lo := rng.randf_range(0.76, 1.18)
+		var r_hi := r_lo * rng.randf_range(0.58, 0.86)
+		var ca := cos(ang); var sa := sin(ang)
+		ring_low.append(center + Vector3(ca * radii.x * r_lo, -radii.y * rng.randf_range(0.16, 0.36), sa * radii.z * r_lo))
+		ring_hi.append(center + Vector3(ca * radii.x * r_hi, radii.y * rng.randf_range(0.38, 0.68), sa * radii.z * r_hi))
+	for s in range(segs):
+		var ns := (s + 1) % segs
+		var u0 := float(s) / float(segs); var u1 := float(s + 1) / float(segs)
+		# Underside fan
+		st.set_uv(Vector2(0.5, 0.0)); st.add_vertex(bot_c)
+		st.set_uv(Vector2(u1, 0.3)); st.add_vertex(ring_low[ns])
+		st.set_uv(Vector2(u0, 0.3)); st.add_vertex(ring_low[s])
+		# Chiseled side face
+		st.set_uv(Vector2(u0, 0.25)); st.add_vertex(ring_low[s])
+		st.set_uv(Vector2(u1, 0.25)); st.add_vertex(ring_low[ns])
+		st.set_uv(Vector2(u1, 0.80)); st.add_vertex(ring_hi[ns])
+		st.set_uv(Vector2(u0, 0.25)); st.add_vertex(ring_low[s])
+		st.set_uv(Vector2(u1, 0.80)); st.add_vertex(ring_hi[ns])
+		st.set_uv(Vector2(u0, 0.80)); st.add_vertex(ring_hi[s])
+		# Angular crown cap
+		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(top_c)
+		st.set_uv(Vector2(u0, 0.80)); st.add_vertex(ring_hi[s])
+		st.set_uv(Vector2(u1, 0.80)); st.add_vertex(ring_hi[ns])
+
+
+static func _append_jagged_column(
+	st: SurfaceTool,
+	base_pos: Vector3,
+	height: float,
+	r_bot: float,
+	r_mid: float,
+	r_top: float,
+	segs: int = 6,
+	seed_val: int = 41
+) -> void:
+	# Stepped 3-tier irregular jagged slate cliff pillar / buttress rib (base -> stepped mid ledge -> craggy top).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var lean_x := rng.randf_range(-0.18, 0.18) * r_bot
+	var lean_z := rng.randf_range(-0.18, 0.18) * r_bot
+	var ring_0: Array[Vector3] = []
+	var ring_1: Array[Vector3] = []
+	var ring_2: Array[Vector3] = []
+	var y1 := height * rng.randf_range(0.46, 0.62)
+	for s in range(segs):
+		var ang := (float(s) / float(segs)) * TAU + rng.randf_range(-0.18, 0.18)
+		var ca := cos(ang); var sa := sin(ang)
+		var j0 := rng.randf_range(0.78, 1.22)
+		var j1 := j0 * rng.randf_range(0.80, 1.15)
+		var j2 := rng.randf_range(0.72, 1.24)
+		ring_0.append(base_pos + Vector3(ca * r_bot * j0, 0.0, sa * r_bot * j0))
+		ring_1.append(base_pos + Vector3(lean_x * 0.55 + ca * r_mid * j1, y1 + rng.randf_range(-0.08, 0.08) * height, lean_z * 0.55 + sa * r_mid * j1))
+		ring_2.append(base_pos + Vector3(lean_x + ca * r_top * j2, height * rng.randf_range(0.90, 1.04), lean_z + sa * r_top * j2))
+	var top_c := base_pos + Vector3(lean_x * 1.15, height * 1.08, lean_z * 1.15)
+	for s in range(segs):
+		var ns := (s + 1) % segs
+		var u0 := float(s) / float(segs); var u1 := float(s + 1) / float(segs)
+		# Lower sheer band
+		st.set_uv(Vector2(u0, 0.0)); st.add_vertex(ring_0[s])
+		st.set_uv(Vector2(u1, 0.0)); st.add_vertex(ring_0[ns])
+		st.set_uv(Vector2(u1, 0.55)); st.add_vertex(ring_1[ns])
+		st.set_uv(Vector2(u0, 0.0)); st.add_vertex(ring_0[s])
+		st.set_uv(Vector2(u1, 0.55)); st.add_vertex(ring_1[ns])
+		st.set_uv(Vector2(u0, 0.55)); st.add_vertex(ring_1[s])
+		# Upper stepped crag band
+		st.set_uv(Vector2(u0, 0.55)); st.add_vertex(ring_1[s])
+		st.set_uv(Vector2(u1, 0.55)); st.add_vertex(ring_1[ns])
+		st.set_uv(Vector2(u1, 1.0)); st.add_vertex(ring_2[ns])
+		st.set_uv(Vector2(u0, 0.55)); st.add_vertex(ring_1[s])
+		st.set_uv(Vector2(u1, 1.0)); st.add_vertex(ring_2[ns])
+		st.set_uv(Vector2(u0, 1.0)); st.add_vertex(ring_2[s])
+		# Jagged crown peak
+		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(top_c)
+		st.set_uv(Vector2(u0, 1.0)); st.add_vertex(ring_2[s])
+		st.set_uv(Vector2(u1, 1.0)); st.add_vertex(ring_2[ns])

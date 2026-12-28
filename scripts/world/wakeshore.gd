@@ -223,11 +223,15 @@ static func get_land_weight(x: float, z: float) -> float:
 	return _sample_bilinear(_ft_land, x, z, 0.0)
 
 
-static func get_terrain_slope_y(x: float, z: float) -> float:
+static func get_terrain_normal(x: float, z: float) -> Vector3:
 	var eps := 3.0
 	var hx := get_terrain_height(x + eps, z) - get_terrain_height(x - eps, z)
 	var hz := get_terrain_height(x, z + eps) - get_terrain_height(x, z - eps)
-	return Vector3(-hx, 2.0 * eps, -hz).normalized().y
+	return Vector3(-hx, 2.0 * eps, -hz).normalized()
+
+
+static func get_terrain_slope_y(x: float, z: float) -> float:
+	return get_terrain_normal(x, z).y
 
 
 static func map_px_to_world(mx: float, my: float) -> Vector2:
@@ -588,26 +592,36 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var river_w := get_river_weight(pos.x, pos.z)
 	var beach_w := get_beach_weight(pos.x, pos.z)
 
-	# CRISP ELDEN RING LIMGRAVE PLATEAU SPLATTING (ZERO muddy smear on cliff walls!):
-	#   - Flat/rolling plateau tops (normal.y > 0.84) -> clean mossy olive grass (`grass`)
-	#   - Sheer cliff walls (normal.y < 0.82)         -> 100% crisp cool-grey slate rock (`bedrock`)
-	#   - Dirt (`dirt`) strictly on walkable trails & low shores (never smeared across sheer cliffs!)
-	#   - Mossy weathered flagstones (`ds_mossy_flagstone`) embedded in road centers & riverbeds
-	var above_shore := smoothstep(0.5, 2.2, pos.y)
-	var below_crag := 1.0 - smoothstep(56.0, 68.0, pos.y)
-	var flat_plateau := smoothstep(0.82, 0.91, normal.y)
+	# Untamed island organic vertex variation (prevents overly neat horizontal cliff bands & uniform roads!)
+	var wild_a := sin(pos.x * 0.041 + cos(pos.z * 0.037) * 1.9) * cos(pos.z * 0.049 - sin(pos.x * 0.029) * 1.7)
+	var wild_b := sin(pos.x * 0.113 - pos.z * 0.089) * cos(pos.z * 0.107 + pos.x * 0.071)
+	var rim_jitter := wild_a * 0.045 + wild_b * 0.025
+
+	# CRISP ELDEN RING LIMGRAVE PLATEAU SPLATTING WITH UNTAMED OVERGROWN EDGES:
+	#   - Flat/rolling plateau tops -> mossy wild grass with ragged overhang along cliff lips
+	#   - Sheer cliff walls         -> crisp fractured slate rock (`bedrock`, zero muddy smear!)
+	#   - Neglected footpaths       -> winding patchy dirt partially reclaimed by grass + wild earth hollows
+	#   - Sparse broken flagstones  -> weathered sunken road stones & pebbled riverbeds
+	var above_shore := smoothstep(0.5, 2.2, pos.y + wild_a * 0.45)
+	var below_crag := 1.0 - smoothstep(54.0, 67.0, pos.y + wild_a * 3.0)
+	var flat_plateau := smoothstep(0.79 + rim_jitter, 0.90 + rim_jitter, normal.y)
 	var grass_w := clampf(flat_plateau * above_shore * below_crag, 0.0, 1.0)
 
 	var shore_earth := maxf(
-		beach_w * (1.0 - smoothstep(2.0, 6.5, pos.y)) * 0.85,
-		(1.0 - smoothstep(0.0, 1.9, absf(pos.y - 0.7))) * smoothstep(0.82, 0.94, normal.y) * 0.68
+		beach_w * (1.0 - smoothstep(2.0, 6.8, pos.y)) * 0.85,
+		(1.0 - smoothstep(0.0, 2.0, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.65
 	)
-	var dirt_w := clampf(maxf(road_w * flat_plateau * 0.92, shore_earth), 0.0, 1.0)
+	# Abandoned footpaths soften & narrow organically where grass creeps in; hollow depressions expose dark loam
+	var trail_patch := clampf(road_w * (0.76 + 0.30 * wild_a + 0.16 * wild_b), 0.0, 1.0)
+	var wild_hollow_earth := clampf(concavity * 0.45, 0.0, 0.34) * flat_plateau * above_shore * maxf(0.0, wild_a)
+	var dirt_w := clampf(maxf(maxf(trail_patch * flat_plateau * 0.94, shore_earth), wild_hollow_earth), 0.0, 1.0)
 
-	var road_stones := smoothstep(0.45, 0.88, road_w) * flat_plateau * (0.45 + 0.35 * sin(pos.x * 0.09) * cos(pos.z * 0.09))
+	# Broken, sparse weathered flagstones scattered unevenly along abandoned roads (never a neat uniform ribbon)
+	var stone_cluster := smoothstep(0.10, 0.65, wild_a * 0.65 + wild_b * 0.45 + 0.18)
+	var road_stones := smoothstep(0.42, 0.88, road_w) * flat_plateau * stone_cluster * 0.78
 	var pave_w := clampf(maxf(river_w * 0.85, road_stones), 0.0, 1.0)
 
-	var ao := clampf(1.0 - concavity * 0.16, 0.56, 1.04)
+	var ao := clampf(1.0 - concavity * 0.18, 0.54, 1.04)
 	ao *= lerpf(1.0, 0.64, 1.0 - smoothstep(-0.8, 1.9, pos.y))
 	ao *= lerpf(1.0, 0.76, river_w * 0.68)
 	return Color(dirt_w, grass_w, ao, pave_w)
@@ -732,8 +746,8 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	var nw_b := Vector3(-502.0, get_terrain_height(-502.0, -300.0) + 0.35, -300.0)
 	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.2, 101, "Bridge_NW_LookoutA", 0.03)
 
-	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~52m Rope Bridge)
-	var ne_a := Vector3(112.0, get_terrain_height(112.0, -352.0) + 0.35, -352.0)
+	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~56m Rope Bridge, anchored dry at y~5.3m!)
+	var ne_a := Vector3(108.0, get_terrain_height(108.0, -352.0) + 0.35, -352.0)
 	var ne_b := Vector3(164.0, get_terrain_height(164.0, -359.0) + 0.35, -359.0)
 	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.4, 202, "Bridge_NE_LookoutB", 0.02)
 
@@ -800,6 +814,20 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		ModularNatureKit.build_rock_crown_landmark(
 			sightlines, Vector3(rp.x, get_terrain_height(rp.x, rp.y), rp.y), float(rc["r"]), int(rc["seed"]), str(rc["name"])
 		)
+
+	# Monumental Coastal Sea Arches framing Sea Cave Bay, Western Fjord, Southeast Bay & South Shore!
+	for arch in [
+		{"name": "CoastalSeaArch_SeaCaveGate",  "p": Vector3(42.0, 0.0, -234.0),  "yaw": 0.14,      "span": 52.0, "h": 34.0, "seed": 401},
+		{"name": "CoastalSeaArch_WesternFjord", "p": Vector3(-196.0, 0.0, -48.0), "yaw": PI * 0.46, "span": 44.0, "h": 29.0, "seed": 402},
+		{"name": "CoastalSeaArch_SoutheastBay", "p": Vector3(274.0, 0.0, 224.0),  "yaw": -0.18,     "span": 54.0, "h": 32.0, "seed": 403},
+		{"name": "CoastalSeaArch_SouthCove",    "p": Vector3(96.0, 0.0, 268.0),   "yaw": 0.32,      "span": 38.0, "h": 27.0, "seed": 404},
+	]:
+		ModularNatureKit.build_coastal_sea_arch(
+			sightlines, arch["p"], float(arch["yaw"]), float(arch["span"]), float(arch["h"]), int(arch["seed"]), str(arch["name"])
+		)
+
+	# B2. Heavy Cliff-Face Rock Buttresses & Cliff-Base Talus/Scree Clusters (eliminates bare/straight cliffs!)
+	_build_cliff_rock_formations(nature, rng)
 
 	# C. Understory Scatter: Bushes, Shaded Forest Ferns & Coastal Boulders (with distance culling!)
 	var bush_xforms: Array[Transform3D] = []
@@ -887,6 +915,171 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		init_center
 	)
 	_grass_bubble = grass_bubble
+
+
+func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) -> void:
+	# Dresses every steep cliff wall with jagged protruding slate buttresses (`CliffFaceButtresses`)
+	# and clusters fallen angular scree/talus rocks along cliff feet & rocky coastlines (`CliffBaseTalus`).
+	var clear_zones: Array[Vector2] = [
+		Vector2(160.0, -40.0),   # PlateauCliffShortcutLadder
+		Vector2(220.0, -64.0),   # Village D / Old Man
+		Vector2(-574.0, -335.0), # Bridge NW A
+		Vector2(-502.0, -300.0), # Bridge NW B
+		Vector2(108.0, -352.0),  # Bridge NE A
+		Vector2(164.0, -359.0),  # Bridge NE B
+		Vector2(178.0, 236.0),   # Bridge South A
+		Vector2(176.0, 353.0),   # Bridge South B
+		Vector2(196.0, -376.0),  # Mainland Great Bridge B
+	]
+
+	var buttress_xforms: Array[Transform3D] = []
+	var buttress_colors: Array[Color] = []
+
+	# 1. Steep Cliff-Face Protruding Slate Buttresses (breaks up straight/bare cliff faces across entire island!)
+	var step_b := 17.0
+	var gx := -660.0
+	while gx <= 660.0:
+		var gz := -420.0
+		while gz <= 420.0:
+			var x := gx + rng.randf_range(-6.2, 6.2)
+			var z := gz + rng.randf_range(-6.2, 6.2)
+			gz += step_b
+			if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
+				continue
+			var y := get_terrain_height(x, z)
+			if y < 2.2 or y > 64.0:
+				continue
+			var n := get_terrain_normal(x, z)
+			if n.y < 0.24 or n.y > 0.80:
+				continue
+			var blocked := false
+			var p2 := Vector2(x, z)
+			for cz_p in clear_zones:
+				if p2.distance_squared_to(cz_p) < 16.0 * 16.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+
+			var horiz := Vector2(n.x, n.z)
+			if horiz.length_squared() < 0.001:
+				horiz = Vector2(1.0, 0.0)
+			else:
+				horiz = horiz.normalized()
+			var face_yaw := atan2(horiz.x, horiz.y) + rng.randf_range(-0.55, 0.55)
+			var sx := rng.randf_range(3.6, 7.2)
+			var sy := rng.randf_range(6.8, 16.2)
+			var sz := rng.randf_range(3.2, 6.6)
+			var tilt_x := rng.randf_range(-0.16, 0.16)
+			var tilt_z := rng.randf_range(-0.16, 0.16)
+			var rot := Basis.from_euler(Vector3(tilt_x, face_yaw, tilt_z))
+			# Embed slightly back into the cliff wall and downward so jagged ribs emerge seamlessly!
+			var pos := Vector3(x - horiz.x * 1.5, y - sy * 0.28, z - horiz.y * 1.5)
+			buttress_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
+			var shade := rng.randf_range(0.72, 0.96)
+			var moss_hint := rng.randf_range(0.0, 0.05)
+			buttress_colors.append(Color(shade * 0.96, shade + moss_hint, shade * 1.02))
+
+			# Occasional flanking secondary crag rib along the cliff face tangent for staggered rock silhouettes
+			if rng.randf() < 0.42:
+				var tang := Vector2(-horiz.y, horiz.x) * rng.randf_range(-6.5, 6.5)
+				var fx := x + tang.x
+				var fz := z + tang.y
+				if get_road_weight(fx, fz) <= 0.12:
+					var fy := get_terrain_height(fx, fz)
+					if fy > 2.0 and get_terrain_slope_y(fx, fz) <= 0.84:
+						var fsx := sx * rng.randf_range(0.55, 0.82)
+						var fsy := sy * rng.randf_range(0.52, 0.80)
+						var fsz := sz * rng.randf_range(0.55, 0.82)
+						var frot := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), face_yaw + rng.randf_range(-0.8, 0.8), rng.randf_range(-0.2, 0.2)))
+						buttress_xforms.append(Transform3D(frot.scaled_local(Vector3(fsx, fsy, fsz)), Vector3(fx - horiz.x * 1.1, fy - fsy * 0.26, fz - horiz.y * 1.1)))
+						var fsh := clampf(shade * rng.randf_range(0.88, 1.08), 0.68, 0.98)
+						buttress_colors.append(Color(fsh * 0.96, fsh + moss_hint, fsh * 1.02))
+		gx += step_b
+
+	ModularNatureKit.create_multimesh_layer(
+		parent,
+		ModularNatureKit.build_cliff_buttress_mesh(),
+		buttress_xforms,
+		buttress_colors,
+		"CliffFaceButtresses",
+		0.0,
+		1180.0
+	)
+
+	# 2. Cliff-Base Talus & Rocky Shoreline Fallen Scree Clusters
+	var talus_xforms: Array[Transform3D] = []
+	var talus_colors: Array[Color] = []
+	var step_t := 20.0
+	gx = -660.0
+	while gx <= 660.0:
+		var gz := -420.0
+		while gz <= 420.0:
+			var x := gx + rng.randf_range(-6.8, 6.8)
+			var z := gz + rng.randf_range(-6.8, 6.8)
+			gz += step_t
+			if get_road_weight(x, z) > 0.12 or get_river_weight(x, z) > 0.16:
+				continue
+			var y := get_terrain_height(x, z)
+			if y < 0.35 or y > 58.0:
+				continue
+			var ny := get_terrain_slope_y(x, z)
+			var lw := get_land_weight(x, z)
+
+			var is_coastal_rock := (y <= 4.6 and lw >= 0.44 and lw <= 0.90)
+			var is_cliff_foot := false
+			if ny >= 0.76 and not is_coastal_rock:
+				# Check if a steep cliff wall rises directly beside this foot spot
+				for off: Vector2 in [Vector2(10.0, 0.0), Vector2(-10.0, 0.0), Vector2(0.0, 10.0), Vector2(0.0, -10.0)]:
+					var nx: float = x + off.x
+					var nz: float = z + off.y
+					if get_terrain_height(nx, nz) > y + 2.8 and get_terrain_slope_y(nx, nz) < 0.78:
+						is_cliff_foot = true
+						break
+			if not is_cliff_foot and not is_coastal_rock:
+				continue
+			if rng.randf() > 0.76:
+				continue
+
+			var blocked := false
+			var p2 := Vector2(x, z)
+			for cz_p in clear_zones:
+				if p2.distance_squared_to(cz_p) < 15.0 * 15.0:
+					blocked = true
+					break
+			if blocked:
+				continue
+
+			# Spawn natural rockfall pile: 1 anchor boulder + 1..3 smaller scree chunks around its feet
+			var cluster_n := rng.randi_range(2, 4)
+			for k in range(cluster_n):
+				var ox := 0.0 if k == 0 else rng.randf_range(-4.4, 4.4)
+				var oz := 0.0 if k == 0 else rng.randf_range(-4.4, 4.4)
+				var rx := x + ox
+				var rz := z + oz
+				if k > 0 and get_road_weight(rx, rz) > 0.14:
+					continue
+				var ry := get_terrain_height(rx, rz)
+				if ry < -0.6:
+					continue
+				var sx := rng.randf_range(2.5, 5.2) if k == 0 else rng.randf_range(1.0, 2.7)
+				var sy := rng.randf_range(1.4, 3.4) if k == 0 else rng.randf_range(0.65, 1.85)
+				var sz := rng.randf_range(2.3, 4.8) if k == 0 else rng.randf_range(1.0, 2.5)
+				var rot := Basis.from_euler(Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(0.0, TAU), rng.randf_range(-0.35, 0.35)))
+				talus_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), Vector3(rx, ry - sy * 0.24, rz)))
+				var sh := rng.randf_range(0.72, 0.95)
+				talus_colors.append(Color(sh * 0.95, sh * 0.99, sh * 0.97))
+		gx += step_t
+
+	ModularNatureKit.create_multimesh_layer(
+		parent,
+		ModularNatureKit.build_boulder_mesh(),
+		talus_xforms,
+		talus_colors,
+		"CliffBaseTalus",
+		0.0,
+		780.0
+	)
 
 
 # ---------------------------------------------------------------------------

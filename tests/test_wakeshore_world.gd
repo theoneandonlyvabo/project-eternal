@@ -70,6 +70,14 @@ func _run() -> void:
 	_assert_true(world.find_child("RockCrown_EastRidge", true, false) != null, "Natural sightline Standing Rock Crown must exist")
 	_assert_true(world.find_child("ForestFerns", true, false) is MultiMeshInstance3D, "Understory ForestFerns MultiMesh must exist")
 
+	# 4b. Cliff-Face Rock Buttresses, Cliff-Base Talus Piles & Coastal Sea Arches!
+	var buttresses := world.find_child("CliffFaceButtresses", true, false) as MultiMeshInstance3D
+	_assert_true(buttresses != null and buttresses.multimesh != null and buttresses.multimesh.instance_count >= 300, "CliffFaceButtresses must populate steep cliffs with craggy rocks (got %d)" % (buttresses.multimesh.instance_count if buttresses and buttresses.multimesh else 0))
+	var talus := world.find_child("CliffBaseTalus", true, false) as MultiMeshInstance3D
+	_assert_true(talus != null and talus.multimesh != null and talus.multimesh.instance_count >= 300, "CliffBaseTalus must cluster fallen scree boulders at cliff feet & shores (got %d)" % (talus.multimesh.instance_count if talus and talus.multimesh else 0))
+	for arch_name: String in ["CoastalSeaArch_SeaCaveGate", "CoastalSeaArch_WesternFjord", "CoastalSeaArch_SoutheastBay", "CoastalSeaArch_SouthCove"]:
+		_assert_true(world.find_child(arch_name, true, false) != null, "Coastal sea arch '%s' must exist" % arch_name)
+
 	# 5. Pure Landscape Mode Zero Buildings/NPCs/Enemies + All 4 Reusable Bridges Present!
 	_assert_true(get_nodes_in_group("npcs").is_empty(), "Pure landscape mode must have 0 NPCs")
 	_assert_true(get_nodes_in_group("enemies").is_empty(), "Pure landscape mode must have 0 enemies")
