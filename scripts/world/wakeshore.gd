@@ -105,6 +105,7 @@ static var _ft_road: PackedFloat32Array = PackedFloat32Array()
 static var _ft_river: PackedFloat32Array = PackedFloat32Array()
 static var _ft_beach: PackedFloat32Array = PackedFloat32Array()
 static var _ft_land: PackedFloat32Array = PackedFloat32Array()
+static var _ft_gpu_tex: ImageTexture = null
 
 @onready var _world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
 @onready var _sun_light: DirectionalLight3D = get_node_or_null("DirectionalLight3D")
@@ -189,6 +190,16 @@ static func _load_png_lossless(res_path: String) -> Image:
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+static func _get_features_gpu_texture() -> ImageTexture:
+	if _ft_gpu_tex != null:
+		return _ft_gpu_tex
+	var img := _load_png_lossless(FEATURES_PATH)
+	if img == null:
+		return null
+	_ft_gpu_tex = ImageTexture.create_from_image(img)
+	return _ft_gpu_tex
 
 
 static func _sample_bilinear(arr: PackedFloat32Array, x: float, z: float, default_val: float = 0.0) -> float:
@@ -489,19 +500,28 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			v_norms[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# 4-layer PSX splat material locked to Wakeshore Limgrave palette:
-	#   grass (#A3A64B/#667357) | dirt (#B07943/#816229) | slate bedrock (#313F3F/#9FA597) | warm stone (#BFB582)
+	# 4-layer PSX splat material locked to Wakeshore Limgrave palette + pure dirt main pathway:
+	#   grass (#A3A64B/#667357) | dirt (#8B5F41 obvious packed-dirt trail) | slate bedrock (#313F3F) | riverbed cobbles
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
 		"grass",
 		"dirt",
 		"bedrock",
-		Color(0.86, 0.92, 0.52),
-		Color(0.98, 0.78, 0.52),
+		Color(0.82, 0.90, 0.50),
+		Color(1.06, 0.88, 0.62),
 		Color(0.66, 0.74, 0.73),
 		"ds_mossy_flagstone",
 		Color(1.38, 1.32, 1.10),
 		0.28
 	)
+	var ft_tex := _get_features_gpu_texture()
+	if ft_tex != null:
+		terrain_mat.set_shader_parameter("tex_features", ft_tex)
+		terrain_mat.set_shader_parameter("use_feature_road", 1.0 if show_dirt_trails else 0.0)
+		terrain_mat.set_shader_parameter(
+			"feature_world_bounds",
+			Vector4(WORLD_MIN_X, WORLD_MIN_Z, WORLD_MAX_X - WORLD_MIN_X, WORLD_MAX_Z - WORLD_MIN_Z)
+		)
+		terrain_mat.set_shader_parameter("road_dirt_tint", Vector3(1.72, 1.56, 1.28))
 
 	var step_x := int(ceilf(float(total_cols_x) / float(chunk_cols_x)))
 	var step_z := int(ceilf(float(total_cols_z) / float(chunk_cols_z)))
@@ -757,15 +777,16 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var wild_b := sin(pos.x * 0.113 - pos.z * 0.089) * cos(pos.z * 0.107 + pos.x * 0.071)
 	var rim_jitter := wild_a * 0.045 + wild_b * 0.025
 
-	# CRISP ELDEN RING LIMGRAVE PLATEAU SPLATTING WITH UNTAMED OVERGROWN EDGES:
+	# CRISP ELDEN RING LIMGRAVE PLATEAU SPLATTING + OBVIOUS PURE-DIRT MAIN PATHWAY:
 	#   - Flat/rolling plateau tops -> mossy wild grass with ragged overhang along cliff lips
 	#   - Sheer cliff walls         -> crisp fractured slate rock (`bedrock`, zero muddy smear!)
-	#   - Neglected footpaths       -> winding patchy dirt partially reclaimed by grass + wild earth hollows
-	#   - Sparse broken flagstones  -> weathered sunken road stones & pebbled riverbeds
+	#   - Main pathway              -> pure packed dirt (zero flagstones, continuous across ramps via fragment road mask)
+	#   - Riverbeds                 -> wet cobble stones strictly inside stream channels
 	var above_shore := smoothstep(0.5, 2.2, pos.y + wild_a * 0.45)
 	var below_crag := 1.0 - smoothstep(54.0, 67.0, pos.y + wild_a * 3.0)
 	var flat_plateau := smoothstep(0.79 + rim_jitter, 0.90 + rim_jitter, normal.y)
-	var grass_w := clampf(flat_plateau * above_shore * below_crag, 0.0, 1.0)
+	var road_slope := smoothstep(0.55, 0.74, normal.y)
+	var grass_w := clampf(flat_plateau * above_shore * below_crag * (1.0 - smoothstep(0.32, 0.68, road_w)), 0.0, 1.0)
 
 	var shore_earth := maxf(
 		beach_w * (1.0 - smoothstep(2.0, 6.8, pos.y)) * 0.85,
@@ -773,15 +794,11 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	)
 	# Damp earth/mud lining concave U-shaped riverbanks so channels visibly frame and hold water!
 	var riverbank_mud := smoothstep(0.08, 0.55, river_w) * (1.0 - smoothstep(0.68, 0.95, river_w)) * 0.92
-	# Abandoned footpaths soften & narrow organically where grass creeps in; hollow depressions expose dark loam
-	var trail_patch := clampf(road_w * (0.76 + 0.30 * wild_a + 0.16 * wild_b), 0.0, 1.0)
-	var wild_hollow_earth := clampf(concavity * 0.45, 0.0, 0.34) * flat_plateau * above_shore * maxf(0.0, wild_a)
-	var dirt_w := clampf(maxf(maxf(maxf(trail_patch * flat_plateau * 0.94, shore_earth), wild_hollow_earth), riverbank_mud), 0.0, 1.0)
+	var road_dirt := clampf(road_w * road_slope, 0.0, 1.0)
+	var dirt_w := clampf(maxf(maxf(road_dirt, shore_earth), riverbank_mud), 0.0, 1.0)
 
-	# Broken, sparse weathered flagstones scattered unevenly along abandoned roads + wet cobble riverbeds
-	var stone_cluster := smoothstep(0.10, 0.65, wild_a * 0.65 + wild_b * 0.45 + 0.18)
-	var road_stones := smoothstep(0.42, 0.88, road_w) * flat_plateau * stone_cluster * 0.78
-	var pave_w := clampf(maxf(smoothstep(0.28, 0.85, river_w) * 0.90, road_stones), 0.0, 1.0)
+	# Wet cobble stones strictly inside shallow riverbeds (zero flagstones on the main dirt pathway!)
+	var pave_w := clampf(smoothstep(0.28, 0.85, river_w) * 0.90, 0.0, 1.0)
 
 	var ao := clampf(1.0 - concavity * 0.18, 0.54, 1.04)
 	ao *= lerpf(1.0, 0.62, 1.0 - smoothstep(-0.8, 2.1, pos.y))
@@ -927,7 +944,7 @@ func _get_river_cb(x: float, z: float) -> float:
 
 
 func _is_valid_grass_spot(x: float, z: float) -> bool:
-	return get_land_weight(x, z) >= 0.85 and get_road_weight(x, z) <= 0.22 and get_river_weight(x, z) <= 0.22
+	return get_land_weight(x, z) >= 0.85 and get_road_weight(x, z) <= 0.12 and get_river_weight(x, z) <= 0.22
 
 
 # ---------------------------------------------------------------------------

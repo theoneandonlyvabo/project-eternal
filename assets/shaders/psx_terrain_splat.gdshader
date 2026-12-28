@@ -6,7 +6,8 @@ render_mode vertex_lighting, specular_disabled, cull_back;
 //   Layer 0 (Base) : Bedrock / Cliff Stone (tex_stone — always underneath everything)
 //   Layer 1        : Mossy Moorland Grass (tex_grass, COLOR.g) creeping organically over stone
 //   Layer 2        : Damp Earth / Clay / Coastal Sand (tex_dirt, COLOR.r) over grass & stone
-//   Layer 3 (Top)  : Weathered Cobble / Flagstone Pavement (tex_pavement, COLOR.a) embedded in dirt/moss
+//   Layer 3        : Wet Cobble Riverbeds (tex_pavement, COLOR.a)
+//   Layer 4 (Road) : Crisp Fragment-Precision Pure Dirt Pathway (tex_features.r) — unmistakable & continuous across 8m cells!
 //   Baked Depth    : COLOR.b carries per-vertex crevice AO, cliff-foot shadow & wet shoreline darkening!
 // Transitions use PSX-snapped organic noise + texture luminance height breakup (zero jagged triangle steps!).
 
@@ -16,12 +17,16 @@ uniform sampler2D tex_stone : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_dirt : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tex_pavement : source_color, filter_nearest, repeat_enable;
+uniform sampler2D tex_features : filter_linear, repeat_disable;
 
 uniform float uv_scale = 0.46;
 uniform vec3 stone_tint : source_color = vec3(0.84, 0.88, 0.90);
 uniform vec3 grass_tint : source_color = vec3(0.84, 0.88, 0.62);
 uniform vec3 dirt_tint : source_color = vec3(0.96, 0.86, 0.72);
 uniform vec3 pavement_tint : source_color = vec3(1.66, 1.60, 1.44);
+uniform vec3 road_dirt_tint : source_color = vec3(1.68, 1.54, 1.28);
+uniform float use_feature_road = 0.0;
+uniform vec4 feature_world_bounds = vec4(-720.0, -464.0, 1440.0, 928.0);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -96,16 +101,38 @@ void fragment() {
 	float m_grass = smoothstep(0.32, 0.56, w_grass + organic - rock_poke + (grass_h - stone_h) * 0.28);
 	col = mix(col, grass_col, m_grass);
 
-	// 3. Layer 2: Stepped Dirt Footpaths & Eroded Soil Patches
-	float trail_overgrowth = smoothstep(0.56, 0.80, n_macro * 0.65 + n_fine * 0.35) * 0.30 * w_grass;
-	float wild_meadow_soil = smoothstep(0.70, 0.84, n_macro * 0.55 + (1.0 - n_patch) * 0.45) * 0.36 * smoothstep(0.84, 0.94, wn.y) * w_grass;
-	float eff_dirt = max(w_dirt - trail_overgrowth, wild_meadow_soil);
-	float m_dirt = smoothstep(0.34, 0.58, eff_dirt - organic * 0.70 + (dirt_h - 0.42) * 0.24);
+	// 3. Layer 2: Shore & Riverbank Damp Earth (no random meadow blotches competing with the main pathway!)
+	float m_dirt = smoothstep(0.36, 0.58, w_dirt - organic * 0.55 + (dirt_h - 0.42) * 0.22);
 	col = mix(col, dirt_col, m_dirt);
 
-	// 4. Layer 3: Weathered Flagstones & Riverbed Cobbles
+	// 4. Layer 3: Wet Riverbed Cobbles
 	float m_pave = smoothstep(0.38, 0.62, w_pave + (pave_h - 0.36) * 0.38 + organic * 0.55);
 	col = mix(col, pave_col, m_pave);
+
+	// 5. Layer 4 (Top): Crisp Fragment-Precision Pure-Dirt Main Pathway
+	//    Samples wakeshore_features.png directly on a quantized PS1 grid so the dirt road is 100% continuous
+	//    across 8.0m cells & cliff-pass ramps, never broken into dashes, with zero flagstones on top.
+	if (use_feature_road > 0.5) {
+		vec2 road_pos = floor(v_world_pos.xz * 2.5) / 2.5;
+		vec2 ft_sz = vec2(textureSize(tex_features, 0));
+		vec2 ft_uv_raw = clamp((road_pos - feature_world_bounds.xy) / feature_world_bounds.zw, vec2(0.0), vec2(1.0));
+		vec2 ft_uv = (ft_uv_raw * (ft_sz - 1.0) + 0.5) / ft_sz;
+		vec4 ft = texture(tex_features, ft_uv);
+		float on_land = smoothstep(0.28, 0.62, ft.a);
+		float on_walkable = smoothstep(0.52, 0.72, wn.y);
+		float ford_dip = 1.0 - smoothstep(0.45, 0.85, ft.g) * 0.65;
+		float road_raw = ft.r * on_land * on_walkable * ford_dip;
+		float road_jitter = (n_fine - 0.5) * 0.14 + (n_macro - 0.5) * 0.08;
+		float road_edge = road_raw + road_jitter;
+		float m_road = smoothstep(0.22, 0.42, road_edge);
+		// Subtle earthy dark shoulder rim + warm sunlit packed-dirt center so the road reads instantly!
+		float shoulder = smoothstep(0.12, 0.30, road_edge) * (1.0 - smoothstep(0.34, 0.56, road_raw));
+		col *= mix(1.0, 0.84, shoulder);
+		vec3 road_tex = texture(tex_dirt, wuv * 1.18).rgb * road_dirt_tint;
+		float center_wear = smoothstep(0.55, 0.92, road_raw);
+		road_tex *= mix(0.92, 1.08, center_wear);
+		col = mix(col, road_tex, m_road);
+	}
 
 	// Quantized PS1 facet-preserving ambient shade with cool storm-slate shadows (#192324/#313F3F)!
 	float macro_step = floor(n_macro * 4.0) / 4.0;

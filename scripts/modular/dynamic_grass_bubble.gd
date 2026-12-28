@@ -121,12 +121,14 @@ func _rebuild_around(center: Vector2) -> void:
 			if float(_slope_fn.call(base_x, base_z)) < min_slope_y:
 				continue
 
-			# Natural tight grass tuft cluster inside each valid cell
+			# Natural tight grass tuft cluster inside each valid cell (strictly keeping dirt roads clean!)
 			for k in range(blades_per_inner_cell):
 				var ang := _hash_f(gx, gz, 10 + k * 3) * TAU
 				var rad := _hash_f(gx, gz, 11 + k * 3) * 0.68
 				var x := base_x + cos(ang) * rad
 				var z := base_z + sin(ang) * rad
+				if not bool(_valid_fn.call(x, z)):
+					continue
 				var by: float = float(_height_fn.call(x, z))
 				var yaw := _hash_f(gx, gz, 12 + k * 3) * TAU
 				var tilt := (_hash_f(gx, gz, 40 + k) - 0.5) * 0.44
