@@ -883,76 +883,11 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 	# B2. Heavy Cliff-Face Rock Buttresses & Cliff-Base Talus/Scree Clusters (eliminates bare/straight cliffs!)
 	_build_cliff_rock_formations(nature, rng)
 
-	# C. Understory Scatter: Bushes, Shaded Forest Ferns & Coastal Boulders (with distance culling!)
-	var bush_xforms: Array[Transform3D] = []
-	var bush_colors: Array[Color] = []
-	var placed := 0
-	var attempts := 0
-	while placed < bush_count and attempts < bush_count * 8:
-		attempts += 1
-		var x := rng.randf_range(WORLD_MIN_X + 30.0, WORLD_MAX_X - 30.0)
-		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
-		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.22:
-			continue
-		var y := get_terrain_height(x, z)
-		if y < 2.2 or y > 46.0 or get_terrain_slope_y(x, z) < 0.72:
-			continue
-		var sc := rng.randf_range(0.95, 2.0)
-		bush_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * 0.9, sc)), Vector3(x, y + 0.08, z)))
-		bush_colors.append(Color(0.24, 0.32, 0.21) if rng.randf() < 0.60 else Color(0.36, 0.40, 0.22))
-		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_bush_mesh(), bush_xforms, bush_colors, "OvergrownBushes", 0.0, 420.0)
+	# C. Understory Scatter: Multi-Archetype Bushes, Ferns, Rosettes, Plain & Mossy Rocks (PsxNatureLibrary!)
+	_build_understory_and_rocks(nature, rng)
 
-	var fern_xforms: Array[Transform3D] = []
-	var fern_colors: Array[Color] = []
-	placed = 0
-	attempts = 0
-	while placed < fern_count and attempts < fern_count * 7:
-		attempts += 1
-		var x := rng.randf_range(WORLD_MIN_X + 32.0, WORLD_MAX_X - 32.0)
-		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
-		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
-			continue
-		var y := get_terrain_height(x, z)
-		if y < 2.2 or y > 52.0 or get_terrain_slope_y(x, z) < 0.80:
-			continue
-		var sc := rng.randf_range(0.85, 1.65)
-		fern_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.04, z)))
-		fern_colors.append(Color(0.26, 0.38, 0.20) if rng.randf() < 0.65 else Color(0.38, 0.42, 0.22))
-		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_fern_cluster_mesh(), fern_xforms, fern_colors, "ForestFerns", 0.0, 220.0)
-
-	var rock_xforms: Array[Transform3D] = []
-	var rock_colors: Array[Color] = []
-	var rock_body := StaticBody3D.new()
-	rock_body.name = "RocksAndOutcropsColliders"
-	nature.add_child(rock_body)
-	placed = 0
-	attempts = 0
-	while placed < rock_count and attempts < rock_count * 8:
-		attempts += 1
-		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
-		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
-		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.18:
-			continue
-		var y := get_terrain_height(x, z)
-		if y < 0.6 or get_terrain_slope_y(x, z) < 0.62:
-			continue
-		var sx := rng.randf_range(1.8, 5.6)
-		var sy := rng.randf_range(1.0, 3.1)
-		var sz := rng.randf_range(1.8, 5.2)
-		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.0, TAU), rng.randf_range(-0.2, 0.2)))
-		var pos := Vector3(x, y - sy * 0.22, z)
-		rock_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
-		rock_colors.append(Color(0.92, 0.94, 0.88) if rng.randf() < 0.45 else Color(0.76, 0.80, 0.74))
-		var rcol := CollisionShape3D.new()
-		var rbox := BoxShape3D.new()
-		rbox.size = Vector3(sx * 1.3, sy, sz * 1.3)
-		rcol.shape = rbox
-		rcol.transform = Transform3D(rot, pos)
-		rock_body.add_child(rcol)
-		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_boulder_mesh(), rock_xforms, rock_colors, "RocksAndOutcrops", 0.0, 720.0)
+	# C2. Woodland Decay (Stumps, Hollow Logs, Branches), Clumped Wildflowers, Grass Accents & Mushrooms
+	_build_woodland_decay_and_flora(nature, rng)
 
 	# D. Player-Centered Dynamic 68m Lush Grass Rug + 104m Thin Transition Ring!
 	var grass_bubble := DynamicGrassBubble.new()
@@ -969,6 +904,444 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		init_center
 	)
 	_grass_bubble = grass_bubble
+
+
+func _align_basis_to_normal(normal: Vector3, yaw: float) -> Basis:
+	var up := normal.normalized()
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var right := up.cross(fwd)
+	if right.length_squared() < 1e-5:
+		right = Vector3.RIGHT
+	else:
+		right = right.normalized()
+	fwd = right.cross(up).normalized()
+	return Basis(right, up, fwd)
+
+
+func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> void:
+	# 1. Bushes, Wild Berry Bushes, White-Flower Bushes, Dead Shrubs & Brambles
+	var bush_clump_xf: Array[Transform3D] = []; var bush_clump_col: Array[Color] = []
+	var bush_round_xf: Array[Transform3D] = []; var bush_round_col: Array[Color] = []
+	var berry_red_xf: Array[Transform3D] = []
+	var berry_blue_xf: Array[Transform3D] = []
+	var flower_bush_xf: Array[Transform3D] = []
+	var dead_shrub_xf: Array[Transform3D] = []
+	var bramble_xf: Array[Transform3D] = []
+
+	var placed := 0
+	var attempts := 0
+	while placed < bush_count and attempts < bush_count * 8:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 30.0, WORLD_MAX_X - 30.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
+		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.22:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 2.2 or y > 46.0:
+			continue
+		var ny := get_terrain_slope_y(x, z)
+		if ny < 0.72:
+			continue
+		var sc := rng.randf_range(0.90, 1.72)
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * rng.randf_range(0.86, 1.08), sc)), Vector3(x, y - 0.04, z))
+		var bcol := Color(0.76, 0.90, 0.58) if rng.randf() < 0.58 else Color(0.96, 1.04, 0.64)
+		var roll := rng.randf()
+		if y > 34.0 or ny < 0.80:
+			if roll < 0.48:
+				dead_shrub_xf.append(xf)
+			else:
+				bramble_xf.append(xf)
+		elif roll < 0.36:
+			bush_clump_xf.append(xf); bush_clump_col.append(bcol)
+		elif roll < 0.58:
+			bush_round_xf.append(xf); bush_round_col.append(bcol)
+		elif roll < 0.70:
+			bramble_xf.append(xf)
+		elif roll < 0.79:
+			flower_bush_xf.append(xf)
+		elif roll < 0.88:
+			berry_red_xf.append(xf)
+		elif roll < 0.95:
+			berry_blue_xf.append(xf)
+		else:
+			dead_shrub_xf.append(xf)
+		placed += 1
+
+	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("bush_clump_triple", "foliage"), bush_clump_xf, bush_clump_col, "OvergrownBushes", 0.0, 420.0)
+	if not bush_round_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("bush_round_large", "foliage"), bush_round_xf, bush_round_col, "RoundBushes", 0.0, 360.0)
+	if not berry_red_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_berry_red_med"), berry_red_xf, [], "WildBerryBushes_Red", 0.0, 240.0)
+	if not berry_blue_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_berry_blue_med"), berry_blue_xf, [], "WildBerryBushes_Blue", 0.0, 240.0)
+	if not flower_bush_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_flower_med"), flower_bush_xf, [], "FloweringBushes", 0.0, 240.0)
+	if not dead_shrub_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("shrub_dead_large"), dead_shrub_xf, [], "DeadShrubs", 0.0, 260.0)
+	if not bramble_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bramble_leafy_01"), bramble_xf, [], "WoodlandBrambles", 0.0, 220.0)
+
+	# 2. Notched Forest Ferns & Shaded Ground Rosettes
+	var fern_xforms: Array[Transform3D] = []; var fern_colors: Array[Color] = []
+	var rosette_xforms: Array[Transform3D] = []; var rosette_colors: Array[Color] = []
+	placed = 0
+	attempts = 0
+	while placed < fern_count and attempts < fern_count * 7:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 32.0, WORLD_MAX_X - 32.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
+		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 2.2 or y > 52.0 or get_terrain_slope_y(x, z) < 0.80:
+			continue
+		var sc := rng.randf_range(0.76, 1.38)
+		var rot := _align_basis_to_normal(get_terrain_normal(x, z), rng.randf_range(0.0, TAU))
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		var fcol := Color(0.84, 0.96, 0.62) if rng.randf() < 0.62 else Color(1.02, 1.08, 0.68)
+		if rng.randf() < 0.68:
+			fern_xforms.append(xf); fern_colors.append(fcol)
+		else:
+			rosette_xforms.append(xf); rosette_colors.append(fcol)
+		placed += 1
+	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("fern_large", "foliage"), fern_xforms, fern_colors, "ForestFerns", 0.0, 220.0)
+	if not rosette_xforms.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rosette_large", "foliage"), rosette_xforms, rosette_colors, "WoodlandRosettes", 0.0, 175.0)
+
+	# 3. Plain Coastal/Highland Boulders & Mossy Forest/Riverside Boulders + Clusters
+	var rock_plain_a_xf: Array[Transform3D] = []; var rock_plain_a_col: Array[Color] = []
+	var rock_plain_b_xf: Array[Transform3D] = []; var rock_plain_b_col: Array[Color] = []
+	var rock_moss_a_xf: Array[Transform3D] = []
+	var rock_moss_b_xf: Array[Transform3D] = []
+	var rock_moss_cl_xf: Array[Transform3D] = []
+	var rock_body := StaticBody3D.new()
+	rock_body.name = "RocksAndOutcropsColliders"
+	nature.add_child(rock_body)
+
+	placed = 0
+	attempts = 0
+	while placed < rock_count and attempts < rock_count * 8:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
+		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.16:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 0.6 or get_terrain_slope_y(x, z) < 0.62:
+			continue
+		var sc := rng.randf_range(1.25, 2.85)
+		var sy := sc * rng.randf_range(0.72, 1.16)
+		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.16, 0.16), rng.randf_range(0.0, TAU), rng.randf_range(-0.16, 0.16)))
+		var pos := Vector3(x, y - sy * 0.18, z)
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc * rng.randf_range(0.86, 1.14))), pos)
+		var rcol := Color(0.96, 0.98, 0.94) if rng.randf() < 0.45 else Color(0.82, 0.86, 0.82)
+
+		# Humid mid-island valleys & streamsides get mossy boulders; rocky coasts/highlands get bare granite!
+		var is_mossy_zone := (y >= 3.5 and y <= 38.0 and (get_river_weight(x, z) > 0.04 or rng.randf() < 0.54))
+		if is_mossy_zone:
+			var mroll := rng.randf()
+			if mroll < 0.42:
+				rock_moss_a_xf.append(xf)
+			elif mroll < 0.72:
+				rock_moss_b_xf.append(xf)
+			else:
+				rock_moss_cl_xf.append(xf)
+		else:
+			if rng.randf() < 0.56:
+				rock_plain_a_xf.append(xf); rock_plain_a_col.append(rcol)
+			else:
+				rock_plain_b_xf.append(xf); rock_plain_b_col.append(rcol)
+
+		var rcol_shape := CollisionShape3D.new()
+		var rbox := BoxShape3D.new()
+		rbox.size = Vector3(sc * 1.45, sy * 1.10, sc * 1.45)
+		rcol_shape.shape = rbox
+		rcol_shape.transform = Transform3D(rot, pos + Vector3(0.0, sy * 0.45, 0.0))
+		rock_body.add_child(rcol_shape)
+		placed += 1
+
+	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rock_large_01", "rock"), rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", 0.0, 720.0)
+	if not rock_plain_b_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rock_large_02", "rock"), rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", 0.0, 720.0)
+	if not rock_moss_a_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_large_01"), rock_moss_a_xf, [], "MossyBoulders_Round", 0.0, 520.0)
+	if not rock_moss_b_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_large_02"), rock_moss_b_xf, [], "MossyBoulders_Peaked", 0.0, 520.0)
+	if not rock_moss_cl_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_cluster_large"), rock_moss_cl_xf, [], "MossyRockClusters", 0.0, 420.0)
+
+
+func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator) -> void:
+	# Batched storytelling props from PsxNatureLibrary:
+	#   A. Fallen Timber (Flared Stumps, Hollow Stumps, Broken Snags, Fallen & Hollow Logs, Fallen Branches)
+	#   B. Clumped Meadow Wildflowers (Leafy Clumps + Tall Foxglove Spires + Twin Sprouts)
+	#   C. 3D Low-Poly Grass & Reed Accent Clumps along streams & boulders
+	#   D. Shaded Woodland Mushrooms (Brown, Ochre, Conical, White & Spotted Amanita clusters)
+	#   E. Trail-Edge & Riverside Pebble Clusters
+	var patch_noise := FastNoiseLite.new()
+	patch_noise.seed = world_seed + 577
+	patch_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	patch_noise.frequency = 0.014
+
+	var stump_cut_xf: Array[Transform3D] = []
+	var stump_hol_xf: Array[Transform3D] = []
+	var stump_snag_xf: Array[Transform3D] = []
+	var log_branch_xf: Array[Transform3D] = []
+	var log_hollow_xf: Array[Transform3D] = []
+	var branch_leafy_xf: Array[Transform3D] = []
+	var branch_bare_xf: Array[Transform3D] = []
+	var mush_brown_xf: Array[Transform3D] = []
+	var mush_ochre_xf: Array[Transform3D] = []
+	var mush_cone_xf: Array[Transform3D] = []
+	var mush_white_xf: Array[Transform3D] = []
+	var mush_amanita_xf: Array[Transform3D] = []
+
+	var timber_body := StaticBody3D.new()
+	timber_body.name = "FallenTimberColliders"
+	nature.add_child(timber_body)
+
+	# A. Stumps, Fallen Logs & Clustered Mushrooms growing beside them!
+	var timber_target := 720
+	var placed := 0
+	var attempts := 0
+	while placed < timber_target and attempts < timber_target * 9:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 42.0, WORLD_MAX_X - 42.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 38.0, WORLD_MAX_Z - 38.0)
+		if get_land_weight(x, z) < 0.86 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.16:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 3.0 or y > 44.0:
+			continue
+		var n := get_terrain_normal(x, z)
+		if n.y < 0.85:
+			continue
+		var yaw := rng.randf_range(0.0, TAU)
+		var sc := rng.randf_range(0.95, 1.48)
+		var roll := rng.randf()
+		if roll < 0.52:
+			# Flared-root stump, hollow stump, or broken snag
+			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.08, z))
+			if roll < 0.24:
+				stump_cut_xf.append(xf)
+			elif roll < 0.38:
+				stump_hol_xf.append(xf)
+			else:
+				stump_snag_xf.append(xf)
+			var col := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.62 * sc; cyl.height = 1.15 * sc
+			col.shape = cyl
+			col.position = Vector3(x, y + 0.52 * sc, z)
+			timber_body.add_child(col)
+		else:
+			# Slope-aligned fallen log (plain/branched or hollow with knot hole!)
+			var rot := _align_basis_to_normal(n, yaw)
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.06, z))
+			if roll < 0.78:
+				log_branch_xf.append(xf)
+			else:
+				log_hollow_xf.append(xf)
+			var col := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(3.4 * sc, 0.76 * sc, 0.76 * sc)
+			col.shape = box
+			col.transform = Transform3D(rot, Vector3(x, y + 0.34 * sc, z))
+			timber_body.add_child(col)
+
+		# Spawn organic mushroom colony right beside fallen timber (authentic forest decay!)
+		if rng.randf() < 0.58:
+			var m_ang := rng.randf_range(0.0, TAU)
+			var mx := x + cos(m_ang) * rng.randf_range(1.1, 2.4)
+			var mz := z + sin(m_ang) * rng.randf_range(1.1, 2.4)
+			if get_road_weight(mx, mz) <= 0.14:
+				var my := get_terrain_height(mx, mz)
+				var msc := rng.randf_range(1.05, 1.65)
+				var mxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(msc, msc, msc)), Vector3(mx, my - 0.02, mz))
+				var mr := rng.randf()
+				if mr < 0.30:
+					mush_brown_xf.append(mxf)
+				elif mr < 0.54:
+					mush_ochre_xf.append(mxf)
+				elif mr < 0.74:
+					mush_cone_xf.append(mxf)
+				elif mr < 0.88:
+					mush_white_xf.append(mxf)
+				else:
+					mush_amanita_xf.append(mxf)
+		placed += 1
+
+	# Fallen twigs & leafy branches scattered under trees
+	placed = 0; attempts = 0
+	while placed < 900 and attempts < 6000:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 36.0, WORLD_MAX_X - 36.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 32.0, WORLD_MAX_Z - 32.0)
+		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 2.6 or y > 46.0:
+			continue
+		var n := get_terrain_normal(x, z)
+		if n.y < 0.82:
+			continue
+		var sc := rng.randf_range(0.85, 1.45)
+		var xf := Transform3D(_align_basis_to_normal(n, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		if rng.randf() < 0.54:
+			branch_leafy_xf.append(xf)
+		else:
+			branch_bare_xf.append(xf)
+		placed += 1
+
+	# B. Clumped Meadow Wildflowers (organic noise drifts, keeping footpath centers clean!)
+	var fc_white_xf: Array[Transform3D] = []
+	var fc_yellow_xf: Array[Transform3D] = []
+	var fc_blue_xf: Array[Transform3D] = []
+	var fc_violet_xf: Array[Transform3D] = []
+	var fs_yellow_xf: Array[Transform3D] = []
+	var fs_violet_xf: Array[Transform3D] = []
+	var fs_blue_xf: Array[Transform3D] = []
+	var fs_white_xf: Array[Transform3D] = []
+
+	placed = 0; attempts = 0
+	while placed < 520 and attempts < 4200:
+		attempts += 1
+		var cx := rng.randf_range(WORLD_MIN_X + 42.0, WORLD_MAX_X - 42.0)
+		var cz := rng.randf_range(WORLD_MIN_Z + 36.0, WORLD_MAX_Z - 36.0)
+		if get_land_weight(cx, cz) < 0.88 or get_road_weight(cx, cz) > 0.18 or get_river_weight(cx, cz) > 0.20:
+			continue
+		var cy := get_terrain_height(cx, cz)
+		if cy < 3.0 or cy > 39.0 or get_terrain_slope_y(cx, cz) < 0.86:
+			continue
+		if patch_noise.get_noise_2d(cx, cz) < -0.05:
+			continue
+		var palette := rng.randi() % 4 # Each meadow drift has a dominant botanical hue!
+		var cluster_n := rng.randi_range(4, 7)
+		for _k in range(cluster_n):
+			var fx := cx + rng.randf_range(-4.2, 4.2)
+			var fz := cz + rng.randf_range(-4.2, 4.2)
+			if get_road_weight(fx, fz) > 0.14 or get_river_weight(fx, fz) > 0.18:
+				continue
+			var fy := get_terrain_height(fx, fz)
+			if fy < 2.6 or get_terrain_slope_y(fx, fz) < 0.84:
+				continue
+			var sc := rng.randf_range(1.05, 1.65)
+			var xf := Transform3D(_align_basis_to_normal(get_terrain_normal(fx, fz), rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(fx, fy - 0.02, fz))
+			var is_spire := rng.randf() < 0.40
+			match palette:
+				0:
+					if is_spire:
+						fs_white_xf.append(xf)
+					else:
+						fc_white_xf.append(xf)
+				1:
+					if is_spire:
+						fs_yellow_xf.append(xf)
+					else:
+						fc_yellow_xf.append(xf)
+				2:
+					if is_spire:
+						fs_blue_xf.append(xf)
+					else:
+						fc_blue_xf.append(xf)
+				_:
+					if is_spire:
+						fs_violet_xf.append(xf)
+					else:
+						fc_violet_xf.append(xf)
+		placed += 1
+
+	# C. 3D Accent Grass Tufts (streamsides, meadow hollows & rocky margins) + Extra Forest Mushrooms + Pebbles
+	var tuft_tall_xf: Array[Transform3D] = []
+	var tuft_wide_xf: Array[Transform3D] = []
+	var grass_strip_xf: Array[Transform3D] = []
+	var pebble_plain_xf: Array[Transform3D] = []
+	var pebble_moss_xf: Array[Transform3D] = []
+
+	placed = 0; attempts = 0
+	while placed < 1800 and attempts < 10000:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 34.0, WORLD_MAX_X - 34.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 30.0, WORLD_MAX_Z - 30.0)
+		var lw := get_land_weight(x, z)
+		if lw < 0.72:
+			continue
+		var rw := get_road_weight(x, z)
+		var riv := get_river_weight(x, z)
+		var y := get_terrain_height(x, z)
+		if y < 1.2 or y > 48.0:
+			continue
+		var n := get_terrain_normal(x, z)
+		if n.y < 0.80:
+			continue
+		var rot := _align_basis_to_normal(n, rng.randf_range(0.0, TAU))
+		# Trail margins & riverbeds get low-poly pebble clusters
+		if (rw > 0.14 and rw < 0.42) or (riv > 0.10 and riv < 0.36) or y < 3.4:
+			var psc := rng.randf_range(0.95, 1.85)
+			var pxf := Transform3D(rot.scaled_local(Vector3(psc, psc, psc)), Vector3(x, y - 0.02, z))
+			if riv > 0.08 or y > 6.0:
+				pebble_moss_xf.append(pxf)
+			else:
+				pebble_plain_xf.append(pxf)
+			placed += 1
+			continue
+		if rw > 0.16:
+			continue
+		var sc := rng.randf_range(1.05, 1.75)
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		var r := rng.randf()
+		if r < 0.42:
+			tuft_tall_xf.append(xf)
+		elif r < 0.72:
+			tuft_wide_xf.append(xf)
+		elif r < 0.90:
+			grass_strip_xf.append(xf)
+		else:
+			# Extra scattered deep-woods mushrooms
+			var mr := rng.randf()
+			if mr < 0.35:
+				mush_brown_xf.append(xf)
+			elif mr < 0.62:
+				mush_ochre_xf.append(xf)
+			elif mr < 0.82:
+				mush_cone_xf.append(xf)
+			else:
+				mush_amanita_xf.append(xf)
+		placed += 1
+
+	# Commit batched MultiMeshes with strict PSX distance culling for 30 FPS performance!
+	var layers := [
+		["stump_large_01",                stump_cut_xf,    "ForestStumps_Cut",          260.0],
+		["stump_large_hollow",            stump_hol_xf,    "ForestStumps_Hollow",       240.0],
+		["stump_large_tall",              stump_snag_xf,   "ForestStumps_Snags",        280.0],
+		["log_large_branched",            log_branch_xf,   "FallenLogs_Branched",       260.0],
+		["log_large_hollow",              log_hollow_xf,   "FallenLogs_Hollow",         260.0],
+		["branch_large_leafy",            branch_leafy_xf, "FallenBranches_Leafy",      135.0],
+		["branch_large_bare",             branch_bare_xf,  "FallenBranches_Bare",       135.0],
+		["flower_clump_white",            fc_white_xf,     "MeadowFlowerClumps_White",  115.0],
+		["flower_clump_yellow",           fc_yellow_xf,    "MeadowFlowerClumps_Yellow", 115.0],
+		["flower_clump_blue",             fc_blue_xf,      "MeadowFlowerClumps_Blue",   115.0],
+		["flower_clump_violet",           fc_violet_xf,    "MeadowFlowerClumps_Violet", 115.0],
+		["flower_spire_yellow",           fs_yellow_xf,    "MeadowFoxglove_Yellow",     125.0],
+		["flower_spire_violet",           fs_violet_xf,    "MeadowFoxglove_Violet",     125.0],
+		["flower_spire_blue",             fs_blue_xf,      "MeadowFoxglove_Blue",       125.0],
+		["flower_spire_white",            fs_white_xf,     "MeadowFoxglove_White",      125.0],
+		["grass_tuft_tall_01",            tuft_tall_xf,    "AccentGrassTufts_Tall",     110.0],
+		["grass_tuft_wide_01",            tuft_wide_xf,    "AccentGrassTufts_Wide",     105.0],
+		["grass_patch_tall_01",           grass_strip_xf,  "AccentGrassStrips",         105.0],
+		["mushroom_round_cluster_brown",  mush_brown_xf,   "WoodlandMushrooms_Brown",    88.0],
+		["mushroom_flat_cluster_yellow",  mush_ochre_xf,   "WoodlandMushrooms_Ochre",    88.0],
+		["mushroom_cone_cluster_brown",   mush_cone_xf,    "WoodlandMushrooms_Cone",     88.0],
+		["mushroom_small_cluster_white",  mush_white_xf,   "WoodlandMushrooms_White",    88.0],
+		["mushroom_amanita_cluster",      mush_amanita_xf, "WoodlandMushrooms_Amanita",  88.0],
+		["rock_cluster_small",            pebble_plain_xf, "GroundPebbles_Plain",        95.0],
+		["rock_moss_cluster_small",       pebble_moss_xf,  "GroundPebbles_Mossy",        95.0],
+	]
+	for l in layers:
+		var xfs: Array[Transform3D] = l[1]
+		if xfs.is_empty():
+			continue
+		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh(str(l[0])), xfs, [], str(l[2]), 0.0, float(l[3]))
 
 
 func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1127,7 +1500,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 
 	ModularNatureKit.create_multimesh_layer(
 		parent,
-		ModularNatureKit.build_boulder_mesh(),
+		PsxNatureLibrary.build_multimesh_mesh("rock_large_03", "rock"),
 		talus_xforms,
 		talus_colors,
 		"CliffBaseTalus",

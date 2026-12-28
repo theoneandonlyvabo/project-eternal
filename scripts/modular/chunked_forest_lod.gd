@@ -2,16 +2,18 @@
 extends Node3D
 class_name ChunkedForestLOD
 
-# Reusable Coding-Quests-style Rule-Based Forest & 3-Tier Spatial LOD System:
+# Reusable Rule-Based Multi-Species Forest & 3-Tier Spatial LOD System (upgraded with PsxNatureLibrary):
 #   1. Grid Light-Competition Spacing: max 1 large tree per grid cell (zero trunk overlap!)
 #   2. Hard Exclusion Masks: roads, water/river edges, steep cliffs, high alpine peaks
 #   3. FastNoiseLite Forest Density Field: dense deep woods contrasted with natural open meadows
 #   4. Soft Probabilistic Edge Thinning ("survival of the fittest"): gradual taper at borders & treelines
-#   5. Multi-Species Distribution: Tall Coastal Pines (ridges), Broadleaf Oaks (valleys), Pale Birches (edges)
-#   6. 3-Tier Native Godot 4 `visibility_range` Spatial Chunks:
-#        - LOD0 (0m..170m):   Full 3D multi-species trunks & crowns
-#        - LOD1 (165m..430m): Ultra-simple low-poly 3D silhouettes
-#        - LOD2 (420m..1900m): 2D crossed billboard impostors (4 triangles/tree!)
+#   5. Rich Dark-Fantasy Biome Species Distribution (12 distinct PSX low-poly silhouettes!):
+#        - Highland / Ridge Conifers: pine_large_01, pine_large_02, coastal tree_frond_tall
+#        - Valley / Deep Woods Broadleafs: tree_broadleaf_med_02, tree_cluster_tall_02, tree_forked_01, tree_rugged_tall
+#        - Meadow-Edge Wind Birches: white-striped tree_birch_01
+#        - Storm-Blasted Ridges & Treeline: tree_dead_gnarled, tree_dead_tall, tree_dead_forked
+#        - Organic Margin Feathering: sapling_young_01 along sparse clearings
+#   6. 3-Tier Native Godot 4 `visibility_range` Spatial Chunks (LOD0 -> LOD1 -> LOD2 2D Billboard)
 #   7. Player-Centered Dynamic Trunk Physics Pool (64 colliders snapping smoothly within ~55m of player!)
 
 @export var grid_cell_size: float = 7.4
@@ -24,6 +26,22 @@ class_name ChunkedForestLOD
 @export var collider_update_step: float = 7.5
 
 const BUCKET_SIZE: float = 36.0
+
+# Species slot definitions: [slot_key, asset_id, node_name, use_foliage_colors, is_solid]
+const SPECIES_SLOTS := [
+	["pine_a",       "pine_large_01",         "LOD0_PineCrowns",    true,  true],
+	["pine_b",       "pine_large_02",         "LOD0_PineBroad",     true,  true],
+	["frond",        "tree_frond_tall",       "LOD0_FrondConifers", true,  true],
+	["oak_broad",    "tree_broadleaf_med_02", "LOD0_OakCrowns",     true,  true],
+	["oak_cluster",  "tree_cluster_tall_02",  "LOD0_OakClusters",   true,  true],
+	["oak_forked",   "tree_forked_01",        "LOD0_ForkedOaks",    true,  true],
+	["oak_rugged",   "tree_rugged_tall",      "LOD0_RuggedOaks",    true,  true],
+	["birch",        "tree_birch_01",         "LOD0_BirchCrowns",   true,  true],
+	["dead_gnarled", "tree_dead_gnarled",     "LOD0_DeadGnarled",   false, true],
+	["dead_tall",    "tree_dead_tall",        "LOD0_DeadTall",      false, true],
+	["dead_forked",  "tree_dead_forked",      "LOD0_DeadForked",    false, true],
+	["sapling",      "sapling_young_01",      "LOD0_Saplings",      true,  false],
+]
 
 var _target_node: Node3D = null
 var _spatial_buckets: Dictionary = {} # Vector2i -> Array[Dictionary{p: Vector3, r: float}]
@@ -53,7 +71,6 @@ func build_forest(
 		remove_child(ch)
 		ch.queue_free()
 
-	# FastNoiseLite density map for realistic woods vs open clearings + species clumping!
 	var density_noise := FastNoiseLite.new()
 	density_noise.seed = seed_val + 17
 	density_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -69,25 +86,24 @@ func build_forest(
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val + 303
 
-	# Prepare per-chunk arrays for LOD0 (3 species), LOD1, and LOD2!
 	var chunk_count := chunk_cols_x * chunk_cols_z
-	var c_pine_xf: Array = []
-	var c_pine_col: Array = []
-	var c_oak_xf: Array = []
-	var c_oak_col: Array = []
-	var c_birch_xf: Array = []
-	var c_birch_col: Array = []
+	var slot_xf: Dictionary = {}
+	var slot_col: Dictionary = {}
+	for slot in SPECIES_SLOTS:
+		var sk: String = str(slot[0])
+		var arr_x: Array = []
+		var arr_c: Array = []
+		for _i in range(chunk_count):
+			arr_x.append([] as Array[Transform3D])
+			arr_c.append([] as Array[Color])
+		slot_xf[sk] = arr_x
+		slot_col[sk] = arr_c
+
 	var c_lod1_xf: Array = []
 	var c_lod1_col: Array = []
 	var c_lod2_xf: Array = []
 	var c_lod2_col: Array = []
 	for _i in range(chunk_count):
-		c_pine_xf.append([] as Array[Transform3D])
-		c_pine_col.append([] as Array[Color])
-		c_oak_xf.append([] as Array[Transform3D])
-		c_oak_col.append([] as Array[Color])
-		c_birch_xf.append([] as Array[Transform3D])
-		c_birch_col.append([] as Array[Color])
 		c_lod1_xf.append([] as Array[Transform3D])
 		c_lod1_col.append([] as Array[Color])
 		c_lod2_xf.append([] as Array[Transform3D])
@@ -98,7 +114,6 @@ func build_forest(
 	var cells_x := int(floor(world_w / grid_cell_size))
 	var cells_z := int(floor(world_d / grid_cell_size))
 
-	# RULE 1: Grid-based light-competition pass (at most 1 large tree per grid_cell_size square!)
 	for gx in range(cells_x):
 		for gz in range(cells_z):
 			var jx := rng.randf_range(0.14, 0.86)
@@ -106,7 +121,6 @@ func build_forest(
 			var x := min_x + (float(gx) + jx) * grid_cell_size
 			var z := min_z + (float(gz) + jz) * grid_cell_size
 
-			# RULE 2: Hard exclusions (ocean, shore, roads, river edges, cliffs, high alpine)
 			if float(land_fn.call(x, z)) < 0.86:
 				continue
 			if float(road_fn.call(x, z)) > 0.14:
@@ -120,8 +134,7 @@ func build_forest(
 			if slope_y < 0.82:
 				continue
 
-			# RULE 3 + 4: Forest Density Noise + Soft Probabilistic Edge Thinning ("survival of the fittest"!)
-			var d_raw := density_noise.get_noise_2d(x, z) * 0.5 + 0.5 # 0..1
+			var d_raw := density_noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var density_prob := smoothstep(0.24, 0.62, d_raw)
 			var slope_prob := smoothstep(0.82, 0.91, slope_y)
 			var alt_prob := 1.0 - smoothstep(46.0, 56.0, y)
@@ -129,65 +142,108 @@ func build_forest(
 			if rng.randf() > survive_prob:
 				continue
 
-			# Subtle natural edge taper: border & treeline trees grow slightly smaller than deep-woods giants!
-			var edge_scale := lerpf(0.76, 1.15, clampf(survive_prob, 0.0, 1.0))
-			var sc := rng.randf_range(0.92, 1.55) * edge_scale
-			var sy := sc * rng.randf_range(0.92, 1.24)
+			var edge_scale := lerpf(0.78, 1.18, clampf(survive_prob, 0.0, 1.0))
+			var sc := rng.randf_range(1.02, 1.56) * edge_scale
+			var sy := sc * rng.randf_range(0.92, 1.22)
 			var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-			var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.25, z))
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.18, z))
 
 			var ci_x := clampi(int(((x - min_x) / world_w) * float(chunk_cols_x)), 0, chunk_cols_x - 1)
 			var ci_z := clampi(int(((z - min_z) / world_d) * float(chunk_cols_z)), 0, chunk_cols_z - 1)
 			var ci := ci_z * chunk_cols_x + ci_x
 
-			# RULE 5: Limgrave / Dark Fantasy Multi-Species Biome Selection:
-			#   - Moody dark olive pines across highland terraces & dark woods
-			#   - Broadleaf valley oaks mixing deep forest olive with Limgrave golden-amber trees!
-			#   - Burnished ochre / golden wind birches accenting meadow edges & plateau rims!
 			var sp_n := species_noise.get_noise_2d(x, z) * 0.5 + 0.5
-			var tint: Color
-			if d_raw < 0.45 and y < 34.0 and rng.randf() < 0.52:
-				# Limgrave Golden-Amber / Ochre Wind Birch along meadow edges & plateau overlooks
-				tint = Color(0.78, 0.58, 0.18) if rng.randf() < 0.62 else Color(0.64, 0.48, 0.16)
-				(c_birch_xf[ci] as Array[Transform3D]).append(xf)
-				(c_birch_col[ci] as Array[Color]).append(tint)
-			elif y < 32.0 and sp_n > 0.42:
-				# Broadleaf Valley Oak: moody dark olive-green punctuated by warm autumn-gold crowns
-				if rng.randf() < 0.36:
-					tint = Color(0.74, 0.54, 0.18) # Limgrave golden oak!
+			var slot_key := "pine_a"
+			var tint := Color(0.82, 0.94, 0.70)
+			var lod_tint := Color(0.26, 0.34, 0.22)
+			var register_lod := true
+			var register_col := true
+
+			# Biome-driven species selection across Wakeshore's storm-lashed Limgrave terrain!
+			var storm_dead_chance := 0.20 if (y > 38.0 or slope_y < 0.86) else 0.055
+			if rng.randf() < storm_dead_chance:
+				# Storm-blasted leafless dead trees along rocky ridges & windward bluffs!
+				var dr := rng.randf()
+				slot_key = "dead_gnarled" if dr < 0.45 else ("dead_tall" if dr < 0.78 else "dead_forked")
+				lod_tint = Color(0.30, 0.24, 0.19)
+			elif d_raw < 0.35 and rng.randf() < 0.26:
+				# Young saplings feathering forest clearings organically
+				slot_key = "sapling"
+				sc *= 0.95
+				xf = Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.08, z))
+				tint = Color(0.98, 1.08, 0.72) if rng.randf() < 0.65 else Color(1.36, 1.06, 0.42)
+				register_lod = false
+				register_col = false
+			elif d_raw < 0.46 and y < 34.0 and rng.randf() < 0.52:
+				# White-striped Pale Wind Birches along meadow borders & plateau overlooks
+				slot_key = "birch"
+				if rng.randf() < 0.62:
+					tint = Color(1.48, 1.16, 0.42) # Limgrave golden-ochre birch
+					lod_tint = Color(0.72, 0.54, 0.18)
 				else:
-					tint = Color(0.28, 0.36, 0.22) if rng.randf() < 0.60 else Color(0.36, 0.42, 0.24)
-				(c_oak_xf[ci] as Array[Transform3D]).append(xf)
-				(c_oak_col[ci] as Array[Color]).append(tint)
+					tint = Color(1.16, 1.24, 0.74) # Misty sage birch
+					lod_tint = Color(0.50, 0.56, 0.28)
+			elif y < 32.0 and sp_n > 0.42:
+				# Broadleaf Valley Oaks: mix of 3-lobe, tall stacked cluster, Y-forked & gnarled rugged oaks!
+				var oroll := rng.randf()
+				if d_raw > 0.64 and oroll < 0.36:
+					slot_key = "oak_cluster"
+				elif d_raw > 0.54 and oroll < 0.62:
+					slot_key = "oak_rugged"
+				elif d_raw < 0.52 and oroll > 0.72:
+					slot_key = "oak_forked"
+				else:
+					slot_key = "oak_broad"
+				if rng.randf() < 0.34:
+					tint = Color(1.44, 1.08, 0.38) # Limgrave golden-amber oak
+					lod_tint = Color(0.68, 0.50, 0.18)
+				else:
+					tint = Color(0.84, 0.96, 0.64) if rng.randf() < 0.58 else Color(1.00, 1.08, 0.70)
+					lod_tint = Color(0.30, 0.38, 0.22)
 			else:
-				# Tall Coastal Pine: deep desaturated Stormveil / Limgrave spruce-olive
-				tint = Color(0.21, 0.29, 0.21) if rng.randf() < 0.62 else Color(0.28, 0.36, 0.24)
-				(c_pine_xf[ci] as Array[Transform3D]).append(xf)
-				(c_pine_col[ci] as Array[Color]).append(tint)
+				# Highland & coastal conifers: tiered spruces + humid drooping frond conifers
+				var proll := rng.randf()
+				if y < 22.0 and proll < 0.26:
+					slot_key = "frond"
+					tint = Color(0.68, 1.12, 0.88)
+					lod_tint = Color(0.22, 0.36, 0.28)
+				elif proll < 0.64:
+					slot_key = "pine_a"
+					tint = Color(0.72, 0.86, 0.64) if rng.randf() < 0.62 else Color(0.86, 0.98, 0.70)
+					lod_tint = Color(0.22, 0.30, 0.21)
+				else:
+					slot_key = "pine_b"
+					tint = Color(0.76, 0.90, 0.66) if rng.randf() < 0.60 else Color(0.90, 1.00, 0.72)
+					lod_tint = Color(0.25, 0.33, 0.22)
 
-			(c_lod1_xf[ci] as Array[Transform3D]).append(xf)
-			(c_lod1_col[ci] as Array[Color]).append(tint * Color(0.92, 0.94, 0.92))
-			(c_lod2_xf[ci] as Array[Transform3D]).append(xf)
-			(c_lod2_col[ci] as Array[Color]).append(tint * Color(0.88, 0.92, 0.90))
+			(slot_xf[slot_key][ci] as Array[Transform3D]).append(xf)
+			(slot_col[slot_key][ci] as Array[Color]).append(tint)
 
-			# Register trunk into spatial hash bucket for player-centered runtime physics collision pool!
-			var bkey := Vector2i(int(floor(x / BUCKET_SIZE)), int(floor(z / BUCKET_SIZE)))
-			if not _spatial_buckets.has(bkey):
-				_spatial_buckets[bkey] = []
-			(_spatial_buckets[bkey] as Array).append({"p": Vector3(x, y + 2.2 * sy, z), "r": 0.44 * sc})
+			if register_lod:
+				var lod_xf := Transform3D(rot.scaled_local(Vector3(sc * 0.86, sy * 0.86, sc * 0.86)), Vector3(x, y - 0.20, z))
+				(c_lod1_xf[ci] as Array[Transform3D]).append(lod_xf)
+				(c_lod1_col[ci] as Array[Color]).append(lod_tint * Color(0.94, 0.96, 0.94))
+				(c_lod2_xf[ci] as Array[Transform3D]).append(lod_xf)
+				(c_lod2_col[ci] as Array[Color]).append(lod_tint * Color(0.90, 0.94, 0.92))
+
+			if register_col:
+				var bkey := Vector2i(int(floor(x / BUCKET_SIZE)), int(floor(z / BUCKET_SIZE)))
+				if not _spatial_buckets.has(bkey):
+					_spatial_buckets[bkey] = []
+				(_spatial_buckets[bkey] as Array).append({"p": Vector3(x, y + 2.2 * sy, z), "r": 0.44 * sc})
 			total_tree_count += 1
 
-	# Shared reusable meshes across ALL 24 spatial chunks!
-	var m_pine_t := ModularNatureKit.build_pine_trunk_mesh()
-	var m_pine_c := ModularNatureKit.build_pine_crown_mesh()
-	var m_oak_t := ModularNatureKit.build_oak_trunk_mesh()
-	var m_oak_c := ModularNatureKit.build_oak_crown_mesh()
-	var m_birch_t := ModularNatureKit.build_birch_trunk_mesh()
-	var m_birch_c := ModularNatureKit.build_birch_crown_mesh()
+	# Pre-build shared MultiMesh meshes for all 12 LOD0 archetypes + LOD1 + LOD2!
+	var slot_meshes: Dictionary = {}
+	for slot in SPECIES_SLOTS:
+		var sk: String = str(slot[0])
+		var aid: String = str(slot[1])
+		var use_ic: bool = bool(slot[3])
+		slot_meshes[sk] = PsxNatureLibrary.build_multimesh_mesh(aid, "foliage") if use_ic else PsxNatureLibrary.build_mesh(aid)
+
 	var m_lod1 := ModularNatureKit.build_tree_lod1_mesh()
 	var m_lod2 := ModularNatureKit.build_tree_lod2_billboard_mesh()
 
-	# Emit 24 spatial chunks with native Godot 4 distance LODs (LOD0 -> LOD1 -> LOD2 2D Billboard!)
 	for ci in range(chunk_count):
 		var lod1_x: Array[Transform3D] = c_lod1_xf[ci]
 		if lod1_x.is_empty():
@@ -196,27 +252,20 @@ func build_forest(
 		chunk_node.name = "ForestChunk_%d" % ci
 		add_child(chunk_node)
 
-		var px: Array[Transform3D] = c_pine_xf[ci]
-		if not px.is_empty():
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_pine_t, px, [], "LOD0_PineTrunks", 0.0, lod0_end)
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_pine_c, px, c_pine_col[ci], "LOD0_PineCrowns", 0.0, lod0_end)
+		for slot in SPECIES_SLOTS:
+			var sk: String = str(slot[0])
+			var node_name: String = str(slot[2])
+			var use_ic: bool = bool(slot[3])
+			var xfs: Array[Transform3D] = slot_xf[sk][ci]
+			if xfs.is_empty():
+				continue
+			var cols: Array[Color] = slot_col[sk][ci] if use_ic else ([] as Array[Color])
+			var vis_e := 115.0 if sk == "sapling" else lod0_end
+			ModularNatureKit.create_multimesh_layer(chunk_node, slot_meshes[sk], xfs, cols, node_name, 0.0, vis_e)
 
-		var ox: Array[Transform3D] = c_oak_xf[ci]
-		if not ox.is_empty():
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_oak_t, ox, [], "LOD0_OakTrunks", 0.0, lod0_end)
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_oak_c, ox, c_oak_col[ci], "LOD0_OakCrowns", 0.0, lod0_end)
-
-		var bx: Array[Transform3D] = c_birch_xf[ci]
-		if not bx.is_empty():
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_birch_t, bx, [], "LOD0_BirchTrunks", 0.0, lod0_end)
-			ModularNatureKit.create_multimesh_layer(chunk_node, m_birch_c, bx, c_birch_col[ci], "LOD0_BirchCrowns", 0.0, lod0_end)
-
-		# LOD1: Simplified low-poly 3D trees (165m .. 435m)
 		ModularNatureKit.create_multimesh_layer(chunk_node, m_lod1, lod1_x, c_lod1_col[ci], "LOD1_SimpleTrees", lod0_end - 10.0, lod1_end)
-		# LOD2: Single-texture 2D billboard impostors (420m .. 1950m)
 		ModularNatureKit.create_multimesh_layer(chunk_node, m_lod2, c_lod2_xf[ci], c_lod2_col[ci], "LOD2_BillboardTrees", lod1_end - 15.0, lod2_end)
 
-	# Build lightweight pooled tree trunk physics colliders (runtime only — zero editor overhead!)
 	if not Engine.is_editor_hint():
 		_init_collider_pool()
 		if _target_node != null and is_instance_valid(_target_node):

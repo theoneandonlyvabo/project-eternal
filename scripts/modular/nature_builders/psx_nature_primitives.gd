@@ -54,18 +54,26 @@ static func clear_cache() -> void:
 	_mat_cache.clear()
 
 
-static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE) -> StandardMaterial3D:
+static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE, instance_color_group: String = "") -> StandardMaterial3D:
 	var spec: Dictionary = MAT_SPECS.get(mat_key, MAT_SPECS["rock_plain"])
-	var tint: Color = spec["tint"]
-	var use_tint := (foliage_tint != Color.WHITE and str(spec.get("group", "")) == "foliage")
-	if use_tint:
+	var grp := str(spec.get("group", ""))
+	var use_inst_col := (not instance_color_group.is_empty() and grp == instance_color_group)
+	var tint: Color = Color.WHITE if use_inst_col else (spec["tint"] as Color)
+	if not use_inst_col and foliage_tint != Color.WHITE and grp == "foliage":
 		tint = Color(tint.r * foliage_tint.r, tint.g * foliage_tint.g, tint.b * foliage_tint.b, 1.0)
-	var cache_key := "%s_%d_%d_%d" % [mat_key, int(round(tint.r * 100.0)), int(round(tint.g * 100.0)), int(round(tint.b * 100.0))]
+	var cache_key := "%s_%d_%d_%d_%s" % [
+		mat_key,
+		int(round(tint.r * 100.0)),
+		int(round(tint.g * 100.0)),
+		int(round(tint.b * 100.0)),
+		"ic" if use_inst_col else "st",
+	]
 	if _mat_cache.has(cache_key):
 		return _mat_cache[cache_key] as StandardMaterial3D
 
 	var mat := PsxTexturePalette.make_psx_uv_material(tint, str(spec["tex"]), spec["uv"] as Vector2)
 	mat.cull_mode = int(spec["cull"])
+	mat.vertex_color_use_as_albedo = use_inst_col
 	_mat_cache[cache_key] = mat
 	return mat
 
@@ -79,7 +87,7 @@ static func get_bucket(buckets: Dictionary, mat_key: String) -> SurfaceTool:
 	return st
 
 
-static func commit_buckets(buckets: Dictionary, foliage_tint: Color = Color.WHITE) -> ArrayMesh:
+static func commit_buckets(buckets: Dictionary, foliage_tint: Color = Color.WHITE, instance_color_group: String = "") -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var surf_idx := 0
 	for mat_key in buckets.keys():
@@ -91,7 +99,7 @@ static func commit_buckets(buckets: Dictionary, foliage_tint: Color = Color.WHIT
 		if not (verts_v is PackedVector3Array) or (verts_v as PackedVector3Array).is_empty():
 			continue
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(surf_idx, get_material(str(mat_key), foliage_tint))
+		mesh.surface_set_material(surf_idx, get_material(str(mat_key), foliage_tint, instance_color_group))
 		surf_idx += 1
 	return mesh
 

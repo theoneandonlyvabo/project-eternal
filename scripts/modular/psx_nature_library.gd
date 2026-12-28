@@ -66,12 +66,13 @@ static func clear_caches() -> void:
 	_catalog_cache.clear()
 
 
-static func build_mesh(asset_id: String, foliage_tint: Color = Color.WHITE) -> ArrayMesh:
-	var cache_key := "%s_%d_%d_%d" % [
+static func build_mesh(asset_id: String, foliage_tint: Color = Color.WHITE, instance_color_group: String = "") -> ArrayMesh:
+	var cache_key := "%s_%d_%d_%d_%s" % [
 		asset_id,
 		int(round(foliage_tint.r * 100.0)),
 		int(round(foliage_tint.g * 100.0)),
 		int(round(foliage_tint.b * 100.0)),
+		instance_color_group,
 	]
 	if _mesh_cache.has(cache_key):
 		return _mesh_cache[cache_key] as ArrayMesh
@@ -93,9 +94,15 @@ static func build_mesh(asset_id: String, foliage_tint: Color = Color.WHITE) -> A
 		_:
 			RockBuilder.build("rock_med_01", buckets)
 
-	var mesh := Prim.commit_buckets(buckets, foliage_tint)
+	var mesh := Prim.commit_buckets(buckets, foliage_tint, instance_color_group)
 	_mesh_cache[cache_key] = mesh
 	return mesh
+
+
+static func build_multimesh_mesh(asset_id: String, instance_color_group: String = "foliage") -> ArrayMesh:
+	# MultiMesh-ready mesh: enables vertex_color_use_as_albedo ONLY on `instance_color_group` surfaces
+	# (e.g. "foliage") so bark, berries, flowers, and stone facets retain authentic PSX hues!
+	return build_mesh(asset_id, Color.WHITE, instance_color_group)
 
 
 static func count_mesh_triangles(mesh: ArrayMesh) -> int:

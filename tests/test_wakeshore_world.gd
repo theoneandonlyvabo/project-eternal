@@ -57,11 +57,13 @@ func _run() -> void:
 	_assert_true(forest != null and forest.find_child("LOD0_PineCrowns", true, false) != null, "Forest must include Tall Coastal Pine species")
 	_assert_true(forest != null and forest.find_child("LOD0_OakCrowns", true, false) != null, "Forest must include Broadleaf Valley Oak species")
 	_assert_true(forest != null and forest.find_child("LOD0_BirchCrowns", true, false) != null, "Forest must include Pale Wind Birch species")
+	_assert_true(forest != null and forest.find_child("LOD0_DeadGnarled", true, false) != null, "Forest must include storm-blasted Dead Trees from PsxNatureLibrary")
+	_assert_true(forest != null and forest.find_child("LOD0_FrondConifers", true, false) != null, "Forest must include coastal Frond Conifers from PsxNatureLibrary")
 	_assert_true(forest != null and forest.find_child("LOD1_SimpleTrees", true, false) != null, "Forest must include LOD1 simplified 3D tier")
 	_assert_true(forest != null and forest.find_child("LOD2_BillboardTrees", true, false) != null, "Forest must include LOD2 2D billboard impostor tier")
 	_assert_true(forest != null and forest.find_child("DynamicTreeColliderPool", true, false) != null, "Forest must include dynamic player-centered trunk collider pool")
 
-	# 4. Player-Centered Dynamic Moving 68m Grass Bubble + Shallow Rivers + Natural Sightlines
+	# 4. Player-Centered Dynamic Moving 68m Grass Bubble + Shallow Rivers + Natural Sightlines + Upgraded PSX Nature Pack Layers!
 	var gbubble := world.find_child("DynamicGrassBubble", true, false) as DynamicGrassBubble
 	_assert_true(gbubble != null and gbubble.get_active_blade_count() >= 2000, "DynamicGrassBubble must populate dense lush grass around player (got %d)" % (gbubble.get_active_blade_count() if gbubble else 0))
 	var rivers := world.find_child("ShallowMountainRivers", true, false) as MeshInstance3D
@@ -69,6 +71,13 @@ func _run() -> void:
 	_assert_true(world.find_child("GiantHeroTree_WestOverlook", true, false) != null, "Natural sightline Giant Hero Tree must exist")
 	_assert_true(world.find_child("RockCrown_EastRidge", true, false) != null, "Natural sightline Standing Rock Crown must exist")
 	_assert_true(world.find_child("ForestFerns", true, false) is MultiMeshInstance3D, "Understory ForestFerns MultiMesh must exist")
+	for layer_name: String in [
+		"MossyBoulders_Round", "ForestStumps_Cut", "FallenLogs_Hollow",
+		"WildBerryBushes_Red", "FloweringBushes", "WoodlandMushrooms_Brown",
+		"MeadowFlowerClumps_White", "AccentGrassTufts_Tall",
+	]:
+		var mm := world.find_child(layer_name, true, false) as MultiMeshInstance3D
+		_assert_true(mm != null and mm.multimesh != null and mm.multimesh.instance_count > 0, "Upgraded Wakeshore PSX Nature layer '%s' must exist with instances" % layer_name)
 
 	# 4b. Cliff-Face Rock Buttresses, Cliff-Base Talus Piles & Coastal Sea Arches!
 	var buttresses := world.find_child("CliffFaceButtresses", true, false) as MultiMeshInstance3D
