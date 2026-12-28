@@ -4,7 +4,7 @@ aliases: [Yves Isles]
 ---
 # Wakeshore
 
-*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore island on the [[Witherfeld]] map — **1-Month Active Focus: Chapter 1 / Arc 1 Onboarding**, ~**30-minute** target runtime, progression up to **Level 4** [~1 level per 10 min], ending cleanly in the storm handover across the **Great Bridge** with NO mainland [[Hearthshore]] landmass built in this scene.)*
+*(Locked region name, formerly `Yves Isles`; bottom-left dark-green offshore island on the [[Witherfeld]] map — **1-Month Active Focus: Chapter 1 / Arc 1**, **extended full-scale mountainous island [`1440m × 928m`]** traced 1:1 from `ref_13_wakeshore_island_map_v2.jpg` — DO NOT shrink the island; extend Chapter 1 content & pacing to match the island's true scale, ending cleanly across the **Mainland Great Bridge at `B`** with NO mainland [[Hearthshore]] landmass built in this scene.)*
 
 ## World Building & Island Identity
 - **Last Unswallowed Island**: [[Witherfeld]] is encircled by the [[Wither Storm]] born from [[The Crater]]'s impact wound. Surrounding outer islands have already been eaten by the storm; **Wakeshore is one of the last remaining outer islands not yet completely consumed** (ringed by sunken sea spires, sea arches, dense island-wide atmospheric fog, and **PSX-style emerald-green storm lightning**).
@@ -21,21 +21,29 @@ aliases: [Yves Isles]
 - **Atmosphere**: Heavy overcast dark grey-green storm sky + **PSX-style emerald-green lightning flashes**, **dense island-wide atmospheric fog** (far thicker than early prototype), Pure PSX Gouraud lighting (zero unnatural modern lighting), plus subtle retro atmospheric optics (subtle fog-bloom/depth-feel within PSX constraints).
 - **Ocean Boundary**: Stepping/falling deep into the ocean causes **instant death** (respawning at last [[Soul Shrine]]).
 - **Reference Board**:
-  - **Locked Macro Island Shape & Road Topology** *(crescent/horseshoe main island framing a central storm bay + regular non-C Awakening Islet at Bottom-Right)*:
-    ![[ref_00_wakeshore_macro_map.jpg]]
+  - **Locked Full-Scale Macro Island Map (`1440m × 928m`)** *(replaces older crescent sketch `ref_00`; features 4 alpine mountain massifs, deep western inland fjord, 7 shallow wadeable mountain streams, northern Sea Cave cliff cove, 5 Village sites `A–E`, 4 Lookout islets/capes `A–D`, 4 Mines `A–D`, NE `Fort`, southern `Ruined Temple ★`, Mainland Great Bridge launching from **`B`**, and reusable rope bridges connecting all offshore islets)*:
+    ![[ref_13_wakeshore_island_map_v2.jpg]]
+  - *Reusable Wooden Plank & Knotted Rope Suspension Bridges*: ![[bridges/bridge_ref_01.jpg]] ![[bridges/bridge_ref_04.jpg]] ![[bridges/bridge_ref_05.jpg]] ![[bridges/bridge_ref_08.jpg]]
   - *Hilltop Abbey & Coastal Terraces*: ![[ref_01_st_michaels_mount.png]] ![[ref_02_cliff_abbey_terraces.jpg]] ![[ref_05_terraced_gardens_cliff.jpg]] ![[ref_06_storm_island_silhouette.jpg]]
   - *Winding Sandy Footpath & Forest Containment*: ![[ref_03_island_sandy_path_layout.jpg]]
   - *Pastoral Gardens, Barns & Storm-Ruined Village*: ![[ref_04_pastoral_farming_area.jpg]] ![[ref_09_abandoned_pastoral_village.jpg]]
   - *Storm Sea Arches & Swallowed-Island Spires*: ![[ref_07_coastal_sea_arches.jpg]] ![[ref_08_wither_storm_spires.jpg]]
   - *Dungeon Stone Approach & Quarry/Catacomb Interior*: ![[ref_11_boletaria_stone_ruins.jpg]] ![[ref_12_stormveil_approach_gate.jpg]] ![[ref_10_subterranean_quarry_cavern.jpg]]
 
-## Locked Macro Compass & Crescent Loop Geography (Ref: `ref_00_wakeshore_macro_map.jpg`)
-- **Central Storm Bay**: Open stormy cove studded with sea stacks, sunken rocks, and a lonely ruined sea-tower — creating a dramatic **Detik-0 cross-bay vista** so every major landmark is visible on the horizon without any world map.
-- **Southeast / Bottom-Right — Awakening Islet (Zone A)**: Regular natural rocky/green outer island (**NOT** the C-shape from the raw map sketch). Houses the indoor Awakening Shrine, `starter_stick`, basic controls onboarding, and **Bridge 1** (rickety wooden-rope suspension bridge) crossing North onto the Main Island's Eastern Arm.
-- **East → Northeast Arm — Untamed Forest & Stone Gateway (Zone B Entry)**: Winding sandy footpath climbs northwest through neglected dark woods, bounded by coastal mountain cliffs on the right and forest/bay cliffs on the left, passing through the **weathered Stone Gateway** wall at the northeast saddle.
-- **Far North Apex — Triangle Crossroads & Sealed Great Bridge (Zone D Goal)**: The sandy road forms a distinct **triangular loop around a wooded northern knoll**; its northern point launches the **sturdy British-style stone Great Bridge** straight North into the roaring [[Wither Storm]] (initially sealed by Doctor-Doom-style ghostly translucent emerald chains — planting the Chapter 1 goal early as the player passes by!).
-- **Central-West Arm — Abandoned Pastoral Settlement, Hidden Church & Old Shepherd (Zone B Hub)**: Heading southwest down the western sandy road (flanked by western mountain ridges & dense inner woods) leads to the **abandoned pastoral village** (3–4 enterable collapsed thatched houses, 1 barn, well, carts, 2–3 garden/pasture plots, Shrine #2, `Rusted Broadsword`), an **off-path hidden church** (`Ancient Steel Sword` + Wraith ambush), and **[[The Island Keeper]]'s lone intact house** positioned on the **left/west side of the main road** with its generous natural garden and secret underground basement (`Wither Lantern`).
-- **Southwest / Bottom-Left Massif — Hilltop Abbey & Subterranean Catacombs/Quarry (Zone C)**: Continuing south-southwest into the rugged bottom-left wooded mountain headland leads up to the **Hilltop Abbey stone gatehouse** → top-to-bottom descent into the Catacombs/Quarry (`Fireball`, wall darts, Sanctum Key, 4-God Symbol Lock) → **Shrine #3** → **Emerald Boss Fog Wall** → **[[Shard Golem]]** dome → **Souls-style One-Way Shortcut Door** exiting back near the **Central-West Village / Old Shepherd's House** for a direct return to the Old Shepherd and north back up to the **Great Bridge**!
+## Locked Full-Scale Wakeshore v2 Geography (`1440m × 928m`, Ref: `ref_13_wakeshore_island_map_v2.jpg`)
+- **Scale & Water Rules**:
+  - **Extended Full-Scale Island (`1440m × 928m`)**: Built as 24 frustum-culled indexed PSX terrain chunks (`6×4`, `4.0m` cell resolution) from lossless 16-bit heightmap/feature masks (`assets/terrain/wakeshore_heightmap.png`, `wakeshore_features.png`), peaking at **~104m** alpine mountain ridges.
+  - **Shallow Wadeable Rivers vs. Instant-Death Ocean**: 7 mountain streams flow down the valleys into the Western Inland Fjord and coastal bays; rivers are **ankle/knee-deep and safely wadeable**, whereas deep ocean & fjord water (`y < -0.65m`) remains instant death.
+  - **Sea Cave Bay**: Initially sculpted as a dramatic **sheer cliff cove (`teluk tebing`)**; hollow cave overhang/interior deferred to the architecture pass.
+- **Reusable Modular Bridge & Nature Kit (`scripts/modular/`, `scenes/modular/`)**:
+  - **`ModularRopeBridge`** (`modular_rope_bridge.tscn`): Weathered irregular wooden planks lashed to dual lower catenary cables, heavy timber anchor posts with double coiled rope wraps + diagonal guy-ropes & shore stakes, knotted vertical hanger ropes with dangling frayed tails, and smooth snag-free segmented catenary collision. Connects ALL three offshore islets to the main island:
+    1. **`Bridge_NW_LookoutA`** (~80m): NW Offshore Islet (`▲ A`) ↔ NW Main Headland.
+    2. **`Bridge_NE_LookoutB`** (~52m): Northern Peninsula ↔ NE Offshore Islet (`▲ B`).
+    3. **`Bridge_South_LookoutD`** (~117m): South Main Cliff ↔ South Offshore Islet (`▲ D`).
+  - **`ModularStoneBridge`** (`modular_stone_bridge.tscn`): Monumental British-style multi-arch stone bridge (`MainlandGreatBridge_B`) launching North from **`B`** into the [[Wither Storm]] toward [[Hearthshore]].
+  - **`ModularNatureKit`** + `psx_pine_tree.tscn` / `psx_coastal_boulder.tscn`: Reusable PSX trees, shrubs, boulders, sea spires, and shallow sloped rivers rendered via batched MultiMesh layers.
+- **Map Landmarks (Pending Landscape Approval → Architecture Pass)**:
+  - **Villages (`● A`–`● E`)**, **Lookout Towers (`▲ A`–`▲ D`)**, **Mines (`⚒ A`–`⚒ D`)**, **NE Coastal `Fort`**, **Southern `Ruined Temple ★`**, and **Northern `Sea Cave` Cliff Cove** mapped directly to `Wakeshore.LANDMARKS`.
 
 ## Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)
 
