@@ -31,17 +31,23 @@ aliases: [Yves Isles]
   - *Dungeon Stone Approach & Quarry/Catacomb Interior*: ![[ref_11_boletaria_stone_ruins.jpg]] ![[ref_12_stormveil_approach_gate.jpg]] ![[ref_10_subterranean_quarry_cavern.jpg]]
 
 ## Locked Full-Scale Wakeshore v2 Geography (`1440m × 928m`, Ref: `ref_13_wakeshore_island_map_v2.jpg`)
-- **Scale & Water Rules**:
-  - **Extended Full-Scale Island (`1440m × 928m`)**: Built as 24 frustum-culled indexed PSX terrain chunks (`6×4`, `4.0m` cell resolution) from lossless 16-bit heightmap/feature masks (`assets/terrain/wakeshore_heightmap.png`, `wakeshore_features.png`), peaking at **~104m** alpine mountain ridges.
-  - **Shallow Wadeable Rivers vs. Instant-Death Ocean**: 7 mountain streams flow down the valleys into the Western Inland Fjord and coastal bays; rivers are **ankle/knee-deep and safely wadeable**, whereas deep ocean & fjord water (`y < -0.65m`) remains instant death.
+- **Scale, River-First Drainage & Slope Rules**:
+  - **Extended Full-Scale Island (`1440m × 928m`)**: Built as 24 frustum-culled indexed PSX terrain chunks (`6×4`, `4.0m` cell resolution) from lossless 16-bit heightmap/feature masks (`assets/terrain/wakeshore_heightmap.png`, `wakeshore_features.png`), sculpted with **river-first drainage valley elevation**, **3-layer stacked noise**, and **3-tier slope splatting** (flat = grass, moderate slopes = bare weathered earth, steep cliffs/alpine summits up to ~110m = slate rock).
+  - **Shallow Wadeable Rivers vs. Instant-Death Ocean**: 7 mountain streams flow down wide alluvial drainage valleys into the Western Inland Fjord and coastal bays; rivers are **ankle/knee-deep and safely wadeable**, whereas deep ocean & fjord water (`y < -0.65m`) remains instant death.
   - **Sea Cave Bay**: Initially sculpted as a dramatic **sheer cliff cove (`teluk tebing`)**; hollow cave overhang/interior deferred to the architecture pass.
+- **Natural Open-World Scattering, Sightlines & Performance Bubbles** *(Coding Quests Godot 4 open-world architecture)*:
+  - **`ChunkedForestLOD`** (`scripts/modular/chunked_forest_lod.gd`): Rule-based forest with **grid light-competition spacing** (`7.4m` cells, max 1 big tree/cell), hard exclusions (roads, water edges, cliffs), `FastNoiseLite` density pockets, **soft probabilistic edge thinning** (no scissor-cut borders), **3 tree species** (*Tall Coastal Pine*, *Broadleaf Valley Oak*, *Pale Wind Birch*), **3-tier `visibility_range` LODs** (`0–175m` full 3D → `165–435m` low-poly 3D → `420–1950m` crossed 2D billboard impostors), and a **64-slot player-centered trunk collider pool**.
+  - **`DynamicGrassBubble`** (`scripts/modular/dynamic_grass_bubble.gd`): Player-centered **`68m` lush moving 3D grass rug** + **`104m` outer thinning ring** using quantized world-grid hashing (zero blade popping while walking), blending cleanly into painted grass at grazing angles.
+  - **Terrain Collision Bubble**: Only chunks within `~285m` (`>130m` walkable radius in every direction) keep active trimesh physics collision; distant chunks render visual-only.
+  - **Lighting & Ground-Bounce Underside Fill**: Low side-angled sun (`DirectionalLight3D`), upward shadowless PSX `GroundBounceLight` (`+Y` mossy earth fill compatible with `PsxRenderPipeline` Gouraud lighting) + mossy `ground_color` sky hemisphere, and horizon-matched fog (`95m–740m`) keeping distant landmarks visible.
+  - **Natural Horizon Sightline Pulls**: **3 Ancient Giant Hero Trees** and **2 Standing Rock Crowns** capping prominent overlooks.
 - **Reusable Modular Bridge & Nature Kit (`scripts/modular/`, `scenes/modular/`)**:
   - **`ModularRopeBridge`** (`modular_rope_bridge.tscn`): Weathered irregular wooden planks lashed to dual lower catenary cables, heavy timber anchor posts with double coiled rope wraps + diagonal guy-ropes & shore stakes, knotted vertical hanger ropes with dangling frayed tails, and smooth snag-free segmented catenary collision. Connects ALL three offshore islets to the main island:
     1. **`Bridge_NW_LookoutA`** (~80m): NW Offshore Islet (`▲ A`) ↔ NW Main Headland.
     2. **`Bridge_NE_LookoutB`** (~52m): Northern Peninsula ↔ NE Offshore Islet (`▲ B`).
     3. **`Bridge_South_LookoutD`** (~117m): South Main Cliff ↔ South Offshore Islet (`▲ D`).
   - **`ModularStoneBridge`** (`modular_stone_bridge.tscn`): Monumental British-style multi-arch stone bridge (`MainlandGreatBridge_B`) launching North from **`B`** into the [[Wither Storm]] toward [[Hearthshore]].
-  - **`ModularNatureKit`** + `psx_pine_tree.tscn` / `psx_coastal_boulder.tscn`: Reusable PSX trees, shrubs, boulders, sea spires, and shallow sloped rivers rendered via batched MultiMesh layers.
+  - **`ModularNatureKit`** + `psx_pine_tree.tscn` / `psx_coastal_boulder.tscn`: Reusable PSX multi-species trees, LOD billboards, bushes, ferns, boulders, rock crowns, giant hero trees, sea spires, and shallow sloped rivers.
 - **Map Landmarks (Pending Landscape Approval → Architecture Pass)**:
   - **Villages (`● A`–`● E`)**, **Lookout Towers (`▲ A`–`▲ D`)**, **Mines (`⚒ A`–`⚒ D`)**, **NE Coastal `Fort`**, **Southern `Ruined Temple ★`**, and **Northern `Sea Cave` Cliff Cove** mapped directly to `Wakeshore.LANDMARKS`.
 

@@ -8,8 +8,8 @@
 shader = ExtResource("3_sky_shader")
 shader_parameter/zenith_color = Color(0.025, 0.055, 0.048, 1)
 shader_parameter/mid_sky_color = Color(0.085, 0.135, 0.115, 1)
-shader_parameter/horizon_mist_color = Color(0.22, 0.28, 0.25, 1)
-shader_parameter/ground_color = Color(0.04, 0.06, 0.05, 1)
+shader_parameter/horizon_mist_color = Color(0.24, 0.31, 0.28, 1)
+shader_parameter/ground_color = Color(0.24, 0.31, 0.19, 1)
 shader_parameter/nebula_deep_color = Color(0.06, 0.14, 0.10, 1)
 shader_parameter/nebula_glow_color = Color(0.18, 0.42, 0.26, 1)
 shader_parameter/nebula_intensity = 0.42
@@ -36,21 +36,21 @@ sky_material = SubResource("ShaderMaterial_ominous_sky")
 background_mode = 2
 sky = SubResource("Sky_wakeshore")
 ambient_light_source = 2
-ambient_light_color = Color(0.24, 0.31, 0.27, 1)
-ambient_light_energy = 0.66
+ambient_light_color = Color(0.26, 0.33, 0.28, 1)
+ambient_light_energy = 0.62
 tonemap_mode = 0
 glow_enabled = false
 fog_enabled = false
 fog_mode = 1
-fog_light_color = Color(0.22, 0.28, 0.25, 1)
+fog_light_color = Color(0.24, 0.31, 0.28, 1)
 fog_light_energy = 1.0
 fog_sun_scatter = 0.0
 fog_density = 1.0
 fog_aerial_perspective = 0.0
 fog_sky_affect = 0.28
 fog_depth_curve = 0.85
-fog_depth_begin = 14.0
-fog_depth_end = 132.0
+fog_depth_begin = 95.0
+fog_depth_end = 740.0
 
 [node name="Wakeshore" type="Node3D"]
 script = ExtResource("1_wakeshore_script")
@@ -59,10 +59,16 @@ script = ExtResource("1_wakeshore_script")
 environment = SubResource("Environment_wakeshore")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.88, 0.22, -0.42, 0, 0.88, 0.47, 0.47, 0.41, -0.78, 0, 64, 0)
-light_color = Color(0.76, 0.84, 0.74, 1)
-light_energy = 0.76
+transform = Transform3D(0.615661, 0.357824, -0.702096, 0, 0.891007, 0.45399, 0.788011, -0.279504, 0.548558, 0, 96, 0)
+light_color = Color(0.84, 0.88, 0.78, 1)
+light_energy = 0.92
+shadow_enabled = false
+
+[node name="GroundBounceLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -20, 0)
+light_color = Color(0.38, 0.50, 0.28, 1)
+light_energy = 0.30
 shadow_enabled = false
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 34, -66)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 220, 39.4, -66)

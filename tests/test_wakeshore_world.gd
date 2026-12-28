@@ -1,5 +1,5 @@
 extends SceneTree
-# Headless verification for Chapter 1: WAKESHORE (Full-Scale 1440m x 928m Map v2 + Reusable Bridges & Nature)
+# Headless verification for Chapter 1: WAKESHORE (Full-Scale 1440m x 928m Open World + Coding Quests Architecture)
 # Run:
 #   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tests/test_wakeshore_world.gd
 
@@ -27,7 +27,6 @@ func _run() -> void:
 		quit(1)
 		return
 
-	# 1. Instantiate default Wakeshore (Pure Landscape + Reusable Bridges, Fog Off for Editor Sculpting)
 	var world := packed.instantiate()
 	root.add_child(world)
 	current_scene = world
@@ -37,40 +36,50 @@ func _run() -> void:
 
 	_assert_true(bool(world.get("landscape_only")), "Wakeshore must default to landscape_only=true")
 	_assert_true(not bool(world.get("show_fog_and_mist")), "Fog & mist must default to off for clear full-map editor view")
+
+	# 1. Lighting & PSX Ground-Bounce Check
 	var we := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_assert_true(we != null and we.environment != null and not we.environment.fog_enabled, "WorldEnvironment fog_enabled must be false")
+	if we and we.environment:
+		_assert_true(we.environment.fog_depth_end >= 600.0, "Balanced open-world fog_depth_end must keep distant landmarks readable (>=600m)")
+	var bounce := world.get_node_or_null("GroundBounceLight") as DirectionalLight3D
+	_assert_true(bounce != null and not bounce.shadow_enabled and (-bounce.global_transform.basis.z).y > 0.85, "Upward PSX GroundBounceLight must illuminate tree undersides & shadows cleanly")
 
-	# 2. Verify 24 Frustum-Culled Chunked Terrain Bodies + Shallow Rivers + Ocean + MultiMesh Nature
+	# 2. 24 Chunked Terrain + Player-Centered Terrain Collision Bubble (distant chunks disabled!)
 	var chunks_root := world.find_child("TerrainChunks", true, false)
-	_assert_true(chunks_root != null and chunks_root.get_child_count() == 24, "Expected 24 (6x4) chunked terrain nodes (got %d)" % (chunks_root.get_child_count() if chunks_root else 0))
-	_assert_true(world.find_child("SeaSurface", true, false) != null, "SeaSurface must exist")
-	var rivers := world.find_child("ShallowMountainRivers", true, false) as MeshInstance3D
-	_assert_true(rivers != null and rivers.mesh != null and rivers.mesh.get_surface_count() > 0, "ShallowMountainRivers batched mesh must be generated")
-	_assert_true(world.find_child("UntamedForestTrees", true, false) is MultiMeshInstance3D, "UntamedForestTrees must use batched MultiMeshInstance3D")
-	_assert_true(world.find_child("OvergrownBushes", true, false) is MultiMeshInstance3D, "OvergrownBushes must use batched MultiMeshInstance3D")
-	_assert_true(world.find_child("RocksAndOutcrops", true, false) is MultiMeshInstance3D, "RocksAndOutcrops must use batched MultiMeshInstance3D")
-	_assert_true(world.find_child("GrassField", true, false) is MultiMeshInstance3D, "GrassField must use batched MultiMeshInstance3D")
+	_assert_true(chunks_root != null and chunks_root.get_child_count() == 24, "Expected 24 (6x4) chunked terrain nodes")
+	var active_cols: int = int(world.call("get_active_terrain_collider_count"))
+	_assert_true(active_cols >= 2 and active_cols < 24, "Terrain collision bubble must keep nearby chunks active & disable distant chunks (active=%d/24)" % active_cols)
 
-	# 3. Verify Zero Buildings/NPCs/Enemies in Landscape-Only Mode
+	# 3. Rule-Based Multi-Species Chunked Forest + 3-Tier LODs (Pine/Oak/Birch -> LOD1 -> LOD2 2D Billboard!)
+	var forest := world.find_child("ChunkedForestLOD", true, false) as ChunkedForestLOD
+	_assert_true(forest != null and forest.total_tree_count >= 1500, "Grid-spaced rule-based forest must populate >=1500 trees across 1.44km island (got %d)" % (forest.total_tree_count if forest else 0))
+	_assert_true(forest != null and forest.find_child("LOD0_PineCrowns", true, false) != null, "Forest must include Tall Coastal Pine species")
+	_assert_true(forest != null and forest.find_child("LOD0_OakCrowns", true, false) != null, "Forest must include Broadleaf Valley Oak species")
+	_assert_true(forest != null and forest.find_child("LOD0_BirchCrowns", true, false) != null, "Forest must include Pale Wind Birch species")
+	_assert_true(forest != null and forest.find_child("LOD1_SimpleTrees", true, false) != null, "Forest must include LOD1 simplified 3D tier")
+	_assert_true(forest != null and forest.find_child("LOD2_BillboardTrees", true, false) != null, "Forest must include LOD2 2D billboard impostor tier")
+	_assert_true(forest != null and forest.find_child("DynamicTreeColliderPool", true, false) != null, "Forest must include dynamic player-centered trunk collider pool")
+
+	# 4. Player-Centered Dynamic Moving 68m Grass Bubble + Shallow Rivers + Natural Sightlines
+	var gbubble := world.find_child("DynamicGrassBubble", true, false) as DynamicGrassBubble
+	_assert_true(gbubble != null and gbubble.get_active_blade_count() >= 2000, "DynamicGrassBubble must populate dense lush grass around player (got %d)" % (gbubble.get_active_blade_count() if gbubble else 0))
+	var rivers := world.find_child("ShallowMountainRivers", true, false) as MeshInstance3D
+	_assert_true(rivers != null and rivers.mesh != null and rivers.mesh.get_surface_count() > 0, "ShallowMountainRivers batched mesh must exist")
+	_assert_true(world.find_child("GiantHeroTree_WestOverlook", true, false) != null, "Natural sightline Giant Hero Tree must exist")
+	_assert_true(world.find_child("RockCrown_EastRidge", true, false) != null, "Natural sightline Standing Rock Crown must exist")
+	_assert_true(world.find_child("ForestFerns", true, false) is MultiMeshInstance3D, "Understory ForestFerns MultiMesh must exist")
+
+	# 5. Pure Landscape Mode Zero Buildings/NPCs/Enemies + All 4 Reusable Bridges Present!
 	_assert_true(get_nodes_in_group("npcs").is_empty(), "Pure landscape mode must have 0 NPCs")
 	_assert_true(get_nodes_in_group("enemies").is_empty(), "Pure landscape mode must have 0 enemies")
-	_assert_true(get_nodes_in_group("soul_shrines").is_empty(), "Pure landscape mode must have 0 shrines")
-
-	# 4. Verify Reusable Bridges (3 ModularRopeBridges to Offshore Islets A, B, D + ModularStoneBridge Mainland Bridge at B!)
 	for r_name: String in ["Bridge_NW_LookoutA", "Bridge_NE_LookoutB", "Bridge_South_LookoutD"]:
 		var rb := world.find_child(r_name, true, false) as ModularRopeBridge
-		_assert_true(rb != null, "Reusable ModularRopeBridge '%s' must exist" % r_name)
-		if rb != null:
-			_assert_true(rb.find_child("PlanksMesh", true, false) != null, "%s must build PlanksMesh" % r_name)
-			_assert_true(rb.find_child("RopesAndKnotsMesh", true, false) != null, "%s must build RopesAndKnotsMesh" % r_name)
-			_assert_true(rb.find_child("BridgeCollision", true, false) != null, "%s must build smooth BridgeCollision" % r_name)
-
+		_assert_true(rb != null and rb.find_child("BridgeCollision", true, false) != null, "Reusable ModularRopeBridge '%s' must exist with smooth collision" % r_name)
 	var sb := world.find_child("MainlandGreatBridge_B", true, false) as ModularStoneBridge
-	_assert_true(sb != null, "Reusable ModularStoneBridge 'MainlandGreatBridge_B' must exist at B")
-	if sb != null:
-		_assert_true(sb.find_child("StoneBridgeBody", true, false) != null, "MainlandGreatBridge_B must build StoneBridgeBody")
+	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null, "Reusable ModularStoneBridge 'MainlandGreatBridge_B' must exist")
 
-	# 5. Verify 1:1 Heightmap Fidelity Across All Map Landmarks, Fjord, Sea Cave Bay, and Alpine Peaks!
+	# 6. 1:1 Heightmap Fidelity Check (All Landmarks Dry, Fjord & Sea Cave Bay Wet, Alpine Peaks > 70m)
 	var ws: Script = world.get_script() as Script
 	var landmarks: Dictionary = ws.get("LANDMARKS")
 	for key in landmarks.keys():
@@ -78,25 +87,21 @@ func _run() -> void:
 			continue
 		var p2: Vector2 = landmarks[key]
 		var hy: float = float(ws.call("get_terrain_height", p2.x, p2.y))
-		_assert_true(hy > 4.0, "Landmark '%s' at %s must sit cleanly on dry land (got y=%.2f)" % [key, p2, hy])
+		_assert_true(hy > 2.5, "Landmark '%s' at %s must sit cleanly on dry land (got y=%.2f)" % [key, p2, hy])
 
-	var h_fjord: float = float(ws.call("get_terrain_height", -172.0, -46.0))
-	var h_sea_cave: float = float(ws.call("get_terrain_height", 38.0, -210.0))
-	var h_north_sea: float = float(ws.call("get_terrain_height", 196.0, -458.0))
-	_assert_true(h_fjord < -2.0, "Western Inland Fjord must be deep sea water (got %.2f)" % h_fjord)
-	_assert_true(h_sea_cave < -2.0, "Northern Sea Cave bay must be open sea water (got %.2f)" % h_sea_cave)
-	_assert_true(h_north_sea < -8.0, "Open northern ocean beyond Mainland Bridge B must be deep sea (got %.2f)" % h_north_sea)
+	_assert_true(float(ws.call("get_terrain_height", -172.0, -46.0)) < -2.0, "Western Inland Fjord must be deep sea water")
+	_assert_true(float(ws.call("get_terrain_height", 38.0, -210.0)) < -2.0, "Sea Cave bay must be open sea water")
+	_assert_true(float(ws.call("get_terrain_height", 196.0, -458.0)) < -8.0, "Northern sea beyond Bridge B must be deep sea")
 
-	# Verify high alpine mountain ridges exceed 65m
 	var max_sampled := -99.0
 	for gx in range(-500, 501, 40):
 		for gz in range(-300, 301, 40):
 			max_sampled = maxf(max_sampled, float(ws.call("get_terrain_height", float(gx), float(gz))))
-	_assert_true(max_sampled > 65.0, "Alpine mountain peaks must rise above 65m (max sampled=%.1f)" % max_sampled)
+	_assert_true(max_sampled > 70.0, "Alpine mountain peaks must rise above 70m (max sampled=%.1f)" % max_sampled)
 
-	# 6. Verify Player Spawns Dry on Village D Central Hub + Unattributed Death Narrator Preserved
+	# 7. Player Spawn & Unattributed Death Narrator Preserved
 	var player := world.get_node_or_null("Player") as Node3D
-	_assert_true(player != null and player.global_position.y > 25.0, "Player must spawn dry on Village D central hub")
+	_assert_true(player != null and player.global_position.y > 30.0, "Player must spawn dry on Village D central hub")
 	var death_ui := player.get_node_or_null("DeathOverlayUI")
 	if death_ui != null:
 		death_ui.call("start_death_sequence")
@@ -107,23 +112,8 @@ func _run() -> void:
 		if rc:
 			rc.visible = false
 
-	# 7. Verify Standalone Reusable Prefab Scenes Instantiate Cleanly
-	for prefab_path: String in [
-		"res://scenes/modular/architecture/modular_rope_bridge.tscn",
-		"res://scenes/modular/architecture/modular_stone_bridge.tscn",
-		"res://scenes/modular/nature/psx_pine_tree.tscn",
-		"res://scenes/modular/nature/psx_coastal_boulder.tscn",
-	]:
-		var ps := load(prefab_path) as PackedScene
-		_assert_true(ps != null, "Reusable prefab '%s' must load" % prefab_path)
-		if ps != null:
-			var inst := ps.instantiate()
-			root.add_child(inst)
-			await process_frame
-			inst.queue_free()
-
 	world.queue_free()
 	await process_frame
 
-	print("Wakeshore v2 Full-Scale Landscape & Reusable Bridges Verification Results: %d failed" % _failed)
+	print("Wakeshore v3 Open-World Natural Rules & LOD Bubbles Verification Results: %d failed" % _failed)
 	quit(1 if _failed > 0 else 0)

@@ -1,17 +1,21 @@
 @tool
 extends Node3D
 
-# ETERNAFALL — Chapter 1: WAKESHORE (Full-Scale 1440m x 928m Mountainous Island Overhaul)
-# Traced 1:1 from docs/assets/wakeshore_refs/ref_13_wakeshore_island_map_v2.jpg:
-#   - 1440m x 928m open coastal wilderness (4 sharp alpine mountain massifs, inland western fjord,
-#     northern Sea Cave sheer cliff cove, 7 shallow wadeable mountain streams, coastal sandy beaches,
-#     winding mountain-pass dirt trails, and 3 bridged offshore islets!)
-#   - Built on 16-bit lossless heightmap & feature masks (`assets/terrain/wakeshore_heightmap.png`
-#     & `wakeshore_features.png`) rendered as 24 indexed spatial PSX terrain chunks (6x4)
-#   - All bridges & flora use reusable modular assets (`ModularRopeBridge`, `ModularStoneBridge`,
-#     `ModularNatureKit`) shared across all ETERNAFALL regions
-#   - Currently defaulted to `landscape_only = true` & `show_fog_and_mist = false` so the full
-#     landscape can be sculpted and inspected cleanly in Godot Editor before placing buildings.
+# ETERNAFALL — Chapter 1: WAKESHORE (Full-Scale 1440m x 928m Open-World Island)
+# Built 1:1 from docs/assets/wakeshore_refs/ref_13_wakeshore_island_map_v2.jpg
+# Engineering rules applied from Coding Quests ("The Hidden Rules That Make Open Worlds Look Natural"):
+#   1. River-First Valley Drainage + 3-Layer Stacked Noise + 3-Tier Slope Splatting (Flat=Grass, Moderate=Earth, Steep=Rock)
+#   2. Rule-Based Multi-Species Forest (`ChunkedForestLOD`):
+#        - Grid light-competition spacing (max 1 large tree per 7.4m cell)
+#        - Hard exclusion masks (roads, river edges, beaches, cliffs, alpine summits)
+#        - FastNoiseLite density map + soft probabilistic edge thinning (zero scissor-cut forest borders!)
+#        - 3 species (Tall Coastal Pine, Broadleaf Valley Oak, Pale Wind Birch) + 3-Tier LODs (3D -> Simple 3D -> 2D Billboard!)
+#   3. Player-Centered Performance Bubbles:
+#        - `DynamicGrassBubble`: 68m lush moving grass rug + 104m outer thin ring (world-grid hashed -> zero jitter!)
+#        - Dynamic Terrain Collision Bubble (~260m chunk radius = >130m solid floor around player!)
+#        - Dynamic Tree Trunk Collider Pool (64 nearest trunks within ~55m of player)
+#   4. The Light & The Air: low side-angled sun + sky-sphere ground-bounce ambient cheat + balanced horizon fog (740m)
+#   5. Natural Horizon Sightlines ("Somewhere to Go"): Giant Lone Hero Trees & Standing Rock Crowns on ridges
 
 @export var landscape_only: bool = true:
 	set(v):
@@ -45,10 +49,10 @@ extends Node3D
 @export var cell_size: float = 4.0
 @export var chunk_cols_x: int = 6
 @export var chunk_cols_z: int = 4
-@export var tree_count: int = 1400
+@export var forest_grid_spacing: float = 7.4
 @export var bush_count: int = 1600
+@export var fern_count: int = 2400
 @export var rock_count: int = 750
-@export var grass_count: int = 70000
 @export var world_seed: int = 2026
 
 const GENERATED_CONTAINER_NAME := "_GeneratedWakeshore"
@@ -62,13 +66,12 @@ const WORLD_MAX_Z: float = 464.0
 const HEIGHT_MIN_Y: float = -22.0
 const HEIGHT_MAX_Y: float = 118.0
 const SEA_LEVEL_Y: float = 0.0
+const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
 
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/entities/npcs/npc_story.tscn")
 
-# Exact world-space POI reference coordinates traced from ref_13_wakeshore_island_map_v2.jpg
-# (Ready for the upcoming buildings & architecture pass once the landscape is locked!)
 const LANDMARKS: Dictionary = {
 	"lookout_a_nw_islet": Vector2(-580.0, -339.0),
 	"lookout_b_ne_islet": Vector2(198.0, -364.0),
@@ -88,7 +91,7 @@ const LANDMARKS: Dictionary = {
 	"sea_cave_cliff_cove": Vector2(38.0, -174.0),
 }
 
-# Static lossless terrain data cache (loaded once from PNG buffers — fast & works in @tool, headless & exported builds!)
+# Static lossless terrain cache (16-bit PNG heightfield + feature masks)
 static var _data_loaded: bool = false
 static var _hm_w: int = 0
 static var _hm_h: int = 0
@@ -106,10 +109,16 @@ var _storm_rng := RandomNumberGenerator.new()
 var _next_flash_timer: float = 3.2
 var _flash_elapsed: float = -1.0
 var _flash_duration: float = 0.58
-var _base_sun_energy: float = 0.78
-var _base_sun_color: Color = Color(0.76, 0.84, 0.74, 1.0)
+var _base_sun_energy: float = 0.92
+var _base_sun_color: Color = Color(0.84, 0.88, 0.78, 1.0)
 var _area_overlay: AreaTitleOverlay = null
 var _ocean_death_cooldown: int = 0
+
+# Runtime Player-Centered Collision Bubble & Moving Grass Bubble state
+var _terrain_chunk_colliders: Array[Dictionary] = [] # {col: CollisionShape3D, center: Vector2}
+var _last_terrain_bubble_pos: Vector2 = Vector2(999999.0, 999999.0)
+var _grass_bubble: DynamicGrassBubble = null
+var _forest_lod: ChunkedForestLOD = null
 
 
 # ---------------------------------------------------------------------------
@@ -155,8 +164,7 @@ static func _load_png_lossless(res_path: String) -> Image:
 	if bytes.is_empty():
 		return null
 	var img := Image.new()
-	var err := img.load_png_from_buffer(bytes)
-	if err != OK:
+	if img.load_png_from_buffer(bytes) != OK:
 		return null
 	if img.get_format() != Image.FORMAT_RGBA8:
 		img.convert(Image.FORMAT_RGBA8)
@@ -179,9 +187,7 @@ static func _sample_bilinear(arr: PackedFloat32Array, x: float, z: float, defaul
 	var tz := fz - float(z0)
 	var r0 := z0 * _hm_w
 	var r1 := z1 * _hm_w
-	var a := lerpf(arr[r0 + x0], arr[r0 + x1], tx)
-	var b := lerpf(arr[r1 + x0], arr[r1 + x1], tx)
-	return lerpf(a, b, tz)
+	return lerpf(lerpf(arr[r0 + x0], arr[r0 + x1], tx), lerpf(arr[r1 + x0], arr[r1 + x1], tx), tz)
 
 
 static func get_terrain_height(x: float, z: float) -> float:
@@ -219,7 +225,7 @@ static func map_px_to_world(mx: float, my: float) -> Vector2:
 
 
 # ---------------------------------------------------------------------------
-# LIFECYCLE & RUNTIME ATMOSPHERE
+# LIFECYCLE & RUNTIME PERFORMANCE BUBBLES
 # ---------------------------------------------------------------------------
 
 func _ready() -> void:
@@ -239,7 +245,6 @@ func _setup_player_spawn() -> void:
 	var player := get_node_or_null("Player")
 	if player == null:
 		return
-	# Spawn centrally at Village D Crossroads Hub so every valley, mountain pass, river & bridge is immediately reachable!
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
 	var spawn_y := get_terrain_height(hub.x, hub.y) + 0.35
 	player.global_position = Vector3(hub.x, spawn_y, hub.y)
@@ -249,6 +254,9 @@ func _setup_player_spawn() -> void:
 	var vis := player.get_node_or_null("Visual") as Node3D
 	if vis:
 		vis.rotation.y = atan2(-sin(deg_to_rad(65.0)), -cos(deg_to_rad(65.0)))
+
+	# Refresh player-centered terrain collision bubble immediately around spawn!
+	_update_terrain_collision_bubble(hub)
 
 	if "inventory" in player and player.inventory != null and player.inventory.has_method("apply_wakeshore_cold_open_loadout"):
 		player.inventory.apply_wakeshore_cold_open_loadout()
@@ -270,6 +278,35 @@ func _physics_process(delta: float) -> void:
 		return
 	_update_distant_storm_lightning(delta)
 	_enforce_instant_death_ocean()
+	var player := get_node_or_null("Player") as Node3D
+	if player != null:
+		var p2 := Vector2(player.global_position.x, player.global_position.z)
+		if p2.distance_squared_to(_last_terrain_bubble_pos) >= 18.0 * 18.0:
+			_update_terrain_collision_bubble(p2)
+
+
+func _update_terrain_collision_bubble(center: Vector2) -> void:
+	# Coding Quests 12:30 trick: keep solid terrain physics collision active strictly inside the moving
+	# bubble around the player (and active gameplay entities when landscape_only=false), leaving distant
+	# chunks visual-only to slash physics broadphase overhead!
+	_last_terrain_bubble_pos = center
+	var r2 := TERRAIN_COLLISION_BUBBLE_RADIUS * TERRAIN_COLLISION_BUBBLE_RADIUS
+	for entry in _terrain_chunk_colliders:
+		var col: CollisionShape3D = entry["col"]
+		if col == null or not is_instance_valid(col):
+			continue
+		var cpos: Vector2 = entry["center"]
+		var keep_active := (not landscape_only) or (cpos.distance_squared_to(center) <= r2)
+		col.disabled = not keep_active
+
+
+func get_active_terrain_collider_count() -> int:
+	var n := 0
+	for entry in _terrain_chunk_colliders:
+		var col: CollisionShape3D = entry["col"]
+		if col != null and is_instance_valid(col) and not col.disabled:
+			n += 1
+	return n
 
 
 func _enforce_instant_death_ocean() -> void:
@@ -279,7 +316,6 @@ func _enforce_instant_death_ocean() -> void:
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player == null:
 		return
-	# Deep ocean & fjord water (< -0.65m) is instant death; shallow upland rivers (> +0.25m) are safely wadeable!
 	if player.global_position.y < SEA_LEVEL_Y - 0.65:
 		_ocean_death_cooldown = 90
 		if player.has_method("trigger_instant_death"):
@@ -316,11 +352,16 @@ func _update_distant_storm_lightning(delta: float) -> void:
 
 
 # ---------------------------------------------------------------------------
-# MASTER WORLD BUILDER (Chunked PSX Terrain + Shallow Rivers + Reusable Bridges & Flora)
+# MASTER WORLD BUILDER
 # ---------------------------------------------------------------------------
 
 func _rebuild_world() -> void:
 	_ensure_terrain_data_loaded()
+	_terrain_chunk_colliders.clear()
+	_last_terrain_bubble_pos = Vector2(999999.0, 999999.0)
+	_grass_bubble = null
+	_forest_lod = null
+
 	var existing := get_node_or_null(GENERATED_CONTAINER_NAME)
 	if existing:
 		remove_child(existing)
@@ -341,13 +382,13 @@ func _rebuild_world() -> void:
 	_build_ocean_and_shallow_rivers(container)
 	if show_bridges:
 		_build_reusable_island_bridges(container)
-	_build_reusable_nature_layers(container, rng)
+	_build_natural_sightlines_and_forest(container, rng)
 	if not landscape_only:
 		_build_gameplay_entities_layer(container)
 
 
 # ---------------------------------------------------------------------------
-# 1. CHUNKED INDEXED PSX TERRAIN (1440m x 928m in 6x4 = 24 Frustum-Culled Chunks)
+# 1. CHUNKED INDEXED PSX TERRAIN + 3-TIER SLOPE SPLATTING
 # ---------------------------------------------------------------------------
 
 func _build_chunked_terrain(parent: Node3D) -> void:
@@ -361,7 +402,6 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 	var vz_total := total_cols_z + 1
 	var grid_n := vx_total * vz_total
 
-	# Precompute global height, normal, and 4-layer splat color grid once so chunk seams have 100% seamless normals!
 	var heights := PackedFloat32Array()
 	heights.resize(grid_n)
 	for gz in range(vz_total):
@@ -394,20 +434,20 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			v_normals[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# Shared PSX 4-layer terrain splat material:
-	#   Grass = mossy coastal highland grass
-	#   R (sand) = sandy beaches & winding footpaths
-	#   Base (bedrock) = rugged slate & granite cliffs/alpine peaks
-	#   A (cobble) = wet riverbed pebble stones
+	# 4-layer PSX splat material supporting Coding Quests' 3-tier slope rule:
+	#   Flat = lush mossy grass ("grass")
+	#   Moderate slope + trails/beaches = warm bare earth/sand ("sand")
+	#   Steep cliff / high alpine = dark slate bedrock ("bedrock")
+	#   Riverbeds = wet mossy cobble stones ("psx_mossy_cobble")
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
 		"grass",
 		"sand",
 		"bedrock",
-		Color(0.56, 0.70, 0.46),
-		Color(1.06, 0.96, 0.76),
-		Color(0.72, 0.76, 0.74),
+		Color(0.54, 0.70, 0.44),
+		Color(0.96, 0.86, 0.66),
+		Color(0.70, 0.74, 0.72),
 		"psx_mossy_cobble",
-		Color(0.84, 0.90, 0.88),
+		Color(0.82, 0.88, 0.86),
 		0.22
 	)
 
@@ -425,13 +465,9 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			if x_start >= x_end:
 				continue
 			_build_terrain_chunk(
-				terrain_root,
-				cx, cz,
-				x_start, x_end,
-				z_start, z_end,
-				vx_total,
-				heights, v_normals, v_colors,
-				terrain_mat
+				terrain_root, cx, cz,
+				x_start, x_end, z_start, z_end,
+				vx_total, heights, v_normals, v_colors, terrain_mat
 			)
 
 
@@ -514,36 +550,45 @@ func _build_terrain_chunk(
 	col_shape.shape = mesh.create_trimesh_shape()
 	body.add_child(col_shape)
 
+	var chunk_center := Vector2(
+		WORLD_MIN_X + (float(x_start + x_end) * 0.5) * cell_size,
+		WORLD_MIN_Z + (float(z_start + z_end) * 0.5) * cell_size
+	)
+	_terrain_chunk_colliders.append({"col": col_shape, "center": chunk_center})
+
 
 func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> Color:
 	var road_w := get_road_weight(pos.x, pos.z) if show_dirt_trails else 0.0
 	var river_w := get_river_weight(pos.x, pos.z)
 	var beach_w := get_beach_weight(pos.x, pos.z)
 
-	# Lush valley & foothill grass transitioning into rugged mountain slate rock on steep slopes & alpine ridges
-	var flat_enough := smoothstep(0.74, 0.90, normal.y)
-	var above_shore := smoothstep(0.5, 2.6, pos.y)
-	var below_alpine := 1.0 - smoothstep(32.0, 52.0, pos.y)
-	var grass_w := clampf(flat_enough * above_shore * below_alpine, 0.0, 1.0)
+	# CODING QUESTS 3-TIER SLOPE RULE:
+	#   1. Flat terrain (normal.y > 0.87)             -> lush valley/meadow grass
+	#   2. Moderate slopes (normal.y in [0.76..0.89]) -> exposed bare earth / dirt transition!
+	#   3. Steep slopes (normal.y < 0.76) & peaks     -> bare slate rock!
+	var above_shore := smoothstep(0.5, 2.5, pos.y)
+	var below_alpine := 1.0 - smoothstep(34.0, 52.0, pos.y)
+	var grass_w := clampf(smoothstep(0.81, 0.92, normal.y) * above_shore * below_alpine, 0.0, 1.0)
 
-	# Sandy coastal beaches + winding dirt trails
-	var shore_sand := maxf(beach_w * (1.0 - smoothstep(2.5, 8.5, pos.y)), (1.0 - smoothstep(0.0, 2.2, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.72)
-	var dirt_w := clampf(maxf(road_w * 0.92, shore_sand), 0.0, 1.0)
-
-	# Wet stony cobble/gravel along shallow mountain riverbeds
+	# Moderate hillside bare-earth band between grass and rock cliffs!
+	var mid_slope_earth := smoothstep(0.73, 0.81, normal.y) * (1.0 - smoothstep(0.84, 0.92, normal.y)) * above_shore * below_alpine * 0.78
+	var shore_sand := maxf(
+		beach_w * (1.0 - smoothstep(2.5, 8.5, pos.y)),
+		(1.0 - smoothstep(0.0, 2.2, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.72
+	)
+	var dirt_w := clampf(maxf(maxf(road_w * 0.92, shore_sand), mid_slope_earth), 0.0, 1.0)
 	var river_bed_w := clampf(river_w * 0.88, 0.0, 1.0)
 
-	# Ambient occlusion + pale frost/wind-scoured alpine summit highlight above 62m
 	var ao := clampf(1.0 - concavity * 0.14, 0.56, 1.06)
 	ao *= lerpf(1.0, 0.66, 1.0 - smoothstep(-0.8, 2.0, pos.y))
 	ao *= lerpf(1.0, 0.78, river_w * 0.65)
-	if pos.y > 58.0:
-		ao = clampf(ao + smoothstep(58.0, 86.0, pos.y) * 0.34, 0.56, 1.38)
+	if pos.y > 60.0:
+		ao = clampf(ao + smoothstep(60.0, 90.0, pos.y) * 0.36, 0.56, 1.40)
 	return Color(dirt_w, grass_w, ao, river_bed_w)
 
 
 # ---------------------------------------------------------------------------
-# 2. OCEAN, INLAND FJORD, SHALLOW WADEABLE MOUNTAIN RIVERS & OPTIONAL STORM MIST
+# 2. OCEAN, INLAND FJORD, SHALLOW WADEABLE MOUNTAIN RIVERS & OPTIONAL MIST
 # ---------------------------------------------------------------------------
 
 func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
@@ -551,7 +596,6 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 	root.name = "OceanAndShallowRivers"
 	parent.add_child(root)
 
-	# Deep dark northern ocean surface filling sea, Sea Cave cliff cove & Western Inland Fjord!
 	var sea_mat := StandardMaterial3D.new()
 	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	sea_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
@@ -571,21 +615,13 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water_mi)
 
-	# 7 Shallow Wadeable Mountain Streams traced directly from ref_13_wakeshore_island_map_v2.jpg!
 	var raw_rivers_px := [
-		# 1. SW Valley River draining Western Inland Fjord past Village A into SW Cove
 		[[278, 232], [252, 238], [222, 240], [200, 246], [190, 266], [170, 276], [160, 298], [144, 304], [126, 292]],
-		# 2. North-Central Stream descending Mine A valley into Inland Fjord
 		[[318, 174], [314, 192], [304, 210], [294, 224]],
-		# 3. Central Saddle Stream flowing SE from Inland Fjord
 		[[378, 214], [394, 228], [404, 248], [418, 258]],
-		# 4. East-Central Stream looping around central peak
 		[[422, 250], [444, 238], [464, 252], [470, 272]],
-		# 5. Southern Temple River flowing past Ruined Temple to South Bay
 		[[420, 326], [412, 348], [404, 372], [398, 396], [384, 418]],
-		# 6. Southern Foothill Tributary joining Temple River
 		[[468, 324], [452, 340], [432, 352], [408, 364]],
-		# 7. SE Coastal Stream near Village E reaching SE Bay
 		[[604, 332], [588, 348], [572, 354], [558, 348]],
 	]
 	var river_polylines_world: Array = []
@@ -596,16 +632,9 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 		river_polylines_world.append(wpoly)
 
 	ModularNatureKit.build_shallow_rivers_node(
-		root,
-		river_polylines_world,
-		Callable(self, "_get_height_cb"),
-		5.2,
-		0.45,
-		SEA_LEVEL_Y,
-		"ShallowMountainRivers"
+		root, river_polylines_world, Callable(self, "_get_height_cb"), 5.4, 0.45, SEA_LEVEL_Y, "ShallowMountainRivers"
 	)
 
-	# Distant dramatic sea spires ringing the outer storm horizon (reusable ModularNatureKit mesh!)
 	var spire_mesh := ModularNatureKit.build_sea_spire_mesh()
 	var spire_xforms: Array[Transform3D] = []
 	for sp in [
@@ -617,22 +646,21 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 		{"p": Vector3(670.0, -10.0, 260.0), "s": Vector3(18.0, 60.0, 18.0), "r": Vector3(-0.05, 1.5, -0.11)},
 		{"p": Vector3(-40.0, -10.0, 440.0), "s": Vector3(15.0, 50.0, 15.0), "r": Vector3(0.07, 0.2, 0.09)},
 	]:
-		var b := Basis.from_euler(sp["r"]).scaled_local(sp["s"])
-		spire_xforms.append(Transform3D(b, sp["p"]))
+		spire_xforms.append(Transform3D(Basis.from_euler(sp["r"]).scaled_local(sp["s"]), sp["p"]))
 	ModularNatureKit.create_multimesh_layer(root, spire_mesh, spire_xforms, [], "OuterStormSeaSpires")
 
 	if show_fog_and_mist:
 		for mp in [
 			Vector3(-172.0, 4.0, -46.0),
 			Vector3(38.0, 4.5, -205.0),
-			Vector3(220.0, 36.0, -66.0),
+			Vector3(220.0, 41.0, -66.0),
 			Vector3(-486.0, 15.0, 48.0),
-			Vector3(196.0, 16.0, -430.0),
-			Vector3(176.0, 12.0, 295.0),
+			Vector3(196.0, 12.0, -430.0),
+			Vector3(176.0, 10.0, 295.0),
 		]:
 			var mist := PsxMistCard.new()
-			mist.mist_color = Color(0.26, 0.34, 0.31, 1.0)
-			mist.mist_alpha = 0.28
+			mist.mist_color = Color(0.24, 0.31, 0.28, 1.0)
+			mist.mist_alpha = 0.24
 			mist.card_size = Vector2(72.0, 14.0)
 			mist.layer_count = 3
 			mist.drift_speed = 0.011
@@ -644,8 +672,28 @@ func _get_height_cb(x: float, z: float) -> float:
 	return get_terrain_height(x, z)
 
 
+func _get_slope_cb(x: float, z: float) -> float:
+	return get_terrain_slope_y(x, z)
+
+
+func _get_land_cb(x: float, z: float) -> float:
+	return get_land_weight(x, z)
+
+
+func _get_road_cb(x: float, z: float) -> float:
+	return get_road_weight(x, z)
+
+
+func _get_river_cb(x: float, z: float) -> float:
+	return get_river_weight(x, z)
+
+
+func _is_valid_grass_spot(x: float, z: float) -> bool:
+	return get_land_weight(x, z) >= 0.85 and get_road_weight(x, z) <= 0.22 and get_river_weight(x, z) <= 0.22
+
+
 # ---------------------------------------------------------------------------
-# 3. REUSABLE MODULAR BRIDGES (Connecting ALL Offshore Islets + Mainland Bridge at B!)
+# 3. REUSABLE MODULAR BRIDGES (Offshore Islets A, B, D + Mainland Stone Bridge at B)
 # ---------------------------------------------------------------------------
 
 func _build_reusable_island_bridges(parent: Node3D) -> void:
@@ -653,20 +701,20 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	bridges.name = "ReusableIslandBridges"
 	parent.add_child(bridges)
 
-	# 1. NW Offshore Islet (Lookout A) <-> Main Island NW Headland (~80m Rope Suspension Bridge)
+	# 1. NW Offshore Islet (Lookout A) <-> Main Island NW Headland (~80m Rope Bridge)
 	var nw_a := Vector3(-574.0, get_terrain_height(-574.0, -335.0) + 0.35, -335.0)
 	var nw_b := Vector3(-502.0, get_terrain_height(-502.0, -300.0) + 0.35, -300.0)
-	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 4.2, 101, "Bridge_NW_LookoutA", 0.03)
+	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.6, 101, "Bridge_NW_LookoutA", 0.03)
 
-	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~52m Rope Suspension Bridge)
+	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~52m Rope Bridge)
 	var ne_a := Vector3(112.0, get_terrain_height(112.0, -352.0) + 0.35, -352.0)
 	var ne_b := Vector3(164.0, get_terrain_height(164.0, -359.0) + 0.35, -359.0)
-	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 2.6, 202, "Bridge_NE_LookoutB", 0.02)
+	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.6, 202, "Bridge_NE_LookoutB", 0.02)
 
-	# 3. Main Island South Cliff <-> South Offshore Islet (Lookout D) (~117m Sweeping Rope Suspension Bridge)
+	# 3. Main Island South Cliff <-> South Offshore Islet (Lookout D) (~117m Sweeping Rope Bridge)
 	var s_a := Vector3(178.0, get_terrain_height(178.0, 236.0) + 0.35, 236.0)
 	var s_b := Vector3(176.0, get_terrain_height(176.0, 353.0) + 0.35, 353.0)
-	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 5.2, 303, "Bridge_South_LookoutD", 0.04)
+	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 3.1, 303, "Bridge_South_LookoutD", 0.04)
 
 	# 4. Monumental British-Style Stone Great Bridge launching North from B toward the Mainland!
 	var mb_start := Vector3(196.0, get_terrain_height(196.0, -376.0) + 0.45, -376.0)
@@ -675,87 +723,97 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 
 
 # ---------------------------------------------------------------------------
-# 4. REUSABLE BATCHED MULTIMESH NATURE LAYERS (Trees, Bushes, Boulders, Grass)
+# 4. RULE-BASED MULTI-SPECIES FOREST + LODS + MOVING GRASS BUBBLE + NATURAL SIGHTLINES
 # ---------------------------------------------------------------------------
 
-func _build_reusable_nature_layers(parent: Node3D, rng: RandomNumberGenerator) -> void:
+func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var nature := Node3D.new()
 	nature.name = "ReusableNatureLayers"
 	parent.add_child(nature)
 
-	# A. Pine Forest (ONLY 2 draw calls for 1,400 trees + 1 unified StaticBody3D for trunk collisions!)
-	var trunk_xforms: Array[Transform3D] = []
-	var crown_xforms: Array[Transform3D] = []
-	var crown_colors: Array[Color] = []
-	var trunk_body := StaticBody3D.new()
-	trunk_body.name = "TreeTrunkColliders"
-	nature.add_child(trunk_body)
-	var shared_trunk_col := CylinderShape3D.new()
-	shared_trunk_col.radius = 0.46
-	shared_trunk_col.height = 4.4
+	var player := get_node_or_null("Player") as Node3D
 
-	var placed := 0
-	var attempts := 0
-	while placed < tree_count and attempts < tree_count * 10:
-		attempts += 1
-		var x := rng.randf_range(WORLD_MIN_X + 36.0, WORLD_MAX_X - 36.0)
-		var z := rng.randf_range(WORLD_MIN_Z + 32.0, WORLD_MAX_Z - 32.0)
-		if get_land_weight(x, z) < 0.85:
-			continue
-		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.16:
-			continue
-		var y := get_terrain_height(x, z)
-		if y < 3.4 or y > 44.0:
-			continue
-		if get_terrain_slope_y(x, z) < 0.72:
-			continue
+	# A. Rule-Based Multi-Species Chunked Forest with 3-Tier LODs (Pine, Oak, Birch -> Simple 3D -> 2D Billboard!)
+	var forest := ChunkedForestLOD.new()
+	forest.name = "ChunkedForestLOD"
+	forest.grid_cell_size = forest_grid_spacing
+	forest.chunk_cols_x = chunk_cols_x
+	forest.chunk_cols_z = chunk_cols_z
+	nature.add_child(forest)
+	forest.build_forest(
+		WORLD_MIN_X + 34.0, WORLD_MAX_X - 34.0,
+		WORLD_MIN_Z + 30.0, WORLD_MAX_Z - 30.0,
+		world_seed,
+		Callable(self, "_get_height_cb"),
+		Callable(self, "_get_slope_cb"),
+		Callable(self, "_get_land_cb"),
+		Callable(self, "_get_road_cb"),
+		Callable(self, "_get_river_cb"),
+		player
+	)
+	_forest_lod = forest
 
-		var sc := rng.randf_range(1.0, 1.85)
-		var sy := sc * rng.randf_range(0.95, 1.30)
-		var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-		var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.25, z))
-		trunk_xforms.append(xf)
-		crown_xforms.append(xf)
+	# B. Natural Horizon Sightline Pulls ("Somewhere to Go" — Giant Lone Trees & Crowns of Rocks!)
+	var sightlines := Node3D.new()
+	sightlines.name = "NaturalHorizonSightlines"
+	nature.add_child(sightlines)
+	for gt in [
+		{"name": "GiantHeroTree_WestOverlook", "p": Vector2(-348.0, -68.0), "sc": 2.7, "seed": 71},
+		{"name": "GiantHeroTree_CentralRidge", "p": Vector2(122.0, -162.0), "sc": 2.8, "seed": 72},
+		{"name": "GiantHeroTree_SouthKnoll",   "p": Vector2(64.0, 212.0),   "sc": 2.6, "seed": 73},
+	]:
+		var gp: Vector2 = gt["p"]
+		ModularNatureKit.build_giant_hero_tree(
+			sightlines, Vector3(gp.x, get_terrain_height(gp.x, gp.y), gp.y), float(gt["sc"]), int(gt["seed"]), str(gt["name"])
+		)
+	for rc in [
+		{"name": "RockCrown_NWSummit",  "p": Vector2(-436.0, -242.0), "r": 10.5, "seed": 91},
+		{"name": "RockCrown_EastRidge", "p": Vector2(412.0, -112.0),  "r": 11.0, "seed": 92},
+	]:
+		var rp: Vector2 = rc["p"]
+		ModularNatureKit.build_rock_crown_landmark(
+			sightlines, Vector3(rp.x, get_terrain_height(rp.x, rp.y), rp.y), float(rc["r"]), int(rc["seed"]), str(rc["name"])
+		)
 
-		var roll := rng.randf()
-		if roll < 0.22:
-			crown_colors.append(Color(0.56, 0.50, 0.28)) # Autumn dusk pine/larch
-		elif roll < 0.62:
-			crown_colors.append(Color(0.24, 0.38, 0.28)) # Deep coastal spruce
-		else:
-			crown_colors.append(Color(0.36, 0.48, 0.32)) # Mossy highland pine
-
-		var cs := CollisionShape3D.new()
-		cs.shape = shared_trunk_col
-		cs.position = Vector3(x, y + 2.0 * sy, z)
-		trunk_body.add_child(cs)
-		placed += 1
-
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_pine_trunk_mesh(), trunk_xforms, [], "UntamedForestTrunks")
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_pine_crown_mesh(), crown_xforms, crown_colors, "UntamedForestTrees")
-
-	# B. Coastal & Foothill Bushes (1 draw call!)
+	# C. Understory Scatter: Bushes, Shaded Forest Ferns & Coastal Boulders (with distance culling!)
 	var bush_xforms: Array[Transform3D] = []
 	var bush_colors: Array[Color] = []
-	placed = 0
-	attempts = 0
-	while placed < bush_count and attempts < bush_count * 10:
+	var placed := 0
+	var attempts := 0
+	while placed < bush_count and attempts < bush_count * 8:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 30.0, WORLD_MAX_X - 30.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
-		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.20 or get_river_weight(x, z) > 0.20:
+		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.22:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < 2.2 or y > 46.0 or get_terrain_slope_y(x, z) < 0.70:
+		if y < 2.2 or y > 46.0 or get_terrain_slope_y(x, z) < 0.72:
 			continue
 		var sc := rng.randf_range(0.95, 2.0)
-		var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-		bush_xforms.append(Transform3D(rot.scaled_local(Vector3(sc, sc * 0.9, sc)), Vector3(x, y + 0.10, z)))
+		bush_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * 0.9, sc)), Vector3(x, y + 0.08, z)))
 		bush_colors.append(Color(0.28, 0.42, 0.30) if rng.randf() < 0.55 else Color(0.42, 0.52, 0.32))
 		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_bush_mesh(), bush_xforms, bush_colors, "OvergrownBushes")
+	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_bush_mesh(), bush_xforms, bush_colors, "OvergrownBushes", 0.0, 420.0)
 
-	# C. Coastal & Mountain Boulders (1 draw call + shared collider body!)
+	var fern_xforms: Array[Transform3D] = []
+	var fern_colors: Array[Color] = []
+	placed = 0
+	attempts = 0
+	while placed < fern_count and attempts < fern_count * 7:
+		attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 32.0, WORLD_MAX_X - 32.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
+		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
+			continue
+		var y := get_terrain_height(x, z)
+		if y < 2.2 or y > 38.0 or get_terrain_slope_y(x, z) < 0.76:
+			continue
+		var sc := rng.randf_range(0.85, 1.65)
+		fern_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.04, z)))
+		fern_colors.append(Color(0.32, 0.50, 0.26) if rng.randf() < 0.65 else Color(0.44, 0.54, 0.28))
+		placed += 1
+	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_fern_cluster_mesh(), fern_xforms, fern_colors, "ForestFerns", 0.0, 220.0)
+
 	var rock_xforms: Array[Transform3D] = []
 	var rock_colors: Array[Color] = []
 	var rock_body := StaticBody3D.new()
@@ -763,22 +821,22 @@ func _build_reusable_nature_layers(parent: Node3D, rng: RandomNumberGenerator) -
 	nature.add_child(rock_body)
 	placed = 0
 	attempts = 0
-	while placed < rock_count and attempts < rock_count * 10:
+	while placed < rock_count and attempts < rock_count * 8:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
-		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.20:
+		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.18:
 			continue
 		var y := get_terrain_height(x, z)
 		if y < 0.6 or get_terrain_slope_y(x, z) < 0.62:
 			continue
-		var sx := rng.randf_range(1.8, 5.8)
-		var sy := rng.randf_range(1.0, 3.2)
-		var sz := rng.randf_range(1.8, 5.4)
+		var sx := rng.randf_range(1.8, 5.6)
+		var sy := rng.randf_range(1.0, 3.1)
+		var sz := rng.randf_range(1.8, 5.2)
 		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.0, TAU), rng.randf_range(-0.2, 0.2)))
 		var pos := Vector3(x, y - sy * 0.22, z)
 		rock_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
-		rock_colors.append(Color(0.90, 0.94, 0.90) if rng.randf() < 0.4 else Color(0.68, 0.74, 0.74))
+		rock_colors.append(Color(0.88, 0.92, 0.88) if rng.randf() < 0.4 else Color(0.68, 0.74, 0.74))
 		var rcol := CollisionShape3D.new()
 		var rbox := BoxShape3D.new()
 		rbox.size = Vector3(sx * 1.3, sy, sz * 1.3)
@@ -786,55 +844,23 @@ func _build_reusable_nature_layers(parent: Node3D, rng: RandomNumberGenerator) -
 		rcol.transform = Transform3D(rot, pos)
 		rock_body.add_child(rcol)
 		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_boulder_mesh(), rock_xforms, rock_colors, "RocksAndOutcrops")
+	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_boulder_mesh(), rock_xforms, rock_colors, "RocksAndOutcrops", 0.0, 720.0)
 
-	# D. Swaying Valley & Foothill Grass MultiMesh (1 draw call!)
-	var blade_mesh := PsxTexturePalette.build_single_triangle_grass_mesh(1.0, 1.0, 0.10)
-	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.14, 2.1))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = blade_mesh
-	mm.instance_count = grass_count
-
-	placed = 0
-	attempts = 0
-	var clump_center := Vector2.ZERO
-	var clump_left := 0
-	while placed < grass_count and attempts < grass_count * 4:
-		attempts += 1
-		var x := 0.0
-		var z := 0.0
-		if clump_left > 0:
-			var ang := rng.randf_range(0.0, TAU)
-			var r := rng.randf_range(0.12, 1.15)
-			x = clump_center.x + cos(ang) * r
-			z = clump_center.y + sin(ang) * r
-			clump_left -= 1
-		else:
-			x = rng.randf_range(WORLD_MIN_X + 35.0, WORLD_MAX_X - 35.0)
-			z = rng.randf_range(WORLD_MIN_Z + 30.0, WORLD_MAX_Z - 30.0)
-			if rng.randf() < 0.78:
-				clump_center = Vector2(x, z)
-				clump_left = rng.randi_range(4, 7)
-		if get_land_weight(x, z) < 0.85 or get_road_weight(x, z) > 0.25 or get_river_weight(x, z) > 0.25:
-			continue
-		var y := get_terrain_height(x, z)
-		if y < 2.2 or y > 36.0 or get_terrain_slope_y(x, z) < 0.78:
-			continue
-		var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.22, 0.24))
-		var h_m := rng.randf_range(PsxTexturePalette.MIN_GRASS_HEIGHT, PsxTexturePalette.MAX_GRASS_HEIGHT) * 1.15
-		var w_m := rng.randf_range(0.62, 1.28)
-		mm.set_instance_transform(placed, Transform3D(rot.scaled_local(Vector3(w_m, h_m, 1.0)), Vector3(x, y - 0.03, z)))
-		mm.set_instance_color(placed, PsxTexturePalette.sample_natural_grass_tone(rng) * Color(0.86, 0.92, 0.84))
-		placed += 1
-
-	mm.visible_instance_count = placed
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "GrassField"
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	nature.add_child(mmi)
+	# D. Player-Centered Dynamic 68m Lush Grass Rug + 104m Thin Transition Ring!
+	var grass_bubble := DynamicGrassBubble.new()
+	grass_bubble.name = "DynamicGrassBubble"
+	nature.add_child(grass_bubble)
+	var init_center: Vector2 = LANDMARKS["village_d_central_hub"]
+	if player != null and not Engine.is_editor_hint():
+		init_center = Vector2(player.global_position.x, player.global_position.z)
+	grass_bubble.configure(
+		Callable(self, "_get_height_cb"),
+		Callable(self, "_get_slope_cb"),
+		Callable(self, "_is_valid_grass_spot"),
+		player,
+		init_center
+	)
+	_grass_bubble = grass_bubble
 
 
 # ---------------------------------------------------------------------------
@@ -848,7 +874,6 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	ent.name = "WakeshoreEntities"
 	parent.add_child(ent)
 
-	# Old Man (The Island Keeper) on flat ground at Village D Central Crossroads
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
@@ -861,7 +886,6 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	keeper.set("initial_facing_yaw", deg_to_rad(15.0))
 	ent.add_child(keeper)
 
-	# Patrol Hounds & Wraiths distributed cleanly across map landmarks
 	var hound_spots := [
 		{"name": "StormwakeHound_1", "p": Vector2(hub.x + 18.0, hub.y), "yaw": 2.2},
 		{"name": "VillageAHound", "p": LANDMARKS["village_a_sw"] + Vector2(12.0, -8.0), "yaw": 0.4},
