@@ -46,7 +46,7 @@ extends Node3D
 		if is_inside_tree():
 			_rebuild_world()
 
-@export var cell_size: float = 4.0
+@export var cell_size: float = 8.0
 @export var chunk_cols_x: int = 6
 @export var chunk_cols_z: int = 4
 @export var forest_grid_spacing: float = 7.4
@@ -119,6 +119,11 @@ var _lightning_bolt_plane: MeshInstance3D = null
 var _lightning_bolt_mat: StandardMaterial3D = null
 var _area_overlay: AreaTitleOverlay = null
 var _ocean_death_cooldown: int = 0
+
+# Cached coarse faceted grid matching the exact rendered PS1 terrain triangles (zero floating props!)
+var _grid_vx: int = 0
+var _grid_vz: int = 0
+var _grid_heights: PackedFloat32Array = PackedFloat32Array()
 
 # Runtime Player-Centered Collision Bubble & Moving Grass Bubble state
 var _terrain_chunk_colliders: Array[Dictionary] = [] # {col: CollisionShape3D, center: Vector2}
@@ -265,7 +270,7 @@ func _setup_player_spawn() -> void:
 	if player == null:
 		return
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
-	var spawn_y := get_terrain_height(hub.x, hub.y) + 0.35
+	var spawn_y := get_faceted_terrain_height(hub.x, hub.y) + 0.35
 	player.global_position = Vector3(hub.x, spawn_y, hub.y)
 	var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
 	if cam_yaw:
@@ -456,9 +461,11 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 		for gx in range(vx_total):
 			heights[row_off + gx] = get_terrain_height(WORLD_MIN_X + float(gx) * cell_size, wz)
 
-	var v_normals := PackedVector3Array()
+	_grid_vx = vx_total
+	_grid_vz = vz_total
+	_grid_heights = heights
+
 	var v_colors := PackedColorArray()
-	v_normals.resize(grid_n)
 	v_colors.resize(grid_n)
 	var two_cell := cell_size * 2.0
 	for gz in range(vz_total):
@@ -477,24 +484,19 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			var h_d := heights[gz_p * vx_total + gx]
 			var n := Vector3(h_l - h_r, two_cell, h_u - h_d).normalized()
 			var avg_nb := (h_l + h_r + h_u + h_d) * 0.25
-			v_normals[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# 4-layer PSX splat material restoring our clean anti-shimmer PS1 palette:
-	#   Layer 0 (Base / Sheer Cliff Walls): bedrock (clean cool-grey PSX fractured slate, ZERO black zebra noise!)
-	#   Layer 1 (Flat & Rolling Plateaus):  grass (original hand-tuned Limgrave olive-khaki PSX grass)
-	#   Layer 2 (Trails & Coastal Shores):  dirt (calm earthy peat-umber soil)
-	#   Layer 3 (Road Flagstones & Rivers): ds_mossy_flagstone (moss-cracked weathered stone slabs)
+	# 4-layer PSX splat material with chunky PS1 texel scale (0.28 -> bold readable 64x64 pixel stone & grass!)
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
 		"grass",
 		"dirt",
 		"bedrock",
-		Color(0.76, 0.82, 0.58),
-		Color(0.86, 0.78, 0.66),
-		Color(0.86, 0.90, 0.92),
+		Color(0.78, 0.84, 0.58),
+		Color(0.88, 0.80, 0.66),
+		Color(0.88, 0.92, 0.94),
 		"ds_mossy_flagstone",
 		Color(1.42, 1.44, 1.38),
-		0.44
+		0.28
 	)
 
 	var step_x := int(ceilf(float(total_cols_x) / float(chunk_cols_x)))
@@ -513,8 +515,37 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			_build_terrain_chunk(
 				terrain_root, cx, cz,
 				x_start, x_end, z_start, z_end,
-				vx_total, heights, v_normals, v_colors, terrain_mat
+				vx_total, heights, v_colors, terrain_mat
 			)
+
+
+func get_faceted_terrain_height(x: float, z: float) -> float:
+	# Exact barycentric elevation on the rendered coarse faceted PS1 triangle grid so zero props float!
+	if _grid_heights.is_empty() or _grid_vx < 2 or _grid_vz < 2:
+		return get_terrain_height(x, z)
+	var fx := clampf((x - WORLD_MIN_X) / cell_size, 0.0, float(_grid_vx - 1) - 0.0001)
+	var fz := clampf((z - WORLD_MIN_Z) / cell_size, 0.0, float(_grid_vz - 1) - 0.0001)
+	var gx := int(floor(fx))
+	var gz := int(floor(fz))
+	var u := fx - float(gx)
+	var v := fz - float(gz)
+	var r0 := gz * _grid_vx
+	var r1 := (gz + 1) * _grid_vx
+	var h00 := _grid_heights[r0 + gx]
+	var h10 := _grid_heights[r0 + gx + 1]
+	var h01 := _grid_heights[r1 + gx]
+	var h11 := _grid_heights[r1 + gx + 1]
+	# Match exact alternating quad diagonal split used in _build_terrain_chunk!
+	if ((gx + gz) & 1) == 0:
+		# Split along (0,0)-(1,1): tri A = (00,10,11) where u >= v; tri B = (00,11,01) where u < v
+		if u >= v:
+			return h00 + (h10 - h00) * u + (h11 - h10) * v
+		return h00 + (h11 - h01) * u + (h01 - h00) * v
+	else:
+		# Split along (1,0)-(0,1): tri A = (00,10,01) where u + v <= 1; tri B = (10,11,01) where u + v > 1
+		if u + v <= 1.0:
+			return h00 + (h10 - h00) * u + (h01 - h00) * v
+		return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
 
 
 func _build_terrain_chunk(
@@ -524,58 +555,78 @@ func _build_terrain_chunk(
 	z_start: int, z_end: int,
 	vx_total: int,
 	heights: PackedFloat32Array,
-	v_normals: PackedVector3Array,
 	v_colors: PackedColorArray,
 	terrain_mat: Material
 ) -> void:
+	# Authentic PS1 Low-Poly Faceted Terrain Chunk:
+	#   - Coarse 8m quads (~1,740 tris/chunk = 4x fewer polygons than 4m modern heightfield!)
+	#   - Alternating quad diagonals break grid striping into organic polygonal crystal/rock facets
+	#   - Flat per-triangle geometric normals give crisp PS1 Gouraud facet contrast on every cliff & ridge
 	var cols_x := x_end - x_start
 	var cols_z := z_end - z_start
-	var v_w := cols_x + 1
-	var v_h := cols_z + 1
-	var v_count := v_w * v_h
+	var tri_verts := cols_x * cols_z * 6
 
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
-	verts.resize(v_count)
-	norms.resize(v_count)
-	cols.resize(v_count)
+	verts.resize(tri_verts)
+	norms.resize(tri_verts)
+	cols.resize(tri_verts)
 
-	var vi := 0
-	for lz in range(v_h):
-		var gz := z_start + lz
-		var wz := WORLD_MIN_Z + float(gz) * cell_size
-		var g_row := gz * vx_total
-		for lx in range(v_w):
-			var gx := x_start + lx
-			var wx := WORLD_MIN_X + float(gx) * cell_size
-			var gi := g_row + gx
-			verts[vi] = Vector3(wx, heights[gi], wz)
-			norms[vi] = v_normals[gi]
-			cols[vi] = v_colors[gi]
-			vi += 1
-
-	var indices := PackedInt32Array()
-	indices.resize(cols_x * cols_z * 6)
-	var ii := 0
+	var o := 0
 	for lz in range(cols_z):
-		var r0 := lz * v_w
-		var r1 := (lz + 1) * v_w
+		var gz := z_start + lz
+		var wz0 := WORLD_MIN_Z + float(gz) * cell_size
+		var wz1 := wz0 + cell_size
+		var r0 := gz * vx_total
+		var r1 := (gz + 1) * vx_total
 		for lx in range(cols_x):
-			var i00 := r0 + lx
-			var i10 := r0 + lx + 1
-			var i01 := r1 + lx
-			var i11 := r1 + lx + 1
-			indices[ii] = i00; indices[ii + 1] = i10; indices[ii + 2] = i11
-			indices[ii + 3] = i00; indices[ii + 4] = i11; indices[ii + 5] = i01
-			ii += 6
+			var gx := x_start + lx
+			var wx0 := WORLD_MIN_X + float(gx) * cell_size
+			var wx1 := wx0 + cell_size
+
+			var gi00 := r0 + gx
+			var gi10 := r0 + gx + 1
+			var gi01 := r1 + gx
+			var gi11 := r1 + gx + 1
+
+			var p00 := Vector3(wx0, heights[gi00], wz0)
+			var p10 := Vector3(wx1, heights[gi10], wz0)
+			var p01 := Vector3(wx0, heights[gi01], wz1)
+			var p11 := Vector3(wx1, heights[gi11], wz1)
+
+			var c00 := v_colors[gi00]
+			var c10 := v_colors[gi10]
+			var c01 := v_colors[gi01]
+			var c11 := v_colors[gi11]
+
+			if ((gx + gz) & 1) == 0:
+				# Triangle 1: p00 -> p10 -> p11 (CW from +Y -> outward normal = (p11-p00) x (p10-p00))
+				var n1 := (p11 - p00).cross(p10 - p00).normalized()
+				verts[o] = p00; norms[o] = n1; cols[o] = c00; o += 1
+				verts[o] = p10; norms[o] = n1; cols[o] = c10; o += 1
+				verts[o] = p11; norms[o] = n1; cols[o] = c11; o += 1
+				# Triangle 2: p00 -> p11 -> p01
+				var n2 := (p01 - p00).cross(p11 - p00).normalized()
+				verts[o] = p00; norms[o] = n2; cols[o] = c00; o += 1
+				verts[o] = p11; norms[o] = n2; cols[o] = c11; o += 1
+				verts[o] = p01; norms[o] = n2; cols[o] = c01; o += 1
+			else:
+				# Alternating diagonal: (p00 -> p10 -> p01) & (p10 -> p11 -> p01)
+				var n1 := (p01 - p00).cross(p10 - p00).normalized()
+				verts[o] = p00; norms[o] = n1; cols[o] = c00; o += 1
+				verts[o] = p10; norms[o] = n1; cols[o] = c10; o += 1
+				verts[o] = p01; norms[o] = n1; cols[o] = c01; o += 1
+				var n2 := (p01 - p10).cross(p11 - p10).normalized()
+				verts[o] = p10; norms[o] = n2; cols[o] = c10; o += 1
+				verts[o] = p11; norms[o] = n2; cols[o] = c11; o += 1
+				verts[o] = p01; norms[o] = n2; cols[o] = c01; o += 1
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
-	arrays[Mesh.ARRAY_INDEX] = indices
 
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -675,8 +726,8 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3800.0, 3800.0)
-	plane.subdivide_width = 36
-	plane.subdivide_depth = 36
+	plane.subdivide_width = 18
+	plane.subdivide_depth = 18
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "SeaSurface"
 	water_mi.mesh = plane
@@ -763,7 +814,7 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 
 
 func _get_height_cb(x: float, z: float) -> float:
-	return get_terrain_height(x, z)
+	return get_faceted_terrain_height(x, z)
 
 
 func _get_slope_cb(x: float, z: float) -> float:
@@ -796,22 +847,22 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	parent.add_child(bridges)
 
 	# 1. NW Offshore Islet (Lookout A) <-> Main Island NW Headland (~80m Rope Bridge)
-	var nw_a := Vector3(-574.0, get_terrain_height(-574.0, -335.0) + 0.35, -335.0)
-	var nw_b := Vector3(-502.0, get_terrain_height(-502.0, -300.0) + 0.35, -300.0)
+	var nw_a := Vector3(-574.0, get_faceted_terrain_height(-574.0, -335.0) + 0.35, -335.0)
+	var nw_b := Vector3(-502.0, get_faceted_terrain_height(-502.0, -300.0) + 0.35, -300.0)
 	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.2, 101, "Bridge_NW_LookoutA", 0.03)
 
 	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~56m Rope Bridge, anchored dry at y~5.3m!)
-	var ne_a := Vector3(108.0, get_terrain_height(108.0, -352.0) + 0.35, -352.0)
-	var ne_b := Vector3(164.0, get_terrain_height(164.0, -359.0) + 0.35, -359.0)
+	var ne_a := Vector3(108.0, get_faceted_terrain_height(108.0, -352.0) + 0.35, -352.0)
+	var ne_b := Vector3(164.0, get_faceted_terrain_height(164.0, -359.0) + 0.35, -359.0)
 	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.4, 202, "Bridge_NE_LookoutB", 0.02)
 
 	# 3. Main Island South Cliff <-> South Offshore Islet (Lookout D) (~117m Sweeping Rope Bridge)
-	var s_a := Vector3(178.0, get_terrain_height(178.0, 236.0) + 0.35, 236.0)
-	var s_b := Vector3(176.0, get_terrain_height(176.0, 353.0) + 0.35, 353.0)
+	var s_a := Vector3(178.0, get_faceted_terrain_height(178.0, 236.0) + 0.35, 236.0)
+	var s_b := Vector3(176.0, get_faceted_terrain_height(176.0, 353.0) + 0.35, 353.0)
 	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 2.6, 303, "Bridge_South_LookoutD", 0.04)
 
 	# 4. Monumental British-Style Stone Great Bridge launching North from B toward the Mainland!
-	var mb_start := Vector3(196.0, get_terrain_height(196.0, -376.0) + 0.45, -376.0)
+	var mb_start := Vector3(196.0, get_faceted_terrain_height(196.0, -376.0) + 0.45, -376.0)
 	var mb_end := Vector3(196.0, mb_start.y, -498.0)
 	ModularStoneBridge.create_between(bridges, mb_start, mb_end, 6.6, 7, "MainlandGreatBridge_B")
 
@@ -858,7 +909,7 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 	]:
 		var gp: Vector2 = gt["p"]
 		ModularNatureKit.build_giant_hero_tree(
-			sightlines, Vector3(gp.x, get_terrain_height(gp.x, gp.y), gp.y), float(gt["sc"]), int(gt["seed"]), str(gt["name"])
+			sightlines, Vector3(gp.x, get_faceted_terrain_height(gp.x, gp.y), gp.y), float(gt["sc"]), int(gt["seed"]), str(gt["name"])
 		)
 	for rc in [
 		{"name": "RockCrown_NWSummit",  "p": Vector2(-436.0, -242.0), "r": 10.5, "seed": 91},
@@ -866,7 +917,7 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 	]:
 		var rp: Vector2 = rc["p"]
 		ModularNatureKit.build_rock_crown_landmark(
-			sightlines, Vector3(rp.x, get_terrain_height(rp.x, rp.y), rp.y), float(rc["r"]), int(rc["seed"]), str(rc["name"])
+			sightlines, Vector3(rp.x, get_faceted_terrain_height(rp.x, rp.y), rp.y), float(rc["r"]), int(rc["seed"]), str(rc["name"])
 		)
 
 	# Monumental Coastal Sea Arches framing Sea Cave Bay, Western Fjord, Southeast Bay & South Shore!
@@ -936,7 +987,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
 		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.22:
 			continue
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 2.2 or y > 46.0:
 			continue
 		var ny := get_terrain_slope_y(x, z)
@@ -992,7 +1043,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
 		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
 			continue
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 2.2 or y > 52.0 or get_terrain_slope_y(x, z) < 0.80:
 			continue
 		var sc := rng.randf_range(0.76, 1.38)
@@ -1026,7 +1077,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
 		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.16:
 			continue
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 0.6 or get_terrain_slope_y(x, z) < 0.62:
 			continue
 		var sc := rng.randf_range(1.25, 2.85)
@@ -1110,7 +1161,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 		var z := rng.randf_range(WORLD_MIN_Z + 38.0, WORLD_MAX_Z - 38.0)
 		if get_land_weight(x, z) < 0.86 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.16:
 			continue
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 3.0 or y > 44.0:
 			continue
 		var n := get_terrain_normal(x, z)
@@ -1155,7 +1206,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			var mx := x + cos(m_ang) * rng.randf_range(1.1, 2.4)
 			var mz := z + sin(m_ang) * rng.randf_range(1.1, 2.4)
 			if get_road_weight(mx, mz) <= 0.14:
-				var my := get_terrain_height(mx, mz)
+				var my := get_faceted_terrain_height(mx, mz)
 				var msc := rng.randf_range(1.05, 1.65)
 				var mxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(msc, msc, msc)), Vector3(mx, my - 0.02, mz))
 				var mr := rng.randf()
@@ -1179,7 +1230,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 		var z := rng.randf_range(WORLD_MIN_Z + 32.0, WORLD_MAX_Z - 32.0)
 		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
 			continue
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 2.6 or y > 46.0:
 			continue
 		var n := get_terrain_normal(x, z)
@@ -1210,7 +1261,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 		var cz := rng.randf_range(WORLD_MIN_Z + 36.0, WORLD_MAX_Z - 36.0)
 		if get_land_weight(cx, cz) < 0.88 or get_road_weight(cx, cz) > 0.18 or get_river_weight(cx, cz) > 0.20:
 			continue
-		var cy := get_terrain_height(cx, cz)
+		var cy := get_faceted_terrain_height(cx, cz)
 		if cy < 3.0 or cy > 39.0 or get_terrain_slope_y(cx, cz) < 0.86:
 			continue
 		if patch_noise.get_noise_2d(cx, cz) < -0.05:
@@ -1222,7 +1273,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			var fz := cz + rng.randf_range(-4.2, 4.2)
 			if get_road_weight(fx, fz) > 0.14 or get_river_weight(fx, fz) > 0.18:
 				continue
-			var fy := get_terrain_height(fx, fz)
+			var fy := get_faceted_terrain_height(fx, fz)
 			if fy < 2.6 or get_terrain_slope_y(fx, fz) < 0.84:
 				continue
 			var sc := rng.randf_range(1.05, 1.65)
@@ -1268,7 +1319,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			continue
 		var rw := get_road_weight(x, z)
 		var riv := get_river_weight(x, z)
-		var y := get_terrain_height(x, z)
+		var y := get_faceted_terrain_height(x, z)
 		if y < 1.2 or y > 48.0:
 			continue
 		var n := get_terrain_normal(x, z)
@@ -1373,7 +1424,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			gz += step_b
 			if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
 				continue
-			var y := get_terrain_height(x, z)
+			var y := get_faceted_terrain_height(x, z)
 			if y < 2.2 or y > 64.0:
 				continue
 			var n := get_terrain_normal(x, z)
@@ -1394,14 +1445,14 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			else:
 				horiz = horiz.normalized()
 			var face_yaw := atan2(horiz.x, horiz.y) + rng.randf_range(-0.55, 0.55)
-			var sx := rng.randf_range(3.6, 7.2)
-			var sy := rng.randf_range(6.8, 16.2)
-			var sz := rng.randf_range(3.2, 6.6)
-			var tilt_x := rng.randf_range(-0.16, 0.16)
-			var tilt_z := rng.randf_range(-0.16, 0.16)
+			var sx := rng.randf_range(4.4, 8.2)
+			var sy := rng.randf_range(5.4, 12.6)
+			var sz := rng.randf_range(4.0, 7.6)
+			var tilt_x := rng.randf_range(-0.14, 0.14)
+			var tilt_z := rng.randf_range(-0.14, 0.14)
 			var rot := Basis.from_euler(Vector3(tilt_x, face_yaw, tilt_z))
 			# Embed slightly back into the cliff wall and downward so jagged ribs emerge seamlessly!
-			var pos := Vector3(x - horiz.x * 1.5, y - sy * 0.28, z - horiz.y * 1.5)
+			var pos := Vector3(x - horiz.x * 1.6, y - sy * 0.28, z - horiz.y * 1.6)
 			buttress_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
 			var shade := rng.randf_range(0.72, 0.96)
 			var moss_hint := rng.randf_range(0.0, 0.05)
@@ -1413,7 +1464,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				var fx := x + tang.x
 				var fz := z + tang.y
 				if get_road_weight(fx, fz) <= 0.12:
-					var fy := get_terrain_height(fx, fz)
+					var fy := get_faceted_terrain_height(fx, fz)
 					if fy > 2.0 and get_terrain_slope_y(fx, fz) <= 0.84:
 						var fsx := sx * rng.randf_range(0.55, 0.82)
 						var fsy := sy * rng.randf_range(0.52, 0.80)
@@ -1447,7 +1498,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			gz += step_t
 			if get_road_weight(x, z) > 0.12 or get_river_weight(x, z) > 0.16:
 				continue
-			var y := get_terrain_height(x, z)
+			var y := get_faceted_terrain_height(x, z)
 			if y < 0.35 or y > 58.0:
 				continue
 			var ny := get_terrain_slope_y(x, z)
@@ -1486,7 +1537,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				var rz := z + oz
 				if k > 0 and get_road_weight(rx, rz) > 0.14:
 					continue
-				var ry := get_terrain_height(rx, rz)
+				var ry := get_faceted_terrain_height(rx, rz)
 				if ry < -0.6:
 					continue
 				var sx := rng.randf_range(2.5, 5.2) if k == 0 else rng.randf_range(1.0, 2.7)
@@ -1528,7 +1579,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# 1. OLD MAN / THE ISLAND KEEPER — Physical In-Dialogue Choreography & Non-VO PS1 Grunts!
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
-	keeper.position = Vector3(220.0, get_terrain_height(220.0, -64.0) + 0.1, -64.0)
+	keeper.position = Vector3(220.0, get_faceted_terrain_height(220.0, -64.0) + 0.1, -64.0)
 	keeper.set("npc_name", "Old Man")
 	keeper.set("is_dedicated_npc", true)
 	keeper.set("npc_role", "story")
@@ -1545,7 +1596,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# Open-world introductory patrol hound (visible vision cone + fodder stumble quirk!)
 	var h1 := WITHER_HOUND_SCENE.instantiate()
 	h1.name = "StormwakeHound_1"
-	h1.position = Vector3(hub.x + 18.0, get_terrain_height(hub.x + 18.0, hub.y) + 0.12, hub.y)
+	h1.position = Vector3(hub.x + 18.0, get_faceted_terrain_height(hub.x + 18.0, hub.y) + 0.12, hub.y)
 	h1.set("initial_facing_yaw", 2.2)
 	h1.set("max_hp", 65.0)
 	h1.set("attack_damage", 10.0)
@@ -1562,7 +1613,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		var p2: Vector2 = hs["p"]
 		var h := WITHER_HOUND_SCENE.instantiate()
 		h.name = hs["name"]
-		h.position = Vector3(p2.x, get_terrain_height(p2.x, p2.y) + 0.12, p2.y)
+		h.position = Vector3(p2.x, get_faceted_terrain_height(p2.x, p2.y) + 0.12, p2.y)
 		h.set("initial_facing_yaw", float(hs["yaw"]))
 		h.set("max_hp", 65.0)
 		h.set("attack_damage", 10.0)
@@ -1580,7 +1631,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		var p2: Vector2 = ws["p"]
 		var w := WRAITH_ENEMY_SCENE.instantiate()
 		w.name = ws["name"]
-		w.position = Vector3(p2.x, get_terrain_height(p2.x, p2.y) + 0.12, p2.y)
+		w.position = Vector3(p2.x, get_faceted_terrain_height(p2.x, p2.y) + 0.12, p2.y)
 		w.set("initial_facing_yaw", float(ws["yaw"]))
 		w.set("max_hp", 85.0)
 		w.set("attack_damage", 14.0)
@@ -1593,7 +1644,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
 	var dw := WRAITH_ENEMY_SCENE.instantiate()
 	dw.name = "DormantChurchWraith"
-	dw.position = Vector3(rt.x + 8.0, get_terrain_height(rt.x + 8.0, rt.y + 4.0) + 0.12, rt.y + 4.0)
+	dw.position = Vector3(rt.x + 8.0, get_faceted_terrain_height(rt.x + 8.0, rt.y + 4.0) + 0.12, rt.y + 4.0)
 	dw.set("initial_facing_yaw", 0.8)
 	dw.set("max_hp", 88.0)
 	dw.set("attack_damage", 15.0)
@@ -1617,7 +1668,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# A. Great Bridge Emerald Seal at MainlandGreatBridge_B (requires Shard Golem Heart!)
 	var bridge_seal: Node3D = WorldStateObjectRef.new()
 	bridge_seal.name = "MainlandBridgeSealObject"
-	bridge_seal.position = Vector3(196.0, get_terrain_height(196.0, -374.0), -374.0)
+	bridge_seal.position = Vector3(196.0, get_faceted_terrain_height(196.0, -374.0), -374.0)
 	bridge_seal.state_key = "wakeshore_mainland_bridge_seal"
 	bridge_seal.object_label = "Great Bridge Emerald Seal"
 	bridge_seal.prompt_verb = "Unseal"
@@ -1639,7 +1690,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# B. One-Way Highland Plateau Barricade Shortcut near Village D
 	var oneway_gate: Node3D = WorldStateObjectRef.new()
 	oneway_gate.name = "PlateauOneWayShortcutGate"
-	oneway_gate.position = Vector3(224.0, get_terrain_height(224.0, -26.0), -26.0)
+	oneway_gate.position = Vector3(224.0, get_faceted_terrain_height(224.0, -26.0), -26.0)
 	oneway_gate.state_key = "wakeshore_plateau_oneway_gate"
 	oneway_gate.object_label = "Weathered Timber Barricade"
 	oneway_gate.prompt_verb = "Unbar"
@@ -1661,7 +1712,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# Top plateau at (160, 23.12, -40) drops 7.31m cleanly along +Z onto lower terrace (160, 15.81, -32)!
 	var ladder: Node3D = LADDER_SCENE.instantiate()
 	ladder.name = "PlateauCliffShortcutLadder"
-	ladder.position = Vector3(160.0, get_terrain_height(160.0, -40.0), -40.0)
+	ladder.position = Vector3(160.0, get_faceted_terrain_height(160.0, -40.0), -40.0)
 	ladder.set("state_key", "wakeshore_plateau_cliff_ladder")
 	ladder.set("ladder_label", "Plateau Cliff Shortcut Ladder")
 	ladder.set("segment_count", 7)
@@ -1681,7 +1732,7 @@ func _spawn_universal_pickup(
 ) -> Node3D:
 	var pk: Node3D = UNIV_PICKUP_SCENE.instantiate()
 	pk.name = node_name
-	pk.position = Vector3(pos_xz.x, get_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	pk.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
 	pk.set("item_preset", preset)
 	pk.set("state_key", state_key)
 	pk.set("grounded_rest", grounded)
@@ -1703,7 +1754,7 @@ func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: No
 		var rt: Vector2 = LANDMARKS["ruined_temple_south"]
 		var amb := WRAITH_ENEMY_SCENE.instantiate()
 		amb.name = "ChurchAmbushWraith_2"
-		amb.position = Vector3(rt.x - 6.0, get_terrain_height(rt.x - 6.0, rt.y + 5.0) + 0.12, rt.y + 5.0)
+		amb.position = Vector3(rt.x - 6.0, get_faceted_terrain_height(rt.x - 6.0, rt.y + 5.0) + 0.12, rt.y + 5.0)
 		amb.set("max_hp", 88.0)
 		amb.set("attack_damage", 15.0)
 		amb.set("use_territory_aggro", true)

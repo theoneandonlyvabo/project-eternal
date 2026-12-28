@@ -36,8 +36,8 @@ sky_material = SubResource("ShaderMaterial_ominous_sky")
 background_mode = 2
 sky = SubResource("Sky_wakeshore")
 ambient_light_source = 2
-ambient_light_color = Color(0.28, 0.32, 0.24, 1)
-ambient_light_energy = 0.68
+ambient_light_color = Color(0.32, 0.36, 0.28, 1)
+ambient_light_energy = 0.78
 tonemap_mode = 0
 glow_enabled = false
 fog_enabled = false
@@ -66,8 +66,8 @@ shadow_enabled = false
 
 [node name="GroundBounceLight" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -20, 0)
-light_color = Color(0.32, 0.36, 0.30, 1)
-light_energy = 0.26
+light_color = Color(0.36, 0.40, 0.34, 1)
+light_energy = 0.34
 shadow_enabled = false
 
 [node name="Player" parent="." instance=ExtResource("2_player")]

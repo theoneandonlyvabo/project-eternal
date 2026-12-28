@@ -56,70 +56,60 @@ void vertex() {
 void fragment() {
 	vec2 wuv = v_world_pos.xz * uv_scale;
 
-	// Clean dominant-axis cliff-wall projection for Layer 0 rock (ZERO vertical stretch & ZERO 50/50 ghosting!):
-	// Any cliff steeper than ~28 deg (wn.y < 0.88) uses crisp single-axis vertical wall UVs (ZY or XY).
+	// Dominant-axis cliff projection for Layer 0 rock (crisp chunky PS1 pixel blocks, zero vertical stretch!)
 	vec3 wn = abs(normalize(v_world_normal));
 	vec2 side_uv = (wn.x >= wn.z) ? v_world_pos.zy : v_world_pos.xy;
-	vec3 stone_side = texture(tex_stone, side_uv * (uv_scale * 0.65)).rgb;
-	vec3 stone_top  = texture(tex_stone, wuv * 0.72).rgb;
-	float cliff_side_w = 1.0 - smoothstep(0.78, 0.90, wn.y);
+	vec3 stone_side = texture(tex_stone, side_uv * (uv_scale * 0.80)).rgb;
+	vec3 stone_top  = texture(tex_stone, wuv * 0.86).rgb;
+	float cliff_side_w = step(0.18, 1.0 - wn.y);
 	vec3 stone_col = mix(stone_top, stone_side, cliff_side_w) * stone_tint;
 
 	vec3 grass_col = texture(tex_grass, wuv * 1.00).rgb * grass_tint;
 	vec3 dirt_col  = texture(tex_dirt,  wuv * 1.05).rgb * dirt_tint;
-	vec3 pave_col  = texture(tex_pavement, wuv * 1.15).rgb * pavement_tint;
+	vec3 pave_col  = texture(tex_pavement, wuv * 1.12).rgb * pavement_tint;
 
-	// Texture-derived micro-height (luminance) so raised stones/grass tufts break seams naturally
+	// Texture-derived micro-height (luminance) for chunky retro PS1 edge breakup
 	float stone_h = dot(stone_col, vec3(0.3, 0.5, 0.2));
 	float grass_h = dot(grass_col, vec3(0.3, 0.5, 0.2));
 	float dirt_h  = dot(dirt_col,  vec3(0.3, 0.5, 0.2));
 	float pave_h  = dot(pave_col,  vec3(0.3, 0.5, 0.2));
 
-	// Untamed 3-scale organic breakup (macro wild patches + medium turf clumps + PSX stepped micro border!)
-	// Makes abandoned footpaths, meadow edges & cliff lips look neglected and overgrown — never ruler-neat!
-	vec2 px_pos = floor(v_world_pos.xz * 6.0) / 6.0;
-	float n_macro = vnoise(px_pos * 0.052 + vec2(3.1, 8.7));
-	float n_med   = vnoise(px_pos * 0.19  + vec2(11.4, 2.9));
-	float n_fine  = vnoise(px_pos * 0.78  + vec2(7.3, 4.1));
-	float n_patch = vnoise(px_pos * 0.088 + vec2(23.7, 14.2));
-	float organic = (n_macro * 0.44 + n_med * 0.36 + n_fine * 0.20) * 0.70 - 0.35;
+	// Coarse PS1 texel-stepped organic breakup (crisp retro pixel blocks instead of smooth modern blur!)
+	vec2 px_pos = floor(v_world_pos.xz * 2.2) / 2.2;
+	float n_macro = vnoise(px_pos * 0.055 + vec2(3.1, 8.7));
+	float n_fine  = vnoise(px_pos * 0.42  + vec2(7.3, 4.1));
+	float n_patch = vnoise(px_pos * 0.092 + vec2(23.7, 14.2));
+	float organic = (n_macro * 0.55 + n_fine * 0.45) * 0.54 - 0.27;
 
 	// Per-vertex interpolated layer weights:
 	//   G = Grass | R = Dirt/Sand/Clay | A = Cobble Pavement | B = Baked AO/Wetness
 	float w_grass = clamp(v_layers.g, 0.0, 1.0);
 	float w_dirt  = clamp(v_layers.r, 0.0, 1.0);
 	float w_pave  = clamp(v_layers.a, 0.0, 1.0);
-	// Lower floor (0.24) enables Legend 64 vertex-paint shadow/fog darkening inside Sea Cave cove & cliff recesses!
 	float ao      = clamp(v_layers.b, 0.24, 1.08);
 
-	// 1. Start from Layer 0: Base Stone / Bedrock
+	// 1. Base Layer 0: Chunky Fractured Bedrock / Cliff Rock
 	vec3 col = stone_col;
 
-	// 2. Stack Layer 1: Wild Overgrown Grass over Base Stone
-	// Ragged mossy turf fingers spill unevenly over cliff rims, while occasional bare rock pokes through wild flats!
-	float rock_poke = smoothstep(0.70, 0.86, n_patch) * 0.34 * smoothstep(0.78, 0.94, wn.y);
-	float m_grass = smoothstep(0.18, 0.74, w_grass + organic - rock_poke + (grass_h - stone_h) * 0.26);
-	float grass_rim = m_grass * (1.0 - m_grass) * 4.0;
+	// 2. Layer 1: Crisp Stepped PS1 Grass over Stone (tighter threshold -> bold low-poly plateau edge!)
+	float rock_poke = smoothstep(0.72, 0.84, n_patch) * 0.30 * smoothstep(0.78, 0.92, wn.y);
+	float m_grass = smoothstep(0.32, 0.56, w_grass + organic - rock_poke + (grass_h - stone_h) * 0.28);
 	col = mix(col, grass_col, m_grass);
-	col *= (1.0 - grass_rim * 0.14);
 
-	// 3. Stack Layer 2: Neglected Earth / Overgrown Footpaths / Wild Meadow Soil Patches
-	// Grass reclaims irregular chunks of abandoned trails (macro/med breakup), while natural worn earth pokes through meadows!
-	float trail_overgrowth = smoothstep(0.52, 0.82, n_macro * 0.6 + n_med * 0.4) * 0.36 * w_grass;
-	float wild_meadow_soil = smoothstep(0.68, 0.86, n_macro * 0.55 + (1.0 - n_patch) * 0.45) * 0.42 * smoothstep(0.84, 0.94, wn.y) * w_grass;
+	// 3. Layer 2: Stepped Dirt Footpaths & Eroded Soil Patches
+	float trail_overgrowth = smoothstep(0.56, 0.80, n_macro * 0.65 + n_fine * 0.35) * 0.30 * w_grass;
+	float wild_meadow_soil = smoothstep(0.70, 0.84, n_macro * 0.55 + (1.0 - n_patch) * 0.45) * 0.36 * smoothstep(0.84, 0.94, wn.y) * w_grass;
 	float eff_dirt = max(w_dirt - trail_overgrowth, wild_meadow_soil);
-	float m_dirt = smoothstep(0.22, 0.74, eff_dirt - organic * 0.78 + (dirt_h - 0.42) * 0.24);
-	float dirt_rim = m_dirt * (1.0 - m_dirt) * 4.0;
+	float m_dirt = smoothstep(0.34, 0.58, eff_dirt - organic * 0.70 + (dirt_h - 0.42) * 0.24);
 	col = mix(col, dirt_col, m_dirt);
-	col *= (1.0 - dirt_rim * 0.11);
 
-	// 4. Stack Layer 3: Sparse Broken Flagstones poking irregularly through abandoned road mud & riverbeds
-	float m_pave = smoothstep(0.32, 0.76, w_pave + (pave_h - 0.36) * 0.40 + organic * 0.65);
+	// 4. Layer 3: Weathered Flagstones & Riverbed Cobbles
+	float m_pave = smoothstep(0.38, 0.62, w_pave + (pave_h - 0.36) * 0.38 + organic * 0.55);
 	col = mix(col, pave_col, m_pave);
 
-	// True organic macro weathering (replaces periodic sine waves so wide plateaus feel naturally wind-swept!)
-	float macro_w = vnoise(v_world_pos.xz * 0.024 + vec2(5.2, 1.9)) * 0.65 + n_macro * 0.35;
-	float macro = 0.84 + 0.24 * macro_w;
+	// Quantized PS1 facet-preserving ambient shade (lets flat triangle Gouraud shading do the heavy lifting!)
+	float macro_step = floor(n_macro * 4.0) / 4.0;
+	float macro = 0.90 + 0.14 * macro_step;
 	vec3 shadow_tint = mix(vec3(0.84, 0.90, 0.96), vec3(1.0), clamp((ao - 0.45) / 0.55, 0.0, 1.0));
 	ALBEDO = col * macro * ao * shadow_tint;
 	ROUGHNESS = 1.0;

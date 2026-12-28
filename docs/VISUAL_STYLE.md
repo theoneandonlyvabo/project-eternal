@@ -65,7 +65,7 @@ All **10** seamless **`64×64`** `Nearest` world textures + **`32×32`** 1-trian
 - **Small props** (bench, lamp post, crates, weapons): `12–120` tris.
 - **Environment pieces** (trees, rocks, ruins, modular walls): `20–250` tris.
 - **Characters & enemies** ([[Eterna]], NPCs like [[Claude]], mobs): `300–900` tris.
-- **Terrain**: Chunky low-poly grid (`2.0m–4.0m` cell size) with gentle rolling slopes.
+- **Terrain**: Chunky flat-faceted PS1 low-poly grid (`8.0m` cell size on macro open-world islands like [[Wakeshore]] → `~41.7k` tris across `1.44km`, alternating quad diagonals + per-triangle geometric normals + stepped `uv_scale = 0.28` Nearest splat transitions; `2.0m–4.0m` for small compact test/dungeon arenas).
 - **Foliage / Grass**: **1-triangle** blades with clean UVs (`(0,1)→(1,1)→(0.5,0)`) rendered via dense single-draw-call `MultiMesh` (~`30,000` varied-size blades per plains zone), relying on future pixel-art alpha texture for detail.
 
 ## Authentic PS1 Texture & Render Spec

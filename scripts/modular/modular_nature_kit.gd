@@ -376,21 +376,18 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 
 
 static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
-	# Jagged angular vertical cliff-face rock buttress / protruding slate rib for dressing bare/straight cliffs.
-	# Normalized ~1.0 unit radius/height with a deep -0.35 base skirt so rotated/tilted placements never float.
+	# Chunky 4-sided flat-faceted PS1 cliff-face rock slab buttress (bold angular planes, ~60 tris total!).
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.30)
+		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.23)
+		sm.uv1_world_triplanar = true
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Primary towering jagged rock rib (sunk base -> broad shoulder -> craggy slanted crown)
-	_append_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.35, 0.98, 0.56, 0.24, 6, 41)
-	# Secondary stepped flanking spur (breaks straight wall silhouettes asymmetrically!)
-	_append_jagged_column(st, Vector3(0.58, -0.35, 0.22), 0.92, 0.68, 0.44, 0.18, 5, 83)
-	# Low jutting talus knee at base of buttress
-	_append_jagged_column(st, Vector3(-0.52, -0.32, 0.38), 0.56, 0.58, 0.36, 0.16, 5, 127)
+	# Broad blocky 4-sided PS1 crag rib + stepped low spur (never high-poly needle cones!)
+	_append_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.25, 1.15, 0.86, 0.44, 4, 41)
+	_append_jagged_column(st, Vector3(0.62, -0.35, 0.24), 0.82, 0.78, 0.56, 0.30, 4, 83)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
@@ -426,73 +423,61 @@ static func build_coastal_sea_arch(
 	var pier_r_bot := clampf(span_width * 0.22, 6.5, 13.5)
 	var pier_r_top := pier_r_bot * 0.56
 
-	# 1. Twin massive asymmetric jagged sea-stack piers (left pier taller like coastal stack ref!)
+	# 1. Twin chunky 5-sided angular PS1 sea-stack piers (bold faceted silhouette!)
 	var left_h := arch_height * rng.randf_range(1.06, 1.24)
 	var right_h := arch_height * rng.randf_range(0.92, 1.12)
-	_append_jagged_column(st_rock, Vector3(-half_span, base_y, 0.0), left_h - base_y, pier_r_bot, pier_r_bot * 0.72, pier_r_top * 0.74, 7, seed_val + 11)
-	_append_jagged_column(st_rock, Vector3(half_span, base_y, 0.0), right_h - base_y, pier_r_bot * 0.94, pier_r_bot * 0.68, pier_r_top * 0.78, 7, seed_val + 23)
+	_append_jagged_column(st_rock, Vector3(-half_span, base_y, 0.0), left_h - base_y, pier_r_bot, pier_r_bot * 0.74, pier_r_top * 0.78, 5, seed_val + 11)
+	_append_jagged_column(st_rock, Vector3(half_span, base_y, 0.0), right_h - base_y, pier_r_bot * 0.94, pier_r_bot * 0.70, pier_r_top * 0.80, 5, seed_val + 23)
 
-	# Flanking buttress spurs & fallen coastal rocks around each pier foot
+	# Flanking blocky spurs & waterline boulders
 	for side: float in [-1.0, 1.0]:
 		var sx: float = side * half_span
-		for k in range(3):
+		for k in range(2):
 			var ang := rng.randf_range(0.0, TAU)
 			var dist := pier_r_bot * rng.randf_range(0.55, 1.05)
 			var spur_h := rng.randf_range(arch_height * 0.34, arch_height * 0.68)
-			var spur_r := pier_r_bot * rng.randf_range(0.32, 0.54)
+			var spur_r := pier_r_bot * rng.randf_range(0.34, 0.54)
 			_append_jagged_column(
 				st_rock,
 				Vector3(sx + cos(ang) * dist, base_y + 2.0, sin(ang) * dist),
 				spur_h - base_y,
 				spur_r,
-				spur_r * 0.65,
-				spur_r * 0.28,
-				5,
+				spur_r * 0.68,
+				spur_r * 0.34,
+				4,
 				seed_val + int(side * 37.0) + k * 19
 			)
-		# Waterline tumbled scree boulders around pier feet
-		for b_i in range(4):
+		for b_i in range(2):
 			var bang := rng.randf_range(0.0, TAU)
-			var bdist := pier_r_bot * rng.randf_range(0.95, 1.55)
-			var bsc := Vector3(rng.randf_range(2.6, 5.4), rng.randf_range(1.6, 3.6), rng.randf_range(2.4, 5.0))
+			var bdist := pier_r_bot * rng.randf_range(0.95, 1.50)
+			var bsc := Vector3(rng.randf_range(2.8, 5.6), rng.randf_range(1.8, 3.6), rng.randf_range(2.6, 5.2))
 			_append_craggy_rock_prism(
 				st_rock,
 				Vector3(sx + cos(bang) * bdist, rng.randf_range(-1.2, 1.8), sin(bang) * bdist),
 				bsc,
-				5,
+				4,
 				seed_val + b_i * 43 + int(side * 13.0)
 			)
 
-	# 2. Irregular jagged multi-segment arched lintel bridging both piers
-	var segs := 8
+	# 2. Chunky 5-segment angular PS1 stone arch lintel bridging both piers
+	var segs := 5
 	var arch_pts: Array[Vector3] = []
 	var arch_radii: Array[float] = []
 	for i in range(segs + 1):
-		var t := float(i) / float(segs) # 0 = left pier -> 1 = right pier
+		var t := float(i) / float(segs)
 		var x := lerpf(-half_span * 0.92, half_span * 0.92, t)
 		var curve := sin(t * PI)
 		var y := arch_height * (0.58 + 0.38 * pow(curve, 0.78)) + rng.randf_range(-1.1, 1.1) * curve
-		var z := sin(t * PI * 2.0) * 1.6 + rng.randf_range(-0.9, 0.9) * curve
+		var z := sin(t * PI * 2.0) * 1.4 + rng.randf_range(-0.8, 0.8) * curve
 		arch_pts.append(Vector3(x, y, z))
-		# Thicker haunches at piers, craggy sculpted keystone at crown
-		arch_radii.append(lerpf(pier_r_top * 0.95, pier_r_top * 0.56, curve) * rng.randf_range(0.90, 1.12))
+		arch_radii.append(lerpf(pier_r_top * 0.95, pier_r_top * 0.58, curve) * rng.randf_range(0.90, 1.12))
 	for i in range(segs):
-		_append_limb(st_rock, arch_pts[i], arch_pts[i + 1], arch_radii[i], arch_radii[i + 1], 6)
-		# Craggy overhang rock fins along arch ridge
-		if i >= 1 and i <= segs - 2:
-			var mid := arch_pts[i].lerp(arch_pts[i + 1], 0.5)
-			_append_craggy_rock_prism(
-				st_rock,
-				mid + Vector3(0.0, arch_radii[i] * 0.55, rng.randf_range(-1.0, 1.0)),
-				Vector3(arch_radii[i] * 0.95, arch_radii[i] * 0.62, arch_radii[i] * 0.85),
-				5,
-				seed_val + i * 29
-			)
+		_append_limb(st_rock, arch_pts[i], arch_pts[i + 1], arch_radii[i], arch_radii[i + 1], 5)
 
-	# 3. Mossy coastal turf caps crowning the twin sea-stack tops and arch shoulders!
-	_append_faceted_dome(st_moss, Vector3(-half_span, left_h - 0.6, 0.0), Vector3(pier_r_top * 0.92, 2.2, pier_r_top * 0.88), 6)
-	_append_faceted_dome(st_moss, Vector3(half_span, right_h - 0.6, 0.0), Vector3(pier_r_top * 0.88, 2.0, pier_r_top * 0.84), 6)
-	_append_faceted_dome(st_moss, arch_pts[segs / 2] + Vector3(0.0, arch_radii[segs / 2] * 0.72, 0.0), Vector3(pier_r_top * 0.95, 1.6, pier_r_top * 0.78), 6)
+	# 3. Mossy coastal turf caps crowning the twin sea-stack tops and arch keystone
+	_append_faceted_dome(st_moss, Vector3(-half_span, left_h - 0.6, 0.0), Vector3(pier_r_top * 0.92, 2.2, pier_r_top * 0.88), 5)
+	_append_faceted_dome(st_moss, Vector3(half_span, right_h - 0.6, 0.0), Vector3(pier_r_top * 0.88, 2.0, pier_r_top * 0.84), 5)
+	_append_faceted_dome(st_moss, arch_pts[segs / 2] + Vector3(0.0, arch_radii[segs / 2] * 0.72, 0.0), Vector3(pier_r_top * 0.95, 1.6, pier_r_top * 0.78), 5)
 
 	st_rock.generate_normals()
 	var rock_mesh := st_rock.commit()
@@ -532,7 +517,9 @@ static func build_coastal_sea_arch(
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_material(Color(0.80, 0.84, 0.86), "bedrock", 0.28)
+		var sm := PsxTexturePalette.make_psx_material(Color(0.80, 0.84, 0.86), "bedrock", 0.22)
+		sm.uv1_world_triplanar = true
+		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_cone_frustum(st, -0.3, 1.0, 0.95, 0.14, 6)
@@ -594,12 +581,12 @@ static func build_shallow_rivers_node(
 		var poly: Array = poly_var
 		if poly.size() < 2:
 			continue
-		var smooth_poly := _catmull_rom_2d(poly, 3)
+		var smooth_poly := _catmull_rom_2d(poly, 1)
 		var pts: Array[Vector2] = []
 		for i in range(smooth_poly.size() - 1):
 			var a: Vector2 = smooth_poly[i]
 			var b: Vector2 = smooth_poly[i + 1]
-			var steps := maxi(1, int(ceilf(a.distance_to(b) / 4.5)))
+			var steps := maxi(1, int(ceilf(a.distance_to(b) / 9.0)))
 			for s in range(steps):
 				pts.append(a.lerp(b, float(s) / float(steps)))
 		pts.append(smooth_poly[smooth_poly.size() - 1])

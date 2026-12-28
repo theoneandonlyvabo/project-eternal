@@ -45,9 +45,17 @@ func _run() -> void:
 	var bounce := world.get_node_or_null("GroundBounceLight") as DirectionalLight3D
 	_assert_true(bounce != null and not bounce.shadow_enabled and (-bounce.global_transform.basis.z).y > 0.85, "Upward PSX GroundBounceLight must illuminate tree undersides & shadows cleanly")
 
-	# 2. 24 Chunked Terrain + Player-Centered Terrain Collision Bubble (distant chunks disabled!)
+	# 2. 24 Chunked Faceted PS1 Terrain (8m coarse grid -> <=50k total tris!) + Player-Centered Terrain Collision Bubble
 	var chunks_root := world.find_child("TerrainChunks", true, false)
 	_assert_true(chunks_root != null and chunks_root.get_child_count() == 24, "Expected 24 (6x4) chunked terrain nodes")
+	_assert_true(float(world.get("cell_size")) >= 8.0, "PS1 landscape must use coarse >=8.0m faceted terrain cells (got %.1f)" % float(world.get("cell_size")))
+	var terrain_tris := 0
+	if chunks_root != null:
+		for ch in chunks_root.get_children():
+			var tm := ch.get_node_or_null("TerrainMesh") as MeshInstance3D
+			if tm != null and tm.mesh is ArrayMesh:
+				terrain_tris += PsxNatureLibrary.count_mesh_triangles(tm.mesh as ArrayMesh)
+	_assert_true(terrain_tris > 10000 and terrain_tris <= 50000, "PS1 faceted island terrain must stay strictly low-poly <=50k tris (got %d)" % terrain_tris)
 	var active_cols: int = int(world.call("get_active_terrain_collider_count"))
 	_assert_true(active_cols >= 2 and active_cols < 24, "Terrain collision bubble must keep nearby chunks active & disable distant chunks (active=%d/24)" % active_cols)
 
