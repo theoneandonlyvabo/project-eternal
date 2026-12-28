@@ -115,6 +115,8 @@ var _flash_elapsed: float = -1.0
 var _flash_duration: float = 0.58
 var _base_sun_energy: float = 0.92
 var _base_sun_color: Color = Color(0.84, 0.88, 0.78, 1.0)
+var _lightning_bolt_plane: MeshInstance3D = null
+var _lightning_bolt_mat: StandardMaterial3D = null
 var _area_overlay: AreaTitleOverlay = null
 var _ocean_death_cooldown: int = 0
 
@@ -359,7 +361,14 @@ func _update_distant_storm_lightning(delta: float) -> void:
 			_next_flash_timer = _storm_rng.randf_range(4.5, 10.5)
 			var az := _storm_rng.randf_range(-2.6, 1.8)
 			var el := _storm_rng.randf_range(0.22, 0.48)
-			sky_mat.set_shader_parameter("lightning_dir", Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)).normalized())
+			var ldir := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)).normalized()
+			sky_mat.set_shader_parameter("lightning_dir", ldir)
+			# Snap camera-facing PSX horizon lightning bolt plane to the active strike direction (Legend 64 trick!)
+			if _lightning_bolt_plane != null and is_instance_valid(_lightning_bolt_plane):
+				var dist_r := _storm_rng.randf_range(680.0, 840.0)
+				_lightning_bolt_plane.position = Vector3(sin(az) * dist_r, 152.0, -cos(az) * dist_r)
+				var flip_x := -1.0 if _storm_rng.randf() < 0.5 else 1.0
+				_lightning_bolt_plane.scale = Vector3(flip_x * _storm_rng.randf_range(0.85, 1.35), _storm_rng.randf_range(0.90, 1.25), 1.0)
 		return
 	_flash_elapsed += delta
 	var t := _flash_elapsed / _flash_duration
@@ -369,6 +378,11 @@ func _update_distant_storm_lightning(delta: float) -> void:
 	else:
 		strength = clampf(exp(-pow((t - 0.14) / 0.09, 2.0)) + exp(-pow((t - 0.46) / 0.14, 2.0)) * 0.78, 0.0, 1.25)
 	sky_mat.set_shader_parameter("lightning_strength", strength)
+	if _lightning_bolt_plane != null and is_instance_valid(_lightning_bolt_plane) and _lightning_bolt_mat != null:
+		var bolt_vis := strength > 0.16
+		_lightning_bolt_plane.visible = bolt_vis
+		if bolt_vis:
+			_lightning_bolt_mat.albedo_color = Color(0.55, 1.0, 0.72, clampf(strength * 0.92, 0.0, 1.0))
 	if _sun_light:
 		_sun_light.light_energy = _base_sun_energy + strength * 0.42
 		_sun_light.light_color = _base_sun_color.lerp(Color(0.36, 1.0, 0.60, 1.0), clampf(strength * 0.50, 0.0, 0.58))
@@ -384,6 +398,8 @@ func _rebuild_world() -> void:
 	_last_terrain_bubble_pos = Vector2(999999.0, 999999.0)
 	_grass_bubble = null
 	_forest_lod = null
+	_lightning_bolt_plane = null
+	_lightning_bolt_mat = null
 	_keeper_npc = null
 	_dormant_church_wraith = null
 	_church_ambush_parent = null
@@ -626,7 +642,19 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var ao := clampf(1.0 - concavity * 0.18, 0.54, 1.04)
 	ao *= lerpf(1.0, 0.62, 1.0 - smoothstep(-0.8, 2.1, pos.y))
 	ao *= lerpf(1.0, 0.66, smoothstep(0.10, 0.78, river_w))
-	return Color(dirt_w, grass_w, ao, pave_w)
+
+	# Legend 64 Vertex-Paint Fog / Shadow Darkening inside Sea Cave Cliff Cove & deep Fjord canyon walls:
+	# Fakes oppressive cave-throat shadow without dynamic lights or extra fog volumes!
+	var d_cove := Vector2(pos.x - 38.0, pos.z + 182.0).length()
+	if d_cove < 62.0:
+		var cove_in := (1.0 - smoothstep(14.0, 62.0, d_cove)) * (1.0 - smoothstep(10.0, 28.0, pos.y))
+		var steep_boost := lerpf(0.75, 1.0, 1.0 - smoothstep(0.45, 0.90, normal.y))
+		ao *= lerpf(1.0, 0.32, clampf(cove_in * steep_boost, 0.0, 1.0))
+	if pos.x >= -245.0 and pos.x <= -85.0 and pos.z >= -86.0 and pos.z <= -14.0 and pos.y < 14.0:
+		var fjord_wall := (1.0 - smoothstep(0.50, 0.86, normal.y)) * (1.0 - smoothstep(2.0, 14.0, pos.y))
+		ao *= lerpf(1.0, 0.52, clampf(fjord_wall, 0.0, 1.0))
+
+	return Color(dirt_w, grass_w, clampf(ao, 0.24, 1.06), pave_w)
 
 
 # ---------------------------------------------------------------------------
@@ -690,6 +718,30 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 	]:
 		spire_xforms.append(Transform3D(Basis.from_euler(sp["r"]).scaled_local(sp["s"]), sp["p"]))
 	ModularNatureKit.create_multimesh_layer(root, spire_mesh, spire_xforms, [], "OuterStormSeaSpires")
+
+	# Camera-facing PSX jagged lightning bolt plane jumping around outer storm horizon (zero dynamic lights!)
+	var bolt_mat := StandardMaterial3D.new()
+	bolt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bolt_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bolt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bolt_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bolt_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	bolt_mat.billboard_keep_scale = true
+	bolt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bolt_mat.albedo_texture = ModularNatureKit.build_psx_lightning_bolt_texture()
+	bolt_mat.albedo_color = Color(0.55, 1.0, 0.72, 0.92)
+	var bolt_q := QuadMesh.new()
+	bolt_q.size = Vector2(118.0, 295.0)
+	var bolt_mi := MeshInstance3D.new()
+	bolt_mi.name = "StormLightningBolt"
+	bolt_mi.mesh = bolt_q
+	bolt_mi.material_override = bolt_mat
+	bolt_mi.position = Vector3(-480.0, 152.0, -520.0)
+	bolt_mi.visible = false
+	bolt_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bolt_mi)
+	_lightning_bolt_plane = bolt_mi
+	_lightning_bolt_mat = bolt_mat
 
 	if show_fog_and_mist:
 		for mp in [

@@ -77,6 +77,8 @@ func _run() -> void:
 	_assert_true(talus != null and talus.multimesh != null and talus.multimesh.instance_count >= 300, "CliffBaseTalus must cluster fallen scree boulders at cliff feet & shores (got %d)" % (talus.multimesh.instance_count if talus and talus.multimesh else 0))
 	for arch_name: String in ["CoastalSeaArch_SeaCaveGate", "CoastalSeaArch_WesternFjord", "CoastalSeaArch_SoutheastBay", "CoastalSeaArch_SouthCove"]:
 		_assert_true(world.find_child(arch_name, true, false) != null, "Coastal sea arch '%s' must exist" % arch_name)
+	var bolt := world.find_child("StormLightningBolt", true, false) as MeshInstance3D
+	_assert_true(bolt != null and bolt.mesh != null, "Horizon PSX StormLightningBolt billboard plane must exist")
 
 	# 5. Pure Landscape Mode Zero Buildings/NPCs/Enemies + All 4 Reusable Bridges Present!
 	_assert_true(get_nodes_in_group("npcs").is_empty(), "Pure landscape mode must have 0 NPCs")

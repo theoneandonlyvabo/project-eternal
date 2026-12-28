@@ -89,7 +89,8 @@ void fragment() {
 	float w_grass = clamp(v_layers.g, 0.0, 1.0);
 	float w_dirt  = clamp(v_layers.r, 0.0, 1.0);
 	float w_pave  = clamp(v_layers.a, 0.0, 1.0);
-	float ao      = clamp(v_layers.b, 0.42, 1.08);
+	// Lower floor (0.24) enables Legend 64 vertex-paint shadow/fog darkening inside Sea Cave cove & cliff recesses!
+	float ao      = clamp(v_layers.b, 0.24, 1.08);
 
 	// 1. Start from Layer 0: Base Stone / Bedrock
 	vec3 col = stone_col;

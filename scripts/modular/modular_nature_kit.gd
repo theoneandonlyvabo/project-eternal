@@ -74,11 +74,11 @@ static func build_oak_crown_mesh(foliage_mat: Material = null, use_instance_colo
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Asymmetric layered leafy foliage lobes
-	_append_faceted_dome(st, Vector3(0.0, 5.9, 0.0), Vector3(2.45, 1.85, 2.35), 6)
-	_append_faceted_dome(st, Vector3(1.65, 5.0, 0.65), Vector3(1.85, 1.40, 1.75), 5)
-	_append_faceted_dome(st, Vector3(-1.55, 5.1, 0.80), Vector3(1.75, 1.45, 1.80), 5)
-	_append_faceted_dome(st, Vector3(0.15, 5.2, -1.55), Vector3(1.80, 1.38, 1.70), 5)
+	# Deku-Tree / Legend 64 angular star-shaped foliage clusters (crisp jagged silhouettes instead of round spheres!)
+	_append_star_canopy_cluster(st, Vector3(0.0, 5.9, 0.0), Vector3(2.65, 1.95, 2.55), 6, 31)
+	_append_star_canopy_cluster(st, Vector3(1.65, 5.0, 0.65), Vector3(2.00, 1.48, 1.90), 5, 47)
+	_append_star_canopy_cluster(st, Vector3(-1.55, 5.1, 0.80), Vector3(1.92, 1.52, 1.95), 5, 63)
+	_append_star_canopy_cluster(st, Vector3(0.15, 5.2, -1.55), Vector3(1.96, 1.44, 1.86), 5, 79)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
@@ -112,9 +112,10 @@ static func build_birch_crown_mesh(foliage_mat: Material = null, use_instance_co
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_faceted_dome(st, Vector3(0.20, 6.2, -0.10), Vector3(1.55, 1.65, 1.50), 5)
-	_append_faceted_dome(st, Vector3(-0.75, 5.0, 0.45), Vector3(1.25, 1.15, 1.20), 5)
-	_append_faceted_dome(st, Vector3(0.85, 5.4, -0.40), Vector3(1.20, 1.10, 1.25), 5)
+	# Airy star-shaped forest-edge foliage clusters
+	_append_star_canopy_cluster(st, Vector3(0.20, 6.2, -0.10), Vector3(1.75, 1.72, 1.68), 5, 97)
+	_append_star_canopy_cluster(st, Vector3(-0.75, 5.0, 0.45), Vector3(1.40, 1.22, 1.35), 5, 113)
+	_append_star_canopy_cluster(st, Vector3(0.85, 5.4, -0.40), Vector3(1.36, 1.18, 1.40), 5, 131)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
@@ -237,9 +238,9 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 		_append_limb(st_bark, Vector3(0.0, 1.6, 0.0), dir * 2.6 + Vector3(0.0, -1.1, 0.0), 0.36, 0.14, 5)
 		var limb_tip := dir * rng.randf_range(3.2, 4.4) + Vector3(0.0, rng.randf_range(6.6, 8.2), 0.0)
 		_append_limb(st_bark, Vector3(0.0, 4.6, 0.0), limb_tip, 0.38, 0.15, 5)
-		_append_faceted_dome(st_leaf, limb_tip + Vector3(0.0, 0.6, 0.0), Vector3(2.8, 1.9, 2.7), 6)
-	# Huge crowning central canopy
-	_append_faceted_dome(st_leaf, Vector3(0.0, 9.2, 0.0), Vector3(3.8, 2.4, 3.6), 7)
+		_append_star_canopy_cluster(st_leaf, limb_tip + Vector3(0.0, 0.6, 0.0), Vector3(3.1, 2.05, 3.0), 6, seed_val + r_i * 23)
+	# Huge crowning central star-cluster canopy
+	_append_star_canopy_cluster(st_leaf, Vector3(0.0, 9.2, 0.0), Vector3(4.1, 2.6, 3.9), 7, seed_val + 149)
 
 	st_bark.generate_normals()
 	var m_bark := st_bark.commit()
@@ -323,8 +324,8 @@ static func build_bush_mesh(foliage_mat: Material = null, use_instance_colors: b
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_cone_frustum(st, -0.1, 0.85, 0.85, 0.24, 6)
-	_append_cone_frustum(st, 0.15, 0.95, 0.58, 0.16, 5, Vector3(0.36, 0.0, 0.22))
+	_append_star_canopy_cluster(st, Vector3(0.0, 0.45, 0.0), Vector3(0.95, 0.62, 0.92), 5, 19)
+	_append_star_canopy_cluster(st, Vector3(0.42, 0.42, 0.24), Vector3(0.68, 0.54, 0.66), 5, 53)
 	st.generate_normals()
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
@@ -926,3 +927,89 @@ static func _append_jagged_column(
 		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(top_c)
 		st.set_uv(Vector2(u0, 1.0)); st.add_vertex(ring_2[s])
 		st.set_uv(Vector2(u1, 1.0)); st.add_vertex(ring_2[ns])
+
+
+static func _append_star_canopy_cluster(st: SurfaceTool, center: Vector3, radii: Vector3, star_points: int = 5, seed_val: int = 31) -> void:
+	# N64/PS1 Deku-Tree / Legend 64 angular star-shaped foliage cluster:
+	# Alternating outward leaf-frond tips and recessed inner clefts break spherical blobbiness cleanly!
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var verts_per_ring := star_points * 2
+	var bot_c := center + Vector3(0.0, -radii.y * 0.58, 0.0)
+	var top_c := center + Vector3(rng.randf_range(-0.10, 0.10) * radii.x, radii.y * 1.04, rng.randf_range(-0.10, 0.10) * radii.z)
+	var ring_low: Array[Vector3] = []
+	var ring_hi: Array[Vector3] = []
+	var phase := rng.randf_range(0.0, TAU)
+	for s in range(verts_per_ring):
+		var ang := phase + (float(s) / float(verts_per_ring)) * TAU
+		var is_tip := (s % 2 == 0)
+		var r_lo := rng.randf_range(1.06, 1.24) if is_tip else rng.randf_range(0.54, 0.68)
+		var r_hi := rng.randf_range(0.68, 0.84) if is_tip else rng.randf_range(0.38, 0.50)
+		var y_lo := (-0.30 if is_tip else -0.14) * radii.y
+		var y_hi := (0.44 if is_tip else 0.58) * radii.y
+		var ca := cos(ang); var sa := sin(ang)
+		ring_low.append(center + Vector3(ca * radii.x * r_lo, y_lo, sa * radii.z * r_lo))
+		# Twist upper star tier slightly so tips stagger organically
+		var ang_hi := ang + (0.18 if is_tip else -0.06)
+		ring_hi.append(center + Vector3(cos(ang_hi) * radii.x * r_hi, y_hi, sin(ang_hi) * radii.z * r_hi))
+	for s in range(verts_per_ring):
+		var ns := (s + 1) % verts_per_ring
+		var u0 := float(s) / float(verts_per_ring); var u1 := float(s + 1) / float(verts_per_ring)
+		# Shaded underside star fan
+		st.set_uv(Vector2(0.5, 0.0)); st.add_vertex(bot_c)
+		st.set_uv(Vector2(u1, 0.3)); st.add_vertex(ring_low[ns])
+		st.set_uv(Vector2(u0, 0.3)); st.add_vertex(ring_low[s])
+		# Angular lower-to-upper frond skirt
+		st.set_uv(Vector2(u0, 0.3)); st.add_vertex(ring_low[s])
+		st.set_uv(Vector2(u1, 0.3)); st.add_vertex(ring_low[ns])
+		st.set_uv(Vector2(u1, 0.82)); st.add_vertex(ring_hi[ns])
+		st.set_uv(Vector2(u0, 0.3)); st.add_vertex(ring_low[s])
+		st.set_uv(Vector2(u1, 0.82)); st.add_vertex(ring_hi[ns])
+		st.set_uv(Vector2(u0, 0.82)); st.add_vertex(ring_hi[s])
+		# Pointed crown cap
+		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(top_c)
+		st.set_uv(Vector2(u0, 0.82)); st.add_vertex(ring_hi[s])
+		st.set_uv(Vector2(u1, 0.82)); st.add_vertex(ring_hi[ns])
+
+
+static func build_psx_lightning_bolt_texture() -> ImageTexture:
+	# Crisp 32x64 jagged forked PSX emerald-white lightning bolt cutout for horizon lightning planes!
+	var w := 32
+	var h := 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6464
+	var cx := 16.0
+	var branch_x := 16.0
+	var branch_active := false
+	for y in range(h):
+		if y % 3 == 0:
+			cx = clampf(cx + rng.randf_range(-2.6, 2.6), 6.0, 25.0)
+		if y == 22:
+			branch_active = true
+			branch_x = cx
+		if branch_active and y % 2 == 0:
+			branch_x = clampf(branch_x + rng.randf_range(0.6, 2.4), 4.0, 29.0)
+		var fade_y := 1.0 - smoothstep(0.78, 1.0, float(y) / float(h - 1))
+		for x in range(w):
+			var d := absf(float(x) - cx)
+			var alpha := 0.0
+			var core := 0.0
+			if d <= 1.25:
+				alpha = 1.0
+				core = 1.0
+			elif d <= 3.6:
+				alpha = maxf(alpha, (1.0 - (d - 1.25) / 2.35) * 0.68)
+			if branch_active and y < 50:
+				var db := absf(float(x) - branch_x)
+				if db <= 0.9:
+					alpha = 1.0
+					core = maxf(core, 0.88)
+				elif db <= 2.4:
+					alpha = maxf(alpha, (1.0 - (db - 0.9) / 1.5) * 0.55)
+			alpha *= fade_y
+			if alpha > 0.04:
+				var col := Color(0.28, 1.0, 0.56).lerp(Color(0.95, 1.0, 0.96), core)
+				img.set_pixel(x, y, Color(col.r, col.g, col.b, alpha))
+	return ImageTexture.create_from_image(img)

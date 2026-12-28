@@ -114,9 +114,15 @@ void sky() {
 		float below = clamp(-dir.y * 4.0, 0.0, 1.0);
 		COLOR = mix(horizon_mist_color * 0.65, ground_color, smoothstep(0.0, 1.0, below));
 	} else {
-		// Curved dome UV for clouds & deep sky backdrop
-		float dome_h = max(dir.y, 0.0) + 0.22;
-		vec2 cloud_uv = (dir.xz / dome_h) * cloud_scale;
+		// Squashed rotating storm skybox ceiling (Legend 64 skybox trick!):
+		// Compresses vertical projection & slowly swirls storm layers so players see oppressive cloud tops
+		// and ghostly storm light peeking through breaks across the horizon!
+		float rot_ang = t30 * cloud_speed * 0.48;
+		float cr = cos(rot_ang);
+		float sr = sin(rot_ang);
+		vec2 rot_xz = vec2(dir.x * cr - dir.z * sr, dir.x * sr + dir.z * cr);
+		float squashed_h = pow(max(dir.y, 0.0), 0.74) * 0.58 + 0.14;
+		vec2 cloud_uv = (rot_xz / squashed_h) * (cloud_scale * 0.62);
 
 		// 1. Deep cosmic indigo/cyan nebula & faint stars visible through upper cloud breaks
 		vec2 sky_uv = dir.xz / (max(dir.y, 0.05) + 0.55);

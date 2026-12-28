@@ -34,7 +34,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Greyhold]] · [[Greymark]]
 
 ## System Nodes
-- [[Core Gameplay Loop]] · [[World Progression]] · [[Dungeon Design]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
+- [[Core Gameplay Loop]] · [[World Progression]] · [[World Design Principles]] · [[Dungeon Design]] · [[Controls & Movement]] · [[Core Stats]] · [[Combat System]] · [[Animation Principles]] · [[Equipment & Inventory]] · [[Path System]] · [[Faction System]] · [[Quest Journal]] · [[Soul Shrine]]
 
 ## Active Development Focus (1-Month Scope Lock)
 - **Chapter 1 Only — [[Wakeshore]] (`1`–`7` in [[World Progression]])**: Dedicate the next month exclusively to fully fleshing out [[Wakeshore]] before touching mainland regions — specifically overhauling **world-building & map layout** from the ground up, plus a dedicated breakdown of **[[Wakeshore]] enemy & [[Shard Golem]] movesets, animations, and telegraphing**.
