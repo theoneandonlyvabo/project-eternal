@@ -64,7 +64,11 @@ func _rebuild() -> void:
 	add_child(body)
 
 	var col := CollisionShape3D.new()
-	if meta.has("col_box"):
+	if cat == "rocks" and mesh != null:
+		# Exact-fit impenetrable solid rock collider matching low-poly facets!
+		col.shape = mesh.create_convex_shape(true, true)
+		col.scale = Vector3.ONE * prop_scale
+	elif meta.has("col_box"):
 		var bsize: Vector3 = (meta["col_box"] as Vector3) * prop_scale
 		var box := BoxShape3D.new()
 		box.size = bsize

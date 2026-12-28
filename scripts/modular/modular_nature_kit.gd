@@ -273,7 +273,7 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 
 
 static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: float = 9.5, seed_val: int = 99, node_name: String = "CrownOfRocks") -> StaticBody3D:
-	# Natural ring of dramatic slanted slate monoliths capping a vantage hilltop (horizon sightline pull!)
+	# Natural ring of dramatic angular slate monoliths sunk -14m deep into summit bedrock (NEVER floats!)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	var body := StaticBody3D.new()
@@ -283,32 +283,29 @@ static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: floa
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pillar_count := 7
+	var pillar_count := 6
 	for i in range(pillar_count):
 		var ang := (float(i) / float(pillar_count)) * TAU + rng.randf_range(-0.22, 0.22)
-		var r := radius * rng.randf_range(0.76, 1.10)
-		var base := Vector3(cos(ang) * r, -2.5, sin(ang) * r)
-		var h := rng.randf_range(8.5, 16.5)
-		var lean := Vector3(cos(ang) * rng.randf_range(1.2, 2.8), h, sin(ang) * rng.randf_range(1.2, 2.8))
-		var r_bot := rng.randf_range(1.6, 2.8)
-		var r_top := rng.randf_range(0.28, 0.65)
-		_append_limb(st, base, base + lean, r_bot, r_top, 5)
-		var col := CollisionShape3D.new()
-		var cs := CylinderShape3D.new()
-		cs.radius = r_bot * 0.78
-		cs.height = h
-		col.shape = cs
-		col.position = base + lean * 0.45
-		body.add_child(col)
+		var r := radius * rng.randf_range(0.55, 0.88)
+		var base := Vector3(cos(ang) * r, -14.0, sin(ang) * r)
+		var top_h := rng.randf_range(6.5, 13.5)
+		var r_bot := rng.randf_range(2.2, 3.4)
+		var r_mid := r_bot * 0.72
+		var r_top := rng.randf_range(0.45, 0.90)
+		_append_planar_jagged_column(st, base, top_h + 14.0, r_bot, r_mid, r_top, 5, seed_val + i * 29, 0.26)
 
-	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.84, 0.88, 0.90), "bedrock", 0.30))
+	mesh.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0)))
 	var mi := MeshInstance3D.new()
 	mi.name = "RockCrownMesh"
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
+
+	var col := CollisionShape3D.new()
+	col.name = "RockCrownCollision"
+	col.shape = mesh.create_trimesh_shape()
+	body.add_child(col)
 	return body
 
 
@@ -376,22 +373,59 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 
 
 static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
-	# Chunky 4-sided flat-faceted PS1 cliff-face rock slab buttress (bold angular planes, ~60 tris total!).
+	# Chunky 4-sided flat-faceted PS1 cliff-face rock slab buttress with 1:1 planar metric UVs (zero stretching!)
+	# and a deep -0.70 base skirt so cliff slabs NEVER float or expose open undersides.
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.23)
-		sm.uv1_world_triplanar = true
+		var sm := PsxTexturePalette.make_psx_uv_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0))
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Broad blocky 4-sided PS1 crag rib + stepped low spur (never high-poly needle cones!)
-	_append_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.25, 1.15, 0.86, 0.44, 4, 41)
-	_append_jagged_column(st, Vector3(0.62, -0.35, 0.24), 0.82, 0.78, 0.56, 0.30, 4, 83)
-	st.generate_normals()
+	_append_planar_jagged_column(st, Vector3(0.0, -0.70, 0.0), 1.65, 1.12, 0.88, 0.46, 4, 41, 0.65)
+	_append_planar_jagged_column(st, Vector3(0.60, -0.70, 0.24), 1.20, 0.78, 0.58, 0.32, 4, 83, 0.65)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh
+
+
+static func _append_planar_jagged_column(
+	st: SurfaceTool,
+	base_pos: Vector3,
+	height: float,
+	r_bot: float,
+	r_mid: float,
+	r_top: float,
+	segs: int,
+	seed_val: int,
+	uv_density: float
+) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var lean_x := rng.randf_range(-0.14, 0.14) * r_bot
+	var lean_z := rng.randf_range(-0.14, 0.14) * r_bot
+	var ring_0: Array[Vector3] = []
+	var ring_1: Array[Vector3] = []
+	var ring_2: Array[Vector3] = []
+	var y1 := height * rng.randf_range(0.46, 0.60)
+	for s in range(segs):
+		var ang := (float(s) / float(segs)) * TAU + rng.randf_range(-0.16, 0.16)
+		var ca := cos(ang); var sa := sin(ang)
+		var j0 := rng.randf_range(0.84, 1.18)
+		var j1 := j0 * rng.randf_range(0.84, 1.12)
+		var j2 := rng.randf_range(0.76, 1.20)
+		ring_0.append(base_pos + Vector3(ca * r_bot * j0, 0.0, sa * r_bot * j0))
+		ring_1.append(base_pos + Vector3(lean_x * 0.55 + ca * r_mid * j1, y1 + rng.randf_range(-0.06, 0.06) * height, lean_z * 0.55 + sa * r_mid * j1))
+		ring_2.append(base_pos + Vector3(lean_x + ca * r_top * j2, height * rng.randf_range(0.92, 1.04), lean_z + sa * r_top * j2))
+	var top_c := base_pos + Vector3(lean_x * 1.12, height * 1.08, lean_z * 1.12)
+	var bot_c := base_pos
+	for s in range(segs):
+		var ns := (s + 1) % segs
+		var out_mid := ((ring_0[s] + ring_0[ns]) * 0.5 - base_pos).normalized()
+		PsxNaturePrimitives.add_tri_planar(st, bot_c, ring_0[ns], ring_0[s], uv_density, Vector3.DOWN)
+		PsxNaturePrimitives.add_quad_planar(st, ring_0[s], ring_0[ns], ring_1[ns], ring_1[s], uv_density, out_mid)
+		PsxNaturePrimitives.add_quad_planar(st, ring_1[s], ring_1[ns], ring_2[ns], ring_2[s], uv_density, out_mid + Vector3.UP * 0.3)
+		PsxNaturePrimitives.add_tri_planar(st, top_c, ring_2[s], ring_2[ns], uv_density, Vector3.UP)
 
 
 static func build_coastal_sea_arch(
@@ -517,14 +551,11 @@ static func build_coastal_sea_arch(
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_material(Color(0.80, 0.84, 0.86), "bedrock", 0.22)
-		sm.uv1_world_triplanar = true
-		mat = sm
+		mat = PsxTexturePalette.make_psx_uv_material(Color(0.80, 0.84, 0.86), "bedrock", Vector2(1.0, 1.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_cone_frustum(st, -0.3, 1.0, 0.95, 0.14, 6)
-	_append_cone_frustum(st, -0.3, 0.62, 0.62, 0.18, 5, Vector3(0.55, 0.0, 0.24))
-	st.generate_normals()
+	_append_planar_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.35, 0.95, 0.56, 0.16, 5, 71, 2.2)
+	_append_planar_jagged_column(st, Vector3(0.55, -0.35, 0.24), 0.95, 0.62, 0.40, 0.18, 4, 97, 2.2)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh

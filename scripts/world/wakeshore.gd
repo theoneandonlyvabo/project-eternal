@@ -969,6 +969,46 @@ func _align_basis_to_normal(normal: Vector3, yaw: float) -> Basis:
 	return Basis(right, up, fwd)
 
 
+func _sample_grounded_rock_spot(x: float, z: float, foot_radius: float, max_drop: float, min_land: float = 0.78) -> Dictionary:
+	# Multi-point perimeter check: guarantees EVERY boulder/talus/pebble sits solidly ON or SLIGHTLY BURIED
+	# in terrain (NEVER overhanging a cliff rim or floating above slopes!).
+	var yc := get_faceted_terrain_height(x, z)
+	var lc := get_land_weight(x, z)
+	if lc < min_land:
+		return {"ok": false}
+	var y_min := yc
+	var y_max := yc
+	var r_diag := foot_radius * 0.7071
+	var offsets := [
+		Vector2(foot_radius, 0.0), Vector2(-foot_radius, 0.0),
+		Vector2(0.0, foot_radius), Vector2(0.0, -foot_radius),
+		Vector2(r_diag, r_diag), Vector2(-r_diag, r_diag),
+		Vector2(r_diag, -r_diag), Vector2(-r_diag, -r_diag),
+	]
+	for off in offsets:
+		var px := x + (off as Vector2).x
+		var pz := z + (off as Vector2).y
+		if get_land_weight(px, pz) < min_land - 0.10:
+			return {"ok": false}
+		var py := get_faceted_terrain_height(px, pz)
+		if py < y_min:
+			y_min = py
+		if py > y_max:
+			y_max = py
+	if (y_max - y_min) > max_drop:
+		return {"ok": false}
+	return {"ok": true, "y_min": y_min, "y_max": y_max, "y_center": yc}
+
+
+func _add_rock_convex_collider(body: StaticBody3D, shape: Shape3D, xf: Transform3D) -> void:
+	if body == null or shape == null:
+		return
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = xf
+	body.add_child(cs)
+
+
 func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> void:
 	# 1. Bushes, Wild Berry Bushes, White-Flower Bushes, Dead Shrubs & Brambles
 	var bush_clump_xf: Array[Transform3D] = []; var bush_clump_col: Array[Color] = []
@@ -1060,6 +1100,19 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rosette_large", "foliage"), rosette_xforms, rosette_colors, "WoodlandRosettes", 0.0, 175.0)
 
 	# 3. Plain Coastal/Highland Boulders & Mossy Forest/Riverside Boulders + Clusters
+	#    STRICT RULE: Uniform scale + exact ConvexPolygonShape3D solid colliders + buried below y_min (ZERO floating rocks!)
+	var m_rock_a := PsxNatureLibrary.build_multimesh_mesh("rock_large_01", "rock")
+	var m_rock_b := PsxNatureLibrary.build_multimesh_mesh("rock_large_02", "rock")
+	var m_moss_a := PsxNatureLibrary.build_mesh("rock_moss_large_01")
+	var m_moss_b := PsxNatureLibrary.build_mesh("rock_moss_large_02")
+	var m_moss_cl := PsxNatureLibrary.build_mesh("rock_moss_cluster_large")
+
+	var sh_rock_a := m_rock_a.create_convex_shape(true, true)
+	var sh_rock_b := m_rock_b.create_convex_shape(true, true)
+	var sh_moss_a := m_moss_a.create_convex_shape(true, true)
+	var sh_moss_b := m_moss_b.create_convex_shape(true, true)
+	var sh_moss_cl := m_moss_cl.create_convex_shape(true, true)
+
 	var rock_plain_a_xf: Array[Transform3D] = []; var rock_plain_a_col: Array[Color] = []
 	var rock_plain_b_xf: Array[Transform3D] = []; var rock_plain_b_col: Array[Color] = []
 	var rock_moss_a_xf: Array[Transform3D] = []
@@ -1071,55 +1124,58 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 
 	placed = 0
 	attempts = 0
-	while placed < rock_count and attempts < rock_count * 8:
+	while placed < rock_count and attempts < rock_count * 12:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
-		if get_land_weight(x, z) < 0.60 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.16:
+		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.16:
 			continue
-		var y := get_faceted_terrain_height(x, z)
-		if y < 0.6 or get_terrain_slope_y(x, z) < 0.62:
+		var sc := rng.randf_range(1.15, 2.45)
+		var foot_r := sc * 1.25
+		# Multi-point footprint check: rejects cliff overhangs and computes lowest ground corner `y_min`!
+		var spot := _sample_grounded_rock_spot(x, z, foot_r, sc * 0.58, 0.78)
+		if not bool(spot["ok"]):
 			continue
-		var sc := rng.randf_range(1.25, 2.85)
-		var sy := sc * rng.randf_range(0.72, 1.16)
-		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.16, 0.16), rng.randf_range(0.0, TAU), rng.randf_range(-0.16, 0.16)))
-		var pos := Vector3(x, y - sy * 0.18, z)
-		var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc * rng.randf_range(0.86, 1.14))), pos)
+		var y_min: float = float(spot["y_min"])
+		if y_min < 1.2:
+			continue
+		# Sink cleanly into the lowest perimeter point so the boulder is ALWAYS grounded or slightly buried!
+		var sink := sc * rng.randf_range(0.14, 0.24)
+		var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+		var pos := Vector3(x, y_min - sink, z)
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), pos)
 		var rcol := Color(0.96, 0.98, 0.94) if rng.randf() < 0.45 else Color(0.82, 0.86, 0.82)
 
-		# Humid mid-island valleys & streamsides get mossy boulders; rocky coasts/highlands get bare granite!
-		var is_mossy_zone := (y >= 3.5 and y <= 38.0 and (get_river_weight(x, z) > 0.04 or rng.randf() < 0.54))
+		var is_mossy_zone := (y_min >= 3.5 and y_min <= 38.0 and (get_river_weight(x, z) > 0.04 or rng.randf() < 0.54))
 		if is_mossy_zone:
 			var mroll := rng.randf()
 			if mroll < 0.42:
 				rock_moss_a_xf.append(xf)
+				_add_rock_convex_collider(rock_body, sh_moss_a, xf)
 			elif mroll < 0.72:
 				rock_moss_b_xf.append(xf)
+				_add_rock_convex_collider(rock_body, sh_moss_b, xf)
 			else:
 				rock_moss_cl_xf.append(xf)
+				_add_rock_convex_collider(rock_body, sh_moss_cl, xf)
 		else:
 			if rng.randf() < 0.56:
 				rock_plain_a_xf.append(xf); rock_plain_a_col.append(rcol)
+				_add_rock_convex_collider(rock_body, sh_rock_a, xf)
 			else:
 				rock_plain_b_xf.append(xf); rock_plain_b_col.append(rcol)
-
-		var rcol_shape := CollisionShape3D.new()
-		var rbox := BoxShape3D.new()
-		rbox.size = Vector3(sc * 1.45, sy * 1.10, sc * 1.45)
-		rcol_shape.shape = rbox
-		rcol_shape.transform = Transform3D(rot, pos + Vector3(0.0, sy * 0.45, 0.0))
-		rock_body.add_child(rcol_shape)
+				_add_rock_convex_collider(rock_body, sh_rock_b, xf)
 		placed += 1
 
-	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rock_large_01", "rock"), rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", 0.0, 720.0)
+	ModularNatureKit.create_multimesh_layer(nature, m_rock_a, rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", 0.0, 720.0)
 	if not rock_plain_b_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rock_large_02", "rock"), rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", 0.0, 720.0)
+		ModularNatureKit.create_multimesh_layer(nature, m_rock_b, rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", 0.0, 720.0)
 	if not rock_moss_a_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_large_01"), rock_moss_a_xf, [], "MossyBoulders_Round", 0.0, 520.0)
+		ModularNatureKit.create_multimesh_layer(nature, m_moss_a, rock_moss_a_xf, [], "MossyBoulders_Round", 0.0, 520.0)
 	if not rock_moss_b_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_large_02"), rock_moss_b_xf, [], "MossyBoulders_Peaked", 0.0, 520.0)
+		ModularNatureKit.create_multimesh_layer(nature, m_moss_b, rock_moss_b_xf, [], "MossyBoulders_Peaked", 0.0, 520.0)
 	if not rock_moss_cl_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("rock_moss_cluster_large"), rock_moss_cl_xf, [], "MossyRockClusters", 0.0, 420.0)
+		ModularNatureKit.create_multimesh_layer(nature, m_moss_cl, rock_moss_cl_xf, [], "MossyRockClusters", 0.0, 420.0)
 
 
 func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1326,11 +1382,15 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 		if n.y < 0.80:
 			continue
 		var rot := _align_basis_to_normal(n, rng.randf_range(0.0, TAU))
-		# Trail margins & riverbeds get low-poly pebble clusters
+		# Trail margins & riverbeds get low-poly pebble clusters (strictly grounded/slightly buried!)
 		if (rw > 0.14 and rw < 0.42) or (riv > 0.10 and riv < 0.36) or y < 3.4:
-			var psc := rng.randf_range(0.95, 1.85)
-			var pxf := Transform3D(rot.scaled_local(Vector3(psc, psc, psc)), Vector3(x, y - 0.02, z))
-			if riv > 0.08 or y > 6.0:
+			var psc := rng.randf_range(0.85, 1.55)
+			var pspot := _sample_grounded_rock_spot(x, z, psc * 0.45, psc * 0.35, 0.72)
+			if not bool(pspot["ok"]):
+				continue
+			var py_min: float = float(pspot["y_min"])
+			var pxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(psc, psc, psc)), Vector3(x, py_min - psc * 0.04, z))
+			if riv > 0.08 or py_min > 6.0:
 				pebble_moss_xf.append(pxf)
 			else:
 				pebble_plain_xf.append(pxf)
@@ -1410,25 +1470,31 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 		Vector2(196.0, -376.0),  # Mainland Great Bridge B
 	]
 
+	var m_buttress := ModularNatureKit.build_cliff_buttress_mesh()
+	var sh_buttress := m_buttress.create_convex_shape(true, true)
+	var buttress_body := StaticBody3D.new()
+	buttress_body.name = "CliffButtressColliders"
+	parent.add_child(buttress_body)
+
 	var buttress_xforms: Array[Transform3D] = []
 	var buttress_colors: Array[Color] = []
 
-	# 1. Steep Cliff-Face Protruding Slate Buttresses (breaks up straight/bare cliff faces across entire island!)
-	var step_b := 17.0
+	# 1. Steep Cliff-Face Protruding Slate Buttresses (embedded solidly inside cliffs + solid Convex colliders!)
+	var step_b := 16.0
 	var gx := -660.0
 	while gx <= 660.0:
 		var gz := -420.0
 		while gz <= 420.0:
-			var x := gx + rng.randf_range(-6.2, 6.2)
-			var z := gz + rng.randf_range(-6.2, 6.2)
+			var x := gx + rng.randf_range(-5.5, 5.5)
+			var z := gz + rng.randf_range(-5.5, 5.5)
 			gz += step_b
-			if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
+			if get_land_weight(x, z) < 0.72 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
 				continue
 			var y := get_faceted_terrain_height(x, z)
-			if y < 2.2 or y > 64.0:
+			if y < 3.2 or y > 62.0:
 				continue
 			var n := get_terrain_normal(x, z)
-			if n.y < 0.24 or n.y > 0.80:
+			if n.y < 0.20 or n.y > 0.80:
 				continue
 			var blocked := false
 			var p2 := Vector2(x, z)
@@ -1441,43 +1507,52 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 
 			var horiz := Vector2(n.x, n.z)
 			if horiz.length_squared() < 0.001:
-				horiz = Vector2(1.0, 0.0)
-			else:
-				horiz = horiz.normalized()
-			var face_yaw := atan2(horiz.x, horiz.y) + rng.randf_range(-0.55, 0.55)
-			var sx := rng.randf_range(4.4, 8.2)
-			var sy := rng.randf_range(5.4, 12.6)
-			var sz := rng.randf_range(4.0, 7.6)
-			var tilt_x := rng.randf_range(-0.14, 0.14)
-			var tilt_z := rng.randf_range(-0.14, 0.14)
-			var rot := Basis.from_euler(Vector3(tilt_x, face_yaw, tilt_z))
-			# Embed slightly back into the cliff wall and downward so jagged ribs emerge seamlessly!
-			var pos := Vector3(x - horiz.x * 1.6, y - sy * 0.28, z - horiz.y * 1.6)
-			buttress_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
-			var shade := rng.randf_range(0.72, 0.96)
-			var moss_hint := rng.randf_range(0.0, 0.05)
+				continue
+			horiz = horiz.normalized()
+			var sc := rng.randf_range(3.8, 6.4)
+			# Verify solid uphill cliff rock directly behind the buttress & bury base firmly below downhill ground!
+			var bx := x - horiz.x * (sc * 0.62)
+			var bz := z - horiz.y * (sc * 0.62)
+			if get_land_weight(bx, bz) < 0.80:
+				continue
+			var y_back := get_faceted_terrain_height(bx, bz)
+			var y_front := get_faceted_terrain_height(x + horiz.x * (sc * 0.45), z + horiz.y * (sc * 0.45))
+			if y_back < y + 1.2 or y_front < -0.5:
+				continue
+			var y_anchor := minf(y, y_front) + sc * 0.22
+			var face_yaw := atan2(horiz.x, horiz.y) + rng.randf_range(-0.45, 0.45)
+			var rot := Basis(Vector3.UP, face_yaw)
+			var pos := Vector3(bx, y_anchor, bz)
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), pos)
+			buttress_xforms.append(xf)
+			_add_rock_convex_collider(buttress_body, sh_buttress, xf)
+			var shade := rng.randf_range(0.74, 0.96)
+			var moss_hint := rng.randf_range(0.0, 0.04)
 			buttress_colors.append(Color(shade * 0.96, shade + moss_hint, shade * 1.02))
 
-			# Occasional flanking secondary crag rib along the cliff face tangent for staggered rock silhouettes
-			if rng.randf() < 0.42:
-				var tang := Vector2(-horiz.y, horiz.x) * rng.randf_range(-6.5, 6.5)
+			# Secondary flanking crag rib embedded alongside the same cliff wall
+			if rng.randf() < 0.44:
+				var tang := Vector2(-horiz.y, horiz.x) * rng.randf_range(-5.8, 5.8)
 				var fx := x + tang.x
 				var fz := z + tang.y
-				if get_road_weight(fx, fz) <= 0.12:
+				if get_land_weight(fx, fz) >= 0.74 and get_road_weight(fx, fz) <= 0.12:
 					var fy := get_faceted_terrain_height(fx, fz)
-					if fy > 2.0 and get_terrain_slope_y(fx, fz) <= 0.84:
-						var fsx := sx * rng.randf_range(0.55, 0.82)
-						var fsy := sy * rng.randf_range(0.52, 0.80)
-						var fsz := sz * rng.randf_range(0.55, 0.82)
-						var frot := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), face_yaw + rng.randf_range(-0.8, 0.8), rng.randf_range(-0.2, 0.2)))
-						buttress_xforms.append(Transform3D(frot.scaled_local(Vector3(fsx, fsy, fsz)), Vector3(fx - horiz.x * 1.1, fy - fsy * 0.26, fz - horiz.y * 1.1)))
+					var fsc := sc * rng.randf_range(0.62, 0.84)
+					var fbx := fx - horiz.x * (fsc * 0.60)
+					var fbz := fz - horiz.y * (fsc * 0.60)
+					var fy_front := get_faceted_terrain_height(fx + horiz.x * (fsc * 0.42), fz + horiz.y * (fsc * 0.42))
+					if fy > 3.0 and fy_front > -0.5 and get_terrain_slope_y(fx, fz) <= 0.84:
+						var frot := Basis(Vector3.UP, face_yaw + rng.randf_range(-0.6, 0.6))
+						var fxf := Transform3D(frot.scaled_local(Vector3(fsc, fsc, fsc)), Vector3(fbx, minf(fy, fy_front) + fsc * 0.20, fbz))
+						buttress_xforms.append(fxf)
+						_add_rock_convex_collider(buttress_body, sh_buttress, fxf)
 						var fsh := clampf(shade * rng.randf_range(0.88, 1.08), 0.68, 0.98)
 						buttress_colors.append(Color(fsh * 0.96, fsh + moss_hint, fsh * 1.02))
 		gx += step_b
 
 	ModularNatureKit.create_multimesh_layer(
 		parent,
-		ModularNatureKit.build_cliff_buttress_mesh(),
+		m_buttress,
 		buttress_xforms,
 		buttress_colors,
 		"CliffFaceButtresses",
@@ -1486,29 +1561,35 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 	)
 
 	# 2. Cliff-Base Talus & Rocky Shoreline Fallen Scree Clusters
+	#    STRICT RULE: Uniform scale + buried below footprint y_min + exact ConvexPolygonShape3D solid colliders!
+	var m_talus := PsxNatureLibrary.build_multimesh_mesh("rock_large_03", "rock")
+	var sh_talus := m_talus.create_convex_shape(true, true)
+	var talus_body := StaticBody3D.new()
+	talus_body.name = "CliffTalusColliders"
+	parent.add_child(talus_body)
+
 	var talus_xforms: Array[Transform3D] = []
 	var talus_colors: Array[Color] = []
-	var step_t := 20.0
+	var step_t := 13.0
 	gx = -660.0
 	while gx <= 660.0:
 		var gz := -420.0
 		while gz <= 420.0:
-			var x := gx + rng.randf_range(-6.8, 6.8)
-			var z := gz + rng.randf_range(-6.8, 6.8)
+			var x := gx + rng.randf_range(-4.8, 4.8)
+			var z := gz + rng.randf_range(-4.8, 4.8)
 			gz += step_t
 			if get_road_weight(x, z) > 0.12 or get_river_weight(x, z) > 0.16:
 				continue
 			var y := get_faceted_terrain_height(x, z)
-			if y < 0.35 or y > 58.0:
+			if y < 1.0 or y > 58.0:
 				continue
 			var ny := get_terrain_slope_y(x, z)
 			var lw := get_land_weight(x, z)
 
-			var is_coastal_rock := (y <= 4.6 and lw >= 0.44 and lw <= 0.90)
+			var is_coastal_rock := (y <= 5.4 and lw >= 0.76 and lw <= 0.96 and ny >= 0.84)
 			var is_cliff_foot := false
-			if ny >= 0.76 and not is_coastal_rock:
-				# Check if a steep cliff wall rises directly beside this foot spot
-				for off: Vector2 in [Vector2(10.0, 0.0), Vector2(-10.0, 0.0), Vector2(0.0, 10.0), Vector2(0.0, -10.0)]:
+			if ny >= 0.86 and not is_coastal_rock:
+				for off: Vector2 in [Vector2(14.0, 0.0), Vector2(-14.0, 0.0), Vector2(0.0, 14.0), Vector2(0.0, -14.0)]:
 					var nx: float = x + off.x
 					var nz: float = z + off.y
 					if get_terrain_height(nx, nz) > y + 2.8 and get_terrain_slope_y(nx, nz) < 0.78:
@@ -1516,7 +1597,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 						break
 			if not is_cliff_foot and not is_coastal_rock:
 				continue
-			if rng.randf() > 0.76:
+			if rng.randf() > 0.86:
 				continue
 
 			var blocked := false
@@ -1528,30 +1609,32 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			if blocked:
 				continue
 
-			# Spawn natural rockfall pile: 1 anchor boulder + 1..3 smaller scree chunks around its feet
 			var cluster_n := rng.randi_range(2, 4)
 			for k in range(cluster_n):
-				var ox := 0.0 if k == 0 else rng.randf_range(-4.4, 4.4)
-				var oz := 0.0 if k == 0 else rng.randf_range(-4.4, 4.4)
+				var ox := 0.0 if k == 0 else rng.randf_range(-3.6, 3.6)
+				var oz := 0.0 if k == 0 else rng.randf_range(-3.6, 3.6)
 				var rx := x + ox
 				var rz := z + oz
 				if k > 0 and get_road_weight(rx, rz) > 0.14:
 					continue
-				var ry := get_faceted_terrain_height(rx, rz)
-				if ry < -0.6:
+				var tsc := rng.randf_range(1.65, 2.75) if k == 0 else rng.randf_range(0.95, 1.75)
+				var tspot := _sample_grounded_rock_spot(rx, rz, tsc * 1.25, tsc * 0.56, 0.76)
+				if not bool(tspot["ok"]):
 					continue
-				var sx := rng.randf_range(2.5, 5.2) if k == 0 else rng.randf_range(1.0, 2.7)
-				var sy := rng.randf_range(1.4, 3.4) if k == 0 else rng.randf_range(0.65, 1.85)
-				var sz := rng.randf_range(2.3, 4.8) if k == 0 else rng.randf_range(1.0, 2.5)
-				var rot := Basis.from_euler(Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(0.0, TAU), rng.randf_range(-0.35, 0.35)))
-				talus_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), Vector3(rx, ry - sy * 0.24, rz)))
-				var sh := rng.randf_range(0.72, 0.95)
+				var ty_min: float = float(tspot["y_min"])
+				if ty_min < 0.4:
+					continue
+				var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+				var txf := Transform3D(rot.scaled_local(Vector3(tsc, tsc, tsc)), Vector3(rx, ty_min - tsc * 0.18, rz))
+				talus_xforms.append(txf)
+				_add_rock_convex_collider(talus_body, sh_talus, txf)
+				var sh := rng.randf_range(0.74, 0.96)
 				talus_colors.append(Color(sh * 0.95, sh * 0.99, sh * 0.97))
 		gx += step_t
 
 	ModularNatureKit.create_multimesh_layer(
 		parent,
-		PsxNatureLibrary.build_multimesh_mesh("rock_large_03", "rock"),
+		m_talus,
 		talus_xforms,
 		talus_colors,
 		"CliffBaseTalus",

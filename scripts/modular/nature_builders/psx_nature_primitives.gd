@@ -6,30 +6,30 @@ class_name PsxNaturePrimitives
 # Zero dependency on builder scripts -> strictly acyclic DAG.
 
 const MAT_SPECS := {
-	# Bark & wood (existing wood / ds_dark_bark / psx_dirty_wood / sand / clay)
-	"bark_oak":          {"tex": "ds_dark_bark",      "tint": Color(1.24, 1.12, 0.96), "uv": Vector2(1.8, 2.6), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_warm":         {"tex": "wood",              "tint": Color(1.18, 1.00, 0.82), "uv": Vector2(1.8, 2.4), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_dead":         {"tex": "psx_dirty_wood",    "tint": Color(0.96, 0.86, 0.72), "uv": Vector2(1.6, 2.2), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_gnarled":      {"tex": "ds_dark_bark",      "tint": Color(0.96, 0.78, 0.66), "uv": Vector2(2.0, 2.8), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_hollow_in":    {"tex": "ds_dark_bark",      "tint": Color(0.56, 0.44, 0.34), "uv": Vector2(1.6, 2.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_birch_white":  {"tex": "clay",              "tint": Color(1.52, 1.48, 1.40), "uv": Vector2(1.6, 2.8), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_birch_stripe": {"tex": "ds_dark_bark",      "tint": Color(0.34, 0.32, 0.30), "uv": Vector2(2.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"heartwood":         {"tex": "sand",              "tint": Color(1.36, 1.18, 0.82), "uv": Vector2(1.2, 1.2), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	# Bark & wood (existing wood / ds_dark_bark / psx_dirty_wood / sand / clay — metric UVs baked directly!)
+	"bark_oak":          {"tex": "ds_dark_bark",      "tint": Color(1.24, 1.12, 0.96), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_warm":         {"tex": "wood",              "tint": Color(1.18, 1.00, 0.82), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_dead":         {"tex": "psx_dirty_wood",    "tint": Color(0.96, 0.86, 0.72), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_gnarled":      {"tex": "ds_dark_bark",      "tint": Color(0.96, 0.78, 0.66), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_hollow_in":    {"tex": "ds_dark_bark",      "tint": Color(0.56, 0.44, 0.34), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_birch_white":  {"tex": "clay",              "tint": Color(1.52, 1.48, 1.40), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_birch_stripe": {"tex": "ds_dark_bark",      "tint": Color(0.34, 0.32, 0.30), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"heartwood":         {"tex": "sand",              "tint": Color(1.36, 1.18, 0.82), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
 	# Foliage, ferns, bushes & grass (existing leaves / grass / ds_limgrave_grass / ds_forest_moss)
-	"foliage_broad":     {"tex": "leaves",            "tint": Color(1.18, 1.24, 0.86), "uv": Vector2(2.0, 1.8), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
-	"foliage_broad_deep":{"tex": "leaves",            "tint": Color(0.84, 0.98, 0.68), "uv": Vector2(2.2, 2.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
-	"foliage_birch":     {"tex": "leaves",            "tint": Color(1.38, 1.40, 0.88), "uv": Vector2(1.8, 1.8), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
-	"foliage_pine":      {"tex": "leaves",            "tint": Color(0.96, 1.12, 0.80), "uv": Vector2(2.0, 1.8), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	"foliage_broad":     {"tex": "leaves",            "tint": Color(1.18, 1.24, 0.86), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	"foliage_broad_deep":{"tex": "leaves",            "tint": Color(0.84, 0.98, 0.68), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	"foliage_birch":     {"tex": "leaves",            "tint": Color(1.38, 1.40, 0.88), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	"foliage_pine":      {"tex": "leaves",            "tint": Color(0.96, 1.12, 0.80), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
 	"foliage_frond":     {"tex": "leaves",            "tint": Color(0.74, 1.24, 0.98), "uv": Vector2(1.4, 1.6), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
 	"foliage_fern":      {"tex": "grass",             "tint": Color(1.22, 1.28, 0.82), "uv": Vector2(1.4, 1.4), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
 	"foliage_rosette":   {"tex": "leaves",            "tint": Color(1.10, 1.22, 0.78), "uv": Vector2(1.2, 1.2), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
-	"foliage_bush":      {"tex": "leaves",            "tint": Color(1.06, 1.18, 0.78), "uv": Vector2(1.8, 1.6), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	"foliage_bush":      {"tex": "leaves",            "tint": Color(1.06, 1.18, 0.78), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
 	"foliage_grass":     {"tex": "ds_limgrave_grass", "tint": Color(1.26, 1.32, 0.88), "uv": Vector2(1.0, 1.4), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
 	"foliage_grass_deep":{"tex": "ds_forest_moss",    "tint": Color(1.16, 1.28, 0.82), "uv": Vector2(1.0, 1.4), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
-	# Rocks & mossy stone (existing bedrock / psx_cliff_rock / ds_forest_moss)
-	"rock_plain":        {"tex": "bedrock",           "tint": Color(1.22, 1.24, 1.26), "uv": Vector2(1.6, 1.6), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
-	"rock_dark":         {"tex": "psx_cliff_rock",    "tint": Color(1.06, 1.08, 1.10), "uv": Vector2(1.6, 1.6), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
-	"rock_moss":         {"tex": "ds_forest_moss",    "tint": Color(1.20, 1.36, 0.84), "uv": Vector2(1.6, 1.6), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	# Rocks & mossy stone (existing bedrock / psx_cliff_rock / ds_forest_moss — 1:1 planar metric UVs!)
+	"rock_plain":        {"tex": "bedrock",           "tint": Color(1.22, 1.24, 1.26), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
+	"rock_dark":         {"tex": "psx_cliff_rock",    "tint": Color(1.06, 1.08, 1.10), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
+	"rock_moss":         {"tex": "ds_forest_moss",    "tint": Color(1.20, 1.36, 0.84), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
 	# Berries, petals & mushrooms (existing clay — neutral 64x64 matte pixel grain)
 	"berry_red":         {"tex": "clay",              "tint": Color(1.50, 0.30, 0.24), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "accent"},
 	"berry_blue":        {"tex": "clay",              "tint": Color(0.32, 0.58, 1.48), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "accent"},
@@ -133,6 +133,47 @@ static func add_quad(
 	add_tri(st, v0, v2, v3, uv0, uv2, uv3, outward_hint)
 
 
+static func add_tri_planar(
+	st: SurfaceTool,
+	a: Vector3, b: Vector3, c: Vector3,
+	uv_density: float = 0.50,
+	outward_hint: Vector3 = Vector3.ZERO
+) -> void:
+	# Exact distortion-free 1:1 planar metric UV projection on each flat facet (zero polar pinch or stripe stretch!).
+	var n := (c - a).cross(b - a)
+	if n.length_squared() < 1e-10:
+		return
+	if outward_hint.length_squared() > 1e-8 and n.dot(outward_hint) < 0.0:
+		var tmp := b; b = c; c = tmp
+		n = -n
+	n = n.normalized()
+	# Orthonormal face-plane tangent frame aligned horizontally with world UP -> crisp square PSX pixels!
+	var tx: Vector3
+	var ty: Vector3
+	if absf(n.y) > 0.88:
+		tx = Vector3.RIGHT
+		ty = Vector3.BACK
+	else:
+		tx = Vector3.UP.cross(n).normalized()
+		ty = n.cross(tx).normalized()
+	var uv_a := Vector2(a.dot(tx), -a.dot(ty)) * uv_density
+	var uv_b := Vector2(b.dot(tx), -b.dot(ty)) * uv_density
+	var uv_c := Vector2(c.dot(tx), -c.dot(ty)) * uv_density
+	st.set_normal(n); st.set_uv(uv_a); st.add_vertex(a)
+	st.set_normal(n); st.set_uv(uv_b); st.add_vertex(b)
+	st.set_normal(n); st.set_uv(uv_c); st.add_vertex(c)
+
+
+static func add_quad_planar(
+	st: SurfaceTool,
+	v0: Vector3, v1: Vector3, v2: Vector3, v3: Vector3,
+	uv_density: float = 0.50,
+	outward_hint: Vector3 = Vector3.ZERO
+) -> void:
+	add_tri_planar(st, v0, v1, v2, uv_density, outward_hint)
+	add_tri_planar(st, v0, v2, v3, uv_density, outward_hint)
+
+
 static func basis_from_dir(axis_dir: Vector3) -> Array[Vector3]:
 	var up := axis_dir.normalized()
 	var ref := Vector3.RIGHT if absf(up.dot(Vector3.UP)) > 0.92 else Vector3.UP
@@ -171,20 +212,27 @@ static func append_tube(
 		ring_a.append(a + radial * r_a)
 		ring_b.append(b + radial * r_b)
 
+	# Metric UVs proportional to actual circumference & cylinder length -> square unstretched bark pixels!
+	var avg_r := maxf(0.05, (r_a + r_b) * 0.5)
+	var u_rep := maxf(1.0, round(TAU * avg_r * 0.72))
+	var v_span := maxf(0.25, length * 0.62)
+	var v_start := uv_v0 * v_span
+	var v_end := uv_v1 * v_span
+
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		var u0 := float(s) / float(segs)
-		var u1 := float(s + 1) / float(segs)
+		var u0 := (float(s) / float(segs)) * u_rep
+		var u1 := (float(s + 1) / float(segs)) * u_rep
 		var mid_rad := ((ring_a[s] + ring_a[ns]) * 0.5 - a).normalized()
 		if r_b < 0.004:
-			add_tri(st, ring_a[s], ring_a[ns], b, Vector2(u0, uv_v0), Vector2(u1, uv_v0), Vector2((u0 + u1) * 0.5, uv_v1), mid_rad + up * 0.3)
+			add_tri(st, ring_a[s], ring_a[ns], b, Vector2(u0, v_start), Vector2(u1, v_start), Vector2((u0 + u1) * 0.5, v_end), mid_rad + up * 0.3)
 		elif r_a < 0.004:
-			add_tri(st, a, ring_b[ns], ring_b[s], Vector2((u0 + u1) * 0.5, uv_v0), Vector2(u1, uv_v1), Vector2(u0, uv_v1), mid_rad - up * 0.3)
+			add_tri(st, a, ring_b[ns], ring_b[s], Vector2((u0 + u1) * 0.5, v_start), Vector2(u1, v_end), Vector2(u0, v_end), mid_rad - up * 0.3)
 		else:
 			add_quad(
 				st,
 				ring_a[s], ring_a[ns], ring_b[ns], ring_b[s],
-				Vector2(u0, uv_v0), Vector2(u1, uv_v0), Vector2(u1, uv_v1), Vector2(u0, uv_v1),
+				Vector2(u0, v_start), Vector2(u1, v_start), Vector2(u1, v_end), Vector2(u0, v_end),
 				mid_rad
 			)
 
@@ -256,10 +304,13 @@ static func append_hollow_tube(
 		in_a.append(a + radial * r_in_a)
 		in_b.append(b + radial * r_in_b + top_jitter)
 
+	var len_h := axis.length()
+	var u_rep_h := maxf(1.0, round(TAU * maxf(r_out_a, r_out_b) * 0.72))
+	var v_span_h := maxf(0.35, len_h * 0.62)
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		var u0 := float(s) / float(segs)
-		var u1 := float(s + 1) / float(segs)
+		var u0 := (float(s) / float(segs)) * u_rep_h
+		var u1 := (float(s + 1) / float(segs)) * u_rep_h
 		var mid_rad := ((out_a[s] + out_a[ns]) * 0.5 - a).normalized()
 		if s == knot_seg:
 			var p_m0 := out_a[s].lerp(out_b[s], 0.42)
@@ -270,17 +321,17 @@ static func append_hollow_tube(
 			var k_top := p_m2.lerp(p_m3, 0.5)
 			var k_l := out_a[s].lerp(out_b[s], 0.52).lerp(out_a[ns].lerp(out_b[ns], 0.52), 0.18)
 			var k_r := out_a[s].lerp(out_b[s], 0.52).lerp(out_a[ns].lerp(out_b[ns], 0.52), 0.82)
-			add_quad(st_out, out_a[s], out_a[ns], p_m1, p_m0, Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 0.42), Vector2(u0, 0.42), mid_rad)
-			add_quad(st_out, p_m2, p_m3, out_b[ns], out_b[s], Vector2(u0, 0.62), Vector2(u1, 0.62), Vector2(u1, 1.0), Vector2(u0, 1.0), mid_rad)
-			add_tri(st_out, p_m0, k_bot, k_l, Vector2(u0, 0.42), Vector2((u0 + u1) * 0.5, 0.42), Vector2(u0, 0.52), mid_rad)
-			add_tri(st_out, k_bot, p_m1, k_r, Vector2((u0 + u1) * 0.5, 0.42), Vector2(u1, 0.42), Vector2(u1, 0.52), mid_rad)
-			add_tri(st_out, p_m0, k_l, p_m2, Vector2(u0, 0.42), Vector2(u0, 0.52), Vector2(u0, 0.62), mid_rad)
-			add_tri(st_out, k_r, p_m1, p_m3, Vector2(u1, 0.52), Vector2(u1, 0.42), Vector2(u1, 0.62), mid_rad)
-			add_tri(st_out, k_l, k_top, p_m2, Vector2(u0, 0.52), Vector2((u0 + u1) * 0.5, 0.62), Vector2(u0, 0.62), mid_rad)
-			add_tri(st_out, k_top, k_r, p_m3, Vector2((u0 + u1) * 0.5, 0.62), Vector2(u1, 0.52), Vector2(u1, 0.62), mid_rad)
+			add_quad(st_out, out_a[s], out_a[ns], p_m1, p_m0, Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 0.42 * v_span_h), Vector2(u0, 0.42 * v_span_h), mid_rad)
+			add_quad(st_out, p_m2, p_m3, out_b[ns], out_b[s], Vector2(u0, 0.62 * v_span_h), Vector2(u1, 0.62 * v_span_h), Vector2(u1, v_span_h), Vector2(u0, v_span_h), mid_rad)
+			add_tri(st_out, p_m0, k_bot, k_l, Vector2(u0, 0.42 * v_span_h), Vector2((u0 + u1) * 0.5, 0.42 * v_span_h), Vector2(u0, 0.52 * v_span_h), mid_rad)
+			add_tri(st_out, k_bot, p_m1, k_r, Vector2((u0 + u1) * 0.5, 0.42 * v_span_h), Vector2(u1, 0.42 * v_span_h), Vector2(u1, 0.52 * v_span_h), mid_rad)
+			add_tri(st_out, p_m0, k_l, p_m2, Vector2(u0, 0.42 * v_span_h), Vector2(u0, 0.52 * v_span_h), Vector2(u0, 0.62 * v_span_h), mid_rad)
+			add_tri(st_out, k_r, p_m1, p_m3, Vector2(u1, 0.52 * v_span_h), Vector2(u1, 0.42 * v_span_h), Vector2(u1, 0.62 * v_span_h), mid_rad)
+			add_tri(st_out, k_l, k_top, p_m2, Vector2(u0, 0.52 * v_span_h), Vector2((u0 + u1) * 0.5, 0.62 * v_span_h), Vector2(u0, 0.62 * v_span_h), mid_rad)
+			add_tri(st_out, k_top, k_r, p_m3, Vector2((u0 + u1) * 0.5, 0.62 * v_span_h), Vector2(u1, 0.52 * v_span_h), Vector2(u1, 0.62 * v_span_h), mid_rad)
 		else:
-			add_quad(st_out, out_a[s], out_a[ns], out_b[ns], out_b[s], Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 1.0), Vector2(u0, 1.0), mid_rad)
-		add_quad(st_in, in_a[ns], in_a[s], in_b[s], in_b[ns], Vector2(u1, 0.0), Vector2(u0, 0.0), Vector2(u0, 1.0), Vector2(u1, 1.0), -mid_rad)
+			add_quad(st_out, out_a[s], out_a[ns], out_b[ns], out_b[s], Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, v_span_h), Vector2(u0, v_span_h), mid_rad)
+		add_quad(st_in, in_a[ns], in_a[s], in_b[s], in_b[ns], Vector2(u1, 0.0), Vector2(u0, 0.0), Vector2(u0, v_span_h), Vector2(u1, v_span_h), -mid_rad)
 		if cap_rim_a:
 			add_quad(st_rim, out_a[ns], out_a[s], in_a[s], in_a[ns], Vector2(u1, 0.0), Vector2(u0, 0.0), Vector2(u0, 0.3), Vector2(u1, 0.3), -up)
 		if cap_rim_b:
@@ -310,18 +361,17 @@ static func append_lobe(
 		ring_lo.append(center + Vector3(cos(ang_lo) * radii.x * 0.96 * j_lo, -radii.y * 0.24 + rng.randf_range(-0.10, 0.10) * radii.y, sin(ang_lo) * radii.z * 0.96 * j_lo))
 		ring_hi.append(center + Vector3(cos(ang_hi) * radii.x * 0.72 * j_hi, radii.y * 0.44 + rng.randf_range(-0.10, 0.10) * radii.y, sin(ang_hi) * radii.z * 0.72 * j_hi))
 
+	var uv_d := 0.56
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		var u0 := float(s) / float(segs)
-		var u1 := float(s + 1) / float(segs)
 		var c_bot := (bot_c + ring_lo[s] + ring_lo[ns]) / 3.0 - center
-		add_tri(st, bot_c, ring_lo[ns], ring_lo[s], Vector2(0.5, 0.0), Vector2(u1, 0.35), Vector2(u0, 0.35), c_bot)
+		add_tri_planar(st, bot_c, ring_lo[ns], ring_lo[s], uv_d, c_bot)
 		var c_m1 := (ring_lo[s] + ring_lo[ns] + ring_hi[s]) / 3.0 - center
 		var c_m2 := (ring_lo[ns] + ring_hi[ns] + ring_hi[s]) / 3.0 - center
-		add_tri(st, ring_lo[s], ring_lo[ns], ring_hi[s], Vector2(u0, 0.35), Vector2(u1, 0.35), Vector2((u0 + u1) * 0.5, 0.75), c_m1)
-		add_tri(st, ring_lo[ns], ring_hi[ns], ring_hi[s], Vector2(u1, 0.35), Vector2(u1 + 0.5 / float(segs), 0.75), Vector2((u0 + u1) * 0.5, 0.75), c_m2)
+		add_tri_planar(st, ring_lo[s], ring_lo[ns], ring_hi[s], uv_d, c_m1)
+		add_tri_planar(st, ring_lo[ns], ring_hi[ns], ring_hi[s], uv_d, c_m2)
 		var c_top := (top_c + ring_hi[s] + ring_hi[ns]) / 3.0 - center
-		add_tri(st, top_c, ring_hi[s], ring_hi[ns], Vector2(0.5, 1.0), Vector2(u0, 0.75), Vector2(u1, 0.75), c_top)
+		add_tri_planar(st, top_c, ring_hi[s], ring_hi[ns], uv_d, c_top)
 
 
 static func append_pine_tier(
@@ -341,16 +391,16 @@ static func append_pine_tier(
 		ring_t.append(Vector3(ca * r_top, y_top, sa * r_top))
 	var tip := Vector3(0.0, y_top, 0.0)
 	var bot_c := Vector3(0.0, y_bot + 0.08, 0.0)
+	var uv_d := 0.58
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		var u0 := float(s) / float(segs); var u1 := float(s + 1) / float(segs)
 		var out_h := ((ring_b[s] + ring_b[ns]) * 0.5 - Vector3(0.0, y_bot, 0.0)).normalized() + Vector3.UP * 0.45
 		if r_top < 0.02:
-			add_tri(st, ring_b[s], ring_b[ns], tip, Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2((u0 + u1) * 0.5, 1.0), out_h)
+			add_tri_planar(st, ring_b[s], ring_b[ns], tip, uv_d, out_h)
 		else:
-			add_quad(st, ring_b[s], ring_b[ns], ring_t[ns], ring_t[s], Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 1.0), Vector2(u0, 1.0), out_h)
+			add_quad_planar(st, ring_b[s], ring_b[ns], ring_t[ns], ring_t[s], uv_d, out_h)
 		if close_underside:
-			add_tri(st, bot_c, ring_b[ns], ring_b[s], Vector2(0.5, 0.5), Vector2(u1, 0.1), Vector2(u0, 0.1), Vector3.DOWN)
+			add_tri_planar(st, bot_c, ring_b[ns], ring_b[s], uv_d, Vector3.DOWN)
 
 
 static func append_notched_frond(
@@ -448,18 +498,19 @@ static func append_rock_polyhedron(
 ) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	var bot_y := -radii.y * (0.28 if flat_base else 0.72)
-	var bot_c := center + Vector3(rng.randf_range(-0.10, 0.10) * radii.x, bot_y, rng.randf_range(-0.10, 0.10) * radii.z)
-	var top_c := center + Vector3(rng.randf_range(-0.22, 0.22) * radii.x, radii.y * (0.98 + peak_bias * 0.32), rng.randf_range(-0.22, 0.22) * radii.z)
+	# Grounded rock skirt extends solidly below y=0 so every boulder seats/buries cleanly into soil!
+	var bot_y := -radii.y * (0.48 if flat_base else 0.72)
+	var bot_c := center + Vector3(rng.randf_range(-0.08, 0.08) * radii.x, bot_y, rng.randf_range(-0.08, 0.08) * radii.z)
+	var top_c := center + Vector3(rng.randf_range(-0.20, 0.20) * radii.x, radii.y * (0.98 + peak_bias * 0.30), rng.randf_range(-0.20, 0.20) * radii.z)
 
 	var ring_lo: Array[Vector3] = []
 	var ring_hi: Array[Vector3] = []
 	for s in range(segs):
 		var ang0 := (float(s) / float(segs)) * TAU + rng.randf_range(-0.20, 0.20)
 		var ang1 := ang0 + (PI / float(segs)) + rng.randf_range(-0.14, 0.14)
-		var r0 := rng.randf_range(0.80, 1.18)
+		var r0 := rng.randf_range(0.84, 1.16)
 		var r1 := r0 * lerpf(0.72, 0.44, clampf(peak_bias, 0.0, 1.0)) * rng.randf_range(0.84, 1.14)
-		var y0 := radii.y * rng.randf_range(-0.08, 0.14) if flat_base else -radii.y * rng.randf_range(0.18, 0.34)
+		var y0 := -radii.y * rng.randf_range(0.06, 0.18) if flat_base else -radii.y * rng.randf_range(0.18, 0.34)
 		var y1 := radii.y * rng.randf_range(0.46, 0.72)
 		ring_lo.append(center + Vector3(cos(ang0) * radii.x * r0, y0, sin(ang0) * radii.z * r0))
 		ring_hi.append(center + Vector3(cos(ang1) * radii.x * r1, y1, sin(ang1) * radii.z * r1))
@@ -473,14 +524,14 @@ static func append_rock_polyhedron(
 		var score := f_dir.dot(moss_dir) * 0.55 + (0.38 if is_top else 0.0) + rng.randf_range(-0.34, 0.34)
 		return st_moss if score > (1.0 - moss_coverage * 1.45) else st_rock
 
+	# Distortion-free 1:1 planar metric UVs on every stone & moss facet (zero polar rings or stripe stretch!)
+	var uv_d := 0.48
 	for s in range(segs):
 		var ns := (s + 1) % segs
-		var u0 := float(s) / float(segs)
-		var u1 := float(s + 1) / float(segs)
-		add_tri(st_rock, bot_c, ring_lo[ns], ring_lo[s], Vector2(0.5, 0.0), Vector2(u1, 0.25), Vector2(u0, 0.25), Vector3.DOWN)
+		add_tri_planar(st_rock, bot_c, ring_lo[ns], ring_lo[s], uv_d, Vector3.DOWN)
 		var st1: SurfaceTool = pick_st.call(ring_lo[s], ring_lo[ns], ring_hi[s], false, false)
-		add_tri(st1, ring_lo[s], ring_lo[ns], ring_hi[s], Vector2(u0, 0.25), Vector2(u1, 0.25), Vector2((u0 + u1) * 0.5, 0.72), (ring_lo[s] + ring_lo[ns] + ring_hi[s]) / 3.0 - center)
+		add_tri_planar(st1, ring_lo[s], ring_lo[ns], ring_hi[s], uv_d, (ring_lo[s] + ring_lo[ns] + ring_hi[s]) / 3.0 - center)
 		var st2: SurfaceTool = pick_st.call(ring_lo[ns], ring_hi[ns], ring_hi[s], false, false)
-		add_tri(st2, ring_lo[ns], ring_hi[ns], ring_hi[s], Vector2(u1, 0.25), Vector2(u1 + 0.5 / float(segs), 0.72), Vector2((u0 + u1) * 0.5, 0.72), (ring_lo[ns] + ring_hi[ns] + ring_hi[s]) / 3.0 - center)
+		add_tri_planar(st2, ring_lo[ns], ring_hi[ns], ring_hi[s], uv_d, (ring_lo[ns] + ring_hi[ns] + ring_hi[s]) / 3.0 - center)
 		var st3: SurfaceTool = pick_st.call(top_c, ring_hi[s], ring_hi[ns], true, false)
-		add_tri(st3, top_c, ring_hi[s], ring_hi[ns], Vector2(0.5, 1.0), Vector2(u0, 0.72), Vector2(u1, 0.72), (top_c + ring_hi[s] + ring_hi[ns]) / 3.0 - center)
+		add_tri_planar(st3, top_c, ring_hi[s], ring_hi[ns], uv_d, (top_c + ring_hi[s] + ring_hi[ns]) / 3.0 - center)

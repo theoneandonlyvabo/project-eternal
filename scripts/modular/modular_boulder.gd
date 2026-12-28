@@ -25,16 +25,16 @@ func _rebuild() -> void:
 		remove_child(ch)
 		ch.queue_free()
 
-	var rmat := PsxTexturePalette.make_psx_material(rock_tint, "bedrock", 0.30)
+	var rmat := PsxTexturePalette.make_psx_uv_material(rock_tint, "bedrock", Vector2(1.0, 1.0))
 	var mi := MeshInstance3D.new()
 	mi.name = "BoulderMesh"
-	mi.mesh = ModularNatureKit.build_boulder_mesh(rmat, false)
+	mi.mesh = PsxNatureLibrary.build_mesh("rock_large_01")
+	mi.material_override = rmat
 	mi.scale = boulder_size
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 	var col := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(boulder_size.x * 1.35, boulder_size.y * 1.0, boulder_size.z * 1.35)
-	col.shape = bs
+	col.shape = mi.mesh.create_convex_shape(true, true)
+	col.scale = boulder_size
 	add_child(col)

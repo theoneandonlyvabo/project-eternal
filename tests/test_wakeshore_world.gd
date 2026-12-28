@@ -87,11 +87,48 @@ func _run() -> void:
 		var mm := world.find_child(layer_name, true, false) as MultiMeshInstance3D
 		_assert_true(mm != null and mm.multimesh != null and mm.multimesh.instance_count > 0, "Upgraded Wakeshore PSX Nature layer '%s' must exist with instances" % layer_name)
 
-	# 4b. Cliff-Face Rock Buttresses, Cliff-Base Talus Piles & Coastal Sea Arches!
+	# 4b. Cliff-Face Rock Buttresses, Cliff-Base Talus Piles & Coastal Sea Arches + 100% Solid Rock Colliders + Zero Floating Rocks!
 	var buttresses := world.find_child("CliffFaceButtresses", true, false) as MultiMeshInstance3D
-	_assert_true(buttresses != null and buttresses.multimesh != null and buttresses.multimesh.instance_count >= 300, "CliffFaceButtresses must populate steep cliffs with craggy rocks (got %d)" % (buttresses.multimesh.instance_count if buttresses and buttresses.multimesh else 0))
+	_assert_true(buttresses != null and buttresses.multimesh != null and buttresses.multimesh.instance_count >= 250, "CliffFaceButtresses must populate steep cliffs with craggy rocks (got %d)" % (buttresses.multimesh.instance_count if buttresses and buttresses.multimesh else 0))
 	var talus := world.find_child("CliffBaseTalus", true, false) as MultiMeshInstance3D
-	_assert_true(talus != null and talus.multimesh != null and talus.multimesh.instance_count >= 300, "CliffBaseTalus must cluster fallen scree boulders at cliff feet & shores (got %d)" % (talus.multimesh.instance_count if talus and talus.multimesh else 0))
+	_assert_true(talus != null and talus.multimesh != null and talus.multimesh.instance_count >= 250, "CliffBaseTalus must cluster fallen scree boulders at cliff feet & shores (got %d)" % (talus.multimesh.instance_count if talus and talus.multimesh else 0))
+
+	# Verify EVERY solid rock layer has 1:1 matching ConvexPolygonShape3D solid colliders (never penetrable!)
+	var rock_col_body := world.find_child("RocksAndOutcropsColliders", true, false) as StaticBody3D
+	var talus_col_body := world.find_child("CliffTalusColliders", true, false) as StaticBody3D
+	var buttress_col_body := world.find_child("CliffButtressColliders", true, false) as StaticBody3D
+	var total_field_rocks := 0
+	for r_layer: String in ["RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters"]:
+		var rm := world.find_child(r_layer, true, false) as MultiMeshInstance3D
+		if rm != null and rm.multimesh != null:
+			total_field_rocks += rm.multimesh.instance_count
+	_assert_true(rock_col_body != null and rock_col_body.get_child_count() == total_field_rocks, "RocksAndOutcropsColliders must match 1:1 with all %d field/mossy boulders (got %d)" % [total_field_rocks, rock_col_body.get_child_count() if rock_col_body else 0])
+	_assert_true(talus_col_body != null and talus != null and talus_col_body.get_child_count() == talus.multimesh.instance_count, "CliffTalusColliders must match 1:1 with CliffBaseTalus")
+	_assert_true(buttress_col_body != null and buttresses != null and buttress_col_body.get_child_count() == buttresses.multimesh.instance_count, "CliffButtressColliders must match 1:1 with CliffFaceButtresses")
+	if rock_col_body != null and rock_col_body.get_child_count() > 0:
+		var first_cs := rock_col_body.get_child(0) as CollisionShape3D
+		_assert_true(first_cs != null and first_cs.shape is ConvexPolygonShape3D, "Rock colliders must use exact ConvexPolygonShape3D")
+
+	# Verify ZERO floating rocks across EVERY boulder, mossy rock, cluster, talus & pebble!
+	var floating_rocks := 0
+	for g_layer: String in ["RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters", "CliffBaseTalus", "GroundPebbles_Plain", "GroundPebbles_Mossy"]:
+		var gm := world.find_child(g_layer, true, false) as MultiMeshInstance3D
+		if gm == null or gm.multimesh == null:
+			continue
+		var mm := gm.multimesh
+		for i in range(mm.instance_count):
+			var xf := mm.get_instance_transform(i)
+			var p := xf.origin
+			var sc := xf.basis.get_scale().x
+			var fr := sc * (0.40 if g_layer.begins_with("GroundPebbles") else 1.15)
+			var y_min: float = float(world.call("get_faceted_terrain_height", p.x, p.z))
+			for off: Vector2 in [Vector2(fr, 0.0), Vector2(-fr, 0.0), Vector2(0.0, fr), Vector2(0.0, -fr)]:
+				y_min = minf(y_min, float(world.call("get_faceted_terrain_height", p.x + off.x, p.z + off.y)))
+			# Rock origin MUST be strictly at or below y_min (buried slightly, NEVER floating above surface!)
+			if p.y > y_min + 0.02:
+				floating_rocks += 1
+	_assert_true(floating_rocks == 0, "ALL generated rocks/boulders/talus/pebbles MUST sit on or slightly buried in ground (found %d floating)" % floating_rocks)
+
 	for arch_name: String in ["CoastalSeaArch_SeaCaveGate", "CoastalSeaArch_WesternFjord", "CoastalSeaArch_SoutheastBay", "CoastalSeaArch_SouthCove"]:
 		_assert_true(world.find_child(arch_name, true, false) != null, "Coastal sea arch '%s' must exist" % arch_name)
 	var bolt := world.find_child("StormLightningBolt", true, false) as MeshInstance3D
