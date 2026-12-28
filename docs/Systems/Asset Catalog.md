@@ -165,13 +165,13 @@ parent.add_child(lad)
 
 ---
 
-## 7. Complete 167-Asset PSX Low-Poly Nature Pack (`PsxNatureLibrary`)
+## 7. Complete 162-Asset Solid PSX Low-Poly Nature Pack (`PsxNatureLibrary`)
 
 - **Atomic Plug-and-Play Path Pattern:** `res://scenes/modular/nature/<category>/<asset_id>.tscn`
 - **Root Script:** `PsxNatureProp` (`res://scripts/modular/psx_nature_prop.gd`) — exports `asset_id: String`, `prop_scale: float (0.25–4.0)`, `foliage_tint: Color`, `enable_collision: bool`.
 - **Batch Mesh API:** `PsxNatureLibrary.build_mesh(asset_id, foliage_tint)` or `PsxNatureLibrary.build_multimesh_mesh(asset_id, "foliage")`.
-- **Visual Studio Showcase:** Open `res://scenes/levels/nature_asset_showcase.tscn` to preview all 167 assets side by side.
-- **Compliance:** Small props `<= 120` tris, env pieces `<= 250` tris, 100% existing `64×64` Nearest textures, verified via `tests/test_nature_pack.gd`.
+- **Visual Studio Showcase:** Open `res://scenes/levels/nature_asset_showcase.tscn` to preview all 162 solid assets side by side.
+- **Compliance:** Small props `<= 120` tris, env pieces `<= 250` tris, 100% solid PSX geometry (zero hollow logs/stumps; all wood ends & pine undersides closed), `64×64` Nearest textures (including seamless `psx_birch_bark.png`), verified via `tests/test_nature_pack.gd`.
 
 ### 7.1 Trees (`trees/` — 34 assets)
 - **Solid Tall/Med Oaks & Broadleaf (`solid: true`, cylinder trunk collider):** `tree_cluster_tall_01`, `tree_cluster_tall_02`, `tree_broadleaf_med_01`, `tree_broadleaf_med_02`, `tree_broadleaf_med_03`, `tree_broadleaf_small_01`, `tree_broadleaf_small_02`, `tree_forked_01`, `tree_forked_02`, `tree_rugged_med`, `tree_rugged_tall`
@@ -186,10 +186,10 @@ parent.add_child(lad)
 - **Round & Clumped Bushes (`small` non-solid; `med`/`large`/`double`/`triple` `solid: true`):** `bush_round_small`, `bush_round_med`, `bush_round_large`, `bush_clump_small`, `bush_clump_double`, `bush_clump_triple`
 - **Berry & Flowering Bushes (`small` non-solid; `med`/`large` `solid: true`):** `bush_berry_blue_small`, `bush_berry_blue_med`, `bush_berry_blue_large`, `bush_berry_red_small`, `bush_berry_red_med`, `bush_berry_red_large`, `bush_flower_small`, `bush_flower_med`, `bush_flower_large`
 
-### 7.3 Woodland Decay: Stumps, Logs & Branches (`wood/` — 24 assets)
-- **Solid Cut/Hollow/Snag Stumps (`solid: true`, cylinder collider):** `stump_post_01`, `stump_post_02`, `stump_post_hollow`, `stump_post_tall`, `stump_med_01`, `stump_med_02`, `stump_med_hollow`, `stump_med_tall`, `stump_large_01`, `stump_large_02`, `stump_large_hollow`, `stump_large_tall`
-- **Solid Fallen Logs (`solid: true`, box collider):** `log_med_plain`, `log_med_branched`, `log_med_hollow`, `log_large_plain`, `log_large_branched`, `log_large_hollow`
-- **Walk-Through Twigs & Branches (`solid: false`):** `branch_twig_bare`, `branch_twig_leafy`, `branch_med_bare`, `branch_large_bare`, `branch_med_leafy`, `branch_large_leafy`
+### 7.3 Woodland Decay: Stumps, Logs & Branches (`wood/` — 19 solid assets)
+- **Solid Cut & Snag Stumps (`solid: true`, cylinder collider):** `stump_post_01`, `stump_post_02`, `stump_post_tall`, `stump_med_01`, `stump_med_02`, `stump_med_tall`, `stump_large_01`, `stump_large_02`, `stump_large_tall`
+- **Solid Fallen Logs (`solid: true`, box collider):** `log_med_plain`, `log_med_branched`, `log_large_plain`, `log_large_branched`
+- **Walk-Through Twigs & Branches (`solid: false`, solid capped ends):** `branch_twig_bare`, `branch_twig_leafy`, `branch_med_bare`, `branch_large_bare`, `branch_med_leafy`, `branch_large_leafy`
 
 ### 7.4 Rocks, Boulders & Clusters (`rocks/` — 24 assets)
 *Uses world-space triplanar bedrock/moss (zero UV stretch at any scale) and exact-fit `ConvexPolygonShape3D` colliders when `solid: true`.*

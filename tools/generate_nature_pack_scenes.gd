@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Generates all 167 drag-and-drop PSX low-poly nature .tscn prefabs under scenes/modular/nature/<category>/
+# Generates all 162 drag-and-drop solid PSX low-poly nature .tscn prefabs under scenes/modular/nature/<category>/
 # plus the complete gallery showcase scene at scenes/levels/nature_asset_showcase.tscn.
 #
 # Run:
@@ -101,13 +101,13 @@ func _build_showcase_scene(catalog: Dictionary) -> void:
 			"bush_berry_red_small", "bush_berry_red_med", "bush_berry_red_large",
 		]],
 		["Row6_Stumps", 10.2, 2.3, [
-			"stump_post_01", "stump_post_02", "stump_post_hollow", "stump_post_tall",
-			"stump_med_01", "stump_med_02", "stump_med_hollow", "stump_med_tall",
-			"stump_large_01", "stump_large_02", "stump_large_hollow", "stump_large_tall",
+			"stump_post_01", "stump_post_02", "stump_post_tall",
+			"stump_med_01", "stump_med_02", "stump_med_tall",
+			"stump_large_01", "stump_large_02", "stump_large_tall",
 		]],
 		["Row6b_LogsAndBranches", 13.6, 4.1, [
-			"log_med_plain", "log_med_branched", "log_med_hollow",
-			"log_large_plain", "log_large_branched", "log_large_hollow",
+			"log_med_plain", "log_med_branched",
+			"log_large_plain", "log_large_branched",
 			"branch_twig_bare", "branch_twig_leafy", "branch_med_bare", "branch_large_bare",
 			"branch_med_leafy", "branch_large_leafy",
 		]],

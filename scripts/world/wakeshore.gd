@@ -1422,7 +1422,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 
 func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator) -> void:
 	# Batched storytelling props from PsxNatureLibrary:
-	#   A. Fallen Timber (Flared Stumps, Hollow Stumps, Broken Snags, Fallen & Hollow Logs, Fallen Branches)
+	#   A. Fallen Timber (Solid Flared Stumps, Broken Snags, Plain & Branched Fallen Logs, Fallen Branches)
 	#   B. Clumped Meadow Wildflowers (Leafy Clumps + Tall Foxglove Spires + Twin Sprouts)
 	#   C. 3D Low-Poly Grass & Reed Accent Clumps along streams & boulders
 	#   D. Shaded Woodland Mushrooms (Brown, Ochre, Conical, White & Spotted Amanita clusters)
@@ -1433,10 +1433,10 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 	patch_noise.frequency = 0.014
 
 	var stump_cut_xf: Array[Transform3D] = []
-	var stump_hol_xf: Array[Transform3D] = []
+	var stump_root_xf: Array[Transform3D] = []
 	var stump_snag_xf: Array[Transform3D] = []
 	var log_branch_xf: Array[Transform3D] = []
-	var log_hollow_xf: Array[Transform3D] = []
+	var log_plain_xf: Array[Transform3D] = []
 	var branch_leafy_xf: Array[Transform3D] = []
 	var branch_bare_xf: Array[Transform3D] = []
 	var mush_brown_xf: Array[Transform3D] = []
@@ -1474,12 +1474,12 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 		if y_min < 3.0 or y_min > 44.0:
 			continue
 		if roll < 0.52:
-			# Flared-root stump, hollow stump, or broken snag
+			# Solid flared-root stump or broken snag
 			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.12, z))
 			if roll < 0.24:
 				stump_cut_xf.append(xf)
 			elif roll < 0.38:
-				stump_hol_xf.append(xf)
+				stump_root_xf.append(xf)
 			else:
 				stump_snag_xf.append(xf)
 			var col := CollisionShape3D.new()
@@ -1489,13 +1489,13 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			col.position = Vector3(x, y_min + 0.48 * sc, z)
 			timber_body.add_child(col)
 		else:
-			# Slope-aligned fallen log (plain/branched or hollow with knot hole!)
+			# Slope-aligned solid fallen log (branched or plain)
 			var rot := _align_basis_to_normal(n, yaw)
 			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.08, z))
 			if roll < 0.78:
 				log_branch_xf.append(xf)
 			else:
-				log_hollow_xf.append(xf)
+				log_plain_xf.append(xf)
 			var col := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			box.size = Vector3(3.4 * sc, 0.76 * sc, 0.76 * sc)
@@ -1683,10 +1683,10 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 	# Commit batched MultiMeshes with strict PSX distance culling for 30 FPS performance!
 	var layers := [
 		["stump_large_01",                stump_cut_xf,    "ForestStumps_Cut",          260.0],
-		["stump_large_hollow",            stump_hol_xf,    "ForestStumps_Hollow",       240.0],
+		["stump_large_02",                stump_root_xf,   "ForestStumps_Rooted",       240.0],
 		["stump_large_tall",              stump_snag_xf,   "ForestStumps_Snags",        280.0],
 		["log_large_branched",            log_branch_xf,   "FallenLogs_Branched",       260.0],
-		["log_large_hollow",              log_hollow_xf,   "FallenLogs_Hollow",         260.0],
+		["log_large_plain",               log_plain_xf,    "FallenLogs_Plain",          260.0],
 		["branch_large_leafy",            branch_leafy_xf, "FallenBranches_Leafy",      135.0],
 		["branch_large_bare",             branch_bare_xf,  "FallenBranches_Bare",       135.0],
 		["flower_clump_white",            fc_white_xf,     "MeadowFlowerClumps_White",  115.0],

@@ -239,39 +239,31 @@ static func _build_forked_tree(buckets: Dictionary, sc: float, seed_val: int) ->
 
 
 static func _build_birch(buckets: Dictionary, leafy: bool) -> void:
-	# Signature white birch with dark horizontal bark stripes (Image 2 bottom-left)
-	var st_w: SurfaceTool = Lib.get_bucket(buckets, "bark_birch_white")
-	var st_k: SurfaceTool = Lib.get_bucket(buckets, "bark_birch_stripe")
-	# Segmented trunk alternating dark foot + white birch bark + 3 dark horizontal bark rings
-	var y_stops := [-0.14, 0.28, 0.95, 1.12, 1.82, 1.98, 2.75, 2.90, 3.85]
-	var is_dark := [true,  false, true, false, true, false, true, false]
-	for i in range(is_dark.size()):
-		var y0: float = y_stops[i]
-		var y1: float = y_stops[i + 1]
-		var r0 := lerpf(0.24, 0.07, clampf((y0 + 0.14) / 4.0, 0.0, 1.0))
-		var r1 := lerpf(0.24, 0.07, clampf((y1 + 0.14) / 4.0, 0.0, 1.0))
-		var dst := st_k if bool(is_dark[i]) else st_w
-		Lib.append_tube(dst, Vector3(0.0, y0, 0.0), Vector3(0.0, y1, 0.0), r0, r1, 5)
+	# Authentic PS1 silver birch with seamless papery lenticel bark (zero segmented black rings!)
+	var st_b: SurfaceTool = Lib.get_bucket(buckets, "bark_birch")
+	var trunk_bot := Vector3(0.0, -0.22, 0.0)
+	var trunk_top := Vector3(0.08, 3.82, -0.05)
+	Lib.append_tube(st_b, trunk_bot, trunk_top, 0.24, 0.065 if leafy else 0.002, 5, true, leafy)
 
-	# Upper slender white birch limbs
+	# Upper slender silver-birch limbs anchored cleanly inside the trunk centerline
 	var branches := [
-		[Vector3(0.0, 2.1, 0.0), Vector3(-0.75, 3.25, 0.32), 0.07, 0.02],
-		[Vector3(0.0, 2.5, 0.0), Vector3(0.78, 3.65, -0.26), 0.065, 0.02],
-		[Vector3(0.0, 3.0, 0.0), Vector3(-0.22, 4.35, -0.45), 0.055, 0.015],
+		[trunk_bot.lerp(trunk_top, 0.56), Vector3(-0.74, 3.22, 0.30),  0.060, 0.022 if leafy else 0.002],
+		[trunk_bot.lerp(trunk_top, 0.66), Vector3(0.76, 3.58, -0.24),  0.054, 0.020 if leafy else 0.002],
+		[trunk_bot.lerp(trunk_top, 0.78), Vector3(-0.18, 4.18, -0.36), 0.044, 0.016 if leafy else 0.002],
 	]
 	for br in branches:
-		Lib.append_tube(st_w, br[0], br[1], float(br[2]), float(br[3]), 4)
+		Lib.append_tube(st_b, br[0], br[1], float(br[2]), float(br[3]), 4)
 		if not leafy:
 			var a: Vector3 = br[0]; var b: Vector3 = br[1]
 			var mid := a.lerp(b, 0.55)
 			var twig := Vector3(-(b.z - a.z), 0.72, b.x - a.x).normalized() * 0.62
-			Lib.append_tube(st_w, mid, mid + twig, 0.032, 0.01, 3)
+			Lib.append_tube(st_b, mid, mid + twig, 0.028, 0.002, 3)
 
 	if leafy:
 		var st_f: SurfaceTool = Lib.get_bucket(buckets, "foliage_birch")
-		Lib.append_lobe(st_f, Vector3(-0.62, 3.35, 0.28), Vector3(0.92, 0.84, 0.88), 5, 61, 0.14, 0.0)
-		Lib.append_lobe(st_f, Vector3(0.58, 3.72, -0.22), Vector3(0.95, 0.88, 0.90), 5, 73, 0.14, 0.0)
-		Lib.append_lobe(st_f, Vector3(0.0, 4.48, -0.05),  Vector3(0.88, 1.04, 0.84), 5, 89, 0.14, 0.0)
+		Lib.append_lobe(st_f, Vector3(-0.66, 3.30, 0.28), Vector3(0.96, 0.86, 0.90), 5, 61, 0.14, 0.0)
+		Lib.append_lobe(st_f, Vector3(0.64, 3.64, -0.22), Vector3(0.98, 0.88, 0.92), 5, 73, 0.14, 0.0)
+		Lib.append_lobe(st_f, Vector3(0.04, 4.22, -0.06), Vector3(1.02, 1.02, 0.96), 5, 89, 0.14, 0.0)
 
 
 static func _build_sapling_bare(buckets: Dictionary, h: float, variant: int) -> void:
@@ -322,7 +314,7 @@ static func _build_pine(buckets: Dictionary, tiers: int, total_h: float, base_r:
 		var r0 := base_r * lerpf(1.0, 0.44, t0)
 		var r1 := 0.0 if i == tiers - 1 else r0 * 0.34
 		var rot := float(i) * (PI / float(segs)) * 0.55 + float(seed_val % 7) * 0.12
-		Lib.append_pine_tier(st_f, y0, y1, r0, r1, segs, rot, i == 0)
+		Lib.append_pine_tier(st_f, y0, y1, r0, r1, segs, rot, true)
 
 
 static func _build_rugged_tree(buckets: Dictionary, tall: bool) -> void:

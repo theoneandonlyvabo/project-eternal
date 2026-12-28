@@ -1,4 +1,4 @@
-[gd_scene load_steps=171 format=3]
+[gd_scene load_steps=166 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/modular/nature/trees/tree_dead_tall.tscn" id="ext_1"]
 [ext_resource type="PackedScene" path="res://scenes/modular/nature/trees/tree_cluster_tall_01.tscn" id="ext_2"]
@@ -64,109 +64,104 @@
 [ext_resource type="PackedScene" path="res://scenes/modular/nature/bushes/bush_berry_red_large.tscn" id="ext_62"]
 [ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_post_01.tscn" id="ext_63"]
 [ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_post_02.tscn" id="ext_64"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_post_hollow.tscn" id="ext_65"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_post_tall.tscn" id="ext_66"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_01.tscn" id="ext_67"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_02.tscn" id="ext_68"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_hollow.tscn" id="ext_69"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_tall.tscn" id="ext_70"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_01.tscn" id="ext_71"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_02.tscn" id="ext_72"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_hollow.tscn" id="ext_73"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_tall.tscn" id="ext_74"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_med_plain.tscn" id="ext_75"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_med_branched.tscn" id="ext_76"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_med_hollow.tscn" id="ext_77"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_large_plain.tscn" id="ext_78"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_large_branched.tscn" id="ext_79"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_large_hollow.tscn" id="ext_80"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_twig_bare.tscn" id="ext_81"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_twig_leafy.tscn" id="ext_82"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_med_bare.tscn" id="ext_83"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_large_bare.tscn" id="ext_84"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_med_leafy.tscn" id="ext_85"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_large_leafy.tscn" id="ext_86"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_01.tscn" id="ext_87"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_02.tscn" id="ext_88"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_03.tscn" id="ext_89"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_small.tscn" id="ext_90"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_01.tscn" id="ext_91"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_02.tscn" id="ext_92"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_03.tscn" id="ext_93"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_med.tscn" id="ext_94"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_01.tscn" id="ext_95"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_02.tscn" id="ext_96"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_03.tscn" id="ext_97"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_large.tscn" id="ext_98"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_01.tscn" id="ext_99"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_02.tscn" id="ext_100"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_03.tscn" id="ext_101"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_small.tscn" id="ext_102"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_01.tscn" id="ext_103"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_02.tscn" id="ext_104"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_03.tscn" id="ext_105"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_med.tscn" id="ext_106"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_01.tscn" id="ext_107"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_02.tscn" id="ext_108"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_03.tscn" id="ext_109"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_large.tscn" id="ext_110"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_tall_01.tscn" id="ext_111"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_tall_02.tscn" id="ext_112"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_wide_01.tscn" id="ext_113"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_wide_02.tscn" id="ext_114"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_tall_01.tscn" id="ext_115"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_tall_02.tscn" id="ext_116"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_short_01.tscn" id="ext_117"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_short_02.tscn" id="ext_118"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_red.tscn" id="ext_119"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_blue.tscn" id="ext_120"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_white.tscn" id="ext_121"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_violet.tscn" id="ext_122"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_yellow.tscn" id="ext_123"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_yellow.tscn" id="ext_124"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_violet.tscn" id="ext_125"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_red.tscn" id="ext_126"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_white.tscn" id="ext_127"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_blue.tscn" id="ext_128"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_red.tscn" id="ext_129"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_blue.tscn" id="ext_130"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_white.tscn" id="ext_131"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_violet.tscn" id="ext_132"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_yellow.tscn" id="ext_133"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_brown.tscn" id="ext_134"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_red.tscn" id="ext_135"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_yellow.tscn" id="ext_136"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_white.tscn" id="ext_137"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_brown.tscn" id="ext_138"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_red.tscn" id="ext_139"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_yellow.tscn" id="ext_140"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_white.tscn" id="ext_141"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_brown.tscn" id="ext_142"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_red.tscn" id="ext_143"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_yellow.tscn" id="ext_144"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_white.tscn" id="ext_145"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_brown.tscn" id="ext_146"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_red.tscn" id="ext_147"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_yellow.tscn" id="ext_148"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_white.tscn" id="ext_149"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_amanita_single.tscn" id="ext_150"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_amanita_cluster.tscn" id="ext_151"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_brown.tscn" id="ext_152"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_red.tscn" id="ext_153"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_yellow.tscn" id="ext_154"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_white.tscn" id="ext_155"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_brown.tscn" id="ext_156"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_red.tscn" id="ext_157"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_yellow.tscn" id="ext_158"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_white.tscn" id="ext_159"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_brown.tscn" id="ext_160"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_red.tscn" id="ext_161"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_yellow.tscn" id="ext_162"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_white.tscn" id="ext_163"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_brown.tscn" id="ext_164"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_red.tscn" id="ext_165"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_yellow.tscn" id="ext_166"]
-[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_white.tscn" id="ext_167"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_post_tall.tscn" id="ext_65"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_01.tscn" id="ext_66"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_02.tscn" id="ext_67"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_med_tall.tscn" id="ext_68"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_01.tscn" id="ext_69"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_02.tscn" id="ext_70"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/stump_large_tall.tscn" id="ext_71"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_med_plain.tscn" id="ext_72"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_med_branched.tscn" id="ext_73"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_large_plain.tscn" id="ext_74"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/log_large_branched.tscn" id="ext_75"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_twig_bare.tscn" id="ext_76"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_twig_leafy.tscn" id="ext_77"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_med_bare.tscn" id="ext_78"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_large_bare.tscn" id="ext_79"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_med_leafy.tscn" id="ext_80"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/wood/branch_large_leafy.tscn" id="ext_81"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_01.tscn" id="ext_82"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_02.tscn" id="ext_83"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_small_03.tscn" id="ext_84"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_small.tscn" id="ext_85"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_01.tscn" id="ext_86"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_02.tscn" id="ext_87"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_med_03.tscn" id="ext_88"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_med.tscn" id="ext_89"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_01.tscn" id="ext_90"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_02.tscn" id="ext_91"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_large_03.tscn" id="ext_92"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_cluster_large.tscn" id="ext_93"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_01.tscn" id="ext_94"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_02.tscn" id="ext_95"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_small_03.tscn" id="ext_96"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_small.tscn" id="ext_97"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_01.tscn" id="ext_98"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_02.tscn" id="ext_99"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_med_03.tscn" id="ext_100"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_med.tscn" id="ext_101"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_01.tscn" id="ext_102"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_02.tscn" id="ext_103"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_large_03.tscn" id="ext_104"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/rocks/rock_moss_cluster_large.tscn" id="ext_105"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_tall_01.tscn" id="ext_106"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_tall_02.tscn" id="ext_107"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_wide_01.tscn" id="ext_108"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_tuft_wide_02.tscn" id="ext_109"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_tall_01.tscn" id="ext_110"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_tall_02.tscn" id="ext_111"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_short_01.tscn" id="ext_112"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/grass/grass_patch_short_02.tscn" id="ext_113"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_red.tscn" id="ext_114"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_blue.tscn" id="ext_115"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_white.tscn" id="ext_116"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_violet.tscn" id="ext_117"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_clump_yellow.tscn" id="ext_118"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_yellow.tscn" id="ext_119"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_violet.tscn" id="ext_120"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_red.tscn" id="ext_121"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_white.tscn" id="ext_122"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_spire_blue.tscn" id="ext_123"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_red.tscn" id="ext_124"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_blue.tscn" id="ext_125"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_white.tscn" id="ext_126"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_violet.tscn" id="ext_127"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/flowers/flower_sprout_yellow.tscn" id="ext_128"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_brown.tscn" id="ext_129"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_red.tscn" id="ext_130"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_yellow.tscn" id="ext_131"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_white.tscn" id="ext_132"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_brown.tscn" id="ext_133"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_red.tscn" id="ext_134"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_yellow.tscn" id="ext_135"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_round_cluster_white.tscn" id="ext_136"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_brown.tscn" id="ext_137"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_red.tscn" id="ext_138"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_yellow.tscn" id="ext_139"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_white.tscn" id="ext_140"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_brown.tscn" id="ext_141"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_red.tscn" id="ext_142"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_yellow.tscn" id="ext_143"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_flat_cluster_white.tscn" id="ext_144"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_amanita_single.tscn" id="ext_145"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_amanita_cluster.tscn" id="ext_146"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_brown.tscn" id="ext_147"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_red.tscn" id="ext_148"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_yellow.tscn" id="ext_149"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_white.tscn" id="ext_150"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_brown.tscn" id="ext_151"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_red.tscn" id="ext_152"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_yellow.tscn" id="ext_153"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_small_cluster_white.tscn" id="ext_154"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_brown.tscn" id="ext_155"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_red.tscn" id="ext_156"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_yellow.tscn" id="ext_157"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_white.tscn" id="ext_158"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_brown.tscn" id="ext_159"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_red.tscn" id="ext_160"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_yellow.tscn" id="ext_161"]
+[ext_resource type="PackedScene" path="res://scenes/modular/nature/mushrooms/mushroom_cone_cluster_white.tscn" id="ext_162"]
 
 [sub_resource type="Environment" id="env_1"]
 background_mode = 1
@@ -415,324 +410,309 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.20, 0, 6.20)
 [node name="Row6_Stumps" type="Node3D" parent="."]
 
 [node name="StumpPost01" parent="Row6_Stumps" instance=ExtResource("ext_63")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.65, 0, 10.20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.20, 0, 10.20)
 
 [node name="StumpPost02" parent="Row6_Stumps" instance=ExtResource("ext_64")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.35, 0, 10.20)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.90, 0, 10.20)
 
-[node name="StumpPostHollow" parent="Row6_Stumps" instance=ExtResource("ext_65")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.05, 0, 10.20)
+[node name="StumpPostTall" parent="Row6_Stumps" instance=ExtResource("ext_65")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.60, 0, 10.20)
 
-[node name="StumpPostTall" parent="Row6_Stumps" instance=ExtResource("ext_66")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.75, 0, 10.20)
+[node name="StumpMed01" parent="Row6_Stumps" instance=ExtResource("ext_66")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.30, 0, 10.20)
 
-[node name="StumpMed01" parent="Row6_Stumps" instance=ExtResource("ext_67")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0, 10.20)
+[node name="StumpMed02" parent="Row6_Stumps" instance=ExtResource("ext_67")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00, 0, 10.20)
 
-[node name="StumpMed02" parent="Row6_Stumps" instance=ExtResource("ext_68")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 0, 10.20)
+[node name="StumpMedTall" parent="Row6_Stumps" instance=ExtResource("ext_68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.30, 0, 10.20)
 
-[node name="StumpMedHollow" parent="Row6_Stumps" instance=ExtResource("ext_69")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0, 10.20)
+[node name="StumpLarge01" parent="Row6_Stumps" instance=ExtResource("ext_69")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.60, 0, 10.20)
 
-[node name="StumpMedTall" parent="Row6_Stumps" instance=ExtResource("ext_70")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.45, 0, 10.20)
+[node name="StumpLarge02" parent="Row6_Stumps" instance=ExtResource("ext_70")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.90, 0, 10.20)
 
-[node name="StumpLarge01" parent="Row6_Stumps" instance=ExtResource("ext_71")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0, 10.20)
-
-[node name="StumpLarge02" parent="Row6_Stumps" instance=ExtResource("ext_72")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.05, 0, 10.20)
-
-[node name="StumpLargeHollow" parent="Row6_Stumps" instance=ExtResource("ext_73")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.35, 0, 10.20)
-
-[node name="StumpLargeTall" parent="Row6_Stumps" instance=ExtResource("ext_74")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 0, 10.20)
+[node name="StumpLargeTall" parent="Row6_Stumps" instance=ExtResource("ext_71")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.20, 0, 10.20)
 
 [node name="Row6b_LogsAndBranches" type="Node3D" parent="."]
 
-[node name="LogMedPlain" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_75")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.55, 0, 13.60)
-
-[node name="LogMedBranched" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_76")]
+[node name="LogMedPlain" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_72")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.45, 0, 13.60)
 
-[node name="LogMedHollow" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_77")]
+[node name="LogMedBranched" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_73")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.35, 0, 13.60)
 
-[node name="LogLargePlain" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_78")]
+[node name="LogLargePlain" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_74")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.25, 0, 13.60)
 
-[node name="LogLargeBranched" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_79")]
+[node name="LogLargeBranched" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_75")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.15, 0, 13.60)
 
-[node name="LogLargeHollow" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_80")]
+[node name="BranchTwigBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_76")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.05, 0, 13.60)
 
-[node name="BranchTwigBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_81")]
+[node name="BranchTwigLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_77")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.05, 0, 13.60)
 
-[node name="BranchTwigLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_82")]
+[node name="BranchMedBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_78")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.15, 0, 13.60)
 
-[node name="BranchMedBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_83")]
+[node name="BranchLargeBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_79")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.25, 0, 13.60)
 
-[node name="BranchLargeBare" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_84")]
+[node name="BranchMedLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_80")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.35, 0, 13.60)
 
-[node name="BranchMedLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_85")]
+[node name="BranchLargeLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_81")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.45, 0, 13.60)
-
-[node name="BranchLargeLeafy" parent="Row6b_LogsAndBranches" instance=ExtResource("ext_86")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.55, 0, 13.60)
 
 [node name="Row7_RocksPlainAndMossy" type="Node3D" parent="."]
 
-[node name="RockSmall01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_87")]
+[node name="RockSmall01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_82")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.75, 0, 17.60)
 
-[node name="RockSmall02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_88")]
+[node name="RockSmall02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_83")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.25, 0, 17.60)
 
-[node name="RockSmall03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_89")]
+[node name="RockSmall03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_84")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.75, 0, 17.60)
 
-[node name="RockClusterSmall" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_90")]
+[node name="RockClusterSmall" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_85")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.25, 0, 17.60)
 
-[node name="RockMed01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_91")]
+[node name="RockMed01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_86")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.75, 0, 17.60)
 
-[node name="RockMed02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_92")]
+[node name="RockMed02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_87")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.25, 0, 17.60)
 
-[node name="RockMed03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_93")]
+[node name="RockMed03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_88")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.75, 0, 17.60)
 
-[node name="RockClusterMed" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_94")]
+[node name="RockClusterMed" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_89")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.25, 0, 17.60)
 
-[node name="RockLarge01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_95")]
+[node name="RockLarge01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_90")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.75, 0, 17.60)
 
-[node name="RockLarge02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_96")]
+[node name="RockLarge02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_91")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.25, 0, 17.60)
 
-[node name="RockLarge03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_97")]
+[node name="RockLarge03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_92")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, 17.60)
 
-[node name="RockClusterLarge" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_98")]
+[node name="RockClusterLarge" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_93")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0, 17.60)
 
-[node name="RockMossSmall01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_99")]
+[node name="RockMossSmall01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_94")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 0, 17.60)
 
-[node name="RockMossSmall02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_100")]
+[node name="RockMossSmall02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_95")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 0, 17.60)
 
-[node name="RockMossSmall03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_101")]
+[node name="RockMossSmall03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_96")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.25, 0, 17.60)
 
-[node name="RockMossClusterSmall" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_102")]
+[node name="RockMossClusterSmall" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_97")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.75, 0, 17.60)
 
-[node name="RockMossMed01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_103")]
+[node name="RockMossMed01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_98")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.25, 0, 17.60)
 
-[node name="RockMossMed02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_104")]
+[node name="RockMossMed02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_99")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.75, 0, 17.60)
 
-[node name="RockMossMed03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_105")]
+[node name="RockMossMed03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_100")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 0, 17.60)
 
-[node name="RockMossClusterMed" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_106")]
+[node name="RockMossClusterMed" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_101")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.75, 0, 17.60)
 
-[node name="RockMossLarge01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_107")]
+[node name="RockMossLarge01" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_102")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.25, 0, 17.60)
 
-[node name="RockMossLarge02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_108")]
+[node name="RockMossLarge02" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_103")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.75, 0, 17.60)
 
-[node name="RockMossLarge03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_109")]
+[node name="RockMossLarge03" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_104")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.25, 0, 17.60)
 
-[node name="RockMossClusterLarge" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_110")]
+[node name="RockMossClusterLarge" parent="Row7_RocksPlainAndMossy" instance=ExtResource("ext_105")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.75, 0, 17.60)
 
 [node name="Row8_GrassAndFlowers" type="Node3D" parent="."]
 
-[node name="GrassTuftTall01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_111")]
+[node name="GrassTuftTall01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_106")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.85, 0, 21.60)
 
-[node name="GrassTuftTall02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_112")]
+[node name="GrassTuftTall02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_107")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.50, 0, 21.60)
 
-[node name="GrassTuftWide01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_113")]
+[node name="GrassTuftWide01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_108")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.15, 0, 21.60)
 
-[node name="GrassTuftWide02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_114")]
+[node name="GrassTuftWide02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_109")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.80, 0, 21.60)
 
-[node name="GrassPatchTall01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_115")]
+[node name="GrassPatchTall01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_110")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.45, 0, 21.60)
 
-[node name="GrassPatchTall02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_116")]
+[node name="GrassPatchTall02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_111")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.10, 0, 21.60)
 
-[node name="GrassPatchShort01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_117")]
+[node name="GrassPatchShort01" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_112")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 0, 21.60)
 
-[node name="GrassPatchShort02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_118")]
+[node name="GrassPatchShort02" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_113")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.40, 0, 21.60)
 
-[node name="FlowerClumpRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_119")]
+[node name="FlowerClumpRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_114")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.05, 0, 21.60)
 
-[node name="FlowerClumpBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_120")]
+[node name="FlowerClumpBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_115")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.70, 0, 21.60)
 
-[node name="FlowerClumpWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_121")]
+[node name="FlowerClumpWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_116")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0, 21.60)
 
-[node name="FlowerClumpViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_122")]
+[node name="FlowerClumpViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_117")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00, 0, 21.60)
 
-[node name="FlowerClumpYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_123")]
+[node name="FlowerClumpYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_118")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0, 21.60)
 
-[node name="FlowerSpireYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_124")]
+[node name="FlowerSpireYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_119")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.70, 0, 21.60)
 
-[node name="FlowerSpireViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_125")]
+[node name="FlowerSpireViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_120")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.05, 0, 21.60)
 
-[node name="FlowerSpireRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_126")]
+[node name="FlowerSpireRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_121")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.40, 0, 21.60)
 
-[node name="FlowerSpireWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_127")]
+[node name="FlowerSpireWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_122")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0, 21.60)
 
-[node name="FlowerSpireBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_128")]
+[node name="FlowerSpireBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_123")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.10, 0, 21.60)
 
-[node name="FlowerSproutRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_129")]
+[node name="FlowerSproutRed" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_124")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.45, 0, 21.60)
 
-[node name="FlowerSproutBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_130")]
+[node name="FlowerSproutBlue" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_125")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.80, 0, 21.60)
 
-[node name="FlowerSproutWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_131")]
+[node name="FlowerSproutWhite" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_126")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.15, 0, 21.60)
 
-[node name="FlowerSproutViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_132")]
+[node name="FlowerSproutViolet" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_127")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.50, 0, 21.60)
 
-[node name="FlowerSproutYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_133")]
+[node name="FlowerSproutYellow" parent="Row8_GrassAndFlowers" instance=ExtResource("ext_128")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.85, 0, 21.60)
 
 [node name="Row9_Mushrooms" type="Node3D" parent="."]
 
-[node name="MushroomRoundBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_134")]
+[node name="MushroomRoundBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_129")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.67, 0, 24.40)
 
-[node name="MushroomRoundRed" parent="Row9_Mushrooms" instance=ExtResource("ext_135")]
+[node name="MushroomRoundRed" parent="Row9_Mushrooms" instance=ExtResource("ext_130")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.72, 0, 24.40)
 
-[node name="MushroomRoundYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_136")]
+[node name="MushroomRoundYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_131")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.77, 0, 24.40)
 
-[node name="MushroomRoundWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_137")]
+[node name="MushroomRoundWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_132")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.82, 0, 24.40)
 
-[node name="MushroomRoundClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_138")]
+[node name="MushroomRoundClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_133")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.88, 0, 24.40)
 
-[node name="MushroomRoundClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_139")]
+[node name="MushroomRoundClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_134")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.92, 0, 24.40)
 
-[node name="MushroomRoundClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_140")]
+[node name="MushroomRoundClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_135")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.97, 0, 24.40)
 
-[node name="MushroomRoundClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_141")]
+[node name="MushroomRoundClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_136")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.02, 0, 24.40)
 
-[node name="MushroomFlatBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_142")]
+[node name="MushroomFlatBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_137")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.07, 0, 24.40)
 
-[node name="MushroomFlatRed" parent="Row9_Mushrooms" instance=ExtResource("ext_143")]
+[node name="MushroomFlatRed" parent="Row9_Mushrooms" instance=ExtResource("ext_138")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.12, 0, 24.40)
 
-[node name="MushroomFlatYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_144")]
+[node name="MushroomFlatYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_139")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.17, 0, 24.40)
 
-[node name="MushroomFlatWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_145")]
+[node name="MushroomFlatWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_140")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.22, 0, 24.40)
 
-[node name="MushroomFlatClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_146")]
+[node name="MushroomFlatClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_141")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.28, 0, 24.40)
 
-[node name="MushroomFlatClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_147")]
+[node name="MushroomFlatClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_142")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.32, 0, 24.40)
 
-[node name="MushroomFlatClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_148")]
+[node name="MushroomFlatClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_143")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.38, 0, 24.40)
 
-[node name="MushroomFlatClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_149")]
+[node name="MushroomFlatClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_144")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.42, 0, 24.40)
 
-[node name="MushroomAmanitaSingle" parent="Row9_Mushrooms" instance=ExtResource("ext_150")]
+[node name="MushroomAmanitaSingle" parent="Row9_Mushrooms" instance=ExtResource("ext_145")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 0, 24.40)
 
-[node name="MushroomAmanitaCluster" parent="Row9_Mushrooms" instance=ExtResource("ext_151")]
+[node name="MushroomAmanitaCluster" parent="Row9_Mushrooms" instance=ExtResource("ext_146")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0, 24.40)
 
-[node name="MushroomSmallBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_152")]
+[node name="MushroomSmallBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_147")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.42, 0, 24.40)
 
-[node name="MushroomSmallRed" parent="Row9_Mushrooms" instance=ExtResource("ext_153")]
+[node name="MushroomSmallRed" parent="Row9_Mushrooms" instance=ExtResource("ext_148")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.38, 0, 24.40)
 
-[node name="MushroomSmallYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_154")]
+[node name="MushroomSmallYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_149")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.33, 0, 24.40)
 
-[node name="MushroomSmallWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_155")]
+[node name="MushroomSmallWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_150")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.28, 0, 24.40)
 
-[node name="MushroomSmallClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_156")]
+[node name="MushroomSmallClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_151")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.22, 0, 24.40)
 
-[node name="MushroomSmallClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_157")]
+[node name="MushroomSmallClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_152")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.17, 0, 24.40)
 
-[node name="MushroomSmallClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_158")]
+[node name="MushroomSmallClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_153")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.12, 0, 24.40)
 
-[node name="MushroomSmallClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_159")]
+[node name="MushroomSmallClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_154")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.08, 0, 24.40)
 
-[node name="MushroomConeBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_160")]
+[node name="MushroomConeBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_155")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.03, 0, 24.40)
 
-[node name="MushroomConeRed" parent="Row9_Mushrooms" instance=ExtResource("ext_161")]
+[node name="MushroomConeRed" parent="Row9_Mushrooms" instance=ExtResource("ext_156")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.97, 0, 24.40)
 
-[node name="MushroomConeYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_162")]
+[node name="MushroomConeYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_157")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.92, 0, 24.40)
 
-[node name="MushroomConeWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_163")]
+[node name="MushroomConeWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_158")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.87, 0, 24.40)
 
-[node name="MushroomConeClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_164")]
+[node name="MushroomConeClusterBrown" parent="Row9_Mushrooms" instance=ExtResource("ext_159")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.83, 0, 24.40)
 
-[node name="MushroomConeClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_165")]
+[node name="MushroomConeClusterRed" parent="Row9_Mushrooms" instance=ExtResource("ext_160")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.78, 0, 24.40)
 
-[node name="MushroomConeClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_166")]
+[node name="MushroomConeClusterYellow" parent="Row9_Mushrooms" instance=ExtResource("ext_161")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.72, 0, 24.40)
 
-[node name="MushroomConeClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_167")]
+[node name="MushroomConeClusterWhite" parent="Row9_Mushrooms" instance=ExtResource("ext_162")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.67, 0, 24.40)

@@ -78,7 +78,7 @@ Development is currently locked onto completing **Chapter 1: Wakeshore** (`scene
 - **Engine & Simulation** — Godot 4.8 on **GL Compatibility** (`gl_compatibility`) + **Jolt Physics**, locked to deterministic **30 FPS / 30 TPS** across physics, animations, particles, and sky shaders.
 - **Live Pure-PSX Pipeline (`PsxRenderPipeline`)** — Active by default at **PS1 CRISP 360p** (`F6` cycles `360p` → `270p` → `240p` → `NATIVE`) with 15-bit RGB555 quantization, `4×4` Bayer ordered dithering, and global GTE screen-space vertex snap (`psx_vertex_snap`), keeping HUD/menus native crisp.
 - **Zero Modern Lighting** — No real-time shadow maps (`PsxBlobShadow`), no PBR specular, normal maps, HDR bloom, or MSAA. Uses **Gouraud per-vertex shading**, raw `LINEAR` tonemap, fake 3D light shafts (`PsxLightShaft`), drifting mist cards (`PsxMistCard`), automatic non-terrain inner edge shadows, 4-layer terrain splatting, oversized 1-triangle swaying grass, **smooth sloped PS1/N64 stair ramps** (never literal step boxes), and persistent wall/floor blood decals (`PsxBloodDecalPool`).
-- **Authentic PS1 Texture & Asset Spec** — Lossless, zero-mipmap `Nearest` textures quantized onto 15-bit RGB555 CLUT palettes (`32×32`–`64×64` repeating world surfaces, `64×64`–`128×128` hero props/doors/rigged enemies, `256×256` hard max atlas page) — spanning a curated 121-texture PSX library, 10 sampled world tiles, 12 micro-detail prop textures, and a **167-asset PSX low-poly nature pack** (`scenes/levels/nature_asset_showcase.tscn`).
+- **Authentic PS1 Texture & Asset Spec** — Lossless, zero-mipmap `Nearest` textures quantized onto 15-bit RGB555 CLUT palettes (`32×32`–`64×64` repeating world surfaces, `64×64`–`128×128` hero props/doors/rigged enemies, `256×256` hard max atlas page) — spanning a curated 121-texture PSX library, 11 sampled/crafted world tiles (including `psx_birch_bark.png`), 12 micro-detail prop textures, and a **162-asset solid PSX low-poly nature pack** (`scenes/levels/nature_asset_showcase.tscn`).
 - **Vintage PS1 Dark-Fantasy UI** — `2×` integer `Nearest` pixel-art HUD & carved-gold menus with aliased bitmap medieval serifs (`Almendra`, `EB Garamond`), 4 vital bars (`Vitality`, `Stamina`, `Arcane`, `Acuity`), circular minimap, Boss Health Bar, and a unified in-game **Debug Console** (`` ` ``).
 
 ---
@@ -110,7 +110,7 @@ Development is currently locked onto completing **Chapter 1: Wakeshore** (`scene
 ├── scenes/
 │   ├── entities/          # Bosses (Shard Golem), 5 enemy archetypes + dummy, and story/merchant/blacksmith/ambient NPCs
 │   ├── levels/            # wakeshore.tscn (main), sandbox_gym.tscn, nature_asset_showcase.tscn
-│   ├── modular/           # @tool prefabs: architecture, atmosphere, doors, interactables & 167-asset PSX nature pack
+│   ├── modular/           # @tool prefabs: architecture, atmosphere, doors, interactables & 162-asset solid PSX nature pack
 │   ├── player/            # Playable Eterna humanoid & third-person RPG camera rig
 │   ├── props/             # World props (soul_shrine, timber_cottage, bench, lamp_post)
 │   └── ui/                # Vintage PS1 HUD, inventory/journal, loot popup, dialogue, shrine, shop, blacksmith & overlays

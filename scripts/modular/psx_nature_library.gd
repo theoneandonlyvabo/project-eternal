@@ -2,7 +2,7 @@
 extends Object
 class_name PsxNatureLibrary
 
-# ETERNAFALL — Complete Low-Poly PSX Nature Asset Library (167 Assets across 7 Categories)
+# ETERNAFALL — Complete Low-Poly PSX Nature Asset Library (162 Solid Assets across 7 Categories)
 # Facade over PsxNaturePrimitives + 5 domain builders (trees, bushes, wood, rocks, ground flora).
 # Strictly obeys VISUAL_STYLE.md:
 #   - 100% existing 64x64 Nearest PSX textures (zero new image files)

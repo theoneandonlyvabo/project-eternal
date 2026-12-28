@@ -1,11 +1,11 @@
 extends SceneTree
 
-# Headless audit for the complete 167-asset PSX Low-Poly Nature Pack.
+# Headless audit for the complete 162-asset Solid PSX Low-Poly Nature Pack.
 # Verifies:
-#   1. Exact count (167 assets across 7 categories matching all 7 reference sheets)
+#   1. Exact count (162 solid assets across 7 categories — zero hollow props)
 #   2. Strict VISUAL_STYLE.md poly budgets (small props <= 120 tris, environment pieces <= 250 tris)
 #   3. Pure PSX Gouraud material compliance (PER_VERTEX, SPECULAR_DISABLED, NEAREST, zero gloss/normal)
-#   4. 100% existing textures under res://assets/textures/ (zero missing or new texture files)
+#   4. 100% PSX textures under res://assets/textures/ (including seamless psx_birch_bark.png for birch trees)
 #   5. Every generated .tscn prefab & nature_asset_showcase.tscn instantiates cleanly
 #
 # Run:
@@ -31,7 +31,11 @@ func _assert_true(cond: bool, msg: String) -> void:
 func _run() -> void:
 	var catalog := PsxNatureLibrary.get_catalog()
 	var ids := PsxNatureLibrary.get_all_asset_ids()
-	_assert_true(ids.size() == 167, "Expected 167 nature pack assets, got %d" % ids.size())
+	_assert_true(ids.size() == 162, "Expected 162 solid nature pack assets, got %d" % ids.size())
+	for asset_id in ids:
+		_assert_true(not ("hollow" in asset_id), "Hollow prop '%s' must not exist in solid PSX nature pack" % asset_id)
+	for forbidden_hollow in ["stump_post_hollow", "stump_med_hollow", "stump_large_hollow", "log_med_hollow", "log_large_hollow"]:
+		_assert_true(not FileAccess.file_exists("res://scenes/modular/nature/wood/%s.tscn" % forbidden_hollow), "Hollow prefab must be deleted: %s" % forbidden_hollow)
 
 	var max_small_tris := 0
 	var max_env_tris := 0
@@ -115,7 +119,12 @@ func _run() -> void:
 				_assert_true((col_body != null) == expect_solid, "Prefab '%s' solid=%s collider mismatch" % [asset_id, str(expect_solid)])
 				inst.queue_free()
 
-	# Verify showcase scene loads all 167 instances
+	# Verify showcase scene loads all 162 solid instances
+	for birch_id in ["tree_birch_01", "tree_birch_dead"]:
+		var bmesh := PsxNatureLibrary.build_mesh(birch_id)
+		var expected_surfs := 2 if birch_id == "tree_birch_01" else 1
+		_assert_true(bmesh != null and bmesh.get_surface_count() == expected_surfs, "Birch '%s' must use continuous single birch-bark surface (got %d surfaces)" % [birch_id, bmesh.get_surface_count() if bmesh else 0])
+
 	var showcase_packed := load("res://scenes/levels/nature_asset_showcase.tscn") as PackedScene
 	_assert_true(showcase_packed != null, "nature_asset_showcase.tscn must load cleanly")
 	if showcase_packed != null:
@@ -127,7 +136,7 @@ func _run() -> void:
 			for ch in row.get_children():
 				if ch is PsxNatureProp:
 					prop_count += 1
-		_assert_true(prop_count == 167, "Showcase scene must place all 167 assets (found %d)" % prop_count)
+		_assert_true(prop_count == 162, "Showcase scene must place all 162 solid assets (found %d)" % prop_count)
 		showcase.queue_free()
 
 	await process_frame

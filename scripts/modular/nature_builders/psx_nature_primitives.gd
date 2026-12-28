@@ -9,11 +9,9 @@ const MAT_SPECS := {
 	# Bark & wood (existing wood / ds_dark_bark / psx_dirty_wood / sand / clay — metric UVs baked directly!)
 	"bark_oak":          {"tex": "ds_dark_bark",      "tint": Color(1.24, 1.12, 0.96), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
 	"bark_warm":         {"tex": "wood",              "tint": Color(1.18, 1.00, 0.82), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_dead":         {"tex": "psx_dirty_wood",    "tint": Color(0.96, 0.86, 0.72), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_dead":         {"tex": "wood",              "tint": Color(0.86, 0.78, 0.68), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
 	"bark_gnarled":      {"tex": "ds_dark_bark",      "tint": Color(0.96, 0.78, 0.66), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_hollow_in":    {"tex": "ds_dark_bark",      "tint": Color(0.56, 0.44, 0.34), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_birch_white":  {"tex": "clay",              "tint": Color(1.52, 1.48, 1.40), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
-	"bark_birch_stripe": {"tex": "ds_dark_bark",      "tint": Color(0.34, 0.32, 0.30), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
+	"bark_birch":        {"tex": "wood",              "tex_path": "res://assets/textures/nature/psx_birch_bark.png", "tint": Color(1.16, 1.14, 1.08), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK, "group": "wood"},
 	"heartwood":         {"tex": "sand",              "tint": Color(1.36, 1.18, 0.82), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "wood"},
 	# Foliage, ferns, bushes & grass (existing leaves / grass / ds_limgrave_grass / ds_forest_moss)
 	"foliage_broad":     {"tex": "leaves",            "tint": Color(1.18, 1.24, 0.86), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
@@ -111,6 +109,17 @@ static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE, ins
 		mat = PsxTexturePalette.make_psx_material(tint, str(spec["tex"]), uv_s.x, true)
 	else:
 		mat = PsxTexturePalette.make_psx_uv_material(tint, str(spec["tex"]), spec["uv"] as Vector2)
+	if spec.has("tex_path"):
+		var tp := str(spec["tex_path"])
+		var custom_tex: Texture2D = null
+		if ResourceLoader.exists(tp):
+			custom_tex = load(tp) as Texture2D
+		if custom_tex == null:
+			var img := Image.load_from_file(ProjectSettings.globalize_path(tp))
+			if img != null and not img.is_empty():
+				custom_tex = ImageTexture.create_from_image(img)
+		if custom_tex != null:
+			mat.albedo_texture = custom_tex
 	mat.cull_mode = int(spec["cull"])
 	mat.vertex_color_use_as_albedo = use_inst_col
 	_mat_cache[cache_key] = mat
@@ -302,79 +311,6 @@ static func append_tube(
 				Vector2(0.5 + 0.45 * cos(a1), 0.5 + 0.45 * sin(a1)),
 				up
 			)
-
-
-static func append_hollow_tube(
-	st_out: SurfaceTool,
-	st_in: SurfaceTool,
-	st_rim: SurfaceTool,
-	a: Vector3, b: Vector3,
-	r_out_a: float, r_out_b: float,
-	wall_ratio: float = 0.24,
-	segs: int = 6,
-	cap_rim_a: bool = true,
-	cap_rim_b: bool = true,
-	knot_seg: int = -1,
-	jagged_top: bool = false,
-	seed_val: int = 11
-) -> void:
-	var axis := b - a
-	if axis.length() < 0.002:
-		return
-	var basis := basis_from_dir(axis)
-	var right: Vector3 = basis[0]
-	var up: Vector3 = basis[1]
-	var fwd: Vector3 = basis[2]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_val
-
-	var r_in_a := r_out_a * (1.0 - wall_ratio)
-	var r_in_b := r_out_b * (1.0 - wall_ratio)
-	var out_a: Array[Vector3] = []
-	var out_b: Array[Vector3] = []
-	var in_a: Array[Vector3] = []
-	var in_b: Array[Vector3] = []
-	for s in range(segs):
-		var ang := (float(s) / float(segs)) * TAU
-		var radial := right * cos(ang) + fwd * sin(ang)
-		var top_jitter := up * rng.randf_range(-0.14, 0.14) * axis.length() if jagged_top else Vector3.ZERO
-		out_a.append(a + radial * r_out_a)
-		out_b.append(b + radial * r_out_b + top_jitter)
-		in_a.append(a + radial * r_in_a)
-		in_b.append(b + radial * r_in_b + top_jitter)
-
-	var len_h := axis.length()
-	var u_rep_h := maxf(1.0, round(TAU * maxf(r_out_a, r_out_b) * 0.72))
-	var v_span_h := maxf(0.35, len_h * 0.62)
-	for s in range(segs):
-		var ns := (s + 1) % segs
-		var u0 := (float(s) / float(segs)) * u_rep_h
-		var u1 := (float(s + 1) / float(segs)) * u_rep_h
-		var mid_rad := ((out_a[s] + out_a[ns]) * 0.5 - a).normalized()
-		if s == knot_seg:
-			var p_m0 := out_a[s].lerp(out_b[s], 0.42)
-			var p_m1 := out_a[ns].lerp(out_b[ns], 0.42)
-			var p_m2 := out_a[s].lerp(out_b[s], 0.62)
-			var p_m3 := out_a[ns].lerp(out_b[ns], 0.62)
-			var k_bot := p_m0.lerp(p_m1, 0.5)
-			var k_top := p_m2.lerp(p_m3, 0.5)
-			var k_l := out_a[s].lerp(out_b[s], 0.52).lerp(out_a[ns].lerp(out_b[ns], 0.52), 0.18)
-			var k_r := out_a[s].lerp(out_b[s], 0.52).lerp(out_a[ns].lerp(out_b[ns], 0.52), 0.82)
-			add_quad(st_out, out_a[s], out_a[ns], p_m1, p_m0, Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 0.42 * v_span_h), Vector2(u0, 0.42 * v_span_h), mid_rad)
-			add_quad(st_out, p_m2, p_m3, out_b[ns], out_b[s], Vector2(u0, 0.62 * v_span_h), Vector2(u1, 0.62 * v_span_h), Vector2(u1, v_span_h), Vector2(u0, v_span_h), mid_rad)
-			add_tri(st_out, p_m0, k_bot, k_l, Vector2(u0, 0.42 * v_span_h), Vector2((u0 + u1) * 0.5, 0.42 * v_span_h), Vector2(u0, 0.52 * v_span_h), mid_rad)
-			add_tri(st_out, k_bot, p_m1, k_r, Vector2((u0 + u1) * 0.5, 0.42 * v_span_h), Vector2(u1, 0.42 * v_span_h), Vector2(u1, 0.52 * v_span_h), mid_rad)
-			add_tri(st_out, p_m0, k_l, p_m2, Vector2(u0, 0.42 * v_span_h), Vector2(u0, 0.52 * v_span_h), Vector2(u0, 0.62 * v_span_h), mid_rad)
-			add_tri(st_out, k_r, p_m1, p_m3, Vector2(u1, 0.52 * v_span_h), Vector2(u1, 0.42 * v_span_h), Vector2(u1, 0.62 * v_span_h), mid_rad)
-			add_tri(st_out, k_l, k_top, p_m2, Vector2(u0, 0.52 * v_span_h), Vector2((u0 + u1) * 0.5, 0.62 * v_span_h), Vector2(u0, 0.62 * v_span_h), mid_rad)
-			add_tri(st_out, k_top, k_r, p_m3, Vector2((u0 + u1) * 0.5, 0.62 * v_span_h), Vector2(u1, 0.52 * v_span_h), Vector2(u1, 0.62 * v_span_h), mid_rad)
-		else:
-			add_quad(st_out, out_a[s], out_a[ns], out_b[ns], out_b[s], Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, v_span_h), Vector2(u0, v_span_h), mid_rad)
-		add_quad(st_in, in_a[ns], in_a[s], in_b[s], in_b[ns], Vector2(u1, 0.0), Vector2(u0, 0.0), Vector2(u0, v_span_h), Vector2(u1, v_span_h), -mid_rad)
-		if cap_rim_a:
-			add_quad(st_rim, out_a[ns], out_a[s], in_a[s], in_a[ns], Vector2(u1, 0.0), Vector2(u0, 0.0), Vector2(u0, 0.3), Vector2(u1, 0.3), -up)
-		if cap_rim_b:
-			add_quad(st_rim, out_b[s], out_b[ns], in_b[ns], in_b[s], Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 0.3), Vector2(u0, 0.3), up)
 
 
 static func append_lobe(

@@ -80,7 +80,7 @@ func _run() -> void:
 	_assert_true(world.find_child("RockCrown_EastRidge", true, false) != null, "Natural sightline Standing Rock Crown must exist")
 	_assert_true(world.find_child("ForestFerns", true, false) is MultiMeshInstance3D, "Understory ForestFerns MultiMesh must exist")
 	for layer_name: String in [
-		"MossyBoulders_Round", "ForestStumps_Cut", "FallenLogs_Hollow",
+		"MossyBoulders_Round", "ForestStumps_Cut", "ForestStumps_Rooted", "FallenLogs_Plain", "FallenLogs_Branched",
 		"WildBerryBushes_Red", "FloweringBushes", "WoodlandMushrooms_Brown",
 		"MeadowFlowerClumps_White", "AccentGrassTufts_Tall",
 	]:
