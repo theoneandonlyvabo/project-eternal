@@ -943,8 +943,48 @@ func _get_river_cb(x: float, z: float) -> float:
 	return get_river_weight(x, z)
 
 
+static func _shader_vnoise(px: float, pz: float) -> float:
+	var ix: float = floorf(px)
+	var iz: float = floorf(pz)
+	var fx: float = px - ix
+	var fz: float = pz - iz
+	var ux: float = fx * fx * (3.0 - 2.0 * fx)
+	var uz: float = fz * fz * (3.0 - 2.0 * fz)
+	var a: float = _shader_hash21(ix, iz)
+	var b: float = _shader_hash21(ix + 1.0, iz)
+	var c: float = _shader_hash21(ix, iz + 1.0)
+	var d: float = _shader_hash21(ix + 1.0, iz + 1.0)
+	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uz)
+
+
+static func _shader_hash21(ax: float, az: float) -> float:
+	var p1: float = fposmod(ax * 127.1, 1.0)
+	var p2: float = fposmod(az * 311.7, 1.0)
+	var d: float = p1 * (p1 + 34.23) + p2 * (p2 + 34.23)
+	return fposmod((p1 + d) * (p2 + d), 1.0)
+
+
+static func get_organic_road_weight(x: float, z: float) -> float:
+	# Matches exact asymmetric 2-scale domain warp used by psx_terrain_splat.gdshader!
+	var wx := (_shader_vnoise(x * 0.038 + 3.7, z * 0.038 + 11.2) - 0.5) * 4.8 + (_shader_vnoise(x * 0.145 + 8.1, z * 0.145 + 2.3) - 0.5) * 2.8
+	var wz := (_shader_vnoise(x * 0.041 + 19.4, z * 0.041 + 5.1) - 0.5) * 4.8 + (_shader_vnoise(x * 0.158 + 14.9, z * 0.158 + 9.7) - 0.5) * 2.8
+	return get_road_weight(x + wx, z + wz)
+
+
 func _is_valid_grass_spot(x: float, z: float) -> bool:
-	return get_land_weight(x, z) >= 0.85 and get_road_weight(x, z) <= 0.12 and get_river_weight(x, z) <= 0.22
+	if get_land_weight(x, z) < 0.85 or get_river_weight(x, z) > 0.22:
+		return false
+	if not show_dirt_trails:
+		return true
+	# Organic asymmetric feathered grass encroachment along warped dirt footpaths (ZERO ruler edges!)
+	var rw := get_organic_road_weight(x, z)
+	if rw <= 0.18:
+		return true
+	if rw >= 0.54:
+		return false
+	var tuft_n := _shader_vnoise(x * 0.28 + 12.4, z * 0.28 + 31.8)
+	var thresh := lerpf(0.16, 0.86, (rw - 0.18) / 0.36)
+	return tuft_n > thresh
 
 
 # ---------------------------------------------------------------------------

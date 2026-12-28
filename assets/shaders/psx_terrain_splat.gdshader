@@ -109,28 +109,43 @@ void fragment() {
 	float m_pave = smoothstep(0.38, 0.62, w_pave + (pave_h - 0.36) * 0.38 + organic * 0.55);
 	col = mix(col, pave_col, m_pave);
 
-	// 5. Layer 4 (Top): Crisp Fragment-Precision Pure-Dirt Main Pathway
-	//    Samples wakeshore_features.png directly on a quantized PS1 grid so the dirt road is 100% continuous
-	//    across 8.0m cells & cliff-pass ramps, never broken into dashes, with zero flagstones on top.
+	// 5. Layer 4 (Top): Organic Asymmetric Domain-Warped Wilderness Footpath
+	//    Domain-warps road sampling at two asymmetric scales + wild grass shoulder reclamation so natural
+	//    footpaths NEVER read as straight, symmetric, or 90-degree-cornered painted highways!
 	if (use_feature_road > 0.5) {
 		vec2 road_pos = floor(v_world_pos.xz * 2.5) / 2.5;
+		vec2 w_macro = vec2(
+			vnoise(road_pos * 0.038 + vec2(3.7, 11.2)) - 0.5,
+			vnoise(road_pos * 0.041 + vec2(19.4, 5.1)) - 0.5
+		) * 4.8;
+		vec2 w_edge = vec2(
+			vnoise(road_pos * 0.145 + vec2(8.1, 2.3)) - 0.5,
+			vnoise(road_pos * 0.158 + vec2(14.9, 9.7)) - 0.5
+		) * 2.8;
+		vec2 warped_pos = road_pos + w_macro + w_edge;
 		vec2 ft_sz = vec2(textureSize(tex_features, 0));
-		vec2 ft_uv_raw = clamp((road_pos - feature_world_bounds.xy) / feature_world_bounds.zw, vec2(0.0), vec2(1.0));
+		vec2 ft_uv_raw = clamp((warped_pos - feature_world_bounds.xy) / feature_world_bounds.zw, vec2(0.0), vec2(1.0));
 		vec2 ft_uv = (ft_uv_raw * (ft_sz - 1.0) + 0.5) / ft_sz;
 		vec4 ft = texture(tex_features, ft_uv);
 		float on_land = smoothstep(0.28, 0.62, ft.a);
 		float on_walkable = smoothstep(0.52, 0.72, wn.y);
 		float ford_dip = 1.0 - smoothstep(0.45, 0.85, ft.g) * 0.65;
 		float road_raw = ft.r * on_land * on_walkable * ford_dip;
-		float road_jitter = (n_fine - 0.5) * 0.14 + (n_macro - 0.5) * 0.08;
-		float road_edge = road_raw + road_jitter;
-		float m_road = smoothstep(0.22, 0.42, road_edge);
-		// Subtle earthy dark shoulder rim + warm sunlit packed-dirt center so the road reads instantly!
-		float shoulder = smoothstep(0.12, 0.30, road_edge) * (1.0 - smoothstep(0.34, 0.56, road_raw));
-		col *= mix(1.0, 0.84, shoulder);
+
+		// Asymmetric width wobble + creeping grass-tuft reclamation pockets along worn borders & wide forks!
+		float width_asym = (vnoise(road_pos * 0.064 + vec2(27.3, 4.9)) - 0.5) * 0.24;
+		float tuft_reclaim = smoothstep(0.52, 0.84, vnoise(road_pos * 0.28 + vec2(12.4, 31.8))) * 0.34;
+		float road_jitter = (n_fine - 0.5) * 0.22 + (n_macro - 0.5) * 0.14 + width_asym;
+		float road_edge = road_raw + road_jitter - tuft_reclaim * (1.0 - road_raw * 0.42);
+
+		// Soft organic 2-stage blend: mossy-loam trampled border -> warm beaten ochre-earth footpath core!
+		float m_shoulder = smoothstep(0.14, 0.40, road_edge);
+		float m_road = smoothstep(0.32, 0.58, road_edge);
 		vec3 road_tex = texture(tex_dirt, wuv * 1.18).rgb * road_dirt_tint;
-		float center_wear = smoothstep(0.55, 0.92, road_raw);
-		road_tex *= mix(0.92, 1.08, center_wear);
+		float center_wear = smoothstep(0.52, 0.90, road_raw);
+		road_tex *= mix(0.88, 1.06, center_wear);
+		vec3 loam_edge = mix(grass_col, road_tex, 0.48) * 0.86;
+		col = mix(col, loam_edge, m_shoulder * 0.78);
 		col = mix(col, road_tex, m_road);
 	}
 
