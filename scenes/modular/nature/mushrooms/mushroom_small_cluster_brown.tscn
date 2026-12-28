@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modular/psx_nature_prop.gd" id="1_prop"]
+
+[node name="MushroomSmallClusterBrown" type="Node3D"]
+script = ExtResource("1_prop")
+asset_id = "mushroom_small_cluster_brown"
