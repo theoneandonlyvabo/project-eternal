@@ -107,10 +107,10 @@ void fragment() {
 	float m_pave = smoothstep(0.38, 0.62, w_pave + (pave_h - 0.36) * 0.38 + organic * 0.55);
 	col = mix(col, pave_col, m_pave);
 
-	// Quantized PS1 facet-preserving ambient shade (lets flat triangle Gouraud shading do the heavy lifting!)
+	// Quantized PS1 facet-preserving ambient shade with cool storm-slate shadows (#192324/#313F3F)!
 	float macro_step = floor(n_macro * 4.0) / 4.0;
 	float macro = 0.90 + 0.14 * macro_step;
-	vec3 shadow_tint = mix(vec3(0.84, 0.90, 0.96), vec3(1.0), clamp((ao - 0.45) / 0.55, 0.0, 1.0));
+	vec3 shadow_tint = mix(vec3(0.76, 0.86, 0.88), vec3(1.0), clamp((ao - 0.45) / 0.55, 0.0, 1.0));
 	ALBEDO = col * macro * ao * shadow_tint;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;

@@ -26,10 +26,11 @@ const MAT_SPECS := {
 	"foliage_bush":      {"tex": "leaves",            "tint": Color(1.06, 1.18, 0.78), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
 	"foliage_grass":     {"tex": "ds_limgrave_grass", "tint": Color(1.26, 1.32, 0.88), "uv": Vector2(1.0, 1.4), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
 	"foliage_grass_deep":{"tex": "ds_forest_moss",    "tint": Color(1.16, 1.28, 0.82), "uv": Vector2(1.0, 1.4), "cull": BaseMaterial3D.CULL_DISABLED, "group": "foliage"},
-	# Rocks & mossy stone (existing bedrock / psx_cliff_rock / ds_forest_moss — 1:1 planar metric UVs!)
-	"rock_plain":        {"tex": "bedrock",           "tint": Color(1.22, 1.24, 1.26), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
-	"rock_dark":         {"tex": "psx_cliff_rock",    "tint": Color(1.06, 1.08, 1.10), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "rock"},
-	"rock_moss":         {"tex": "ds_forest_moss",    "tint": Color(1.20, 1.36, 0.84), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "foliage"},
+	# Rocks & mossy stone (world-space triplanar bedrock/moss matching Wakeshore cliff palette #313F3F / #667357
+	# -> ZERO triangle UV seams, ZERO scale stretch from 0.5m pebbles up to 12m megaliths!)
+	"rock_plain":        {"tex": "bedrock",           "tint": Color(0.76, 0.82, 0.80), "uv": Vector2(0.32, 0.32), "cull": BaseMaterial3D.CULL_BACK, "group": "rock",    "world_tri": true},
+	"rock_dark":         {"tex": "psx_cliff_rock",    "tint": Color(0.68, 0.74, 0.73), "uv": Vector2(0.32, 0.32), "cull": BaseMaterial3D.CULL_BACK, "group": "rock",    "world_tri": true},
+	"rock_moss":         {"tex": "ds_forest_moss",    "tint": Color(0.86, 0.96, 0.58), "uv": Vector2(0.36, 0.36), "cull": BaseMaterial3D.CULL_BACK, "group": "foliage", "world_tri": true},
 	# Berries, petals & mushrooms (existing clay — neutral 64x64 matte pixel grain)
 	"berry_red":         {"tex": "clay",              "tint": Color(1.50, 0.30, 0.24), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "accent"},
 	"berry_blue":        {"tex": "clay",              "tint": Color(0.32, 0.58, 1.48), "uv": Vector2(1.0, 1.0), "cull": BaseMaterial3D.CULL_BACK,     "group": "accent"},
@@ -71,7 +72,12 @@ static func get_material(mat_key: String, foliage_tint: Color = Color.WHITE, ins
 	if _mat_cache.has(cache_key):
 		return _mat_cache[cache_key] as StandardMaterial3D
 
-	var mat := PsxTexturePalette.make_psx_uv_material(tint, str(spec["tex"]), spec["uv"] as Vector2)
+	var mat: StandardMaterial3D
+	if bool(spec.get("world_tri", false)):
+		var uv_s: Vector2 = spec["uv"] as Vector2
+		mat = PsxTexturePalette.make_psx_material(tint, str(spec["tex"]), uv_s.x, true)
+	else:
+		mat = PsxTexturePalette.make_psx_uv_material(tint, str(spec["tex"]), spec["uv"] as Vector2)
 	mat.cull_mode = int(spec["cull"])
 	mat.vertex_color_use_as_albedo = use_inst_col
 	_mat_cache[cache_key] = mat
@@ -496,36 +502,38 @@ static func append_rock_polyhedron(
 	peak_bias: float = 0.0,
 	flat_base: bool = true
 ) -> void:
+	# Broad, weathered, flat-beveled low-poly PS1 boulder (NO sharp pyramid/cone tips!).
+	# Wide upper shoulder ring + gently beveled table-like top + deep buried underground base skirt.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	# Grounded rock skirt extends solidly below y=0 so every boulder seats/buries cleanly into soil!
-	var bot_y := -radii.y * (0.48 if flat_base else 0.72)
+	var pb := clampf(peak_bias, 0.0, 0.28)
+	var bot_y := -radii.y * (0.62 if flat_base else 0.78)
 	var bot_c := center + Vector3(rng.randf_range(-0.08, 0.08) * radii.x, bot_y, rng.randf_range(-0.08, 0.08) * radii.z)
-	var top_c := center + Vector3(rng.randf_range(-0.20, 0.20) * radii.x, radii.y * (0.98 + peak_bias * 0.30), rng.randf_range(-0.20, 0.20) * radii.z)
+	var top_c := center + Vector3(rng.randf_range(-0.18, 0.18) * radii.x, radii.y * (0.86 + pb * 0.16), rng.randf_range(-0.18, 0.18) * radii.z)
 
 	var ring_lo: Array[Vector3] = []
 	var ring_hi: Array[Vector3] = []
 	for s in range(segs):
-		var ang0 := (float(s) / float(segs)) * TAU + rng.randf_range(-0.20, 0.20)
-		var ang1 := ang0 + (PI / float(segs)) + rng.randf_range(-0.14, 0.14)
-		var r0 := rng.randf_range(0.84, 1.16)
-		var r1 := r0 * lerpf(0.72, 0.44, clampf(peak_bias, 0.0, 1.0)) * rng.randf_range(0.84, 1.14)
-		var y0 := -radii.y * rng.randf_range(0.06, 0.18) if flat_base else -radii.y * rng.randf_range(0.18, 0.34)
-		var y1 := radii.y * rng.randf_range(0.46, 0.72)
+		var ang0 := (float(s) / float(segs)) * TAU + rng.randf_range(-0.16, 0.16)
+		var ang1 := ang0 + (PI / float(segs)) * 0.75 + rng.randf_range(-0.10, 0.10)
+		var r0 := rng.randf_range(0.88, 1.14)
+		# Keep upper shoulder wide & chunky (0.68..0.82 of base) so boulders read as heavy stone, not spikes!
+		var r1 := r0 * lerpf(0.80, 0.64, pb * 3.0) * rng.randf_range(0.88, 1.08)
+		var y0 := -radii.y * rng.randf_range(0.08, 0.22) if flat_base else -radii.y * rng.randf_range(0.20, 0.36)
+		var y1 := radii.y * rng.randf_range(0.62, 0.78)
 		ring_lo.append(center + Vector3(cos(ang0) * radii.x * r0, y0, sin(ang0) * radii.z * r0))
 		ring_hi.append(center + Vector3(cos(ang1) * radii.x * r1, y1, sin(ang1) * radii.z * r1))
 
-	var moss_dir := Vector3(cos(rng.randf_range(0.0, TAU)), 0.75, sin(rng.randf_range(0.0, TAU))).normalized()
+	var moss_dir := Vector3(cos(rng.randf_range(0.0, TAU)), 0.85, sin(rng.randf_range(0.0, TAU))).normalized()
 	var pick_st := func(a: Vector3, b: Vector3, c: Vector3, is_top: bool, is_bot: bool) -> SurfaceTool:
 		if st_moss == null or moss_coverage <= 0.001 or is_bot:
 			return st_rock
 		var f_center := (a + b + c) / 3.0 - center
 		var f_dir := f_center.normalized()
-		var score := f_dir.dot(moss_dir) * 0.55 + (0.38 if is_top else 0.0) + rng.randf_range(-0.34, 0.34)
+		var score := f_dir.dot(moss_dir) * 0.50 + (0.48 if is_top else 0.0) + rng.randf_range(-0.28, 0.28)
 		return st_moss if score > (1.0 - moss_coverage * 1.45) else st_rock
 
-	# Distortion-free 1:1 planar metric UVs on every stone & moss facet (zero polar rings or stripe stretch!)
-	var uv_d := 0.48
+	var uv_d := 0.38
 	for s in range(segs):
 		var ns := (s + 1) % segs
 		add_tri_planar(st_rock, bot_c, ring_lo[ns], ring_lo[s], uv_d, Vector3.DOWN)

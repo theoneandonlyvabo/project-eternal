@@ -206,10 +206,12 @@ static func _hash_f(ix: int, iz: int, salt: int) -> float:
 
 
 static func _grass_tone(ix: int, iz: int, k: int) -> Color:
-	# Desaturated Elden Ring Limgrave meadow tones (olive-sage, dusty ochre-wheat, dark moss — ZERO neon green!)
+	# Locked Wakeshore Limgrave meadow palette (#A3A64B sunlit olive, #667357 sage-moss, #BFB582 dry gold, #2F402D pine-shadow)
 	var t := _hash_f(ix, iz, 200 + k)
-	if t < 0.24:
-		return Color(0.52, 0.50, 0.28) # Dusty dried golden-ochre stalks
-	elif t < 0.68:
-		return Color(0.32, 0.42, 0.24) # Moody Limgrave olive-sage grass
-	return Color(0.24, 0.33, 0.20) # Deep shaded moss-umber grass
+	if t < 0.18:
+		return Color(0.75, 0.70, 0.46) # Warm dry khaki-gold stalks (#BFB582)
+	elif t < 0.56:
+		return Color(0.62, 0.64, 0.29) # Sunlit Limgrave olive-yellow grass (#A3A64B)
+	elif t < 0.84:
+		return Color(0.40, 0.46, 0.32) # Muted sage-moss meadow (#667357)
+	return Color(0.23, 0.32, 0.21) # Deep pine-moss shadow (#2F402D)

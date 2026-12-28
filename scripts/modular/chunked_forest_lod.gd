@@ -126,7 +126,7 @@ func build_forest(
 				continue
 			if float(road_fn.call(x, z)) > 0.14:
 				continue
-			if float(river_fn.call(x, z)) > 0.14:
+			if float(river_fn.call(x, z)) > 0.08:
 				continue
 			if clear_fn.is_valid() and bool(clear_fn.call(x, z)):
 				continue
@@ -156,7 +156,7 @@ func build_forest(
 			for off: Vector2 in [Vector2(fr, 0.0), Vector2(-fr, 0.0), Vector2(0.0, fr), Vector2(0.0, -fr)]:
 				var fx := x + off.x
 				var fz := z + off.y
-				if float(land_fn.call(fx, fz)) < 0.78 or float(road_fn.call(fx, fz)) > 0.22:
+				if float(land_fn.call(fx, fz)) < 0.78 or float(road_fn.call(fx, fz)) > 0.22 or float(river_fn.call(fx, fz)) > 0.12:
 					valid_foot = false
 					break
 				var fy: float = float(height_fn.call(fx, fz))
@@ -197,14 +197,14 @@ func build_forest(
 			elif d_raw < 0.46 and y < 34.0 and rng.randf() < 0.52:
 				# White-striped Pale Wind Birches along meadow borders & plateau overlooks
 				slot_key = "birch"
-				if rng.randf() < 0.62:
-					tint = Color(1.48, 1.16, 0.42) # Limgrave golden-ochre birch
-					lod_tint = Color(0.72, 0.54, 0.18)
+				if rng.randf() < 0.68:
+					tint = Color(1.56, 1.24, 0.46) # Limgrave radiant golden-ochre birch (#F2D06C / #DAB95C)
+					lod_tint = Color(0.82, 0.66, 0.24)
 				else:
-					tint = Color(1.16, 1.24, 0.74) # Misty sage birch
-					lod_tint = Color(0.50, 0.56, 0.28)
+					tint = Color(1.18, 1.20, 0.68) # Pale sage-khaki birch (#BCBE8C)
+					lod_tint = Color(0.56, 0.60, 0.34)
 			elif y < 32.0 and sp_n > 0.42:
-				# Broadleaf Valley Oaks: mix of 3-lobe, tall stacked cluster, Y-forked & gnarled rugged oaks!
+				# Broadleaf Valley Oaks: strong Limgrave golden-ochre (#F2D06C/#B07943) & olive-sage (#A3A64B) mix!
 				var oroll := rng.randf()
 				if d_raw > 0.64 and oroll < 0.36:
 					slot_key = "oak_cluster"
@@ -214,27 +214,34 @@ func build_forest(
 					slot_key = "oak_forked"
 				else:
 					slot_key = "oak_broad"
-				if rng.randf() < 0.34:
-					tint = Color(1.44, 1.08, 0.38) # Limgrave golden-amber oak
-					lod_tint = Color(0.68, 0.50, 0.18)
+				var ocol := rng.randf()
+				if ocol < 0.36:
+					tint = Color(1.54, 1.20, 0.44) # Harvest-gold oak (#DAB95C / #F2D06C)
+					lod_tint = Color(0.78, 0.60, 0.22)
+				elif ocol < 0.54:
+					tint = Color(1.30, 0.86, 0.36) # Warm russet-ochre autumn oak (#B07943 / #816229)
+					lod_tint = Color(0.62, 0.42, 0.18)
+				elif ocol < 0.80:
+					tint = Color(0.96, 1.02, 0.52) # Sunlit olive-yellow oak (#A3A64B)
+					lod_tint = Color(0.46, 0.50, 0.24)
 				else:
-					tint = Color(0.84, 0.96, 0.64) if rng.randf() < 0.58 else Color(1.00, 1.08, 0.70)
-					lod_tint = Color(0.30, 0.38, 0.22)
+					tint = Color(0.68, 0.82, 0.56) # Muted sage-moss oak (#667357)
+					lod_tint = Color(0.32, 0.40, 0.26)
 			else:
-				# Highland & coastal conifers: tiered spruces + humid drooping frond conifers
+				# Highland & coastal conifers: deep forest pine-green (#466748 / #2F402D) framing golden oaks!
 				var proll := rng.randf()
 				if y < 22.0 and proll < 0.26:
 					slot_key = "frond"
-					tint = Color(0.68, 1.12, 0.88)
-					lod_tint = Color(0.22, 0.36, 0.28)
+					tint = Color(0.56, 0.82, 0.60)
+					lod_tint = Color(0.24, 0.36, 0.26)
 				elif proll < 0.64:
 					slot_key = "pine_a"
-					tint = Color(0.72, 0.86, 0.64) if rng.randf() < 0.62 else Color(0.86, 0.98, 0.70)
-					lod_tint = Color(0.22, 0.30, 0.21)
+					tint = Color(0.54, 0.72, 0.52) if rng.randf() < 0.60 else Color(0.68, 0.84, 0.56)
+					lod_tint = Color(0.20, 0.30, 0.20)
 				else:
 					slot_key = "pine_b"
-					tint = Color(0.76, 0.90, 0.66) if rng.randf() < 0.60 else Color(0.90, 1.00, 0.72)
-					lod_tint = Color(0.25, 0.33, 0.22)
+					tint = Color(0.58, 0.76, 0.54) if rng.randf() < 0.58 else Color(0.74, 0.88, 0.58)
+					lod_tint = Color(0.24, 0.34, 0.22)
 
 			(slot_xf[slot_key][ci] as Array[Transform3D]).append(xf)
 			(slot_col[slot_key][ci] as Array[Color]).append(tint)

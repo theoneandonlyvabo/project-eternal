@@ -98,10 +98,14 @@ func _run() -> void:
 	var talus_col_body := world.find_child("CliffTalusColliders", true, false) as StaticBody3D
 	var buttress_col_body := world.find_child("CliffButtressColliders", true, false) as StaticBody3D
 	var total_field_rocks := 0
-	for r_layer: String in ["RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters"]:
+	for r_layer: String in ["MassiveMegalithBoulders", "MassiveMossyOutcrops", "RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters"]:
 		var rm := world.find_child(r_layer, true, false) as MultiMeshInstance3D
 		if rm != null and rm.multimesh != null:
 			total_field_rocks += rm.multimesh.instance_count
+	var mega_plain := world.find_child("MassiveMegalithBoulders", true, false) as MultiMeshInstance3D
+	var mega_moss := world.find_child("MassiveMossyOutcrops", true, false) as MultiMeshInstance3D
+	var total_megas := (mega_plain.multimesh.instance_count if mega_plain and mega_plain.multimesh else 0) + (mega_moss.multimesh.instance_count if mega_moss and mega_moss.multimesh else 0)
+	_assert_true(total_megas >= 40, "Wakeshore must feature >=40 massive geological megalith boulders (got %d)" % total_megas)
 	_assert_true(rock_col_body != null and rock_col_body.get_child_count() == total_field_rocks, "RocksAndOutcropsColliders must match 1:1 with all %d field/mossy boulders (got %d)" % [total_field_rocks, rock_col_body.get_child_count() if rock_col_body else 0])
 	_assert_true(talus_col_body != null and talus != null and talus_col_body.get_child_count() == talus.multimesh.instance_count, "CliffTalusColliders must match 1:1 with CliffBaseTalus")
 	_assert_true(buttress_col_body != null and buttresses != null and buttress_col_body.get_child_count() == buttresses.multimesh.instance_count, "CliffButtressColliders must match 1:1 with CliffFaceButtresses")

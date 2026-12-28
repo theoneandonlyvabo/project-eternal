@@ -92,7 +92,8 @@ static var _grass_mats: Array[ShaderMaterial] = []
 static func make_psx_material(
 	tint: Color,
 	pattern: String = "ashlar_stone",
-	triplanar_scale: float = 0.45
+	triplanar_scale: float = 0.45,
+	world_triplanar: bool = false
 ) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
@@ -104,7 +105,8 @@ static func make_psx_material(
 	mat.metallic = 0.0
 	mat.roughness = 1.0
 	mat.uv1_triplanar = true
-	mat.uv1_triplanar_sharpness = 8.0
+	mat.uv1_world_triplanar = world_triplanar
+	mat.uv1_triplanar_sharpness = 16.0 if world_triplanar else 8.0
 	mat.uv1_scale = Vector3(triplanar_scale, triplanar_scale, triplanar_scale)
 	return mat
 

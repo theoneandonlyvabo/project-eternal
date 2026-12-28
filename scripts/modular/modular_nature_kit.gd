@@ -255,7 +255,7 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 
 	st_leaf.generate_normals()
 	var m_leaf := st_leaf.commit()
-	m_leaf.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.76, 0.56, 0.20), "leaves", Vector2(3.0, 2.5)))
+	m_leaf.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.95, 0.78, 0.32), "leaves", Vector2(3.0, 2.5)))
 	var mi_leaf := MeshInstance3D.new()
 	mi_leaf.name = "HeroCanopy"
 	mi_leaf.mesh = m_leaf
@@ -296,7 +296,7 @@ static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: floa
 		_append_planar_jagged_column(st, base, top_h + 14.0, r_bot, r_mid, r_top, 6, seed_val + i * 29, 0.26, 1.02)
 
 	var mesh := st.commit()
-	mesh.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0)))
+	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.68, 0.74, 0.73), "bedrock", 0.28, true))
 	var mi := MeshInstance3D.new()
 	mi.name = "RockCrownMesh"
 	mi.mesh = mesh
@@ -374,19 +374,52 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 
 
 static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
-	# Chunky 6-sided flat-topped stepped PS1 slate cliff ledge / strata block (NO sharp 4-sided pyramids!).
-	# Broad beveled mesa top (r_top ~ 0.82 * r_bot, apex = 1.01) + deep -0.75 base skirt + 1:1 planar metric UVs.
+	# Chunky 6-sided flat-topped stepped PS1 slate cliff ledge / strata block (NO sharp pyramids!).
+	# World-space triplanar bedrock -> ZERO seams & exact terrain texel match at any scale!
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_uv_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0))
+		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.68, 0.74, 0.73), "bedrock", 0.28, true)
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_planar_jagged_column(st, Vector3(0.0, -0.75, 0.0), 1.48, 1.24, 1.12, 0.96, 6, 41, 0.58, 1.01)
-	_append_planar_jagged_column(st, Vector3(0.68, -0.75, 0.22), 1.02, 0.94, 0.84, 0.72, 6, 83, 0.58, 1.01)
+	_append_planar_jagged_column(st, Vector3(0.0, -0.85, 0.0), 1.55, 1.32, 1.18, 1.02, 6, 41, 0.58, 1.01)
+	_append_planar_jagged_column(st, Vector3(0.72, -0.85, 0.24), 1.06, 0.98, 0.88, 0.76, 6, 83, 0.58, 1.01)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
+	return mesh
+
+
+static func build_megalith_boulder_mesh(mossy: bool = false, seed_val: int = 313, use_instance_colors: bool = true) -> ArrayMesh:
+	# Monumental Limgrave geological bedrock boulder / stepped outcrop (scaled 4.5m..11m in world!).
+	# Broad flat-beveled blocky multi-mass silhouette, deep -0.85 underground skirt, world-space triplanar
+	# bedrock + mossy top strata -> feels like real buried geology bursting from the island, NEVER a tiny topping!
+	var st_rock := SurfaceTool.new()
+	st_rock.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_moss: SurfaceTool = null
+	if mossy:
+		st_moss = SurfaceTool.new()
+		st_moss.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var mc := 0.42 if mossy else 0.0
+	# Primary massive flat-topped boulder mass + 2 embedded stepped shoulder ledges (broad monumental scale!)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(0.0, 0.0, 0.0), Vector3(1.48, 1.14, 1.24), 7, seed_val, mc, 0.08, true)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(0.92, -0.06, 0.44), Vector3(0.90, 0.68, 0.82), 6, seed_val + 37, mc * 0.9, 0.06, true)
+	PsxNaturePrimitives.append_rock_polyhedron(st_rock, st_moss, Vector3(-0.82, -0.08, -0.40), Vector3(0.80, 0.60, 0.74), 6, seed_val + 79, mc * 0.8, 0.05, true)
+
+	var mesh := ArrayMesh.new()
+	var rock_mat := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.70, 0.76, 0.75), "bedrock", 0.28, true)
+	rock_mat.vertex_color_use_as_albedo = use_instance_colors
+	var r_arr := st_rock.commit_to_arrays()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r_arr)
+	mesh.surface_set_material(0, rock_mat)
+
+	if mossy and st_moss != null:
+		var m_arr := st_moss.commit_to_arrays()
+		if not m_arr.is_empty() and (m_arr[Mesh.ARRAY_VERTEX] is PackedVector3Array) and not (m_arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			var moss_mat := PsxTexturePalette.make_psx_material(Color(0.84, 0.92, 0.54), "ds_forest_moss", 0.34, true)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m_arr)
+			mesh.surface_set_material(1, moss_mat)
 	return mesh
 
 
@@ -517,7 +550,7 @@ static func build_coastal_sea_arch(
 
 	st_rock.generate_normals()
 	var rock_mesh := st_rock.commit()
-	rock_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.82, 0.86, 0.88), "bedrock", 0.24))
+	rock_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.66, 0.73, 0.72), "bedrock", 0.26, true))
 	var mi_rock := MeshInstance3D.new()
 	mi_rock.name = "SeaArchRockMesh"
 	mi_rock.mesh = rock_mesh
@@ -527,7 +560,7 @@ static func build_coastal_sea_arch(
 
 	st_moss.generate_normals()
 	var moss_mesh := st_moss.commit()
-	moss_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.72, 0.80, 0.54), "grass", 0.32))
+	moss_mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.78, 0.84, 0.48), "grass", 0.30, true))
 	var mi_moss := MeshInstance3D.new()
 	mi_moss.name = "SeaArchMossCap"
 	mi_moss.mesh = moss_mesh
@@ -553,11 +586,11 @@ static func build_coastal_sea_arch(
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_uv_material(Color(0.80, 0.84, 0.86), "bedrock", Vector2(1.0, 1.0))
+		mat = PsxTexturePalette.make_psx_material(Color(0.64, 0.72, 0.71), "bedrock", 0.22, true)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_planar_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.30, 0.98, 0.72, 0.42, 6, 71, 2.2, 1.02)
-	_append_planar_jagged_column(st, Vector3(0.55, -0.35, 0.24), 0.92, 0.66, 0.50, 0.34, 5, 97, 2.2, 1.01)
+	_append_planar_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.25, 1.00, 0.82, 0.58, 6, 71, 2.2, 1.01)
+	_append_planar_jagged_column(st, Vector3(0.55, -0.35, 0.24), 0.88, 0.70, 0.56, 0.44, 5, 97, 2.2, 1.01)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh
@@ -794,7 +827,7 @@ static func build_shallow_rivers_node(
 	water_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water_mat.albedo_color = Color(0.16, 0.38, 0.42, 0.80)
+	water_mat.albedo_color = Color(0.29, 0.41, 0.38, 0.82)
 	water_mat.roughness = 1.0
 
 	var mi := MeshInstance3D.new()

@@ -489,16 +489,17 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			v_norms[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# 4-layer PSX splat material with chunky PS1 texel scale (0.28 -> bold readable 64x64 pixel stone & grass!)
+	# 4-layer PSX splat material locked to Wakeshore Limgrave palette:
+	#   grass (#A3A64B/#667357) | dirt (#B07943/#816229) | slate bedrock (#313F3F/#9FA597) | warm stone (#BFB582)
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
 		"grass",
 		"dirt",
 		"bedrock",
-		Color(0.78, 0.84, 0.58),
-		Color(0.88, 0.80, 0.66),
-		Color(0.88, 0.92, 0.94),
+		Color(0.86, 0.92, 0.52),
+		Color(0.98, 0.78, 0.52),
+		Color(0.66, 0.74, 0.73),
 		"ds_mossy_flagstone",
-		Color(1.42, 1.44, 1.38),
+		Color(1.38, 1.32, 1.10),
 		0.28
 	)
 
@@ -813,7 +814,7 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 	sea_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	sea_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	sea_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sea_mat.albedo_color = Color(0.08, 0.17, 0.21, 0.92)
+	sea_mat.albedo_color = Color(0.11, 0.19, 0.20, 0.93)
 	sea_mat.roughness = 1.0
 
 	var plane := PlaneMesh.new()
@@ -896,8 +897,8 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 			Vector3(176.0, 10.0, 295.0),
 		]:
 			var mist := PsxMistCard.new()
-			mist.mist_color = Color(0.24, 0.31, 0.28, 1.0)
-			mist.mist_alpha = 0.24
+			mist.mist_color = Color(0.68, 0.72, 0.60, 1.0)
+			mist.mist_alpha = 0.26
 			mist.card_size = Vector2(72.0, 14.0)
 			mist.layer_count = 3
 			mist.drift_speed = 0.011
@@ -1131,7 +1132,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		if ny < 0.84:
 			continue
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * rng.randf_range(0.86, 1.08), sc)), Vector3(x, y_min - 0.10, z))
-		var bcol := Color(0.76, 0.90, 0.58) if rng.randf() < 0.58 else Color(0.96, 1.04, 0.64)
+		var bcol := Color(0.62, 0.80, 0.54) if rng.randf() < 0.52 else (Color(0.98, 1.04, 0.52) if rng.randf() < 0.72 else Color(1.36, 1.08, 0.44))
 		var roll := rng.randf()
 		if y_min > 34.0 or ny < 0.88:
 			if roll < 0.48:
@@ -1188,7 +1189,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 			continue
 		var rot := _align_basis_to_normal(get_faceted_terrain_normal(x, z), rng.randf_range(0.0, TAU))
 		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.04, z))
-		var fcol := Color(0.84, 0.96, 0.62) if rng.randf() < 0.62 else Color(1.02, 1.08, 0.68)
+		var fcol := Color(0.74, 0.90, 0.54) if rng.randf() < 0.58 else Color(1.04, 1.08, 0.56)
 		if rng.randf() < 0.68:
 			fern_xforms.append(xf); fern_colors.append(fcol)
 		else:
@@ -1198,20 +1199,27 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 	if not rosette_xforms.is_empty():
 		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rosette_large", "foliage"), rosette_xforms, rosette_colors, "WoodlandRosettes", 0.0, 175.0)
 
-	# 3. Plain Coastal/Highland Boulders & Mossy Forest/Riverside Boulders + Clusters
-	#    STRICT RULE: Uniform scale + exact ConvexPolygonShape3D solid colliders + buried below y_min (ZERO floating rocks!)
+	# 3. Geological Bedrock Megaliths (5m-11m!) + Clustered Field & Mossy Boulders (NOT uniform small toppings!)
+	#    STRICT RULE: World-space triplanar bedrock/moss (zero UV seams/stretch) + broad flat-beveled shapes
+	#    (zero pointy spikes) + exact 1:1 ConvexPolygonShape3D solid colliders + deeply buried below y_min!
+	var m_megalith_plain := ModularNatureKit.build_megalith_boulder_mesh(false, 313, true)
+	var m_megalith_moss  := ModularNatureKit.build_megalith_boulder_mesh(true, 419, false)
 	var m_rock_a := PsxNatureLibrary.build_multimesh_mesh("rock_large_01", "rock")
-	var m_rock_b := PsxNatureLibrary.build_multimesh_mesh("rock_large_02", "rock")
+	var m_rock_b := PsxNatureLibrary.build_multimesh_mesh("rock_large_03", "rock")
 	var m_moss_a := PsxNatureLibrary.build_mesh("rock_moss_large_01")
-	var m_moss_b := PsxNatureLibrary.build_mesh("rock_moss_large_02")
+	var m_moss_b := PsxNatureLibrary.build_mesh("rock_moss_large_03")
 	var m_moss_cl := PsxNatureLibrary.build_mesh("rock_moss_cluster_large")
 
+	var sh_mega_plain := m_megalith_plain.create_convex_shape(true, true)
+	var sh_mega_moss  := m_megalith_moss.create_convex_shape(true, true)
 	var sh_rock_a := m_rock_a.create_convex_shape(true, true)
 	var sh_rock_b := m_rock_b.create_convex_shape(true, true)
 	var sh_moss_a := m_moss_a.create_convex_shape(true, true)
 	var sh_moss_b := m_moss_b.create_convex_shape(true, true)
 	var sh_moss_cl := m_moss_cl.create_convex_shape(true, true)
 
+	var mega_plain_xf: Array[Transform3D] = []; var mega_plain_col: Array[Color] = []
+	var mega_moss_xf: Array[Transform3D] = []
 	var rock_plain_a_xf: Array[Transform3D] = []; var rock_plain_a_col: Array[Color] = []
 	var rock_plain_b_xf: Array[Transform3D] = []; var rock_plain_b_col: Array[Color] = []
 	var rock_moss_a_xf: Array[Transform3D] = []
@@ -1221,51 +1229,129 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 	rock_body.name = "RocksAndOutcropsColliders"
 	nature.add_child(rock_body)
 
+	# 3A. Monumental Limgrave Bedrock Megaliths (5m-11m wide, 3m-6.5m tall) + nestled companion boulders!
+	var mega_target := 115
+	var mega_placed := 0
+	var mega_attempts := 0
+	while mega_placed < mega_target and mega_attempts < mega_target * 20:
+		mega_attempts += 1
+		var x := rng.randf_range(WORLD_MIN_X + 44.0, WORLD_MAX_X - 44.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 38.0, WORLD_MAX_Z - 38.0)
+		if get_road_weight(x, z) > 0.08 or get_river_weight(x, z) > 0.14 or _is_in_clear_zone(x, z, 4.0):
+			continue
+		var msc := rng.randf_range(3.2, 5.4) # spans ~9m..15m footprint, ~3m..5.5m exposed height!
+		# Keep roads cleanly unobstructed around the full megalith diameter
+		var road_hit := false
+		for roff: Vector2 in [Vector2(msc * 1.5, 0), Vector2(-msc * 1.5, 0), Vector2(0, msc * 1.5), Vector2(0, -msc * 1.5)]:
+			if get_road_weight(x + roff.x, z + roff.y) > 0.14:
+				road_hit = true
+				break
+		if road_hit:
+			continue
+		var mspot := _sample_grounded_rock_spot(x, z, msc * 1.35, msc * 0.62, 0.80)
+		if not bool(mspot["ok"]):
+			continue
+		var my_min: float = float(mspot["y_min"])
+		if my_min < 2.2:
+			continue
+		# Bury deeply into terrain so massive boulder reads as bedrock emerging from underground!
+		var msink := msc * rng.randf_range(0.24, 0.36)
+		var mxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(msc, msc, msc)), Vector3(x, my_min - msink, z))
+		var is_moss_mega := (my_min >= 4.0 and my_min <= 42.0 and rng.randf() < 0.56)
+		if is_moss_mega:
+			mega_moss_xf.append(mxf)
+			_add_rock_convex_collider(rock_body, sh_mega_moss, mxf)
+		else:
+			mega_plain_xf.append(mxf)
+			var mc_s := rng.randf_range(0.66, 0.80)
+			mega_plain_col.append(Color(mc_s * 0.94, mc_s * 1.01, mc_s))
+			_add_rock_convex_collider(rock_body, sh_mega_plain, mxf)
+
+		# Cluster 2-3 companion medium/large boulders nestled right against the megalith's flanks!
+		var comp_n := rng.randi_range(2, 3)
+		for _c in range(comp_n):
+			var c_ang := rng.randf_range(0.0, TAU)
+			var c_dist := msc * rng.randf_range(1.05, 1.85)
+			var cx := x + cos(c_ang) * c_dist
+			var cz := z + sin(c_ang) * c_dist
+			if get_road_weight(cx, cz) > 0.14 or get_river_weight(cx, cz) > 0.16 or _is_in_clear_zone(cx, cz, 0.0):
+				continue
+			var csc := rng.randf_range(1.65, 3.10)
+			var cspot := _sample_grounded_rock_spot(cx, cz, csc * 1.25, csc * 0.58, 0.78)
+			if not bool(cspot["ok"]):
+				continue
+			var cy_min: float = float(cspot["y_min"])
+			if cy_min < 1.4:
+				continue
+			var cxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(csc, csc, csc)), Vector3(cx, cy_min - csc * 0.22, cz))
+			if is_moss_mega and rng.randf() < 0.72:
+				if rng.randf() < 0.55:
+					rock_moss_a_xf.append(cxf); _add_rock_convex_collider(rock_body, sh_moss_a, cxf)
+				else:
+					rock_moss_cl_xf.append(cxf); _add_rock_convex_collider(rock_body, sh_moss_cl, cxf)
+			else:
+				var rcol_c := Color(0.74, 0.80, 0.78) if rng.randf() < 0.5 else Color(0.62, 0.70, 0.69)
+				if rng.randf() < 0.55:
+					rock_plain_a_xf.append(cxf); rock_plain_a_col.append(rcol_c); _add_rock_convex_collider(rock_body, sh_rock_a, cxf)
+				else:
+					rock_plain_b_xf.append(cxf); rock_plain_b_col.append(rcol_c); _add_rock_convex_collider(rock_body, sh_rock_b, cxf)
+		mega_placed += 1
+
+	# 3B. Secondary Clustered Geological Outcrops (grouped 2-3 stones per outcrop, NOT uniform lone toppings!)
+	var outcrop_clusters := maxi(90, int(rock_count / 4))
 	placed = 0
 	attempts = 0
-	while placed < rock_count and attempts < rock_count * 12:
+	while placed < outcrop_clusters and attempts < outcrop_clusters * 14:
 		attempts += 1
-		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
-		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
-		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.16 or _is_in_clear_zone(x, z, 0.0):
+		var x := rng.randf_range(WORLD_MIN_X + 30.0, WORLD_MAX_X - 30.0)
+		var z := rng.randf_range(WORLD_MIN_Z + 26.0, WORLD_MAX_Z - 26.0)
+		if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.16 or _is_in_clear_zone(x, z, 0.0):
 			continue
-		var sc := rng.randf_range(1.15, 2.45)
-		var foot_r := sc * 1.25
-		# Multi-point footprint check: rejects cliff overhangs and computes lowest ground corner `y_min`!
-		var spot := _sample_grounded_rock_spot(x, z, foot_r, sc * 0.58, 0.78)
+		var anchor_sc := rng.randf_range(2.15, 3.65)
+		var spot := _sample_grounded_rock_spot(x, z, anchor_sc * 1.25, anchor_sc * 0.58, 0.78)
 		if not bool(spot["ok"]):
 			continue
 		var y_min: float = float(spot["y_min"])
 		if y_min < 1.2:
 			continue
-		# Sink cleanly into the lowest perimeter point so the boulder is ALWAYS grounded or slightly buried!
-		var sink := sc * rng.randf_range(0.14, 0.24)
-		var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-		var pos := Vector3(x, y_min - sink, z)
-		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), pos)
-		var rcol := Color(0.96, 0.98, 0.94) if rng.randf() < 0.45 else Color(0.82, 0.86, 0.82)
-
 		var is_mossy_zone := (y_min >= 3.5 and y_min <= 38.0 and (get_river_weight(x, z) > 0.04 or rng.randf() < 0.54))
-		if is_mossy_zone:
-			var mroll := rng.randf()
-			if mroll < 0.42:
-				rock_moss_a_xf.append(xf)
-				_add_rock_convex_collider(rock_body, sh_moss_a, xf)
-			elif mroll < 0.72:
-				rock_moss_b_xf.append(xf)
-				_add_rock_convex_collider(rock_body, sh_moss_b, xf)
+		var sub_n := rng.randi_range(2, 3)
+		for k in range(sub_n):
+			var rx := x if k == 0 else x + rng.randf_range(-anchor_sc * 1.35, anchor_sc * 1.35)
+			var rz := z if k == 0 else z + rng.randf_range(-anchor_sc * 1.35, anchor_sc * 1.35)
+			if k > 0 and (get_road_weight(rx, rz) > 0.16 or get_river_weight(rx, rz) > 0.16 or _is_in_clear_zone(rx, rz, 0.0)):
+				continue
+			var sc := anchor_sc if k == 0 else anchor_sc * rng.randf_range(0.45, 0.72)
+			var spt := spot if k == 0 else _sample_grounded_rock_spot(rx, rz, sc * 1.20, sc * 0.56, 0.78)
+			if not bool(spt["ok"]):
+				continue
+			var sy_min: float = float(spt["y_min"])
+			if sy_min < 1.2:
+				continue
+			var sink := sc * rng.randf_range(0.18, 0.28)
+			var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(rx, sy_min - sink, rz))
+			var rcol := Color(0.76, 0.82, 0.80) if rng.randf() < 0.48 else Color(0.62, 0.70, 0.69)
+
+			if is_mossy_zone:
+				var mroll := rng.randf()
+				if mroll < 0.42:
+					rock_moss_a_xf.append(xf); _add_rock_convex_collider(rock_body, sh_moss_a, xf)
+				elif mroll < 0.72:
+					rock_moss_b_xf.append(xf); _add_rock_convex_collider(rock_body, sh_moss_b, xf)
+				else:
+					rock_moss_cl_xf.append(xf); _add_rock_convex_collider(rock_body, sh_moss_cl, xf)
 			else:
-				rock_moss_cl_xf.append(xf)
-				_add_rock_convex_collider(rock_body, sh_moss_cl, xf)
-		else:
-			if rng.randf() < 0.56:
-				rock_plain_a_xf.append(xf); rock_plain_a_col.append(rcol)
-				_add_rock_convex_collider(rock_body, sh_rock_a, xf)
-			else:
-				rock_plain_b_xf.append(xf); rock_plain_b_col.append(rcol)
-				_add_rock_convex_collider(rock_body, sh_rock_b, xf)
+				if rng.randf() < 0.56:
+					rock_plain_a_xf.append(xf); rock_plain_a_col.append(rcol); _add_rock_convex_collider(rock_body, sh_rock_a, xf)
+				else:
+					rock_plain_b_xf.append(xf); rock_plain_b_col.append(rcol); _add_rock_convex_collider(rock_body, sh_rock_b, xf)
 		placed += 1
 
+	if not mega_plain_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, m_megalith_plain, mega_plain_xf, mega_plain_col, "MassiveMegalithBoulders", 0.0, 1250.0)
+	if not mega_moss_xf.is_empty():
+		ModularNatureKit.create_multimesh_layer(nature, m_megalith_moss, mega_moss_xf, [], "MassiveMossyOutcrops", 0.0, 1050.0)
 	ModularNatureKit.create_multimesh_layer(nature, m_rock_a, rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", 0.0, 720.0)
 	if not rock_plain_b_xf.is_empty():
 		ModularNatureKit.create_multimesh_layer(nature, m_rock_b, rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", 0.0, 720.0)
@@ -1630,9 +1716,9 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), pos)
 			buttress_xforms.append(xf)
 			_add_rock_convex_collider(buttress_body, sh_buttress, xf)
-			var shade := rng.randf_range(0.74, 0.96)
-			var moss_hint := rng.randf_range(0.0, 0.04)
-			buttress_colors.append(Color(shade * 0.96, shade + moss_hint, shade * 1.02))
+			var shade := rng.randf_range(0.58, 0.78)
+			var moss_hint := rng.randf_range(0.01, 0.05)
+			buttress_colors.append(Color(shade * 0.90, shade + moss_hint, shade * 0.99))
 
 			# Secondary flanking crag rib embedded alongside the same cliff wall
 			if rng.randf() < 0.44:
@@ -1650,8 +1736,8 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 						var fxf := Transform3D(frot.scaled_local(Vector3(fsc, fsc, fsc)), Vector3(fbx, minf(fy, fy_front) + fsc * 0.20, fbz))
 						buttress_xforms.append(fxf)
 						_add_rock_convex_collider(buttress_body, sh_buttress, fxf)
-						var fsh := clampf(shade * rng.randf_range(0.88, 1.08), 0.68, 0.98)
-						buttress_colors.append(Color(fsh * 0.96, fsh + moss_hint, fsh * 1.02))
+						var fsh := clampf(shade * rng.randf_range(0.88, 1.08), 0.54, 0.80)
+						buttress_colors.append(Color(fsh * 0.90, fsh + moss_hint, fsh * 0.99))
 		gx += step_b
 
 	ModularNatureKit.create_multimesh_layer(
@@ -1726,8 +1812,8 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				var txf := Transform3D(rot.scaled_local(Vector3(tsc, tsc, tsc)), Vector3(rx, ty_min - tsc * 0.18, rz))
 				talus_xforms.append(txf)
 				_add_rock_convex_collider(talus_body, sh_talus, txf)
-				var sh := rng.randf_range(0.74, 0.96)
-				talus_colors.append(Color(sh * 0.95, sh * 0.99, sh * 0.97))
+				var sh := rng.randf_range(0.58, 0.80)
+				talus_colors.append(Color(sh * 0.90, sh * 0.99, sh * 0.98))
 		gx += step_t
 
 	ModularNatureKit.create_multimesh_layer(
