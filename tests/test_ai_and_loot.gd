@@ -45,6 +45,7 @@ func _test_wakeshore_ai_facing_detection_and_keeper_kill() -> void:
 		return
 
 	var world := packed.instantiate()
+	world.set("landscape_only", false)
 	root.add_child(world)
 	current_scene = world
 	await process_frame

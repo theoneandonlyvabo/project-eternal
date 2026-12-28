@@ -27,7 +27,49 @@ func _run() -> void:
 		quit(1)
 		return
 
+	# --- PHASE 1: Default Pure Landscape Mode (all man-made buildings stripped for landscape sculpting) ---
+	var land_world := packed.instantiate()
+	root.add_child(land_world)
+	current_scene = land_world
+	await process_frame
+	await physics_frame
+	await physics_frame
+
+	_assert_true(bool(land_world.get("landscape_only")), "Wakeshore must default to landscape_only=true while sculpting landscape")
+	_assert_true(land_world.find_child("TerrainMesh", true, false) != null, "Pure landscape mode must build TerrainMesh")
+	_assert_true(land_world.find_child("SeaSurface", true, false) != null, "Pure landscape mode must build SeaSurface")
+	_assert_true(land_world.find_child("UntamedForestTrees", true, false) != null, "Pure landscape mode must build trees")
+	_assert_true(land_world.find_child("GrassField", true, false) != null, "Pure landscape mode must build grass")
+	_assert_true(land_world.find_child("CentralBayRockyIslet", true, false) != null, "Pure landscape mode must keep natural Central Bay rock islet")
+	for removed_name: String in [
+		"CentralBayRuinedTower",
+		"ZoneA_AwakeningIslet",
+		"Bridge1_RicketyRopeSuspension",
+		"ZoneB_EastArmForestAndGateway",
+		"ZoneB_PastoralVillageAndShepherd",
+		"ZoneB_HiddenAbandonedChurch",
+		"ZoneC_HilltopAbbeyAndCatacombs",
+		"ZoneD_NorthernGreatBridge",
+	]:
+		_assert_true(land_world.find_child(removed_name, true, false) == null, "Pure landscape mode must NOT spawn %s" % removed_name)
+	_assert_true(get_nodes_in_group("npcs").is_empty(), "Pure landscape mode must have 0 NPCs")
+	_assert_true(get_nodes_in_group("enemies").is_empty(), "Pure landscape mode must have 0 enemies")
+	_assert_true(get_nodes_in_group("soul_shrines").is_empty(), "Pure landscape mode must have 0 Soul Shrines")
+
+	var lws: Script = land_world.get_script() as Script
+	var h_unexcavated_cellar: float = lws.call("get_terrain_height", -93.0, -11.4)
+	var h_unexcavated_massif: float = lws.call("get_terrain_height", -124.0, 70.0)
+	_assert_true(h_unexcavated_cellar > 11.5, "Pure landscape mode must NOT carve cellar pit (got %.2f)" % h_unexcavated_cellar)
+	_assert_true(h_unexcavated_massif > 24.0, "Pure landscape mode must NOT carve SW catacomb pit (got %.2f)" % h_unexcavated_massif)
+	var land_player := land_world.get_node_or_null("Player") as Node3D
+	_assert_true(land_player != null and land_player.global_position.y > 8.0, "Pure landscape player must spawn dry on Main Crescent Island")
+
+	land_world.queue_free()
+	await process_frame
+
+	# --- PHASE 2: Full Chapter 1 Mode (landscape_only = false) regression verification ---
 	var world := packed.instantiate()
+	world.set("landscape_only", false)
 	root.add_child(world)
 	current_scene = world
 	await process_frame

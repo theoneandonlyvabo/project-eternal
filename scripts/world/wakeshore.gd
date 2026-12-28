@@ -20,6 +20,21 @@ extends Node3D
 #     translucent emerald chains -> Old Shepherd vanishes leaving full Armor Set & Crook -> fight through
 #     blinding Wither Storm gale across the bridge -> CHAPTER I COMPLETE (zero mainland landmass built!).
 
+@export var landscape_only: bool = true:
+	set(v):
+		if landscape_only == v:
+			return
+		landscape_only = v
+		_excavate_buildings = not landscape_only
+		if is_inside_tree():
+			_rebuild_world()
+@export var show_dirt_trails: bool = true:
+	set(v):
+		if show_dirt_trails == v:
+			return
+		show_dirt_trails = v
+		if is_inside_tree():
+			_rebuild_world()
 @export var terrain_min_x: float = -210.0
 @export var terrain_max_x: float = 210.0
 @export var terrain_min_z: float = -220.0
@@ -30,6 +45,8 @@ extends Node3D
 @export var rock_count: int = 240
 @export var grass_count: int = 58000
 @export var world_seed: int = 2026
+
+static var _excavate_buildings: bool = false
 
 const GENERATED_CONTAINER_NAME := "_GeneratedWakeshore"
 const SEA_LEVEL_Y: float = 0.0
@@ -106,14 +123,27 @@ func _setup_wakeshore_cold_open() -> void:
 	var player := get_node_or_null("Player")
 	if player == null:
 		return
-	# Place inside Indoor Awakening Shrine facing NW out the doorway across the stormy central bay!
-	player.global_position = Vector3(111.5, 14.3, 129.5)
-	var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
-	if cam_yaw:
-		cam_yaw.rotation.y = deg_to_rad(45.0)
-	var vis := player.get_node_or_null("Visual") as Node3D
-	if vis:
-		vis.rotation.y = atan2(-sin(deg_to_rad(45.0)), -cos(deg_to_rad(45.0)))
+	if landscape_only:
+		# Pure landscape editing mode: spawn outdoors on the Main Crescent Island East Arm overlook
+		# facing NW across the Central Storm Bay, crescent ridges, and SW mountain massif!
+		var spawn_x := 68.0
+		var spawn_z := 26.0
+		player.global_position = Vector3(spawn_x, get_terrain_height(spawn_x, spawn_z) + 0.35, spawn_z)
+		var cam_yaw_l := player.get_node_or_null("CameraYaw") as Node3D
+		if cam_yaw_l:
+			cam_yaw_l.rotation.y = deg_to_rad(42.0)
+		var vis_l := player.get_node_or_null("Visual") as Node3D
+		if vis_l:
+			vis_l.rotation.y = atan2(-sin(deg_to_rad(42.0)), -cos(deg_to_rad(42.0)))
+	else:
+		# Place inside Indoor Awakening Shrine facing NW out the doorway across the stormy central bay!
+		player.global_position = Vector3(111.5, 14.3, 129.5)
+		var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
+		if cam_yaw:
+			cam_yaw.rotation.y = deg_to_rad(45.0)
+		var vis := player.get_node_or_null("Visual") as Node3D
+		if vis:
+			vis.rotation.y = atan2(-sin(deg_to_rad(45.0)), -cos(deg_to_rad(45.0)))
 
 	# Apply Canon Chapter 1 cold-open loadout: unarmed, 0 spells, clutching Glowing Withershard!
 	if "inventory" in player and player.inventory != null and player.inventory.has_method("apply_wakeshore_cold_open_loadout"):
@@ -130,13 +160,14 @@ func _setup_wakeshore_cold_open() -> void:
 	if player.has_signal("player_respawned") and not player.player_respawned.is_connected(_on_player_respawned):
 		player.player_respawned.connect(_on_player_respawned)
 
-	# Fade-in from full black + centered WAKESHORE title + bare unattributed Narrator whisper (NO name label!)
+	# Fade-in from full black + centered WAKESHORE title (+ bare unattributed Narrator whisper in full mode!)
 	if _area_overlay:
+		var whisper := "" if landscape_only else "\"Step out into the wind. The green stone in your palm remembers what you forgot.\""
 		_area_overlay.show_area_arrival(
 			"WAKESHORE",
 			true,
 			"",
-			"\"Step out into the wind. The green stone in your palm remembers what you forgot.\""
+			whisper
 		)
 
 
@@ -299,7 +330,7 @@ func _enforce_instant_death_ocean() -> void:
 
 
 func _update_zone_a_onboarding() -> void:
-	if _area_overlay == null:
+	if landscape_only or _area_overlay == null:
 		return
 	var player := get_node_or_null("Player") as Node3D
 	if player == null:
@@ -538,6 +569,8 @@ static func is_in_cleared_playzone(x: float, z: float, extra_pad: float = 0.0) -
 	var p := Vector2(x, z)
 	if get_terrain_height(x, z) < 2.0:
 		return true
+	if not _excavate_buildings:
+		return false
 	# Zone A
 	if p.distance_to(Vector2(110.0, 128.0)) < (14.5 + extra_pad):
 		return true
@@ -633,9 +666,10 @@ static func get_terrain_height(x: float, z: float) -> float:
 	land_h = lerpf(land_h, 11.5, 1.0 - smoothstep(16.0, 28.0, p.distance_to(Vector2(-60.0, -16.0))))
 	land_h = lerpf(land_h, 11.5, 1.0 - smoothstep(9.0, 18.0, p.distance_to(Vector2(-66.0, 4.0))))
 	land_h = lerpf(land_h, 13.0, 1.0 - smoothstep(11.0, 22.0, p.distance_to(Vector2(-88.0, -12.0))))
-	# Excavate Old Shepherd's Secret Underground Basement cleanly beneath rear cellar (-93.0, -11.4) -> leaves (-88, -12) solid 13.0m!
-	var b_mask := 1.0 - smoothstep(2.4, 3.9, p.distance_to(Vector2(-93.0, -11.4)))
-	land_h = lerpf(land_h, 8.2, b_mask)
+	if _excavate_buildings:
+		# Excavate Old Shepherd's Secret Underground Basement cleanly beneath rear cellar (-93.0, -11.4) -> leaves (-88, -12) solid 13.0m!
+		var b_mask := 1.0 - smoothstep(2.4, 3.9, p.distance_to(Vector2(-93.0, -11.4)))
+		land_h = lerpf(land_h, 8.2, b_mask)
 
 	# 4. Off-Path Hidden Church Cove (-36, 12) at Y=9.0m
 	land_h = lerpf(land_h, lerpf(11.5, 9.0, _seg_t(p, Vector2(-64.0, 4.0), Vector2(-36.0, 12.0))), 1.0 - smoothstep(4.5, 12.0, _seg_dist(p, Vector2(-64.0, 4.0), Vector2(-36.0, 12.0))))
@@ -649,17 +683,18 @@ static func get_terrain_height(x: float, z: float) -> float:
 	land_h = lerpf(land_h, lerpf(22.0, 27.0, _seg_t(p, Vector2(-56.0, 86.0), Vector2(-104.0, 96.0))), 1.0 - smoothstep(6.0, 15.0, _seg_dist(p, Vector2(-56.0, 86.0), Vector2(-104.0, 96.0))))
 	land_h = lerpf(land_h, 27.0, 1.0 - smoothstep(10.0, 19.0, p.distance_to(Vector2(-104.0, 96.0))))
 
-	# 6. Subterranean Catacombs / Quarry / Boss Dome Excavation (clears terrain cleanly beneath Y=12m floors!)
-	var d_mask := get_dungeon_excavation_mask(x, z)
-	if d_mask > 0.001:
-		var target_ex := 10.6
-		if z > 84.0:
-			target_ex = 20.8
-		elif z > 60.0 and x < -118.0:
-			target_ex = 16.8
-		elif x < -118.0:
-			target_ex = 12.8
-		land_h = lerpf(land_h, target_ex, d_mask)
+	if _excavate_buildings:
+		# 6. Subterranean Catacombs / Quarry / Boss Dome Excavation (clears terrain cleanly beneath Y=12m floors!)
+		var d_mask := get_dungeon_excavation_mask(x, z)
+		if d_mask > 0.001:
+			var target_ex := 10.6
+			if z > 84.0:
+				target_ex = 20.8
+			elif z > 60.0 and x < -118.0:
+				target_ex = 16.8
+			elif x < -118.0:
+				target_ex = 12.8
+			land_h = lerpf(land_h, target_ex, d_mask)
 
 	return lerpf(SEABED_Y, land_h, smoothstep(0.02, 0.46, m_b))
 
@@ -676,6 +711,7 @@ static func get_terrain_slope_y(x: float, z: float) -> float:
 # ---------------------------------------------------------------------------
 
 func _rebuild_world() -> void:
+	_excavate_buildings = not landscape_only
 	_floating_shards.clear()
 	_shard_base_ys.clear()
 	_boss_shortcut_gate = null
@@ -713,13 +749,14 @@ func _rebuild_world() -> void:
 
 	_build_terrain_fast(container)
 	_build_sea_water_and_storm_spires(container, rng, mats)
-	_build_zone_a_awakening_islet(container, rng, mats)
-	_build_bridge_1_rope_suspension(container, mats)
-	_build_zone_b_east_arm_and_gateway(container, rng, mats)
-	_build_zone_b_pastoral_village_and_shepherd(container, rng, mats)
-	_build_zone_b_hidden_church(container, rng, mats)
-	_build_zone_c_hilltop_abbey_and_catacombs(container, rng, mats)
-	_build_zone_d_northern_great_bridge(container, mats)
+	if not landscape_only:
+		_build_zone_a_awakening_islet(container, rng, mats)
+		_build_bridge_1_rope_suspension(container, mats)
+		_build_zone_b_east_arm_and_gateway(container, rng, mats)
+		_build_zone_b_pastoral_village_and_shepherd(container, rng, mats)
+		_build_zone_b_hidden_church(container, rng, mats)
+		_build_zone_c_hilltop_abbey_and_catacombs(container, rng, mats)
+		_build_zone_d_northern_great_bridge(container, mats)
 	_build_trees(container, rng)
 	_build_bushes(container, rng)
 	_build_rocks_and_outcrops(container, rng, mats)
@@ -894,17 +931,18 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var grass_w := clampf(flat_enough * above_shore * below_peak, 0.0, 1.0)
 
 	# Bright unmistakable sandy human footpath (ref_03!) + village yard earth
-	var road_sand := 1.0 - smoothstep(2.4, 5.2, road_d)
-	var village_sand := (1.0 - smoothstep(10.0, 20.0, p.distance_to(Vector2(-62.0, -14.0)))) * 0.58
+	var road_sand := (1.0 - smoothstep(2.4, 5.2, road_d)) if show_dirt_trails else 0.0
+	var village_sand := 0.0 if landscape_only else (1.0 - smoothstep(10.0, 20.0, p.distance_to(Vector2(-62.0, -14.0)))) * 0.58
 	var beach_sand := (1.0 - smoothstep(0.0, 2.2, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.85
 	var dirt_w := clampf(maxf(maxf(road_sand, village_sand), beach_sand), 0.0, 1.0)
 
-	# Stone cobble ONLY at major stone ruins (Awakening Shrine, Stone Gateway, Great Bridge, Abbey Approach)
+	# Stone cobble ONLY at major stone ruins (omitted in pure landscape_only mode!)
 	var pave_w := 0.0
-	pave_w = maxf(pave_w, (1.0 - smoothstep(5.5, 11.0, p.distance_to(Vector2(110.0, 128.0)))) * 0.85)
-	pave_w = maxf(pave_w, (1.0 - smoothstep(5.5, 10.5, p.distance_to(Vector2(44.0, -70.0)))) * 0.80)
-	pave_w = maxf(pave_w, (1.0 - smoothstep(7.0, 13.0, p.distance_to(Vector2(4.0, -132.0)))) * 0.88)
-	pave_w = maxf(pave_w, (1.0 - smoothstep(7.5, 15.0, p.distance_to(Vector2(-104.0, 96.0)))) * 0.88)
+	if not landscape_only:
+		pave_w = maxf(pave_w, (1.0 - smoothstep(5.5, 11.0, p.distance_to(Vector2(110.0, 128.0)))) * 0.85)
+		pave_w = maxf(pave_w, (1.0 - smoothstep(5.5, 10.5, p.distance_to(Vector2(44.0, -70.0)))) * 0.80)
+		pave_w = maxf(pave_w, (1.0 - smoothstep(7.0, 13.0, p.distance_to(Vector2(4.0, -132.0)))) * 0.88)
+		pave_w = maxf(pave_w, (1.0 - smoothstep(7.5, 15.0, p.distance_to(Vector2(-104.0, 96.0)))) * 0.88)
 
 	var ao := clampf(1.0 - concavity * 0.14, 0.58, 1.05)
 	ao *= lerpf(1.0, 0.68, 1.0 - smoothstep(-0.8, 1.9, pos.y))
@@ -939,14 +977,15 @@ func _build_sea_water_and_storm_spires(parent: Node3D, rng: RandomNumberGenerato
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water_mi)
 
-	# Lonely Ruined Lighthouse / Watch-Pillar in the Central Storm Bay (directly from ref_00_wakeshore_macro_map.jpg!)
+	# Central Storm Bay Natural Rock Islet (+ Lonely Ruined Watch-Pillar when buildings enabled!)
 	var lh := Node3D.new()
-	lh.name = "CentralBayRuinedTower"
+	lh.name = "CentralBayRockyIslet" if landscape_only else "CentralBayRuinedTower"
 	lh.position = Vector3(12.0, SEA_LEVEL_Y, 16.0)
 	root.add_child(lh)
 	_add_static_cylinder(lh, Vector3(0.0, 1.5, 0.0), 5.0, 7.2, 12.0, 7, mats["cliff_rock"])
-	_add_static_cylinder(lh, Vector3(0.0, 14.5, 0.0), 2.1, 2.7, 16.0, 7, mats["stone_dark"])
-	_add_mesh_box(lh, Vector3(0.0, 23.0, 0.0), Vector3(1.2, 2.2, 1.2), mats["shard_emerald"])
+	if not landscape_only:
+		_add_static_cylinder(lh, Vector3(0.0, 14.5, 0.0), 2.1, 2.7, 16.0, 7, mats["stone_dark"])
+		_add_mesh_box(lh, Vector3(0.0, 23.0, 0.0), Vector3(1.2, 2.2, 1.2), mats["shard_emerald"])
 
 	# Swallowed-Island Jagged Spires & Natural Sea Arches (ref_07, ref_08) surrounding Wakeshore!
 	var spires := [
