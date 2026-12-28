@@ -35,6 +35,13 @@ extends Node3D
 		show_dirt_trails = v
 		if is_inside_tree():
 			_rebuild_world()
+@export var show_fog_and_mist: bool = false:
+	set(v):
+		if show_fog_and_mist == v:
+			return
+		show_fog_and_mist = v
+		if is_inside_tree():
+			_rebuild_world()
 @export var terrain_min_x: float = -210.0
 @export var terrain_max_x: float = 210.0
 @export var terrain_min_z: float = -220.0
@@ -739,6 +746,10 @@ func _rebuild_world() -> void:
 		remove_child(existing)
 		existing.queue_free()
 
+	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if we and we.environment:
+		we.environment.fog_enabled = show_fog_and_mist
+
 	var container := Node3D.new()
 	container.name = GENERATED_CONTAINER_NAME
 	add_child(container)
@@ -795,15 +806,15 @@ func _create_palette_materials() -> Dictionary:
 		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(1.18, 1.20, 1.14), "psx_mossy_cobble", 0.46),
 		"wood_dark": PsxTexturePalette.make_psx_material(Color(1.02, 0.94, 0.82), "psx_dirty_wood", 0.58),
 		"wood_planks": PsxTexturePalette.make_psx_material(Color(1.10, 1.00, 0.88), "psx_medieval_planks", 0.54),
-		"wood_bark": PsxTexturePalette.make_psx_uv_material(Color(0.96, 0.88, 0.78), "wood", Vector2(2.0, 2.6)),
+		"wood_bark": PsxTexturePalette.make_psx_uv_material(Color(0.96, 0.88, 0.78), "wood", Vector2(1.2, 1.8)),
 		"wood_dungeon": PsxTexturePalette.make_psx_material(Color(1.12, 1.02, 0.92), "psx_dark_planks", 0.56),
-		"thatch": PsxTexturePalette.make_psx_material(Color(0.98, 0.86, 0.54), "dirt", 0.75),
-		"rope": PsxTexturePalette.make_psx_material(Color(0.84, 0.74, 0.54), "sand", 1.2),
+		"thatch": PsxTexturePalette.make_psx_material(Color(0.98, 0.86, 0.54), "dirt", 0.52),
+		"rope": PsxTexturePalette.make_psx_material(Color(0.84, 0.74, 0.54), "sand", 0.60),
 		"plaster": PsxTexturePalette.make_psx_material(Color(1.12, 1.08, 0.96), "psx_cracked_plaster", 0.45),
 		"plaster_weathered": PsxTexturePalette.make_psx_material(Color(0.88, 0.86, 0.78), "psx_cracked_plaster", 0.48),
 		"roof_slate": PsxTexturePalette.make_psx_material(Color(0.68, 0.74, 0.76), "roof", 0.52),
-		"garden_soil": PsxTexturePalette.make_psx_material(Color(0.62, 0.52, 0.40), "dirt", 0.65),
-		"iron": PsxTexturePalette.make_psx_material(Color(1.32, 1.38, 1.42), "psx_riveted_iron", 0.82),
+		"garden_soil": PsxTexturePalette.make_psx_material(Color(0.62, 0.52, 0.40), "dirt", 0.52),
+		"iron": PsxTexturePalette.make_psx_material(Color(1.32, 1.38, 1.42), "psx_riveted_iron", 0.58),
 		"iron_door": PsxTexturePalette.make_psx_prop_material(Color(1.42, 1.44, 1.46), "psx_iron_door"),
 		"gate_portcullis": PsxTexturePalette.make_psx_prop_material(Color.WHITE, "gate_portcullis"),
 		"crate": PsxTexturePalette.make_psx_prop_material(Color.WHITE, "crate_medieval"),
@@ -904,7 +915,7 @@ func _build_terrain_fast(parent: Node3D) -> void:
 		Color(0.68, 0.74, 0.74),
 		"psx_mossy_cobble",
 		Color(1.42, 1.38, 1.26),
-		0.28
+		0.46
 	))
 
 	var body := StaticBody3D.new()
@@ -1020,19 +1031,20 @@ func _build_sea_water_and_storm_spires(parent: Node3D, rng: RandomNumberGenerato
 	_add_static_box(arch, Vector3(-1.0, 26.0, 0.0), Vector3(22.0, 6.8, 8.0), mats["cliff_rock"], Vector3(0.0, 0.0, -0.14))
 
 	# Dense island-wide low-lying PSX Storm Mist Ribbons across bay, forest, village & bridge
-	for mp in [
-		Vector3(12.0, 3.0, 26.0), Vector3(68.0, 3.5, 44.0), Vector3(68.0, 11.5, -14.0),
-		Vector3(44.0, 16.5, -70.0), Vector3(4.0, 17.5, -158.0), Vector3(-62.0, 13.0, -14.0),
-		Vector3(-28.0, 10.5, 14.0), Vector3(-86.0, 14.5, 18.0), Vector3(-104.0, 29.0, 96.0),
-	]:
-		var mist := PsxMistCard.new()
-		mist.mist_color = Color(0.28, 0.36, 0.32, 1.0)
-		mist.mist_alpha = 0.28
-		mist.card_size = Vector2(44.0, 8.5)
-		mist.layer_count = 3
-		mist.drift_speed = 0.011
-		mist.position = mp
-		root.add_child(mist)
+	if show_fog_and_mist:
+		for mp in [
+			Vector3(12.0, 3.0, 26.0), Vector3(68.0, 3.5, 44.0), Vector3(68.0, 11.5, -14.0),
+			Vector3(44.0, 16.5, -70.0), Vector3(4.0, 17.5, -158.0), Vector3(-62.0, 13.0, -14.0),
+			Vector3(-28.0, 10.5, 14.0), Vector3(-86.0, 14.5, 18.0), Vector3(-104.0, 29.0, 96.0),
+		]:
+			var mist := PsxMistCard.new()
+			mist.mist_color = Color(0.28, 0.36, 0.32, 1.0)
+			mist.mist_alpha = 0.28
+			mist.card_size = Vector2(44.0, 8.5)
+			mist.layer_count = 3
+			mist.drift_speed = 0.011
+			mist.position = mp
+			root.add_child(mist)
 
 
 # ---------------------------------------------------------------------------
@@ -1926,10 +1938,10 @@ func _build_trees(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	root.name = "UntamedForestTrees"
 	parent.add_child(root)
 
-	var bark_mat := PsxTexturePalette.make_psx_uv_material(Color(0.56, 0.48, 0.40), "wood", Vector2(2.0, 3.0))
-	var pine_dark := PsxTexturePalette.make_psx_uv_material(Color(0.24, 0.36, 0.28), "leaves", Vector2(2.2, 2.0))
-	var pine_mid := PsxTexturePalette.make_psx_uv_material(Color(0.36, 0.48, 0.34), "leaves", Vector2(2.2, 2.0))
-	var oak_dusk := PsxTexturePalette.make_psx_uv_material(Color(0.54, 0.48, 0.28), "leaves", Vector2(2.0, 2.0))
+	var bark_mat := PsxTexturePalette.make_psx_uv_material(Color(0.56, 0.48, 0.40), "wood", Vector2(1.2, 1.8))
+	var pine_dark := PsxTexturePalette.make_psx_uv_material(Color(0.24, 0.36, 0.28), "leaves", Vector2(1.4, 1.2))
+	var pine_mid := PsxTexturePalette.make_psx_uv_material(Color(0.36, 0.48, 0.34), "leaves", Vector2(1.4, 1.2))
+	var oak_dusk := PsxTexturePalette.make_psx_uv_material(Color(0.54, 0.48, 0.28), "leaves", Vector2(1.3, 1.2))
 
 	var placed := 0
 	var attempts := 0
@@ -1987,8 +1999,8 @@ func _build_bushes(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	var root := Node3D.new()
 	root.name = "OvergrownBushes"
 	parent.add_child(root)
-	var b_dark := PsxTexturePalette.make_psx_uv_material(Color(0.28, 0.40, 0.30), "leaves", Vector2(2.0, 1.6))
-	var b_mid := PsxTexturePalette.make_psx_uv_material(Color(0.42, 0.52, 0.34), "leaves", Vector2(2.0, 1.6))
+	var b_dark := PsxTexturePalette.make_psx_uv_material(Color(0.28, 0.40, 0.30), "leaves", Vector2(1.2, 1.0))
+	var b_mid := PsxTexturePalette.make_psx_uv_material(Color(0.42, 0.52, 0.34), "leaves", Vector2(1.2, 1.0))
 	var mound := CylinderMesh.new()
 	mound.top_radius = 0.22; mound.bottom_radius = 0.80; mound.height = 0.85; mound.radial_segments = 6
 
