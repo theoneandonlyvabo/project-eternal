@@ -56,18 +56,18 @@ void vertex() {
 void fragment() {
 	vec2 wuv = v_world_pos.xz * uv_scale;
 
-	// True triplanar cliff projection on Layer 0 (tex_stone) so steep Limgrave plateau walls NEVER stretch!
+	// Clean dominant-axis cliff-wall projection for Layer 0 rock (ZERO vertical stretch & ZERO 50/50 ghosting!):
+	// Any cliff steeper than ~28 deg (wn.y < 0.88) uses crisp single-axis vertical wall UVs (ZY or XY).
 	vec3 wn = abs(normalize(v_world_normal));
-	vec3 w_tri = pow(wn, vec3(6.0));
-	w_tri /= max(0.0001, w_tri.x + w_tri.y + w_tri.z);
-	vec3 stone_x = texture(tex_stone, v_world_pos.zy * uv_scale * 0.72).rgb;
-	vec3 stone_y = texture(tex_stone, wuv * 0.85).rgb;
-	vec3 stone_z = texture(tex_stone, v_world_pos.xy * uv_scale * 0.72).rgb;
-	vec3 stone_col = (stone_x * w_tri.x + stone_y * w_tri.y + stone_z * w_tri.z) * stone_tint;
+	vec2 side_uv = (wn.x >= wn.z) ? v_world_pos.zy : v_world_pos.xy;
+	vec3 stone_side = texture(tex_stone, side_uv * (uv_scale * 0.65)).rgb;
+	vec3 stone_top  = texture(tex_stone, wuv * 0.72).rgb;
+	float cliff_side_w = 1.0 - smoothstep(0.78, 0.90, wn.y);
+	vec3 stone_col = mix(stone_top, stone_side, cliff_side_w) * stone_tint;
 
 	vec3 grass_col = texture(tex_grass, wuv * 1.00).rgb * grass_tint;
-	vec3 dirt_col  = texture(tex_dirt,  wuv * 1.08).rgb * dirt_tint;
-	vec3 pave_col  = texture(tex_pavement, wuv * 1.18).rgb * pavement_tint;
+	vec3 dirt_col  = texture(tex_dirt,  wuv * 1.05).rgb * dirt_tint;
+	vec3 pave_col  = texture(tex_pavement, wuv * 1.15).rgb * pavement_tint;
 
 	// Texture-derived micro-height (luminance) so raised stones/grass tufts break seams naturally
 	float stone_h = dot(stone_col, vec3(0.3, 0.5, 0.2));

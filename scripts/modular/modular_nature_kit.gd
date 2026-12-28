@@ -302,7 +302,7 @@ static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: floa
 
 	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(1.42, 1.44, 1.38), "ds_mossy_cliff", 0.32))
+	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.84, 0.88, 0.90), "bedrock", 0.30))
 	var mi := MeshInstance3D.new()
 	mi.name = "RockCrownMesh"
 	mi.mesh = mesh
@@ -361,7 +361,7 @@ static func build_fern_cluster_mesh() -> ArrayMesh:
 static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_material(Color(1.38, 1.40, 1.36) if use_instance_colors else Color(1.28, 1.30, 1.26), "ds_mossy_cliff", 0.36)
+		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", 0.34)
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
 	var smesh := SphereMesh.new()
@@ -380,7 +380,7 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_material(Color(1.32, 1.36, 1.34), "ds_cliff_strata", 0.28)
+		mat = PsxTexturePalette.make_psx_material(Color(0.80, 0.84, 0.86), "bedrock", 0.28)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_cone_frustum(st, -0.3, 1.0, 0.95, 0.14, 6)

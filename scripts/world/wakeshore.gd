@@ -460,20 +460,20 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			v_normals[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# 4-layer PSX splat material using curated 64x64 Dark Souls / Limgrave RGB555 textures at crisp 0.44 scale!
-	#   Layer 0 (Base / Triplanar Sheer Cliff Walls): ds_cliff_strata (horizontal stratified charcoal-grey rock!)
-	#   Layer 1 (Flat & Rolling Plateaus):            ds_limgrave_grass (moody olive-sage grass)
-	#   Layer 2 (Trails, Banks & Shores):             ds_earth_path (gritty dark weathered medieval dirt)
-	#   Layer 3 (Worn Flagstone & Riverbeds):         ds_mossy_flagstone (moss-cracked stone slabs)
+	# 4-layer PSX splat material restoring our clean anti-shimmer PS1 palette:
+	#   Layer 0 (Base / Sheer Cliff Walls): bedrock (clean cool-grey PSX fractured slate, ZERO black zebra noise!)
+	#   Layer 1 (Flat & Rolling Plateaus):  grass (original hand-tuned Limgrave olive-khaki PSX grass)
+	#   Layer 2 (Trails & Coastal Shores):  dirt (calm earthy peat-umber soil)
+	#   Layer 3 (Road Flagstones & Rivers): ds_mossy_flagstone (moss-cracked weathered stone slabs)
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
-		"ds_limgrave_grass",
-		"ds_earth_path",
-		"ds_cliff_strata",
-		Color(1.48, 1.56, 1.38),
-		Color(1.42, 1.36, 1.24),
-		Color(1.52, 1.54, 1.50),
+		"grass",
+		"dirt",
+		"bedrock",
+		Color(0.76, 0.82, 0.58),
+		Color(0.86, 0.78, 0.66),
+		Color(0.86, 0.90, 0.92),
 		"ds_mossy_flagstone",
-		Color(1.55, 1.55, 1.46),
+		Color(1.42, 1.44, 1.38),
 		0.44
 	)
 
@@ -588,29 +588,26 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var river_w := get_river_weight(pos.x, pos.z)
 	var beach_w := get_beach_weight(pos.x, pos.z)
 
-	# ELDEN RING LIMGRAVE PLATEAU SPLATTING:
-	#   - Flat/rolling plateau tops (normal.y > 0.83) stay lush mossy olive grass even on high cliff mesas!
-	#   - Sheer cliff walls (normal.y < 0.80) expose crisp triplanar stratified dark rock (`ds_cliff_strata`)!
-	#   - Subtle dark earth transition (`ds_earth_path`) only along roadbed margins, cliff lips, shores & banks!
-	#   - Mossy weathered flagstones (`ds_mossy_flagstone`) embedded in ancient road centers & shallow riverbeds!
+	# CRISP ELDEN RING LIMGRAVE PLATEAU SPLATTING (ZERO muddy smear on cliff walls!):
+	#   - Flat/rolling plateau tops (normal.y > 0.84) -> clean mossy olive grass (`grass`)
+	#   - Sheer cliff walls (normal.y < 0.82)         -> 100% crisp cool-grey slate rock (`bedrock`)
+	#   - Dirt (`dirt`) strictly on walkable trails & low shores (never smeared across sheer cliffs!)
+	#   - Mossy weathered flagstones (`ds_mossy_flagstone`) embedded in road centers & riverbeds
 	var above_shore := smoothstep(0.5, 2.2, pos.y)
 	var below_crag := 1.0 - smoothstep(56.0, 68.0, pos.y)
-	var grass_w := clampf(smoothstep(0.79, 0.90, normal.y) * above_shore * below_crag, 0.0, 1.0)
+	var flat_plateau := smoothstep(0.82, 0.91, normal.y)
+	var grass_w := clampf(flat_plateau * above_shore * below_crag, 0.0, 1.0)
 
-	# Subtle eroded earth lip at cliff rims + dark dirt along trails & shores (NEVER neon yellow sand!)
-	var cliff_lip_earth := smoothstep(0.74, 0.82, normal.y) * (1.0 - smoothstep(0.84, 0.91, normal.y)) * above_shore * below_crag * 0.55
 	var shore_earth := maxf(
 		beach_w * (1.0 - smoothstep(2.0, 6.5, pos.y)) * 0.85,
-		(1.0 - smoothstep(0.0, 1.9, absf(pos.y - 0.7))) * smoothstep(0.80, 0.94, normal.y) * 0.68
+		(1.0 - smoothstep(0.0, 1.9, absf(pos.y - 0.7))) * smoothstep(0.82, 0.94, normal.y) * 0.68
 	)
-	var dirt_w := clampf(maxf(maxf(road_w * 0.90, shore_earth), cliff_lip_earth), 0.0, 1.0)
+	var dirt_w := clampf(maxf(road_w * flat_plateau * 0.92, shore_earth), 0.0, 1.0)
 
-	# Broken mossy flagstones peeking through main road centers & wet stony riverbeds (ref Image 2!)
-	var road_stones := smoothstep(0.45, 0.88, road_w) * (0.45 + 0.35 * sin(pos.x * 0.09) * cos(pos.z * 0.09))
+	var road_stones := smoothstep(0.45, 0.88, road_w) * flat_plateau * (0.45 + 0.35 * sin(pos.x * 0.09) * cos(pos.z * 0.09))
 	var pave_w := clampf(maxf(river_w * 0.85, road_stones), 0.0, 1.0)
 
-	# Rich crevice / cliff-foot / wet-shoreline AO (NO fake chalky snow peaks!)
-	var ao := clampf(1.0 - concavity * 0.16, 0.52, 1.04)
+	var ao := clampf(1.0 - concavity * 0.16, 0.56, 1.04)
 	ao *= lerpf(1.0, 0.64, 1.0 - smoothstep(-0.8, 1.9, pos.y))
 	ao *= lerpf(1.0, 0.76, river_w * 0.68)
 	return Color(dirt_w, grass_w, ao, pave_w)
