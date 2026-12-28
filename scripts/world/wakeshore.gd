@@ -71,6 +71,10 @@ const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/entities/npcs/npc_story.tscn")
+const LADDER_SCENE: PackedScene = preload("res://scenes/modular/architecture/shortcut_drop_ladder.tscn")
+const UNIV_PICKUP_SCENE: PackedScene = preload("res://scenes/modular/interactables/universal_item_pickup.tscn")
+const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
+const WorldStateObjectRef := preload("res://scripts/world/world_state_object.gd")
 
 const LANDMARKS: Dictionary = {
 	"lookout_a_nw_islet": Vector2(-580.0, -339.0),
@@ -119,6 +123,15 @@ var _terrain_chunk_colliders: Array[Dictionary] = [] # {col: CollisionShape3D, c
 var _last_terrain_bubble_pos: Vector2 = Vector2(999999.0, 999999.0)
 var _grass_bubble: DynamicGrassBubble = null
 var _forest_lod: ChunkedForestLOD = null
+
+# Wired God's Tears gameplay entity references (active when landscape_only = false)
+var _keeper_npc: Node3D = null
+var _dormant_church_wraith: Node3D = null
+var _church_ambush_parent: Node3D = null
+var _church_ambush_triggered: bool = false
+var _conjure_book_given: bool = false
+var _conjure_light_learned: bool = false
+var _conjure_light_practiced: bool = false
 
 
 # ---------------------------------------------------------------------------
@@ -264,6 +277,12 @@ func _setup_player_spawn() -> void:
 		player.player_hud.set_zone_name("WAKESHORE")
 	if player.has_signal("player_respawned") and not player.player_respawned.is_connected(_on_player_respawned):
 		player.player_respawned.connect(_on_player_respawned)
+	if player.has_signal("dialogue_action_requested") and not player.dialogue_action_requested.is_connected(_on_dialogue_action_requested):
+		player.dialogue_action_requested.connect(_on_dialogue_action_requested)
+	if player.has_signal("spell_learned") and not player.spell_learned.is_connected(_on_player_spell_learned):
+		player.spell_learned.connect(_on_player_spell_learned)
+	if player.has_signal("spell_cast") and not player.spell_cast.is_connected(_on_player_spell_cast):
+		player.spell_cast.connect(_on_player_spell_cast)
 	if _area_overlay:
 		_area_overlay.show_area_arrival("WAKESHORE", true, "", "")
 
@@ -361,6 +380,13 @@ func _rebuild_world() -> void:
 	_last_terrain_bubble_pos = Vector2(999999.0, 999999.0)
 	_grass_bubble = null
 	_forest_lod = null
+	_keeper_npc = null
+	_dormant_church_wraith = null
+	_church_ambush_parent = null
+	_church_ambush_triggered = false
+	_conjure_book_given = WorldStateBankRef.has_world_event("wakeshore_conjure_book_given")
+	_conjure_light_learned = false
+	_conjure_light_practiced = false
 
 	var existing := get_node_or_null(GENERATED_CONTAINER_NAME)
 	if existing:
@@ -867,7 +893,9 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 
 
 # ---------------------------------------------------------------------------
-# 5. GAMEPLAY ENTITIES LAYER (Disabled while `landscape_only = true`; preserves AI/Loot testing)
+# 5. GAMEPLAY ENTITIES & SCALABLE RPG SYSTEMS LAYER (God's Tears Core Integration)
+#    Disabled while `landscape_only = true`; flip to `false` to activate all NPCs,
+#    territory/dormant enemies, UniversalItemPickups, WorldStateObjects & ShortcutDropLadder!
 # ---------------------------------------------------------------------------
 
 func _build_gameplay_entities_layer(parent: Node3D) -> void:
@@ -876,8 +904,11 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	var ent := Node3D.new()
 	ent.name = "WakeshoreEntities"
 	parent.add_child(ent)
+	_church_ambush_parent = ent
 
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
+
+	# 1. OLD MAN / THE ISLAND KEEPER — Physical In-Dialogue Choreography & Non-VO PS1 Grunts!
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
 	keeper.position = Vector3(220.0, get_terrain_height(220.0, -64.0) + 0.1, -64.0)
@@ -887,15 +918,30 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	keeper.set("loot_pool_id", "npc_island_keeper")
 	keeper.set("tunic_color", Color(0.28, 0.34, 0.28))
 	keeper.set("initial_facing_yaw", deg_to_rad(15.0))
+	keeper.set("enable_voice_grunts", true)
+	keeper.set("voice_pitch_hz", 114.0)
+	keeper.set("dialogue_tree", _build_keeper_dialogue_tree())
 	ent.add_child(keeper)
+	_keeper_npc = keeper
 
-	var hound_spots := [
-		{"name": "StormwakeHound_1", "p": Vector2(hub.x + 18.0, hub.y), "yaw": 2.2},
+	# 2. ENEMIES — Fodder Stumble Quirk, Zone Territory Aggro & Dormant Head-Snap Stalker!
+	# Open-world introductory patrol hound (visible vision cone + fodder stumble quirk!)
+	var h1 := WITHER_HOUND_SCENE.instantiate()
+	h1.name = "StormwakeHound_1"
+	h1.position = Vector3(hub.x + 18.0, get_terrain_height(hub.x + 18.0, hub.y) + 0.12, hub.y)
+	h1.set("initial_facing_yaw", 2.2)
+	h1.set("max_hp", 65.0)
+	h1.set("attack_damage", 10.0)
+	h1.set("can_stumble_fodder", true)
+	h1.set("stumble_chance", 0.22)
+	ent.add_child(h1)
+
+	# Village & plateau patrol hounds (zone-bound territory aggro + fodder stumble -> never chase to Old Man!)
+	for hs in [
 		{"name": "VillageAHound", "p": LANDMARKS["village_a_sw"] + Vector2(12.0, -8.0), "yaw": 0.4},
 		{"name": "VillageBHound", "p": LANDMARKS["village_b_nw_bay"] + Vector2(8.0, 6.0), "yaw": 1.6},
 		{"name": "VillageEHound", "p": LANDMARKS["village_e_se_beach"] + Vector2(-10.0, -4.0), "yaw": -0.8},
-	]
-	for hs in hound_spots:
+	]:
 		var p2: Vector2 = hs["p"]
 		var h := WITHER_HOUND_SCENE.instantiate()
 		h.name = hs["name"]
@@ -903,14 +949,17 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		h.set("initial_facing_yaw", float(hs["yaw"]))
 		h.set("max_hp", 65.0)
 		h.set("attack_damage", 10.0)
+		h.set("can_stumble_fodder", true)
+		h.set("stumble_chance", 0.22)
+		h.set("use_territory_aggro", true)
+		h.set("territory_half_extents", Vector3(28.0, 12.0, 28.0))
 		ent.add_child(h)
 
-	var wraith_spots := [
-		{"name": "TempleWraith_1", "p": LANDMARKS["ruined_temple_south"] + Vector2(8.0, 4.0), "yaw": 0.8},
+	# Fort & North Peninsula Territory Wraiths
+	for ws in [
 		{"name": "FortWraith_1", "p": LANDMARKS["fort_ne_coast"] + Vector2(-8.0, 6.0), "yaw": -1.2},
 		{"name": "NorthPenWraith_1", "p": LANDMARKS["village_c_north_pen"] + Vector2(10.0, 4.0), "yaw": 2.4},
-	]
-	for ws in wraith_spots:
+	]:
 		var p2: Vector2 = ws["p"]
 		var w := WRAITH_ENEMY_SCENE.instantiate()
 		w.name = ws["name"]
@@ -918,4 +967,247 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		w.set("initial_facing_yaw", float(ws["yaw"]))
 		w.set("max_hp", 85.0)
 		w.set("attack_damage", 14.0)
+		w.set("use_territory_aggro", true)
+		w.set("territory_half_extents", Vector3(30.0, 14.0, 30.0))
 		ent.add_child(w)
+
+	# Ruined Temple / Hidden Church DORMANT HEAD-SNAP STALKER WRAITH!
+	# Stands eerily motionless snapping its gaze to track Eterna until Ancient Steel Sword is lifted!
+	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
+	var dw := WRAITH_ENEMY_SCENE.instantiate()
+	dw.name = "DormantChurchWraith"
+	dw.position = Vector3(rt.x + 8.0, get_terrain_height(rt.x + 8.0, rt.y + 4.0) + 0.12, rt.y + 4.0)
+	dw.set("initial_facing_yaw", 0.8)
+	dw.set("max_hp", 88.0)
+	dw.set("attack_damage", 15.0)
+	dw.set("dormant_statue_mode", true)
+	dw.set("dormant_watch_radius", 22.0)
+	dw.set("dormant_wake_radius", 4.5)
+	ent.add_child(dw)
+	_dormant_church_wraith = dw
+
+	# 3. UNIFIED @TOOL UNIVERSAL ITEM PICKUPS (all weapons/grimoires rest naturally flat on ground!)
+	_spawn_universal_pickup(ent, "WakeshoreStarterStick", "starter_stick", "wakeshore_starter_stick", LANDMARKS["village_a_sw"] + Vector2(4.0, -3.0), true)
+	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(-6.0, 6.0), true)
+	var ancient_pk := _spawn_universal_pickup(ent, "WakeshoreAncientSteelSword", "ancient_steel_sword", "wakeshore_ancient_steel_sword", rt, true)
+	if ancient_pk and ancient_pk.has_signal("picked_up"):
+		ancient_pk.picked_up.connect(_on_ancient_sword_picked_up)
+	_spawn_universal_pickup(ent, "WakeshoreWitherLanternGrimoire", "spellbook_wither_lantern", "wakeshore_wither_lantern", hub + Vector2(-24.0, -14.0), true, "wither_lantern", 45)
+	_spawn_universal_pickup(ent, "WakeshoreFireballGrimoire", "spellbook_fireball", "wakeshore_fireball", LANDMARKS["mine_c"], true, "fireball", 35)
+	_spawn_universal_pickup(ent, "WakeshoreSanctumKey", "sanctum_key", "wakeshore_sanctum_key", LANDMARKS["fort_ne_coast"], true)
+
+	# 4. PERSISTENT REACTIVE WORLD STATE OBJECTS (WorldStateBank backed!)
+	# A. Great Bridge Emerald Seal at MainlandGreatBridge_B (requires Shard Golem Heart!)
+	var bridge_seal: Node3D = WorldStateObjectRef.new()
+	bridge_seal.name = "MainlandBridgeSealObject"
+	bridge_seal.position = Vector3(196.0, get_terrain_height(196.0, -374.0), -374.0)
+	bridge_seal.state_key = "wakeshore_mainland_bridge_seal"
+	bridge_seal.object_label = "Great Bridge Emerald Seal"
+	bridge_seal.prompt_verb = "Unseal"
+	bridge_seal.required_item_id = "golem_heart"
+	bridge_seal.required_item_label = "Shard Golem Heart"
+	bridge_seal.sets_world_event = "wakeshore_bridge_unsealed"
+	bridge_seal.move_offset = Vector3(0.0, 5.5, 0.0)
+	bridge_seal.disable_collision_on_activate = true
+	var chains := EmeraldChainBarrier.new()
+	chains.name = "MainlandEmeraldChains"
+	chains.span_width = 6.4
+	chains.span_height = 5.0
+	chains.build_visuals()
+	bridge_seal.add_child(chains)
+	var hide_paths: Array[NodePath] = [NodePath("MainlandEmeraldChains")]
+	bridge_seal.hide_nodes_on_activate = hide_paths
+	ent.add_child(bridge_seal)
+
+	# B. One-Way Highland Plateau Barricade Shortcut near Village D
+	var oneway_gate: Node3D = WorldStateObjectRef.new()
+	oneway_gate.name = "PlateauOneWayShortcutGate"
+	oneway_gate.position = Vector3(224.0, get_terrain_height(224.0, -26.0), -26.0)
+	oneway_gate.state_key = "wakeshore_plateau_oneway_gate"
+	oneway_gate.object_label = "Weathered Timber Barricade"
+	oneway_gate.prompt_verb = "Unbar"
+	oneway_gate.one_way_side_local_z = 1.0
+	oneway_gate.sets_world_event = "wakeshore_plateau_shortcut_open"
+	oneway_gate.move_offset = Vector3(0.0, -2.8, 0.0)
+	oneway_gate.disable_collision_on_activate = true
+	var bar_mesh := MeshInstance3D.new()
+	var bar_bm := BoxMesh.new()
+	bar_bm.size = Vector3(4.2, 2.4, 0.45)
+	bar_mesh.mesh = bar_bm
+	bar_mesh.material_override = PsxTexturePalette.make_psx_material(Color(1.06, 0.96, 0.82), "psx_dirty_wood", 0.55)
+	bar_mesh.position.y = 1.2
+	bar_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	oneway_gate.add_child(bar_mesh)
+	ent.add_child(oneway_gate)
+
+	# 5. RESIZABLE @TOOL KICK-DOWN SHORTCUT LADDER ON VERTICAL PLATEAU CLIFF LIP!
+	# Top plateau at (160, 23.12, -40) drops 7.31m cleanly along +Z onto lower terrace (160, 15.81, -32)!
+	var ladder: Node3D = LADDER_SCENE.instantiate()
+	ladder.name = "PlateauCliffShortcutLadder"
+	ladder.position = Vector3(160.0, get_terrain_height(160.0, -40.0), -40.0)
+	ladder.set("state_key", "wakeshore_plateau_cliff_ladder")
+	ladder.set("ladder_label", "Plateau Cliff Shortcut Ladder")
+	ladder.set("segment_count", 7)
+	ladder.set("segment_height", 1.05)
+	ent.add_child(ladder)
+
+
+func _spawn_universal_pickup(
+	parent: Node3D,
+	node_name: String,
+	preset: String,
+	state_key: String,
+	pos_xz: Vector2,
+	grounded: bool = true,
+	spell_id: String = "",
+	shards: int = 0
+) -> Node3D:
+	var pk: Node3D = UNIV_PICKUP_SCENE.instantiate()
+	pk.name = node_name
+	pk.position = Vector3(pos_xz.x, get_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	pk.set("item_preset", preset)
+	pk.set("state_key", state_key)
+	pk.set("grounded_rest", grounded)
+	if not spell_id.is_empty():
+		pk.set("grant_spell_id", spell_id)
+	if shards > 0:
+		pk.set("grant_withershards", shards)
+	parent.add_child(pk)
+	return pk
+
+
+func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: Node3D) -> void:
+	if _church_ambush_triggered:
+		return
+	_church_ambush_triggered = true
+	if _dormant_church_wraith != null and is_instance_valid(_dormant_church_wraith) and _dormant_church_wraith.has_method("wake_from_dormant"):
+		_dormant_church_wraith.call("wake_from_dormant", true)
+	if _church_ambush_parent != null and is_instance_valid(_church_ambush_parent):
+		var rt: Vector2 = LANDMARKS["ruined_temple_south"]
+		var amb := WRAITH_ENEMY_SCENE.instantiate()
+		amb.name = "ChurchAmbushWraith_2"
+		amb.position = Vector3(rt.x - 6.0, get_terrain_height(rt.x - 6.0, rt.y + 5.0) + 0.12, rt.y + 5.0)
+		amb.set("max_hp", 88.0)
+		amb.set("attack_damage", 15.0)
+		amb.set("use_territory_aggro", true)
+		amb.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		_church_ambush_parent.add_child(amb)
+	if actor and actor.has_signal("banner_requested"):
+		actor.banner_requested.emit("THE RUIN GROWS ICE COLD  ·  THE WATCHING WRAITH AWAKENS!", Color(0.56, 0.98, 0.80), 120)
+
+
+func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
+	var player := get_node_or_null("Player")
+	if player == null:
+		return
+	if action_id == "give_conjure_book" and not _conjure_book_given:
+		_conjure_book_given = true
+		WorldStateBankRef.set_world_event("wakeshore_conjure_book_given", 1)
+		if "inventory" in player and player.inventory != null:
+			player.inventory.add_world_item("tome_conjure_light", 1)
+			player.inventory.active_consumable_id = "tome_conjure_light"
+			player.inventory.quick_slots_changed.emit()
+		if player.has_signal("banner_requested"):
+			player.banner_requested.emit("RECEIVED BOOK OF CONJURE LIGHT  ·  READ IT TO LEARN THE SPELL", Color(0.86, 0.98, 0.72), 140)
+		_refresh_keeper_dialogue()
+
+
+func _on_player_spell_learned(spell_id: String) -> void:
+	if spell_id != "conjure_light":
+		return
+	_conjure_light_learned = true
+	_refresh_keeper_dialogue()
+
+
+func _on_player_spell_cast(spell_id: String) -> void:
+	if spell_id != "conjure_light" or _conjure_light_practiced:
+		return
+	if _conjure_book_given:
+		_conjure_light_practiced = true
+		WorldStateBankRef.set_world_event("wakeshore_conjure_practiced", 1)
+		_refresh_keeper_dialogue()
+
+
+func _refresh_keeper_dialogue() -> void:
+	if _keeper_npc != null and is_instance_valid(_keeper_npc):
+		_keeper_npc.set("dialogue_tree", _build_keeper_dialogue_tree())
+
+
+func _build_keeper_dialogue_tree() -> Dictionary:
+	if _conjure_light_practiced:
+		return {
+			"start": {
+				"text": "Hah—steady and bright! Follow the plateau passes south to the ruined temple and deep mines, claim the Shard Golem Heart, and shatter the seal on the northern Great Bridge at B.",
+				"npc_anim": "nod",
+				"voice_grunt": "yes",
+				"choices": [
+					{"label": "I will break the seal.", "next": ""},
+				],
+			},
+		}
+	if _conjure_light_learned:
+		return {
+			"start": {
+				"text": "Good—you learned the prayer. Cast Conjure Light here before you climb down into the dark catacombs.",
+				"npc_anim": "talk",
+				"voice_grunt": "hmph",
+				"choices": [
+					{"label": "Watch this.", "next": ""},
+				],
+			},
+		}
+	if _conjure_book_given:
+		return {
+			"start": {
+				"text": "Open your pack and read that Book of Conjure Light I handed you. Then cast it so I see the flame hold.",
+				"npc_anim": "talk",
+				"voice_grunt": "hmph",
+				"choices": [
+					{"label": "I'll read it now.", "next": ""},
+				],
+			},
+		}
+	return {
+		"start": {
+			"text": "Halt—easy there, child. Forty-five years I have kept watch over these plateaus, and not a living soul has stepped out of the Wither Storm since the sky broke... yet here you stand clutching a glowing Withershard.",
+			"npc_anim": "greet",
+			"voice_grunt": "surprised",
+			"set_event": "wakeshore_keeper_met",
+			"choices": [
+				{"label": "What happened to Wakeshore?", "next": "island_lore"},
+				{"label": "How do I cross the sealed Great Bridge to the north?", "next": "bridge_seal"},
+				{"label": "Leave.", "next": ""},
+			],
+		},
+		"island_lore": {
+			"text": "Wakeshore is one of the last outer islands the Wither Storm hasn't swallowed whole. My neighbors consumed fallen green shards, saw visions of a storm erasing the world, and dug catacombs beneath the cliffs without safeguards.",
+			"npc_anim": "talk",
+			"voice_grunt": "stern",
+			"choices": [
+				{"label": "Tell me how to unseal the Great Bridge.", "next": "bridge_seal"},
+				{"label": "Farewell.", "next": ""},
+			],
+		},
+		"bridge_seal": {
+			"text": "The northern Great Bridge at B is bound by emerald chains tied to the heart of the Shard Golem deep below. You will not last a minute in that pitch-black dark without light—take this old prayer book.",
+			"npc_anim": "offer",
+			"hold_item": "spellbook_conjure_light",
+			"voice_grunt": "offer",
+			"choices": [
+				{"label": "Take the Book of Conjure Light.", "next": "hand_over_book"},
+				{"label": "Not yet.", "next": "", "clear_hand": true},
+			],
+		},
+		"hand_over_book": {
+			"text": "Read it, learn the words, and cast the light right here before heading down into the catacombs.",
+			"npc_anim": "hand_off",
+			"hand_item": "spellbook_conjure_light",
+			"action": "give_conjure_book",
+			"set_event": "wakeshore_conjure_book_given",
+			"voice_grunt": "yes",
+			"clear_hand": true,
+			"choices": [
+				{"label": "I will read and practice Conjure Light.", "next": ""},
+			],
+		},
+	}

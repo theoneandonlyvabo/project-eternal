@@ -123,5 +123,69 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 
-	print("Wakeshore v3 Open-World Natural Rules & LOD Bubbles Verification Results: %d failed" % _failed)
+	# --- PHASE 2: God's Tears Core Systems Integration on Wakeshore v2 (landscape_only = false) ---
+	var WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
+	WorldStateBankRef.clear_all()
+	var full_world := packed.instantiate()
+	full_world.set("landscape_only", false)
+	root.add_child(full_world)
+	current_scene = full_world
+	await process_frame
+	await physics_frame
+	await physics_frame
+
+	var f_player := full_world.get_node_or_null("Player") as Node3D
+	_assert_true(f_player != null, "Phase 2 Player must exist")
+
+	# 1. Old Man physical dialogue choreography + voice pitch + Conjure Light hand-off
+	var keeper := full_world.find_child("TheIslandKeeper", true, false)
+	_assert_true(keeper != null, "TheIslandKeeper must exist in gameplay mode")
+	if keeper:
+		_assert_true(bool(keeper.get("enable_voice_grunts")), "Old Man must enable PS1 non-VO voice grunts")
+		_assert_true(is_equal_approx(float(keeper.get("voice_pitch_hz")), 114.0), "Old Man voice_pitch_hz must be 114.0")
+		var dtree: Dictionary = keeper.get("dialogue_tree")
+		_assert_true(str(dtree.get("bridge_seal", {}).get("hold_item", "")) == "spellbook_conjure_light", "Old Man bridge_seal node must physically hold spellbook_conjure_light")
+		_assert_true(str(dtree.get("hand_over_book", {}).get("hand_item", "")) == "spellbook_conjure_light", "Old Man hand_over_book node must physically hand off spellbook_conjure_light")
+	full_world.call("_on_dialogue_action_requested", "give_conjure_book", keeper)
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_book_given"), "Giving Conjure Light book must persist wakeshore_conjure_book_given event")
+	var inv: InventorySystem = f_player.get("inventory")
+	_assert_true(inv != null and inv.get_item_count("tome_conjure_light") == 1, "Old Man hand-off must add tome_conjure_light to inventory")
+
+	# 2. Enemy territory aggro, fodder stumble quirk & Dormant Head-Snap Stalker waking on Ancient Steel Sword!
+	var h1 := full_world.find_child("StormwakeHound_1", true, false)
+	var vh := full_world.find_child("VillageAHound", true, false)
+	var dw := full_world.find_child("DormantChurchWraith", true, false)
+	_assert_true(h1 != null and bool(h1.get("can_stumble_fodder")), "StormwakeHound_1 must enable can_stumble_fodder")
+	_assert_true(vh != null and bool(vh.get("use_territory_aggro")) and bool(vh.get("can_stumble_fodder")), "VillageAHound must enable territory aggro & fodder stumble")
+	_assert_true(dw != null and bool(dw.get("dormant_statue_mode")), "DormantChurchWraith must start in dormant_statue_mode")
+
+	var ancient_pk := full_world.find_child("WakeshoreAncientSteelSword", true, false) as UniversalItemPickup
+	_assert_true(ancient_pk != null and ancient_pk.grounded_rest, "WakeshoreAncientSteelSword must use grounded UniversalItemPickup")
+	if ancient_pk and dw:
+		ancient_pk.interact(f_player)
+		await physics_frame
+		_assert_true(not bool(dw.call("is_dormant_stalking")), "Lifting Ancient Steel Sword must wake DormantChurchWraith via wake_from_dormant(true)")
+		_assert_true(WorldStateBankRef.is_object_activated("wakeshore_ancient_steel_sword"), "Picked up UniversalItemPickup must persist to WorldStateBank")
+
+	# 3. Persistent WorldStateObject (Great Bridge Seal + One-Way Gate) & ShortcutDropLadder!
+	var seal := full_world.find_child("MainlandBridgeSealObject", true, false) as WorldStateObject
+	var gate := full_world.find_child("PlateauOneWayShortcutGate", true, false) as WorldStateObject
+	var ladder := full_world.find_child("PlateauCliffShortcutLadder", true, false) as ShortcutDropLadder
+	_assert_true(seal != null and seal.required_item_id == "golem_heart", "MainlandBridgeSealObject must gate Great Bridge on golem_heart")
+	_assert_true(gate != null and gate.one_way_side_local_z > 0.0, "PlateauOneWayShortcutGate must enforce one-way side")
+	_assert_true(ladder != null and not ladder.is_dropped and ladder.segment_count == 7, "PlateauCliffShortcutLadder must spawn coiled with 7 segments")
+	if seal and inv:
+		inv.add_world_item("golem_heart", 1)
+		seal.interact(f_player)
+		_assert_true(seal.is_activated and WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"), "Unsealing Great Bridge must persist wakeshore_bridge_unsealed")
+	if ladder:
+		f_player.global_position = ladder.global_position + Vector3(0.0, 0.1, -0.8)
+		ladder.interact(f_player)
+		_assert_true(ladder.is_dropped and WorldStateBankRef.is_object_activated("wakeshore_plateau_cliff_ladder"), "Kicking down PlateauCliffShortcutLadder must persist to WorldStateBank")
+
+	WorldStateBankRef.clear_all()
+	full_world.queue_free()
+	await process_frame
+
+	print("Wakeshore v3 Open-World Natural Rules, LOD Bubbles & God's Tears Wiring Results: %d failed" % _failed)
 	quit(1 if _failed > 0 else 0)

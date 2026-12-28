@@ -50,8 +50,11 @@ aliases: [Yves Isles]
     3. **`Bridge_South_LookoutD`** (~117m): South Main Cliff ↔ South Offshore Islet (`▲ D`).
   - **`ModularStoneBridge`** (`modular_stone_bridge.tscn`): Monumental British-style multi-arch stone bridge (`MainlandGreatBridge_B`) launching North from **`B`** into the [[Wither Storm]] toward [[Hearthshore]].
   - **`ModularNatureKit`** + `psx_pine_tree.tscn` / `psx_coastal_boulder.tscn`: Reusable PSX multi-species trees, LOD billboards, bushes, ferns, boulders, rock crowns, giant hero trees, sea spires, and shallow sloped rivers.
-- **Map Landmarks (Pending Landscape Approval → Architecture Pass)**:
+- **Map Landmarks & Wired Scalable RPG Systems (`scripts/world/wakeshore.gd`, ready on `landscape_only = false`)**:
   - **Villages (`● A`–`● E`)**, **Lookout Towers (`▲ A`–`▲ D`)**, **Mines (`⚒ A`–`⚒ D`)**, **NE Coastal `Fort`**, **Southern `Ruined Temple ★`**, and **Northern `Sea Cave` Cliff Cove** mapped directly to `Wakeshore.LANDMARKS`.
+  - **[[The Island Keeper]] Physical Dialogue Choreography**: Wired with `voice_pitch_hz = 114.0`, `enable_voice_grunts = true`, inline `npc_anim` (`greet` / `offer` / `hand_off`), physical 3D `hold_item` & `hand_item` for `spellbook_conjure_light`, and persistent `WorldStateBank` events (`wakeshore_keeper_met`, `wakeshore_conjure_book_given`, `wakeshore_conjure_practiced`).
+  - **Enemy Territory, Dormant Head-Snap Stalker & Fodder Quirk**: `StormwakeHound_1` & village hounds enable `can_stumble_fodder` (`0.22`); village, fort, and north-peninsula mobs enforce `use_territory_aggro`; `DormantChurchWraith` at the Southern Ruined Temple tracks [[Eterna]] in `dormant_statue_mode` and wakes via `wake_from_dormant(true)` alongside an ambush when `WakeshoreAncientSteelSword` is lifted.
+  - **Unified Pickups & Persistent World Shortcuts**: Grounded `UniversalItemPickup` (`grounded_rest = true`) for all Wakeshore weapons (`starter_stick`, `rusted_broadsword`, `ancient_steel_sword`), spellbooks (`spellbook_wither_lantern`, `spellbook_fireball`), and `sanctum_key`; `WorldStateObject` for `MainlandBridgeSealObject` (requires `golem_heart`, shatters `MainlandEmeraldChains`) and `PlateauOneWayShortcutGate`; and a 7-segment kick-down `ShortcutDropLadder` (`PlateauCliffShortcutLadder`, `state_key = "wakeshore_plateau_cliff_ladder"`) mounted on the vertical cliff rim at `(160, 23.1, -40)`.
 
 ## Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)
 
