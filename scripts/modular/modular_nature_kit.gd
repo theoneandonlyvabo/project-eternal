@@ -230,12 +230,13 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 	var st_leaf := SurfaceTool.new()
 	st_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Massive buttress trunk + sweeping gnarled roots + 5 dramatic spreading upper boughs!
-	_append_cone_frustum(st_bark, -1.2, 5.4, 1.15, 0.62, 7)
+	# Massive buttress trunk + sweeping gnarled roots anchored deep underground (-2.8 = -7.5m scaled)
+	# so Hero Trees NEVER expose hanging roots even on plateau ridge crests!
+	_append_cone_frustum(st_bark, -2.8, 5.4, 1.32, 0.62, 7)
 	for r_i in range(5):
 		var ang := (float(r_i) / 5.0) * TAU + rng.randf_range(-0.2, 0.2)
 		var dir := Vector3(cos(ang), 0.0, sin(ang))
-		_append_limb(st_bark, Vector3(0.0, 1.6, 0.0), dir * 2.6 + Vector3(0.0, -1.1, 0.0), 0.36, 0.14, 5)
+		_append_limb(st_bark, Vector3(0.0, 1.6, 0.0), dir * 2.5 + Vector3(0.0, -2.4, 0.0), 0.38, 0.18, 5)
 		var limb_tip := dir * rng.randf_range(3.2, 4.4) + Vector3(0.0, rng.randf_range(6.6, 8.2), 0.0)
 		_append_limb(st_bark, Vector3(0.0, 4.6, 0.0), limb_tip, 0.38, 0.15, 5)
 		_append_star_canopy_cluster(st_leaf, limb_tip + Vector3(0.0, 0.6, 0.0), Vector3(3.1, 2.05, 3.0), 6, seed_val + r_i * 23)
@@ -599,12 +600,14 @@ static func build_shallow_rivers_node(
 	half_width: float = 9.5,
 	water_surface_lift: float = 1.05,
 	sea_level_y: float = 0.0,
-	node_name: String = "ShallowMountainRivers"
+	node_name: String = "ShallowMountainRivers",
+	land_fn: Callable = Callable()
 ) -> MeshInstance3D:
-	# Builds U-trough-contained mountain river meshes:
-	#   1. Uses Catmull-Rom centerlines matching the terrain's carved U-shaped channels 1:1.
-	#   2. Enforces monotonic downhill flow strictly BELOW both flanking U-banks (zero spillover!).
-	#   3. Clips left/right water edges solidly INTO the rising concave U-bank walls (zero floating edges!).
+	# Builds 8m-faceted-terrain-hugging PS1 mountain rivers:
+	#   1. Dense 4.5m sampling hugs the exact 8m faceted triangles cleanly (zero buried terrain wedges!).
+	#   2. Water height stays strictly [0.24m..1.55m] above actual riverbed triangles (zero high-floating bridges!).
+	#   3. Rivers terminate cleanly at the dry shoreline mouth, tucking smoothly beneath sea_level_y
+	#      so NO bright cyan rectangle ever protrudes out into the open dark ocean!
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -612,27 +615,49 @@ static func build_shallow_rivers_node(
 		var poly: Array = poly_var
 		if poly.size() < 2:
 			continue
-		var smooth_poly := _catmull_rom_2d(poly, 1)
-		var pts: Array[Vector2] = []
+		var smooth_poly := _catmull_rom_2d(poly, 2)
+		var raw_pts: Array[Vector2] = []
 		for i in range(smooth_poly.size() - 1):
 			var a: Vector2 = smooth_poly[i]
 			var b: Vector2 = smooth_poly[i + 1]
-			var steps := maxi(1, int(ceilf(a.distance_to(b) / 9.0)))
+			var steps := maxi(1, int(ceilf(a.distance_to(b) / 4.5)))
 			for s in range(steps):
-				pts.append(a.lerp(b, float(s) / float(steps)))
-		pts.append(smooth_poly[smooth_poly.size() - 1])
+				raw_pts.append(a.lerp(b, float(s) / float(steps)))
+		raw_pts.append(smooth_poly[smooth_poly.size() - 1])
 
-		# Flow strictly downhill: index 0 = upstream headwaters, last = downstream fjord/sea mouth
-		var h_first: float = float(height_fn.call(pts[0].x, pts[0].y))
-		var h_last: float = float(height_fn.call(pts[pts.size() - 1].x, pts[pts.size() - 1].y))
+		# Orient strictly downhill (headwaters -> mouth)
+		var h_first: float = float(height_fn.call(raw_pts[0].x, raw_pts[0].y))
+		var h_last: float = float(height_fn.call(raw_pts[raw_pts.size() - 1].x, raw_pts[raw_pts.size() - 1].y))
 		if h_last > h_first:
-			pts.reverse()
+			raw_pts.reverse()
+
+		# Trim trailing ocean/fjord points beyond the dry shoreline so rivers NEVER float over open ocean!
+		var pts: Array[Vector2] = []
+		for i in range(raw_pts.size()):
+			var p: Vector2 = raw_pts[i]
+			var hp: float = float(height_fn.call(p.x, p.y))
+			var lp: float = 1.0 if not land_fn.is_valid() else float(land_fn.call(p.x, p.y))
+			if pts.is_empty():
+				if hp < sea_level_y + 0.15 or lp < 0.60:
+					continue
+				pts.append(p)
+			else:
+				if hp < sea_level_y - 0.10 or lp < 0.55:
+					# Add ONE clean shoreline-mouth anchor right where water meets sea, then stop!
+					pts.append(p)
+					break
+				pts.append(p)
+		if pts.size() < 2:
+			continue
 
 		var n_pts := pts.size()
-		var tangents: Array[Vector2] = []
 		var perps: Array[Vector2] = []
 		var wy_arr: PackedFloat32Array = PackedFloat32Array()
+		var hc_arr: PackedFloat32Array = PackedFloat32Array()
+		var floor_arr: PackedFloat32Array = PackedFloat32Array()
 		wy_arr.resize(n_pts)
+		hc_arr.resize(n_pts)
+		floor_arr.resize(n_pts)
 
 		for i in range(n_pts):
 			var p: Vector2 = pts[i]
@@ -641,31 +666,54 @@ static func build_shallow_rivers_node(
 			var tangent := p_next - p_prev
 			tangent = Vector2(1.0, 0.0) if tangent.length_squared() < 0.0001 else tangent.normalized()
 			var perp := Vector2(-tangent.y, tangent.x)
-			tangents.append(tangent)
 			perps.append(perp)
 
 			var hc: float = float(height_fn.call(p.x, p.y))
-			# Sample flanking U-bank crests so water ALWAYS sits cleanly inside the trough below both banks!
+			var hl_in: float = float(height_fn.call(p.x - perp.x * 2.8, p.y - perp.y * 2.8))
+			var hr_in: float = float(height_fn.call(p.x + perp.x * 2.8, p.y + perp.y * 2.8))
+			var h_floor := maxf(hc, maxf(hl_in, hr_in) - 0.15)
+			hc_arr[i] = hc
+			floor_arr[i] = h_floor
+
 			var hl_mid: float = float(height_fn.call(p.x - perp.x * 9.5, p.y - perp.y * 9.5))
 			var hr_mid: float = float(height_fn.call(p.x + perp.x * 9.5, p.y + perp.y * 9.5))
-			var hl_out: float = float(height_fn.call(p.x - perp.x * 14.5, p.y - perp.y * 14.5))
-			var hr_out: float = float(height_fn.call(p.x + perp.x * 14.5, p.y + perp.y * 14.5))
-			var bank_l := maxf(hl_mid, hl_out)
-			var bank_r := maxf(hr_mid, hr_out)
-			var lower_bank := minf(bank_l, bank_r)
+			var hl_out: float = float(height_fn.call(p.x - perp.x * 15.0, p.y - perp.y * 15.0))
+			var hr_out: float = float(height_fn.call(p.x + perp.x * 15.0, p.y + perp.y * 15.0))
+			var lower_bank := minf(maxf(hl_mid, hl_out), maxf(hr_mid, hr_out))
 
-			var desired_y := hc + water_surface_lift
-			var contained_y := minf(desired_y, lower_bank - 0.42)
-			# Ensure wadeable water stays slightly above riverbed floor & cleanly joins sea level at mouth
-			wy_arr[i] = maxf(sea_level_y + 0.03, maxf(hc + 0.28, contained_y))
+			var lp: float = 1.0 if not land_fn.is_valid() else float(land_fn.call(p.x, p.y))
+			if hc < sea_level_y - 0.10 or lp < 0.55:
+				# Shoreline mouth: tuck smoothly slightly under sea_level_y for seamless ocean merge!
+				wy_arr[i] = sea_level_y - 0.04
+			else:
+				var desired_y := hc + water_surface_lift
+				var contained_y := minf(desired_y, lower_bank - 0.30)
+				# Stay cleanly above the actual 8m faceted riverbed AND never float >1.45m above bed!
+				var min_clear := maxf(hc + 0.34, h_floor + 0.24)
+				var max_clear := hc + 1.45
+				wy_arr[i] = maxf(sea_level_y + 0.06, clampf(maxf(min_clear, contained_y), min_clear, maxf(min_clear, max_clear)))
 
-		# Enforce strict downstream monotonic drop + slight smoothing so water never runs uphill
-		for i in range(1, n_pts):
-			if wy_arr[i] > wy_arr[i - 1]:
-				wy_arr[i] = wy_arr[i - 1]
+		# Gentle smoothing WITHOUT ever letting water dip beneath terrain OR float >1.55m above terrain!
 		for _sm in range(2):
+			var nxt_w := wy_arr.duplicate()
 			for i in range(1, n_pts - 1):
-				wy_arr[i] = (wy_arr[i - 1] + 2.0 * wy_arr[i] + wy_arr[i + 1]) * 0.25
+				var avg := (wy_arr[i - 1] + 2.0 * wy_arr[i] + wy_arr[i + 1]) * 0.25
+				var lo := maxf(sea_level_y + 0.05, maxf(hc_arr[i] + 0.32, floor_arr[i] + 0.22))
+				var hi := maxf(lo, hc_arr[i] + 1.50)
+				nxt_w[i] = clampf(avg, lo, hi)
+			wy_arr = nxt_w
+
+		# Mid-segment clearance lift: ensure every quad center stays strictly above the 8m faceted mesh!
+		for i in range(n_pts - 1):
+			var mid_p := (pts[i] + pts[i + 1]) * 0.5
+			var h_mid: float = float(height_fn.call(mid_p.x, mid_p.y))
+			var wy_mid := (wy_arr[i] + wy_arr[i + 1]) * 0.5
+			if h_mid > sea_level_y and wy_mid < h_mid + 0.26:
+				var lift := (h_mid + 0.30) - wy_mid
+				if wy_arr[i] > sea_level_y:
+					wy_arr[i] += lift
+				if wy_arr[i + 1] > sea_level_y:
+					wy_arr[i + 1] += lift
 
 		var left_ring: Array[Vector3] = []
 		var right_ring: Array[Vector3] = []
@@ -679,29 +727,34 @@ static func build_shallow_rivers_node(
 			var perp: Vector2 = perps[i]
 			var t_prog := float(i) / float(maxi(1, n_pts - 1))
 			var wy: float = wy_arr[i]
-			var max_reach := half_width * lerpf(0.88, 1.32, t_prog)
+			var max_reach := half_width * lerpf(0.75, 1.05, t_prog)
 
-			# Find exact left & right bank intersections and tuck 1.2m into the rising U-wall (zero gap, zero spill!)
-			var wl := 3.5
-			var step_w := 1.4
-			var d_l := 3.5
+			# Find exact left & right bank intersections and tuck 0.9m into the rising U-wall (zero spill!)
+			var wl := 3.2
+			var step_w := 1.2
+			var d_l := 3.2
 			while d_l <= max_reach:
 				var probe := p - perp * d_l
-				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.35:
-					wl = minf(max_reach, d_l + 1.1)
+				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.22:
+					wl = minf(max_reach, d_l + 0.85)
 					break
 				wl = d_l
 				d_l += step_w
 
-			var wr := 3.5
-			var d_r := 3.5
+			var wr := 3.2
+			var d_r := 3.2
 			while d_r <= max_reach:
 				var probe := p + perp * d_r
-				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.35:
-					wr = minf(max_reach, d_r + 1.1)
+				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.22:
+					wr = minf(max_reach, d_r + 0.85)
 					break
 				wr = d_r
 				d_r += step_w
+
+			# Pinch outer width tightly near shoreline mouth so no rectangular water flaps stick out!
+			if wy <= sea_level_y + 0.02:
+				wl = minf(wl, 4.2)
+				wr = minf(wr, 4.2)
 
 			var p_l := p - perp * wl
 			var p_r := p + perp * wr
@@ -713,18 +766,26 @@ static func build_shallow_rivers_node(
 			var l0 := left_ring[i]; var r0 := right_ring[i]
 			var l1 := left_ring[i + 1]; var r1 := right_ring[i + 1]
 			var v0 := v_coords[i]; var v1 := v_coords[i + 1]
-			# Skip redundant quads already deeply submerged beneath the open ocean plane
-			if l0.y <= sea_level_y + 0.04 and l1.y <= sea_level_y + 0.04:
-				var mid_p := (pts[i] + pts[i + 1]) * 0.5
-				if float(height_fn.call(mid_p.x, mid_p.y)) < sea_level_y - 0.5:
-					continue
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
-			st.set_uv(Vector2(1.0, v0)); st.add_vertex(r0)
-			st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
-			st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
-			st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
-			st.set_uv(Vector2(0.0, v1)); st.add_vertex(l1)
+			# Skip quads whose terrain midpoint is already deep ocean water
+			var mid_p := (pts[i] + pts[i + 1]) * 0.5
+			var h_m: float = float(height_fn.call(mid_p.x, mid_p.y))
+			if h_m < sea_level_y - 0.45:
+				continue
+			# Guard per-triangle centroids so NO river triangle ever floats >2.1m above bed or gets buried!
+			var c1 := (l0 + r0 + r1) / 3.0
+			var c2 := (l0 + r1 + l1) / 3.0
+			var t1_y: float = float(height_fn.call(c1.x, c1.z))
+			var t2_y: float = float(height_fn.call(c2.x, c2.z))
+			if (c1.y - t1_y) <= 2.15 and (c1.y - t1_y) >= -0.05:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
+				st.set_uv(Vector2(1.0, v0)); st.add_vertex(r0)
+				st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
+			if (c2.y - t2_y) <= 2.15 and (c2.y - t2_y) >= -0.05:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
+				st.set_uv(Vector2(1.0, v1)); st.add_vertex(r1)
+				st.set_uv(Vector2(0.0, v1)); st.add_vertex(l1)
 
 	var mesh := st.commit()
 	var water_mat := StandardMaterial3D.new()

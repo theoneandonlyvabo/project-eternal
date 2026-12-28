@@ -60,7 +60,8 @@ func build_forest(
 	land_fn: Callable,
 	road_fn: Callable,
 	river_fn: Callable,
-	target_node: Node3D = null
+	target_node: Node3D = null,
+	clear_fn: Callable = Callable()
 ) -> void:
 	_target_node = target_node
 	_spatial_buckets.clear()
@@ -127,16 +128,18 @@ func build_forest(
 				continue
 			if float(river_fn.call(x, z)) > 0.14:
 				continue
+			if clear_fn.is_valid() and bool(clear_fn.call(x, z)):
+				continue
 			var y: float = float(height_fn.call(x, z))
 			if y < 3.0 or y > 56.0:
 				continue
 			var slope_y: float = float(slope_fn.call(x, z))
-			if slope_y < 0.82:
+			if slope_y < 0.86:
 				continue
 
 			var d_raw := density_noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var density_prob := smoothstep(0.24, 0.62, d_raw)
-			var slope_prob := smoothstep(0.82, 0.91, slope_y)
+			var slope_prob := smoothstep(0.86, 0.94, slope_y)
 			var alt_prob := 1.0 - smoothstep(46.0, 56.0, y)
 			var survive_prob := density_prob * slope_prob * alt_prob * 0.90
 			if rng.randf() > survive_prob:
@@ -145,8 +148,25 @@ func build_forest(
 			var edge_scale := lerpf(0.78, 1.18, clampf(survive_prob, 0.0, 1.0))
 			var sc := rng.randf_range(1.02, 1.56) * edge_scale
 			var sy := sc * rng.randf_range(0.92, 1.22)
+			# Multi-point trunk-foot grounding on actual 8m faceted terrain (ZERO floating cliff-rim trees!)
+			var fr := maxf(1.1, sc * 0.95)
+			var y_min := y
+			var y_max := y
+			var valid_foot := true
+			for off: Vector2 in [Vector2(fr, 0.0), Vector2(-fr, 0.0), Vector2(0.0, fr), Vector2(0.0, -fr)]:
+				var fx := x + off.x
+				var fz := z + off.y
+				if float(land_fn.call(fx, fz)) < 0.78 or float(road_fn.call(fx, fz)) > 0.22:
+					valid_foot = false
+					break
+				var fy: float = float(height_fn.call(fx, fz))
+				y_min = minf(y_min, fy)
+				y_max = maxf(y_max, fy)
+			if not valid_foot or (y_max - y_min) > 0.52 or y_min < 2.6:
+				continue
 			var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-			var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.18, z))
+			var y_ground := y_min - 0.24
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y_ground, z))
 
 			var ci_x := clampi(int(((x - min_x) / world_w) * float(chunk_cols_x)), 0, chunk_cols_x - 1)
 			var ci_z := clampi(int(((z - min_z) / world_d) * float(chunk_cols_z)), 0, chunk_cols_z - 1)
@@ -170,7 +190,7 @@ func build_forest(
 				# Young saplings feathering forest clearings organically
 				slot_key = "sapling"
 				sc *= 0.95
-				xf = Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y - 0.08, z))
+				xf = Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y_min - 0.12, z))
 				tint = Color(0.98, 1.08, 0.72) if rng.randf() < 0.65 else Color(1.36, 1.06, 0.42)
 				register_lod = false
 				register_col = false

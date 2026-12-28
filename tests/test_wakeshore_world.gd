@@ -109,25 +109,82 @@ func _run() -> void:
 		var first_cs := rock_col_body.get_child(0) as CollisionShape3D
 		_assert_true(first_cs != null and first_cs.shape is ConvexPolygonShape3D, "Rock colliders must use exact ConvexPolygonShape3D")
 
-	# Verify ZERO floating rocks across EVERY boulder, mossy rock, cluster, talus & pebble!
+	# Verify ZERO floating rocks across EVERY solid boulder & talus collider (reads real CollisionShape3D transforms,
+	# immune to headless DummyRasterizer MultiMesh IDENTITY!)
 	var floating_rocks := 0
-	for g_layer: String in ["RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters", "CliffBaseTalus", "GroundPebbles_Plain", "GroundPebbles_Mossy"]:
-		var gm := world.find_child(g_layer, true, false) as MultiMeshInstance3D
-		if gm == null or gm.multimesh == null:
+	for col_body: StaticBody3D in [rock_col_body, talus_col_body]:
+		if col_body == null:
 			continue
-		var mm := gm.multimesh
-		for i in range(mm.instance_count):
-			var xf := mm.get_instance_transform(i)
+		for ch in col_body.get_children():
+			var cs := ch as CollisionShape3D
+			if cs == null:
+				continue
+			var xf := cs.transform
 			var p := xf.origin
 			var sc := xf.basis.get_scale().x
-			var fr := sc * (0.40 if g_layer.begins_with("GroundPebbles") else 1.15)
+			var fr := sc * 1.15
 			var y_min: float = float(world.call("get_faceted_terrain_height", p.x, p.z))
 			for off: Vector2 in [Vector2(fr, 0.0), Vector2(-fr, 0.0), Vector2(0.0, fr), Vector2(0.0, -fr)]:
 				y_min = minf(y_min, float(world.call("get_faceted_terrain_height", p.x + off.x, p.z + off.y)))
 			# Rock origin MUST be strictly at or below y_min (buried slightly, NEVER floating above surface!)
 			if p.y > y_min + 0.02:
 				floating_rocks += 1
-	_assert_true(floating_rocks == 0, "ALL generated rocks/boulders/talus/pebbles MUST sit on or slightly buried in ground (found %d floating)" % floating_rocks)
+	_assert_true(floating_rocks == 0, "ALL generated boulders & talus MUST sit on or slightly buried in ground (found %d floating)" % floating_rocks)
+
+	# 4c. River Mesh Containment on 8m Faceted Terrain (ZERO buried dry cuts, ZERO floating ocean water!)
+	if rivers != null and rivers.mesh is ArrayMesh:
+		var r_arr := (rivers.mesh as ArrayMesh).surface_get_arrays(0)
+		var r_verts: PackedVector3Array = r_arr[Mesh.ARRAY_VERTEX]
+		var r_buried := 0
+		var r_floating := 0
+		for i in range(0, r_verts.size(), 3):
+			var c := (r_verts[i] + r_verts[i + 1] + r_verts[i + 2]) / 3.0
+			var ty: float = float(world.call("get_faceted_terrain_height", c.x, c.z))
+			if c.y - ty < -0.15:
+				r_buried += 1
+			elif c.y - ty > 2.4:
+				r_floating += 1
+		_assert_true(r_buried == 0, "ShallowMountainRivers must have 0 buried dry-cut triangles (got %d)" % r_buried)
+		_assert_true(r_floating == 0, "ShallowMountainRivers must have 0 high-floating triangles >2.4m above bed (got %d)" % r_floating)
+
+	# 4d. Bridge Approach & Dry Landing Continuity (all 3 rope bridges flat & accessible at both ends!)
+	for bc in [
+		["Bridge_NW_LookoutA", Vector2(-574.0, -335.0), Vector2(-502.0, -300.0)],
+		["Bridge_NE_LookoutB", Vector2(100.0, -352.0),  Vector2(168.0, -359.0)],
+		["Bridge_South_LookoutD", Vector2(178.0, 230.0), Vector2(176.0, 358.0)],
+	]:
+		var bn: String = bc[0]
+		var ba: Vector2 = bc[1]; var bb: Vector2 = bc[2]
+		var bdir := (bb - ba).normalized()
+		var ya: float = float(world.call("get_faceted_terrain_height", ba.x, ba.y))
+		var yb: float = float(world.call("get_faceted_terrain_height", bb.x, bb.y))
+		var yap: float = float(world.call("get_faceted_terrain_height", ba.x - bdir.x * 8.0, ba.y - bdir.y * 8.0))
+		var ybp: float = float(world.call("get_faceted_terrain_height", bb.x + bdir.x * 8.0, bb.y + bdir.y * 8.0))
+		_assert_true(ya >= 4.0 and yb >= 4.0, "%s endpoints must sit solidly dry >=4m (A=%.2f, B=%.2f)" % [bn, ya, yb])
+		_assert_true(absf(ya - yap) <= 2.2 and absf(yb - ybp) <= 2.2, "%s approaches must have smooth level entry (dA=%.2f, dB=%.2f)" % [bn, ya - yap, yb - ybp])
+
+	# 4e. Full Road Network Walkability Check (0 underwater/wet roads, max 8m mesh slope <= 40 deg!)
+	var ft_img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/terrain/wakeshore_features.png"))
+	if ft_img != null:
+		ft_img.convert(Image.FORMAT_RGBA8)
+		var fw := ft_img.get_width(); var fh := ft_img.get_height(); var ft_raw := ft_img.get_data()
+		var wet_roads := 0
+		var max_road_deg := 0.0
+		for py in range(1, fh - 1):
+			for px in range(1, fw - 1):
+				var o := (py * fw + px) * 4
+				if ft_raw[o] < 120 or ft_raw[o + 3] < 200:
+					continue
+				var wx := -720.0 + (float(px) / float(fw - 1)) * 1440.0
+				var wz := -464.0 + (float(py) / float(fh - 1)) * 928.0
+				var yc: float = float(world.call("get_faceted_terrain_height", wx, wz))
+				if yc < 0.6:
+					wet_roads += 1
+				var gx: float = (float(world.call("get_faceted_terrain_height", wx + 4.0, wz)) - float(world.call("get_faceted_terrain_height", wx - 4.0, wz))) / 8.0
+				var gz: float = (float(world.call("get_faceted_terrain_height", wx, wz + 4.0)) - float(world.call("get_faceted_terrain_height", wx, wz - 4.0))) / 8.0
+				max_road_deg = maxf(max_road_deg, rad_to_deg(atan(sqrt(gx * gx + gz * gz))))
+		_assert_true(wet_roads == 0, "Main road network must have 0 underwater/wet spots (<0.6m, got %d)" % wet_roads)
+		_assert_true(max_road_deg <= 40.0, "Main road network 8m mesh slope must stay walkable <=40 deg (got %.1f deg)" % max_road_deg)
 
 	for arch_name: String in ["CoastalSeaArch_SeaCaveGate", "CoastalSeaArch_WesternFjord", "CoastalSeaArch_SoutheastBay", "CoastalSeaArch_SouthCove"]:
 		_assert_true(world.find_child(arch_name, true, false) != null, "Coastal sea arch '%s' must exist" % arch_name)

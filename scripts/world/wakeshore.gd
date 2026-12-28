@@ -548,6 +548,76 @@ func get_faceted_terrain_height(x: float, z: float) -> float:
 		return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
 
 
+func get_faceted_terrain_normal(x: float, z: float) -> Vector3:
+	# Exact geometric normal of the rendered coarse 8m PS1 terrain triangle!
+	if _grid_heights.is_empty() or _grid_vx < 2 or _grid_vz < 2:
+		return get_terrain_normal(x, z)
+	var fx := clampf((x - WORLD_MIN_X) / cell_size, 0.0, float(_grid_vx - 1) - 0.0001)
+	var fz := clampf((z - WORLD_MIN_Z) / cell_size, 0.0, float(_grid_vz - 1) - 0.0001)
+	var gx := int(floor(fx))
+	var gz := int(floor(fz))
+	var u := fx - float(gx)
+	var v := fz - float(gz)
+	var r0 := gz * _grid_vx
+	var r1 := (gz + 1) * _grid_vx
+	var p00 := Vector3(0.0, _grid_heights[r0 + gx], 0.0)
+	var p10 := Vector3(cell_size, _grid_heights[r0 + gx + 1], 0.0)
+	var p01 := Vector3(0.0, _grid_heights[r1 + gx], cell_size)
+	var p11 := Vector3(cell_size, _grid_heights[r1 + gx + 1], cell_size)
+	if ((gx + gz) & 1) == 0:
+		if u >= v:
+			return (p11 - p00).cross(p10 - p00).normalized()
+		return (p01 - p00).cross(p11 - p00).normalized()
+	else:
+		if u + v <= 1.0:
+			return (p01 - p00).cross(p10 - p00).normalized()
+		return (p01 - p10).cross(p11 - p10).normalized()
+
+
+func get_faceted_terrain_slope_y(x: float, z: float) -> float:
+	return minf(get_faceted_terrain_normal(x, z).y, get_terrain_slope_y(x, z))
+
+
+func _is_in_clear_zone(x: float, z: float, extra_pad: float = 0.0) -> bool:
+	var p := Vector2(x, z)
+	# 1. All 16 POI plazas (clean walkable village, fort, temple, mine & lookout hubs!)
+	for k in LANDMARKS.keys():
+		var lp: Vector2 = LANDMARKS[k]
+		var r := 18.0
+		if k == "village_d_central_hub":
+			r = 24.0
+		elif k.begins_with("village_") or k == "fort_ne_coast" or k == "ruined_temple_south":
+			r = 18.0
+		elif k.begins_with("lookout_") or k.begins_with("mine_"):
+			r = 15.0
+		else:
+			r = 14.0
+		var rr := r + extra_pad
+		if p.distance_squared_to(lp) < rr * rr:
+			return true
+	# 2. All 4 Bridge landings & entry approaches (ZERO trees/boulders/stumps blocking bridge planks!)
+	for bp: Vector2 in [
+		Vector2(-574.0, -335.0), Vector2(-502.0, -300.0), Vector2(-492.0, -296.0),
+		Vector2(100.0, -352.0),  Vector2(88.0, -352.0),   Vector2(168.0, -359.0), Vector2(180.0, -361.0),
+		Vector2(178.0, 230.0),   Vector2(178.0, 218.0),   Vector2(176.0, 358.0),  Vector2(176.0, 368.0),
+		Vector2(196.0, -376.0),  Vector2(196.0, -364.0),
+		Vector2(160.0, -40.0),   Vector2(160.0, -30.0),   # Shortcut Ladder top & bottom
+	]:
+		var rr := 14.5 + extra_pad
+		if p.distance_squared_to(bp) < rr * rr:
+			return true
+	# 3. Giant Hero Tree clearings (so normal forest trunks never clip into Hero Trees!)
+	for ht: Vector2 in [Vector2(-348.0, -68.0), Vector2(122.0, -162.0), Vector2(64.0, 212.0)]:
+		var rr := 12.0 + extra_pad
+		if p.distance_squared_to(ht) < rr * rr:
+			return true
+	return false
+
+
+func _is_in_clear_zone_cb(x: float, z: float) -> bool:
+	return _is_in_clear_zone(x, z, 0.0)
+
+
 func _build_terrain_chunk(
 	parent: Node3D,
 	cx: int, cz: int,
@@ -753,7 +823,7 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 		river_polylines_world.append(wpoly)
 
 	ModularNatureKit.build_shallow_rivers_node(
-		root, river_polylines_world, Callable(self, "_get_height_cb"), 9.5, 1.05, SEA_LEVEL_Y, "ShallowMountainRivers"
+		root, river_polylines_world, Callable(self, "_get_height_cb"), 9.5, 0.95, SEA_LEVEL_Y, "ShallowMountainRivers", Callable(self, "_get_land_cb")
 	)
 
 	var spire_mesh := ModularNatureKit.build_sea_spire_mesh()
@@ -818,7 +888,7 @@ func _get_height_cb(x: float, z: float) -> float:
 
 
 func _get_slope_cb(x: float, z: float) -> float:
-	return get_terrain_slope_y(x, z)
+	return get_faceted_terrain_slope_y(x, z)
 
 
 func _get_land_cb(x: float, z: float) -> float:
@@ -851,15 +921,15 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	var nw_b := Vector3(-502.0, get_faceted_terrain_height(-502.0, -300.0) + 0.35, -300.0)
 	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.2, 101, "Bridge_NW_LookoutA", 0.03)
 
-	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~56m Rope Bridge, anchored dry at y~5.3m!)
-	var ne_a := Vector3(108.0, get_faceted_terrain_height(108.0, -352.0) + 0.35, -352.0)
-	var ne_b := Vector3(164.0, get_faceted_terrain_height(164.0, -359.0) + 0.35, -359.0)
-	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.4, 202, "Bridge_NE_LookoutB", 0.02)
+	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~68m High Rope Bridge, dry 14m headlands!)
+	var ne_a := Vector3(100.0, get_faceted_terrain_height(100.0, -352.0) + 0.35, -352.0)
+	var ne_b := Vector3(168.0, get_faceted_terrain_height(168.0, -359.0) + 0.35, -359.0)
+	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 2.4, 202, "Bridge_NE_LookoutB", 0.02)
 
-	# 3. Main Island South Cliff <-> South Offshore Islet (Lookout D) (~117m Sweeping Rope Bridge)
-	var s_a := Vector3(178.0, get_faceted_terrain_height(178.0, 236.0) + 0.35, 236.0)
-	var s_b := Vector3(176.0, get_faceted_terrain_height(176.0, 353.0) + 0.35, 353.0)
-	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 2.6, 303, "Bridge_South_LookoutD", 0.04)
+	# 3. Main Island South Ledge <-> South Offshore Islet (Lookout D) (~128m Sweeping Rope Bridge, dry 6.5m ledges!)
+	var s_a := Vector3(178.0, get_faceted_terrain_height(178.0, 230.0) + 0.35, 230.0)
+	var s_b := Vector3(176.0, get_faceted_terrain_height(176.0, 358.0) + 0.35, 358.0)
+	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 2.0, 303, "Bridge_South_LookoutD", 0.04)
 
 	# 4. Monumental British-Style Stone Great Bridge launching North from B toward the Mainland!
 	var mb_start := Vector3(196.0, get_faceted_terrain_height(196.0, -376.0) + 0.45, -376.0)
@@ -894,7 +964,8 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		Callable(self, "_get_land_cb"),
 		Callable(self, "_get_road_cb"),
 		Callable(self, "_get_river_cb"),
-		player
+		player,
+		Callable(self, "_is_in_clear_zone_cb")
 	)
 	_forest_lod = forest
 
@@ -1021,23 +1092,26 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 
 	var placed := 0
 	var attempts := 0
-	while placed < bush_count and attempts < bush_count * 8:
+	while placed < bush_count and attempts < bush_count * 12:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 30.0, WORLD_MAX_X - 30.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
-		if get_land_weight(x, z) < 0.80 or get_road_weight(x, z) > 0.18 or get_river_weight(x, z) > 0.22:
-			continue
-		var y := get_faceted_terrain_height(x, z)
-		if y < 2.2 or y > 46.0:
-			continue
-		var ny := get_terrain_slope_y(x, z)
-		if ny < 0.72:
+		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.20 or _is_in_clear_zone(x, z, -2.0):
 			continue
 		var sc := rng.randf_range(0.90, 1.72)
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * rng.randf_range(0.86, 1.08), sc)), Vector3(x, y - 0.04, z))
+		var spot := _sample_grounded_rock_spot(x, z, sc * 0.72, 0.36, 0.80)
+		if not bool(spot["ok"]):
+			continue
+		var y_min: float = float(spot["y_min"])
+		if y_min < 2.2 or y_min > 46.0:
+			continue
+		var ny := get_faceted_terrain_slope_y(x, z)
+		if ny < 0.84:
+			continue
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * rng.randf_range(0.86, 1.08), sc)), Vector3(x, y_min - 0.10, z))
 		var bcol := Color(0.76, 0.90, 0.58) if rng.randf() < 0.58 else Color(0.96, 1.04, 0.64)
 		var roll := rng.randf()
-		if y > 34.0 or ny < 0.80:
+		if y_min > 34.0 or ny < 0.88:
 			if roll < 0.48:
 				dead_shrub_xf.append(xf)
 			else:
@@ -1072,23 +1146,26 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 	if not bramble_xf.is_empty():
 		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bramble_leafy_01"), bramble_xf, [], "WoodlandBrambles", 0.0, 220.0)
 
-	# 2. Notched Forest Ferns & Shaded Ground Rosettes
+	# 2. Notched Forest Ferns & Shaded Ground Rosettes (multi-point grounded on 8m faceted mesh!)
 	var fern_xforms: Array[Transform3D] = []; var fern_colors: Array[Color] = []
 	var rosette_xforms: Array[Transform3D] = []; var rosette_colors: Array[Color] = []
 	placed = 0
 	attempts = 0
-	while placed < fern_count and attempts < fern_count * 7:
+	while placed < fern_count and attempts < fern_count * 10:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 32.0, WORLD_MAX_X - 32.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 28.0, WORLD_MAX_Z - 28.0)
-		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
-			continue
-		var y := get_faceted_terrain_height(x, z)
-		if y < 2.2 or y > 52.0 or get_terrain_slope_y(x, z) < 0.80:
+		if get_road_weight(x, z) > 0.14 or _is_in_clear_zone(x, z, -5.0):
 			continue
 		var sc := rng.randf_range(0.76, 1.38)
-		var rot := _align_basis_to_normal(get_terrain_normal(x, z), rng.randf_range(0.0, TAU))
-		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		var fspot := _sample_grounded_rock_spot(x, z, sc * 0.65, 0.28, 0.84)
+		if not bool(fspot["ok"]):
+			continue
+		var y_min: float = float(fspot["y_min"])
+		if y_min < 2.2 or y_min > 52.0 or get_faceted_terrain_slope_y(x, z) < 0.86:
+			continue
+		var rot := _align_basis_to_normal(get_faceted_terrain_normal(x, z), rng.randf_range(0.0, TAU))
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.04, z))
 		var fcol := Color(0.84, 0.96, 0.62) if rng.randf() < 0.62 else Color(1.02, 1.08, 0.68)
 		if rng.randf() < 0.68:
 			fern_xforms.append(xf); fern_colors.append(fcol)
@@ -1128,7 +1205,7 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 28.0, WORLD_MAX_X - 28.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 24.0, WORLD_MAX_Z - 24.0)
-		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.16:
+		if get_road_weight(x, z) > 0.16 or get_river_weight(x, z) > 0.16 or _is_in_clear_zone(x, z, 0.0):
 			continue
 		var sc := rng.randf_range(1.15, 2.45)
 		var foot_r := sc * 1.25
@@ -1208,27 +1285,32 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 	nature.add_child(timber_body)
 
 	# A. Stumps, Fallen Logs & Clustered Mushrooms growing beside them!
+	#    STRICT multi-point grounding on 8m faceted mesh + POI/bridge clearance -> ZERO hovering logs/stumps!
 	var timber_target := 720
 	var placed := 0
 	var attempts := 0
-	while placed < timber_target and attempts < timber_target * 9:
+	while placed < timber_target and attempts < timber_target * 14:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 42.0, WORLD_MAX_X - 42.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 38.0, WORLD_MAX_Z - 38.0)
-		if get_land_weight(x, z) < 0.86 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.16:
+		if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.16 or _is_in_clear_zone(x, z, 0.0):
 			continue
-		var y := get_faceted_terrain_height(x, z)
-		if y < 3.0 or y > 44.0:
-			continue
-		var n := get_terrain_normal(x, z)
-		if n.y < 0.85:
+		var n := get_faceted_terrain_normal(x, z)
+		if n.y < 0.92:
 			continue
 		var yaw := rng.randf_range(0.0, TAU)
 		var sc := rng.randf_range(0.95, 1.48)
 		var roll := rng.randf()
+		var foot_r := (1.05 if roll < 0.52 else 1.85) * sc
+		var tspot := _sample_grounded_rock_spot(x, z, foot_r, 0.30, 0.86)
+		if not bool(tspot["ok"]):
+			continue
+		var y_min: float = float(tspot["y_min"])
+		if y_min < 3.0 or y_min > 44.0:
+			continue
 		if roll < 0.52:
 			# Flared-root stump, hollow stump, or broken snag
-			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.08, z))
+			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.12, z))
 			if roll < 0.24:
 				stump_cut_xf.append(xf)
 			elif roll < 0.38:
@@ -1239,12 +1321,12 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			var cyl := CylinderShape3D.new()
 			cyl.radius = 0.62 * sc; cyl.height = 1.15 * sc
 			col.shape = cyl
-			col.position = Vector3(x, y + 0.52 * sc, z)
+			col.position = Vector3(x, y_min + 0.48 * sc, z)
 			timber_body.add_child(col)
 		else:
 			# Slope-aligned fallen log (plain/branched or hollow with knot hole!)
 			var rot := _align_basis_to_normal(n, yaw)
-			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.06, z))
+			var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.08, z))
 			if roll < 0.78:
 				log_branch_xf.append(xf)
 			else:
@@ -1253,54 +1335,59 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			var box := BoxShape3D.new()
 			box.size = Vector3(3.4 * sc, 0.76 * sc, 0.76 * sc)
 			col.shape = box
-			col.transform = Transform3D(rot, Vector3(x, y + 0.34 * sc, z))
+			col.transform = Transform3D(rot, Vector3(x, y_min + 0.30 * sc, z))
 			timber_body.add_child(col)
 
-		# Spawn organic mushroom colony right beside fallen timber (authentic forest decay!)
+		# Spawn organic mushroom colony right beside fallen timber (multi-point grounded!)
 		if rng.randf() < 0.58:
 			var m_ang := rng.randf_range(0.0, TAU)
 			var mx := x + cos(m_ang) * rng.randf_range(1.1, 2.4)
 			var mz := z + sin(m_ang) * rng.randf_range(1.1, 2.4)
 			if get_road_weight(mx, mz) <= 0.14:
-				var my := get_faceted_terrain_height(mx, mz)
 				var msc := rng.randf_range(1.05, 1.65)
-				var mxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(msc, msc, msc)), Vector3(mx, my - 0.02, mz))
-				var mr := rng.randf()
-				if mr < 0.30:
-					mush_brown_xf.append(mxf)
-				elif mr < 0.54:
-					mush_ochre_xf.append(mxf)
-				elif mr < 0.74:
-					mush_cone_xf.append(mxf)
-				elif mr < 0.88:
-					mush_white_xf.append(mxf)
-				else:
-					mush_amanita_xf.append(mxf)
+				var mspot := _sample_grounded_rock_spot(mx, mz, msc * 0.55, 0.22, 0.84)
+				if bool(mspot["ok"]):
+					var my: float = float(mspot["y_min"])
+					var mxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(msc, msc, msc)), Vector3(mx, my - 0.03, mz))
+					var mr := rng.randf()
+					if mr < 0.30:
+						mush_brown_xf.append(mxf)
+					elif mr < 0.54:
+						mush_ochre_xf.append(mxf)
+					elif mr < 0.74:
+						mush_cone_xf.append(mxf)
+					elif mr < 0.88:
+						mush_white_xf.append(mxf)
+					else:
+						mush_amanita_xf.append(mxf)
 		placed += 1
 
-	# Fallen twigs & leafy branches scattered under trees
+	# Fallen twigs & leafy branches scattered under trees (strictly grounded!)
 	placed = 0; attempts = 0
-	while placed < 900 and attempts < 6000:
+	while placed < 900 and attempts < 9000:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 36.0, WORLD_MAX_X - 36.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 32.0, WORLD_MAX_Z - 32.0)
-		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
+		if get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18 or _is_in_clear_zone(x, z, -2.0):
 			continue
-		var y := get_faceted_terrain_height(x, z)
-		if y < 2.6 or y > 46.0:
-			continue
-		var n := get_terrain_normal(x, z)
-		if n.y < 0.82:
+		var n := get_faceted_terrain_normal(x, z)
+		if n.y < 0.90:
 			continue
 		var sc := rng.randf_range(0.85, 1.45)
-		var xf := Transform3D(_align_basis_to_normal(n, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		var bspot := _sample_grounded_rock_spot(x, z, sc * 0.72, 0.24, 0.84)
+		if not bool(bspot["ok"]):
+			continue
+		var y_min: float = float(bspot["y_min"])
+		if y_min < 2.6 or y_min > 46.0:
+			continue
+		var xf := Transform3D(_align_basis_to_normal(n, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.03, z))
 		if rng.randf() < 0.54:
 			branch_leafy_xf.append(xf)
 		else:
 			branch_bare_xf.append(xf)
 		placed += 1
 
-	# B. Clumped Meadow Wildflowers (organic noise drifts, keeping footpath centers clean!)
+	# B. Clumped Meadow Wildflowers (organic noise drifts, multi-point grounded, clean footpaths!)
 	var fc_white_xf: Array[Transform3D] = []
 	var fc_yellow_xf: Array[Transform3D] = []
 	var fc_blue_xf: Array[Transform3D] = []
@@ -1311,14 +1398,14 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 	var fs_white_xf: Array[Transform3D] = []
 
 	placed = 0; attempts = 0
-	while placed < 520 and attempts < 4200:
+	while placed < 520 and attempts < 5600:
 		attempts += 1
 		var cx := rng.randf_range(WORLD_MIN_X + 42.0, WORLD_MAX_X - 42.0)
 		var cz := rng.randf_range(WORLD_MIN_Z + 36.0, WORLD_MAX_Z - 36.0)
-		if get_land_weight(cx, cz) < 0.88 or get_road_weight(cx, cz) > 0.18 or get_river_weight(cx, cz) > 0.20:
+		if get_land_weight(cx, cz) < 0.88 or get_road_weight(cx, cz) > 0.16 or get_river_weight(cx, cz) > 0.20:
 			continue
 		var cy := get_faceted_terrain_height(cx, cz)
-		if cy < 3.0 or cy > 39.0 or get_terrain_slope_y(cx, cz) < 0.86:
+		if cy < 3.0 or cy > 39.0 or get_faceted_terrain_slope_y(cx, cz) < 0.90:
 			continue
 		if patch_noise.get_noise_2d(cx, cz) < -0.05:
 			continue
@@ -1329,11 +1416,14 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			var fz := cz + rng.randf_range(-4.2, 4.2)
 			if get_road_weight(fx, fz) > 0.14 or get_river_weight(fx, fz) > 0.18:
 				continue
-			var fy := get_faceted_terrain_height(fx, fz)
-			if fy < 2.6 or get_terrain_slope_y(fx, fz) < 0.84:
-				continue
 			var sc := rng.randf_range(1.05, 1.65)
-			var xf := Transform3D(_align_basis_to_normal(get_terrain_normal(fx, fz), rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(fx, fy - 0.02, fz))
+			var flspot := _sample_grounded_rock_spot(fx, fz, sc * 0.55, 0.24, 0.86)
+			if not bool(flspot["ok"]):
+				continue
+			var fy: float = float(flspot["y_min"])
+			if fy < 2.6 or get_faceted_terrain_slope_y(fx, fz) < 0.88:
+				continue
+			var xf := Transform3D(_align_basis_to_normal(get_faceted_terrain_normal(fx, fz), rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(fx, fy - 0.03, fz))
 			var is_spire := rng.randf() < 0.40
 			match palette:
 				0:
@@ -1366,7 +1456,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 	var pebble_moss_xf: Array[Transform3D] = []
 
 	placed = 0; attempts = 0
-	while placed < 1800 and attempts < 10000:
+	while placed < 1800 and attempts < 14000:
 		attempts += 1
 		var x := rng.randf_range(WORLD_MIN_X + 34.0, WORLD_MAX_X - 34.0)
 		var z := rng.randf_range(WORLD_MIN_Z + 30.0, WORLD_MAX_Z - 30.0)
@@ -1375,20 +1465,19 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			continue
 		var rw := get_road_weight(x, z)
 		var riv := get_river_weight(x, z)
-		var y := get_faceted_terrain_height(x, z)
-		if y < 1.2 or y > 48.0:
-			continue
-		var n := get_terrain_normal(x, z)
-		if n.y < 0.80:
+		var n := get_faceted_terrain_normal(x, z)
+		if n.y < 0.88:
 			continue
 		var rot := _align_basis_to_normal(n, rng.randf_range(0.0, TAU))
 		# Trail margins & riverbeds get low-poly pebble clusters (strictly grounded/slightly buried!)
-		if (rw > 0.14 and rw < 0.42) or (riv > 0.10 and riv < 0.36) or y < 3.4:
+		if (rw > 0.14 and rw < 0.42) or (riv > 0.10 and riv < 0.36):
 			var psc := rng.randf_range(0.85, 1.55)
-			var pspot := _sample_grounded_rock_spot(x, z, psc * 0.45, psc * 0.35, 0.72)
+			var pspot := _sample_grounded_rock_spot(x, z, psc * 0.45, 0.25, 0.74)
 			if not bool(pspot["ok"]):
 				continue
 			var py_min: float = float(pspot["y_min"])
+			if py_min < 1.2 or py_min > 48.0:
+				continue
 			var pxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(psc, psc, psc)), Vector3(x, py_min - psc * 0.04, z))
 			if riv > 0.08 or py_min > 6.0:
 				pebble_moss_xf.append(pxf)
@@ -1396,10 +1485,16 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 				pebble_plain_xf.append(pxf)
 			placed += 1
 			continue
-		if rw > 0.16:
+		if rw > 0.14:
 			continue
 		var sc := rng.randf_range(1.05, 1.75)
-		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.02, z))
+		var gspot := _sample_grounded_rock_spot(x, z, sc * 0.58, 0.24, 0.82)
+		if not bool(gspot["ok"]):
+			continue
+		var gy_min: float = float(gspot["y_min"])
+		if gy_min < 1.6 or gy_min > 48.0:
+			continue
+		var xf := Transform3D(rot.scaled_local(Vector3(sc, sc, sc)), Vector3(x, gy_min - 0.03, z))
 		var r := rng.randf()
 		if r < 0.42:
 			tuft_tall_xf.append(xf)
@@ -1458,18 +1553,6 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) -> void:
 	# Dresses every steep cliff wall with jagged protruding slate buttresses (`CliffFaceButtresses`)
 	# and clusters fallen angular scree/talus rocks along cliff feet & rocky coastlines (`CliffBaseTalus`).
-	var clear_zones: Array[Vector2] = [
-		Vector2(160.0, -40.0),   # PlateauCliffShortcutLadder
-		Vector2(220.0, -64.0),   # Village D / Old Man
-		Vector2(-574.0, -335.0), # Bridge NW A
-		Vector2(-502.0, -300.0), # Bridge NW B
-		Vector2(108.0, -352.0),  # Bridge NE A
-		Vector2(164.0, -359.0),  # Bridge NE B
-		Vector2(178.0, 236.0),   # Bridge South A
-		Vector2(176.0, 353.0),   # Bridge South B
-		Vector2(196.0, -376.0),  # Mainland Great Bridge B
-	]
-
 	var m_buttress := ModularNatureKit.build_cliff_buttress_mesh()
 	var sh_buttress := m_buttress.create_convex_shape(true, true)
 	var buttress_body := StaticBody3D.new()
@@ -1488,7 +1571,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			var x := gx + rng.randf_range(-5.5, 5.5)
 			var z := gz + rng.randf_range(-5.5, 5.5)
 			gz += step_b
-			if get_land_weight(x, z) < 0.72 or get_road_weight(x, z) > 0.14 or get_river_weight(x, z) > 0.18:
+			if get_land_weight(x, z) < 0.72 or get_road_weight(x, z) > 0.10 or get_river_weight(x, z) > 0.16 or _is_in_clear_zone(x, z, 2.0):
 				continue
 			var y := get_faceted_terrain_height(x, z)
 			if y < 3.2 or y > 62.0:
@@ -1496,24 +1579,23 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			var n := get_terrain_normal(x, z)
 			if n.y < 0.20 or n.y > 0.80:
 				continue
-			var blocked := false
-			var p2 := Vector2(x, z)
-			for cz_p in clear_zones:
-				if p2.distance_squared_to(cz_p) < 16.0 * 16.0:
-					blocked = true
-					break
-			if blocked:
-				continue
 
 			var horiz := Vector2(n.x, n.z)
 			if horiz.length_squared() < 0.001:
 				continue
 			horiz = horiz.normalized()
 			var sc := rng.randf_range(3.8, 6.4)
-			# Verify solid uphill cliff rock directly behind the buttress & bury base firmly below downhill ground!
+			# Verify solid uphill cliff rock directly behind the buttress & ZERO intrusion onto roads!
 			var bx := x - horiz.x * (sc * 0.62)
 			var bz := z - horiz.y * (sc * 0.62)
-			if get_land_weight(bx, bz) < 0.80:
+			if get_land_weight(bx, bz) < 0.80 or get_road_weight(bx, bz) > 0.10:
+				continue
+			var road_near := false
+			for roff: Vector2 in [Vector2(8.0, 0.0), Vector2(-8.0, 0.0), Vector2(0.0, 8.0), Vector2(0.0, -8.0)]:
+				if get_road_weight(bx + roff.x, bz + roff.y) > 0.14:
+					road_near = true
+					break
+			if road_near:
 				continue
 			var y_back := get_faceted_terrain_height(bx, bz)
 			var y_front := get_faceted_terrain_height(x + horiz.x * (sc * 0.45), z + horiz.y * (sc * 0.45))
@@ -1535,13 +1617,13 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				var tang := Vector2(-horiz.y, horiz.x) * rng.randf_range(-5.8, 5.8)
 				var fx := x + tang.x
 				var fz := z + tang.y
-				if get_land_weight(fx, fz) >= 0.74 and get_road_weight(fx, fz) <= 0.12:
+				if get_land_weight(fx, fz) >= 0.74 and get_road_weight(fx, fz) <= 0.10 and not _is_in_clear_zone(fx, fz, 2.0):
 					var fy := get_faceted_terrain_height(fx, fz)
 					var fsc := sc * rng.randf_range(0.62, 0.84)
 					var fbx := fx - horiz.x * (fsc * 0.60)
 					var fbz := fz - horiz.y * (fsc * 0.60)
 					var fy_front := get_faceted_terrain_height(fx + horiz.x * (fsc * 0.42), fz + horiz.y * (fsc * 0.42))
-					if fy > 3.0 and fy_front > -0.5 and get_terrain_slope_y(fx, fz) <= 0.84:
+					if get_road_weight(fbx, fbz) <= 0.10 and fy > 3.0 and fy_front > -0.5 and get_terrain_slope_y(fx, fz) <= 0.84:
 						var frot := Basis(Vector3.UP, face_yaw + rng.randf_range(-0.6, 0.6))
 						var fxf := Transform3D(frot.scaled_local(Vector3(fsc, fsc, fsc)), Vector3(fbx, minf(fy, fy_front) + fsc * 0.20, fbz))
 						buttress_xforms.append(fxf)
@@ -1600,13 +1682,7 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			if rng.randf() > 0.86:
 				continue
 
-			var blocked := false
-			var p2 := Vector2(x, z)
-			for cz_p in clear_zones:
-				if p2.distance_squared_to(cz_p) < 15.0 * 15.0:
-					blocked = true
-					break
-			if blocked:
+			if _is_in_clear_zone(x, z, 0.0):
 				continue
 
 			var cluster_n := rng.randi_range(2, 4)
