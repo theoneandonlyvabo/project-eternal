@@ -17,7 +17,7 @@ static var _cached_billboard_tex: ImageTexture = null
 static func build_pine_trunk_mesh(bark_mat: Material = null) -> ArrayMesh:
 	var mat: Material = bark_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_uv_material(Color(0.54, 0.44, 0.36), "wood", Vector2(2.0, 3.0))
+		mat = PsxTexturePalette.make_psx_uv_material(Color(1.18, 1.08, 0.96), "ds_dark_bark", Vector2(2.0, 3.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_cone_frustum(st, -0.35, 6.2, 0.40, 0.12, 6)
@@ -52,7 +52,7 @@ static func build_pine_crown_mesh(foliage_mat: Material = null, use_instance_col
 static func build_oak_trunk_mesh(bark_mat: Material = null) -> ArrayMesh:
 	var mat: Material = bark_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_uv_material(Color(0.48, 0.39, 0.31), "wood", Vector2(2.0, 2.6))
+		mat = PsxTexturePalette.make_psx_uv_material(Color(1.12, 1.02, 0.90), "ds_dark_bark", Vector2(2.0, 2.6))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Flared root base + sturdy trunk + 3 crooked diverging main limbs
@@ -243,7 +243,7 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 
 	st_bark.generate_normals()
 	var m_bark := st_bark.commit()
-	m_bark.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.46, 0.38, 0.30), "wood", Vector2(2.4, 3.2)))
+	m_bark.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(1.15, 1.05, 0.92), "ds_dark_bark", Vector2(2.4, 3.2)))
 	var mi_bark := MeshInstance3D.new()
 	mi_bark.name = "HeroTrunk"
 	mi_bark.mesh = m_bark
@@ -253,7 +253,7 @@ static func build_giant_hero_tree(parent: Node3D, pos: Vector3, scale_val: float
 
 	st_leaf.generate_normals()
 	var m_leaf := st_leaf.commit()
-	m_leaf.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.42, 0.56, 0.32), "leaves", Vector2(3.0, 2.5)))
+	m_leaf.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.76, 0.56, 0.20), "leaves", Vector2(3.0, 2.5)))
 	var mi_leaf := MeshInstance3D.new()
 	mi_leaf.name = "HeroCanopy"
 	mi_leaf.mesh = m_leaf
@@ -302,7 +302,7 @@ static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: floa
 
 	st.generate_normals()
 	var mesh := st.commit()
-	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(0.76, 0.80, 0.78), "bedrock", 0.24))
+	mesh.surface_set_material(0, PsxTexturePalette.make_psx_material(Color(1.42, 1.44, 1.38), "ds_mossy_cliff", 0.32))
 	var mi := MeshInstance3D.new()
 	mi.name = "RockCrownMesh"
 	mi.mesh = mesh
@@ -361,7 +361,7 @@ static func build_fern_cluster_mesh() -> ArrayMesh:
 static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		var sm := PsxTexturePalette.make_psx_material(Color.WHITE if use_instance_colors else Color(0.76, 0.80, 0.78), "bedrock", 0.30)
+		var sm := PsxTexturePalette.make_psx_material(Color(1.38, 1.40, 1.36) if use_instance_colors else Color(1.28, 1.30, 1.26), "ds_mossy_cliff", 0.36)
 		sm.vertex_color_use_as_albedo = use_instance_colors
 		mat = sm
 	var smesh := SphereMesh.new()
@@ -380,7 +380,7 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	var mat: Material = rock_mat
 	if mat == null:
-		mat = PsxTexturePalette.make_psx_material(Color(0.72, 0.78, 0.78), "bedrock", 0.26)
+		mat = PsxTexturePalette.make_psx_material(Color(1.32, 1.36, 1.34), "ds_cliff_strata", 0.28)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_cone_frustum(st, -0.3, 1.0, 0.95, 0.14, 6)

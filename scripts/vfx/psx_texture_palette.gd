@@ -64,6 +64,18 @@ const NATURE_TEX_PATHS := {
 	"psx_iron_door": "res://assets/textures/psx/gothic_detail/dark_double_iron_door.png",
 	"psx_prison_bars": "res://assets/textures/psx/gothic_detail/prison_bar_window.png",
 	"psx_blood_wall": "res://assets/textures/psx/gothic_detail/blood_stained_wall.png",
+	# Curated Dark Souls / Catacombs 64x64 PSX landscape textures (RGB555 CLUT enforced)
+	"ds_limgrave_grass": "res://assets/textures/psx/ground_organic/ds_limgrave_grass.png",
+	"ds_forest_moss": "res://assets/textures/psx/ground_organic/ds_forest_moss.png",
+	"ds_earth_path": "res://assets/textures/psx/ground_organic/ds_earth_path.png",
+	"ds_dark_loam": "res://assets/textures/psx/ground_organic/ds_dark_loam.png",
+	"ds_coastal_sand": "res://assets/textures/psx/ground_organic/ds_coastal_sand.png",
+	"ds_cliff_strata": "res://assets/textures/psx/stone_brick/ds_cliff_strata.png",
+	"ds_mossy_cliff": "res://assets/textures/psx/stone_brick/ds_mossy_cliff.png",
+	"ds_mossy_flagstone": "res://assets/textures/psx/stone_brick/ds_mossy_flagstone.png",
+	"ds_pebble_riverbed": "res://assets/textures/psx/stone_brick/ds_pebble_riverbed.png",
+	"ds_dark_bark": "res://assets/textures/psx/wood_planks/ds_dark_bark.png",
+	"cat_woven_rope": "res://assets/textures/psx/ground_organic/cat_woven_rope.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"

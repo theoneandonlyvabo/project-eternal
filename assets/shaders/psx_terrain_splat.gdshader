@@ -24,6 +24,7 @@ uniform vec3 dirt_tint : source_color = vec3(0.96, 0.86, 0.72);
 uniform vec3 pavement_tint : source_color = vec3(1.66, 1.60, 1.44);
 
 varying vec3 v_world_pos;
+varying vec3 v_world_normal;
 varying vec4 v_layers;
 
 float hash21(vec2 p) {
@@ -45,6 +46,7 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_layers = COLOR;
 	// POSITION must be written unconditionally (Godot leaves it undefined in untaken branches);
 	// psx_snap_clip() passes the clip position through untouched when snap is off.
@@ -54,11 +56,18 @@ void vertex() {
 void fragment() {
 	vec2 wuv = v_world_pos.xz * uv_scale;
 
-	// Sample all 4 natural PSX Nearest layers at slightly varied scales to kill tiling monotony
-	vec3 stone_col = texture(tex_stone, wuv * 0.85).rgb * stone_tint;
+	// True triplanar cliff projection on Layer 0 (tex_stone) so steep Limgrave plateau walls NEVER stretch!
+	vec3 wn = abs(normalize(v_world_normal));
+	vec3 w_tri = pow(wn, vec3(6.0));
+	w_tri /= max(0.0001, w_tri.x + w_tri.y + w_tri.z);
+	vec3 stone_x = texture(tex_stone, v_world_pos.zy * uv_scale * 0.72).rgb;
+	vec3 stone_y = texture(tex_stone, wuv * 0.85).rgb;
+	vec3 stone_z = texture(tex_stone, v_world_pos.xy * uv_scale * 0.72).rgb;
+	vec3 stone_col = (stone_x * w_tri.x + stone_y * w_tri.y + stone_z * w_tri.z) * stone_tint;
+
 	vec3 grass_col = texture(tex_grass, wuv * 1.00).rgb * grass_tint;
-	vec3 dirt_col  = texture(tex_dirt,  wuv * 1.12).rgb * dirt_tint;
-	vec3 pave_col  = texture(tex_pavement, wuv * 1.25).rgb * pavement_tint;
+	vec3 dirt_col  = texture(tex_dirt,  wuv * 1.08).rgb * dirt_tint;
+	vec3 pave_col  = texture(tex_pavement, wuv * 1.18).rgb * pavement_tint;
 
 	// Texture-derived micro-height (luminance) so raised stones/grass tufts break seams naturally
 	float stone_h = dot(stone_col, vec3(0.3, 0.5, 0.2));

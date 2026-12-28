@@ -16,9 +16,9 @@ class_name DynamicGrassBubble
 @export var outer_cell_step: float = 3.8
 @export var blades_per_outer_cell: int = 4
 @export var resnap_distance: float = 7.5
-@export var max_grass_altitude: float = 48.0
+@export var max_grass_altitude: float = 56.0
 @export var min_grass_altitude: float = 2.0
-@export var min_slope_y: float = 0.78
+@export var min_slope_y: float = 0.84
 
 var _height_fn: Callable
 var _slope_fn: Callable
@@ -206,9 +206,10 @@ static func _hash_f(ix: int, iz: int, salt: int) -> float:
 
 
 static func _grass_tone(ix: int, iz: int, k: int) -> Color:
+	# Desaturated Elden Ring Limgrave meadow tones (olive-sage, dusty ochre-wheat, dark moss — ZERO neon green!)
 	var t := _hash_f(ix, iz, 200 + k)
-	if t < 0.20:
-		return Color(0.56, 0.62, 0.34) # Dry golden highland meadow grass
-	elif t < 0.65:
-		return Color(0.36, 0.54, 0.28) # Lush coastal moss green
-	return Color(0.28, 0.44, 0.26) # Deep forest shade green
+	if t < 0.24:
+		return Color(0.52, 0.50, 0.28) # Dusty dried golden-ochre stalks
+	elif t < 0.68:
+		return Color(0.32, 0.42, 0.24) # Moody Limgrave olive-sage grass
+	return Color(0.24, 0.33, 0.20) # Deep shaded moss-umber grass

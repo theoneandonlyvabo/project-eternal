@@ -434,21 +434,21 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			v_normals[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
-	# 4-layer PSX splat material supporting Coding Quests' 3-tier slope rule:
-	#   Flat = lush mossy grass ("grass")
-	#   Moderate slope + trails/beaches = warm bare earth/sand ("sand")
-	#   Steep cliff / high alpine = dark slate bedrock ("bedrock")
-	#   Riverbeds = wet mossy cobble stones ("psx_mossy_cobble")
+	# 4-layer PSX splat material using curated 64x64 Dark Souls / Limgrave RGB555 textures at crisp 0.44 scale!
+	#   Layer 0 (Base / Triplanar Sheer Cliff Walls): ds_cliff_strata (horizontal stratified charcoal-grey rock!)
+	#   Layer 1 (Flat & Rolling Plateaus):            ds_limgrave_grass (moody olive-sage grass)
+	#   Layer 2 (Trails, Banks & Shores):             ds_earth_path (gritty dark weathered medieval dirt)
+	#   Layer 3 (Worn Flagstone & Riverbeds):         ds_mossy_flagstone (moss-cracked stone slabs)
 	var terrain_mat := PsxTexturePalette.make_terrain_splat_material(
-		"grass",
-		"sand",
-		"bedrock",
-		Color(0.54, 0.70, 0.44),
-		Color(0.96, 0.86, 0.66),
-		Color(0.70, 0.74, 0.72),
-		"psx_mossy_cobble",
-		Color(0.82, 0.88, 0.86),
-		0.22
+		"ds_limgrave_grass",
+		"ds_earth_path",
+		"ds_cliff_strata",
+		Color(1.48, 1.56, 1.38),
+		Color(1.42, 1.36, 1.24),
+		Color(1.52, 1.54, 1.50),
+		"ds_mossy_flagstone",
+		Color(1.55, 1.55, 1.46),
+		0.44
 	)
 
 	var step_x := int(ceilf(float(total_cols_x) / float(chunk_cols_x)))
@@ -562,29 +562,32 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 	var river_w := get_river_weight(pos.x, pos.z)
 	var beach_w := get_beach_weight(pos.x, pos.z)
 
-	# CODING QUESTS 3-TIER SLOPE RULE:
-	#   1. Flat terrain (normal.y > 0.87)             -> lush valley/meadow grass
-	#   2. Moderate slopes (normal.y in [0.76..0.89]) -> exposed bare earth / dirt transition!
-	#   3. Steep slopes (normal.y < 0.76) & peaks     -> bare slate rock!
-	var above_shore := smoothstep(0.5, 2.5, pos.y)
-	var below_alpine := 1.0 - smoothstep(34.0, 52.0, pos.y)
-	var grass_w := clampf(smoothstep(0.81, 0.92, normal.y) * above_shore * below_alpine, 0.0, 1.0)
+	# ELDEN RING LIMGRAVE PLATEAU SPLATTING:
+	#   - Flat/rolling plateau tops (normal.y > 0.83) stay lush mossy olive grass even on high cliff mesas!
+	#   - Sheer cliff walls (normal.y < 0.80) expose crisp triplanar stratified dark rock (`ds_cliff_strata`)!
+	#   - Subtle dark earth transition (`ds_earth_path`) only along roadbed margins, cliff lips, shores & banks!
+	#   - Mossy weathered flagstones (`ds_mossy_flagstone`) embedded in ancient road centers & shallow riverbeds!
+	var above_shore := smoothstep(0.5, 2.2, pos.y)
+	var below_crag := 1.0 - smoothstep(56.0, 68.0, pos.y)
+	var grass_w := clampf(smoothstep(0.79, 0.90, normal.y) * above_shore * below_crag, 0.0, 1.0)
 
-	# Moderate hillside bare-earth band between grass and rock cliffs!
-	var mid_slope_earth := smoothstep(0.73, 0.81, normal.y) * (1.0 - smoothstep(0.84, 0.92, normal.y)) * above_shore * below_alpine * 0.78
-	var shore_sand := maxf(
-		beach_w * (1.0 - smoothstep(2.5, 8.5, pos.y)),
-		(1.0 - smoothstep(0.0, 2.2, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.72
+	# Subtle eroded earth lip at cliff rims + dark dirt along trails & shores (NEVER neon yellow sand!)
+	var cliff_lip_earth := smoothstep(0.74, 0.82, normal.y) * (1.0 - smoothstep(0.84, 0.91, normal.y)) * above_shore * below_crag * 0.55
+	var shore_earth := maxf(
+		beach_w * (1.0 - smoothstep(2.0, 6.5, pos.y)) * 0.85,
+		(1.0 - smoothstep(0.0, 1.9, absf(pos.y - 0.7))) * smoothstep(0.80, 0.94, normal.y) * 0.68
 	)
-	var dirt_w := clampf(maxf(maxf(road_w * 0.92, shore_sand), mid_slope_earth), 0.0, 1.0)
-	var river_bed_w := clampf(river_w * 0.88, 0.0, 1.0)
+	var dirt_w := clampf(maxf(maxf(road_w * 0.90, shore_earth), cliff_lip_earth), 0.0, 1.0)
 
-	var ao := clampf(1.0 - concavity * 0.14, 0.56, 1.06)
-	ao *= lerpf(1.0, 0.66, 1.0 - smoothstep(-0.8, 2.0, pos.y))
-	ao *= lerpf(1.0, 0.78, river_w * 0.65)
-	if pos.y > 60.0:
-		ao = clampf(ao + smoothstep(60.0, 90.0, pos.y) * 0.36, 0.56, 1.40)
-	return Color(dirt_w, grass_w, ao, river_bed_w)
+	# Broken mossy flagstones peeking through main road centers & wet stony riverbeds (ref Image 2!)
+	var road_stones := smoothstep(0.45, 0.88, road_w) * (0.45 + 0.35 * sin(pos.x * 0.09) * cos(pos.z * 0.09))
+	var pave_w := clampf(maxf(river_w * 0.85, road_stones), 0.0, 1.0)
+
+	# Rich crevice / cliff-foot / wet-shoreline AO (NO fake chalky snow peaks!)
+	var ao := clampf(1.0 - concavity * 0.16, 0.52, 1.04)
+	ao *= lerpf(1.0, 0.64, 1.0 - smoothstep(-0.8, 1.9, pos.y))
+	ao *= lerpf(1.0, 0.76, river_w * 0.68)
+	return Color(dirt_w, grass_w, ao, pave_w)
 
 
 # ---------------------------------------------------------------------------
@@ -704,17 +707,17 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	# 1. NW Offshore Islet (Lookout A) <-> Main Island NW Headland (~80m Rope Bridge)
 	var nw_a := Vector3(-574.0, get_terrain_height(-574.0, -335.0) + 0.35, -335.0)
 	var nw_b := Vector3(-502.0, get_terrain_height(-502.0, -300.0) + 0.35, -300.0)
-	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.6, 101, "Bridge_NW_LookoutA", 0.03)
+	ModularRopeBridge.create_between(bridges, nw_a, nw_b, 2.8, 3.2, 101, "Bridge_NW_LookoutA", 0.03)
 
 	# 2. Northern Peninsula <-> NE Offshore Islet (Lookout B) (~52m Rope Bridge)
 	var ne_a := Vector3(112.0, get_terrain_height(112.0, -352.0) + 0.35, -352.0)
 	var ne_b := Vector3(164.0, get_terrain_height(164.0, -359.0) + 0.35, -359.0)
-	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.6, 202, "Bridge_NE_LookoutB", 0.02)
+	ModularRopeBridge.create_between(bridges, ne_a, ne_b, 2.8, 1.4, 202, "Bridge_NE_LookoutB", 0.02)
 
 	# 3. Main Island South Cliff <-> South Offshore Islet (Lookout D) (~117m Sweeping Rope Bridge)
 	var s_a := Vector3(178.0, get_terrain_height(178.0, 236.0) + 0.35, 236.0)
 	var s_b := Vector3(176.0, get_terrain_height(176.0, 353.0) + 0.35, 353.0)
-	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 3.1, 303, "Bridge_South_LookoutD", 0.04)
+	ModularRopeBridge.create_between(bridges, s_a, s_b, 2.8, 2.6, 303, "Bridge_South_LookoutD", 0.04)
 
 	# 4. Monumental British-Style Stone Great Bridge launching North from B toward the Mainland!
 	var mb_start := Vector3(196.0, get_terrain_height(196.0, -376.0) + 0.45, -376.0)
@@ -791,7 +794,7 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 			continue
 		var sc := rng.randf_range(0.95, 2.0)
 		bush_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * 0.9, sc)), Vector3(x, y + 0.08, z)))
-		bush_colors.append(Color(0.28, 0.42, 0.30) if rng.randf() < 0.55 else Color(0.42, 0.52, 0.32))
+		bush_colors.append(Color(0.24, 0.32, 0.21) if rng.randf() < 0.60 else Color(0.36, 0.40, 0.22))
 		placed += 1
 	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_bush_mesh(), bush_xforms, bush_colors, "OvergrownBushes", 0.0, 420.0)
 
@@ -806,11 +809,11 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		if get_land_weight(x, z) < 0.84 or get_road_weight(x, z) > 0.16:
 			continue
 		var y := get_terrain_height(x, z)
-		if y < 2.2 or y > 38.0 or get_terrain_slope_y(x, z) < 0.76:
+		if y < 2.2 or y > 52.0 or get_terrain_slope_y(x, z) < 0.80:
 			continue
 		var sc := rng.randf_range(0.85, 1.65)
 		fern_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc, sc)), Vector3(x, y - 0.04, z)))
-		fern_colors.append(Color(0.32, 0.50, 0.26) if rng.randf() < 0.65 else Color(0.44, 0.54, 0.28))
+		fern_colors.append(Color(0.26, 0.38, 0.20) if rng.randf() < 0.65 else Color(0.38, 0.42, 0.22))
 		placed += 1
 	ModularNatureKit.create_multimesh_layer(nature, ModularNatureKit.build_fern_cluster_mesh(), fern_xforms, fern_colors, "ForestFerns", 0.0, 220.0)
 
@@ -836,7 +839,7 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(0.0, TAU), rng.randf_range(-0.2, 0.2)))
 		var pos := Vector3(x, y - sy * 0.22, z)
 		rock_xforms.append(Transform3D(rot.scaled_local(Vector3(sx, sy, sz)), pos))
-		rock_colors.append(Color(0.88, 0.92, 0.88) if rng.randf() < 0.4 else Color(0.68, 0.74, 0.74))
+		rock_colors.append(Color(0.92, 0.94, 0.88) if rng.randf() < 0.45 else Color(0.76, 0.80, 0.74))
 		var rcol := CollisionShape3D.new()
 		var rbox := BoxShape3D.new()
 		rbox.size = Vector3(sx * 1.3, sy, sz * 1.3)

@@ -236,10 +236,10 @@ func _rebuild() -> void:
 		prev_rail_l = cur_rail_l
 		prev_rail_r = cur_rail_r
 
-	# Finalize the 3 batched PSX meshes!
-	var mat_planks := PsxTexturePalette.make_psx_material(Color(1.04, 0.94, 0.80), "psx_medieval_planks", 0.62)
-	var mat_posts := PsxTexturePalette.make_psx_material(Color(0.88, 0.78, 0.64), "wood", 0.55)
-	var mat_ropes := PsxTexturePalette.make_psx_material(Color(0.88, 0.78, 0.56), "sand", 1.35)
+	# Finalize the 3 batched PSX meshes (using curated dark bark & woven hemp rope textures!)
+	var mat_planks := PsxTexturePalette.make_psx_material(Color(1.06, 0.98, 0.84), "psx_medieval_planks", 0.62)
+	var mat_posts := PsxTexturePalette.make_psx_material(Color(1.24, 1.16, 1.04), "ds_dark_bark", 0.55)
+	var mat_ropes := PsxTexturePalette.make_psx_material(Color(1.08, 0.96, 0.78), "cat_woven_rope", 1.20)
 
 	_commit_surface_mesh(holder, st_planks, mat_planks, "PlanksMesh")
 	_commit_surface_mesh(holder, st_posts, mat_posts, "PostsAndStakesMesh")

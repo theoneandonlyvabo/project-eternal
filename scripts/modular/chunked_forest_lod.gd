@@ -114,19 +114,17 @@ func build_forest(
 			if float(river_fn.call(x, z)) > 0.14:
 				continue
 			var y: float = float(height_fn.call(x, z))
-			if y < 3.4 or y > 47.0:
+			if y < 3.0 or y > 56.0:
 				continue
 			var slope_y: float = float(slope_fn.call(x, z))
-			if slope_y < 0.74:
+			if slope_y < 0.82:
 				continue
 
 			# RULE 3 + 4: Forest Density Noise + Soft Probabilistic Edge Thinning ("survival of the fittest"!)
 			var d_raw := density_noise.get_noise_2d(x, z) * 0.5 + 0.5 # 0..1
-			# Density probability: dense woods (>0.58) keep ~92% of cells, clearings (<0.26) open to meadow,
-			# margins (0.26..0.58) thin probabilistically so borders NEVER look cut with scissors!
 			var density_prob := smoothstep(0.24, 0.62, d_raw)
-			var slope_prob := smoothstep(0.74, 0.85, slope_y)
-			var alt_prob := 1.0 - smoothstep(34.0, 47.0, y)
+			var slope_prob := smoothstep(0.82, 0.91, slope_y)
+			var alt_prob := 1.0 - smoothstep(46.0, 56.0, y)
 			var survive_prob := density_prob * slope_prob * alt_prob * 0.90
 			if rng.randf() > survive_prob:
 				continue
@@ -142,22 +140,28 @@ func build_forest(
 			var ci_z := clampi(int(((z - min_z) / world_d) * float(chunk_cols_z)), 0, chunk_cols_z - 1)
 			var ci := ci_z * chunk_cols_x + ci_x
 
-			# RULE 5: Multi-Species Biome Selection (Pines on slopes/highlands, Oaks in valleys, Birches on sunny edges!)
+			# RULE 5: Limgrave / Dark Fantasy Multi-Species Biome Selection:
+			#   - Moody dark olive pines across highland terraces & dark woods
+			#   - Broadleaf valley oaks mixing deep forest olive with Limgrave golden-amber trees!
+			#   - Burnished ochre / golden wind birches accenting meadow edges & plateau rims!
 			var sp_n := species_noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var tint: Color
-			if d_raw < 0.44 and y < 28.0 and rng.randf() < 0.48:
-				# Pale Wind Birch along meadows & forest margins
-				tint = Color(0.56, 0.58, 0.28) if rng.randf() < 0.55 else Color(0.46, 0.56, 0.30)
+			if d_raw < 0.45 and y < 34.0 and rng.randf() < 0.52:
+				# Limgrave Golden-Amber / Ochre Wind Birch along meadow edges & plateau overlooks
+				tint = Color(0.78, 0.58, 0.18) if rng.randf() < 0.62 else Color(0.64, 0.48, 0.16)
 				(c_birch_xf[ci] as Array[Transform3D]).append(xf)
 				(c_birch_col[ci] as Array[Color]).append(tint)
-			elif y < 25.0 and sp_n > 0.44:
-				# Broadleaf Valley Oak in lush lowlands & river basins
-				tint = Color(0.32, 0.48, 0.26) if rng.randf() < 0.65 else Color(0.46, 0.52, 0.26)
+			elif y < 32.0 and sp_n > 0.42:
+				# Broadleaf Valley Oak: moody dark olive-green punctuated by warm autumn-gold crowns
+				if rng.randf() < 0.36:
+					tint = Color(0.74, 0.54, 0.18) # Limgrave golden oak!
+				else:
+					tint = Color(0.28, 0.36, 0.22) if rng.randf() < 0.60 else Color(0.36, 0.42, 0.24)
 				(c_oak_xf[ci] as Array[Transform3D]).append(xf)
 				(c_oak_col[ci] as Array[Color]).append(tint)
 			else:
-				# Tall Coastal Pine across hillsides & upper woods
-				tint = Color(0.22, 0.36, 0.26) if rng.randf() < 0.60 else Color(0.32, 0.45, 0.30)
+				# Tall Coastal Pine: deep desaturated Stormveil / Limgrave spruce-olive
+				tint = Color(0.21, 0.29, 0.21) if rng.randf() < 0.62 else Color(0.28, 0.36, 0.24)
 				(c_pine_xf[ci] as Array[Transform3D]).append(xf)
 				(c_pine_col[ci] as Array[Color]).append(tint)
 
