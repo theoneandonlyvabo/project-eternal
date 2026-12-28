@@ -16,8 +16,8 @@ res://assets/models/characters/player_eterna_albedo.png from Robin Butler's
 4. Generates clean distortion-free anatomical cylindrical UVs (6 non-overlapping islands)
    with seam-safe triangle splitting and clean pelvis/thigh & ankle boundaries.
 5. Paints a crisp 128x128 PS1-spec (<=24-color 15-bit RGB555 CLUT, zero baked dither,
-   Nearest filter) post-war weathered, dirty, battle-worn skin & tattered loincloth albedo
-   texture, saved externally AND embedded inside the GLB.
+   Nearest filter) post-war weathered, dirty, battle-worn bare skin albedo texture
+   (zero clothes/wraps), saved externally AND embedded inside the GLB.
 """
 
 import json
@@ -912,28 +912,22 @@ def quantize_rgb555_clut(pixels, w, h, max_colors=24):
 
 def paint_player_albedo():
     """
-    Paint a 128x128 authentic PS1 post-war weathered, dirty, exhausted warrior albedo
-    matching the uploaded Let-Me-Solo-Her PS1 demake reference:
+    Paint a 128x128 authentic PS1 post-war weathered, dirty, exhausted bare base body albedo
+    (zero clothes, zero loincloth, zero ankle wraps):
       - Sun-baked dusty weathered tan-ochre skin (readable under dark Wakeshore twilight!)
       - Mottled grime/ash/bruise chest-sternum weathering, sunken collarbone & throat V-hollow
-      - Organic vertical PS1 pixel skin grain & subtle dried battle scuffs (no cartoon stripes!)
-      - Ragged dirty off-white V-cut loincloth strictly on the pelvis (zero thigh bleed)
-      - Frayed dirty white ankle wrap strictly on the right ankle (zero heel bleed)
+      - Organic vertical PS1 pixel skin grain, mud-caked shins/feet/hands & subtle dried scuffs
+      - Smooth non-explicit anatomical pelvis/hip/glute shading bridging cleanly into bare thighs
     """
-    # Calibrated warm-dusty weathered PS1 skin palette (matches reference warmth & readability!)
+    # Calibrated warm-dusty weathered PS1 skin palette (all 24 RGB555 slots dedicated to skin/grime!)
     SKIN_HI    = (0.76, 0.65, 0.53)   # dusty highlight (clavicles, deltoids, front quads)
     SKIN_BASE  = (0.64, 0.53, 0.42)   # weathered sun-dried ochre-tan skin
     SKIN_MID   = (0.53, 0.43, 0.34)   # dusty shaded tan
-    SKIN_SHAD  = (0.39, 0.31, 0.24)   # gaunt hollows (neck V, under-pecs, rib flanks, spine)
+    SKIN_SHAD  = (0.39, 0.31, 0.24)   # gaunt hollows (neck V, under-pecs, rib flanks, spine, groin)
     SOOT_GRIME = (0.29, 0.23, 0.18)   # war soot, ash & mud smears
     MUD_DEEP   = (0.21, 0.16, 0.13)   # deep grime around feet, knees, eye hollows, creases
     BRUISE_COL = (0.42, 0.34, 0.31)   # faded dusty plum/umber bruise
     SCAB_RUST  = (0.45, 0.25, 0.20)   # dried muted scab/rust battle graze (subtle, realistic!)
-
-    # Dirty ragged off-white linen loincloth & ankle wrap
-    CLOTH_HI   = (0.86, 0.84, 0.80)   # weathered off-white linen
-    CLOTH_MID  = (0.70, 0.67, 0.62)   # dusty folded linen
-    CLOTH_DIRT = (0.49, 0.45, 0.40)   # sweat/mud/ash stained hem & fold shadow
 
     img = [SKIN_MID for _ in range(TEX_W * TEX_H)]
 
@@ -1058,27 +1052,20 @@ def paint_player_albedo():
             if dirt_blotch > 0.55:
                 c = c_lerp(c, SOOT_GRIME, clamp((dirt_blotch - 0.55) * 1.55, 0.0, 0.46))
 
-            # --- WEATHERED DIRTY RAGGED OFF-WHITE LOINCLOTH (pelvis v = 0.77..1.00) ---
-            # Cleanly wraps pelvis/hips in a V-front & back (zero bleed onto thighs!)
-            fray = (fbm_periodic_u(u, v, 24.0, 22.0, 505, 2) - 0.5) * 0.026
-            waist_top = 0.775 + 0.045 * math.exp(-((front_d / 0.16) ** 2)) + 0.020 * math.exp(-((back_d / 0.18) ** 2)) + fray
-            in_cloth = (v >= waist_top)
-
-            if in_cloth:
-                fold_n = fbm_periodic_u(u, v, 18.0, 22.0, 611, 3)
-                # Diagonal cloth folds converging down toward crotch V
-                v_fold = 0.5 + 0.5 * math.sin((front_d * 26.0 + (v - 0.78) * 18.0) * 1.35)
-                cloth_col = c_lerp(CLOTH_MID, CLOTH_HI, clamp(0.42 + 0.42 * fold_n + 0.18 * v_fold - (v - 0.78) * 0.95, 0.0, 1.0))
-                # Dirty stains & mud along lower hem & folds
-                stain = clamp((v - 0.85) * 3.0 + (fold_n - 0.50) * 1.1, 0.0, 0.75)
-                cloth_col = c_lerp(cloth_col, CLOTH_DIRT, stain * 0.68)
-                # Crisp dark crease right along waistband edge
-                band_edge = math.exp(-(((v - waist_top) / 0.015) ** 2))
-                cloth_col = c_lerp(cloth_col, CLOTH_DIRT, band_edge * 0.45)
-                c = cloth_col
-            elif v > waist_top - 0.030:
-                sh_t = smoothstep(waist_top - 0.030, waist_top, v)
-                c = c_lerp(c, SKIN_SHAD, sh_t * 0.40)
+            # --- BARE WEATHERED PELVIS, HIP CRESTS & GLUTE SHADING (v = 0.74..1.00, zero clothes!) ---
+            if v >= 0.72:
+                # Subtle bony iliac crest / hip bone highlights on front-sides
+                hip_hi = (
+                    math.exp(-(((front_d - 0.16) / 0.065) ** 2))
+                    * math.exp(-(((v - 0.78) / 0.055) ** 2))
+                )
+                c = c_lerp(c, SKIN_HI, hip_hi * 0.28)
+                # Natural gaunt pelvic V-shadow & lower pelvis occlusion (clean, non-explicit PS1 shading)
+                pelvis_sh = smoothstep(0.84, 0.99, v) * (0.34 + 0.28 * math.exp(-((front_d / 0.15) ** 2)) + 0.24 * math.exp(-((back_d / 0.14) ** 2)))
+                c = c_lerp(c, SKIN_SHAD, clamp(pelvis_sh, 0.0, 0.58))
+                # Subtle back glute centerline crease
+                glute_mid = math.exp(-((back_d / 0.028) ** 2)) * smoothstep(0.80, 0.94, v)
+                c = c_lerp(c, SOOT_GRIME, glute_mid * 0.42)
 
             set_px(px, py, c)
 
@@ -1169,21 +1156,8 @@ def paint_player_albedo():
                 vert_grain = 0.5 + 0.5 * math.sin((u * 26.0 + fbm_periodic_u(u, v, 6.0, 8.0, seed + 5) * 2.8))
                 c = c_lerp(c, SKIN_SHAD, vert_grain * 0.18)
 
-                # Inner thigh & hip-crease contact shadow near top (v < 0.18)
+                # Inner thigh & hip-crease contact shadow near top (v < 0.18, bare skin!)
                 c = c_lerp(c, SKIN_SHAD, (1.0 - smoothstep(0.02, 0.20, v)) * 0.42)
-
-                # Only the very top hip/crotch corner (Y > 0.90 -> v < 0.075) gets the high-cut loincloth edge
-                # tapering cleanly to ZERO below Y=0.87 (v=0.10) so thighs stay 100% bare skin!
-                # Outer hip is u~0.75 (left leg) or u~0.25 (right leg); inner groin is u~0.25 / u~0.75
-                inner_u = 0.25 if not is_right else 0.75
-                inner_d = min(abs(u - inner_u), 1.0 - abs(u - inner_u))
-                # High-cut diagonal V: tiny white edge at top of outer hip (v<0.05) and inner crotch (v<0.095)
-                cloth_lim = 0.032 + 0.055 * math.exp(-((inner_d / 0.24) ** 2)) + 0.025 * math.exp(-((front_d / 0.20) ** 2)) + 0.022 * math.exp(-((back_d / 0.20) ** 2))
-                if v < cloth_lim:
-                    fold_n = fbm_periodic_u(u, v, 16.0, 18.0, seed + 88, 2)
-                    cc = c_lerp(CLOTH_MID, CLOTH_HI, clamp(0.40 + 0.45 * fold_n, 0.0, 1.0))
-                    cc = c_lerp(cc, CLOTH_DIRT, smoothstep(cloth_lim - 0.03, cloth_lim, v) * 0.65)
-                    c = cc
 
                 # Scuffed, dirty, bruised knee (v ~ 0.41..0.52, front_d < 0.20)
                 knee_n = fbm_periodic_u(u, v, 10.0, 12.0, seed + 17, 2)
@@ -1196,21 +1170,12 @@ def paint_player_albedo():
                     kscrape = math.exp(-(((u - 0.48) / 0.048) ** 2 + ((v - 0.485) / 0.030) ** 2))
                     c = c_lerp(c, SCAB_RUST, kscrape * 0.48)
 
-                # Mud, ash & dirt creeping up shins, ankles & bare feet (v = 0.62..1.00)
+                # Mud, ash & dirt creeping smoothly up shins, ankles & bare feet (zero wraps/glitches!)
                 mud_n = fbm_periodic_u(u, v, 9.0, 14.0, seed + 41, 3)
                 mud_rise = smoothstep(0.60, 0.94, v + (mud_n - 0.5) * 0.18)
                 c = c_lerp(c, SOOT_GRIME, mud_rise * 0.62)
                 foot_mud = smoothstep(0.84, 0.98, v + (mud_n - 0.5) * 0.08)
                 c = c_lerp(c, MUD_DEEP, foot_mud * 0.52)
-
-                # Iconic tattered dirty white cloth band strictly around RIGHT ankle (Y ~ 0.09..0.15 -> v ~ 0.77..0.83)
-                if is_right:
-                    fray_a = (fbm_periodic_u(u, v, 16.0, 16.0, 888, 2) - 0.5) * 0.018
-                    if (0.775 + fray_a) <= v <= (0.832 + fray_a):
-                        wrap_n = fbm_periodic_u(u, v, 14.0, 18.0, 889, 2)
-                        wc = c_lerp(CLOTH_MID, CLOTH_HI, clamp(0.45 + 0.42 * wrap_n, 0.0, 1.0))
-                        wc = c_lerp(wc, CLOTH_DIRT, clamp((wrap_n - 0.45) * 0.85, 0.0, 0.52))
-                        c = wc
 
                 set_px(px, py, c)
 

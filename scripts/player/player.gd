@@ -609,7 +609,7 @@ const PLAYER_BODY_ALBEDO: Texture2D = preload("res://assets/models/characters/pl
 func _refresh_player_armor_visual() -> void:
 	if model_root == null:
 		return
-	# Preserve Eterna's custom UV-mapped 128x128 PS1 post-war weathered body & loincloth albedo
+	# Preserve Eterna's custom UV-mapped 128x128 PS1 post-war weathered bare body albedo
 	# (pure Gouraud per-vertex shading, Nearest filter, zero PBR specular, zero triplanar overwrite).
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_texture = PLAYER_BODY_ALBEDO
