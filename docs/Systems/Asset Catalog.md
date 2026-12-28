@@ -241,9 +241,21 @@ Always build materials via `PsxTexturePalette.make_psx_material(tint, key, tripl
 
 ---
 
-## 10. Queued Pack — Medieval Wooden Camp & Palisade Pack (33 Atomic Assets — Pending Confirmation)
+## 10. Contract for Adding New Atomic Asset Packs (For All Agents)
+
+Whenever any agent builds a new 3D asset pack (e.g. Medieval Houses, Wooden Camp/Palisade Pack, Dungeon Props, Ruins):
+1. **Atomic Prefabs (`1 asset = 1 .tscn`)**: Export each piece as a standalone drag-and-drop scene under `res://scenes/modular/<pack>/<category>/<asset_id>.tscn` (or `res://scenes/props/<asset_id>.tscn`) with built-in Pure PSX Gouraud materials, `cast_shadow = OFF`, and accurate solid/walkable colliders (trimesh for enterable interiors/ramps/towers; box/cylinder/convex for solid props).
+2. **Library + Showcase + Audit**: Follow the `PsxNatureLibrary` / `PsxNatureProp` pattern (`scripts/modular/psx_<pack>_library.gd`, `scripts/modular/psx_<pack>_prop.gd`, `scenes/levels/<pack>_asset_showcase.tscn`, and `tests/test_<pack>_pack.gd`) verifying poly budgets, PSX Gouraud compliance, Nearest textures, valid AABBs, and colliders.
+3. **Register Here Immediately**: Append the pack's exact `res://` paths, `asset_id` list, dimensions/footprint, enterability/interactivity flags, `@export` parameters, and grounding rules to this file (`docs/Systems/Asset Catalog.md`), then commit and push to `origin main`.
+
+---
+
+## 11. Active / Queued Packs
+
+### Queued — Medieval Wooden Camp & Palisade Pack (33 Atomic Assets — Pending Confirmation)
 
 Will follow the **exact same atomic plug-and-play pattern** as `PsxNatureLibrary` (`PsxCampLibrary` + `PsxCampProp` + `res://scenes/modular/camp/<category>/<asset_id>.tscn` + `scenes/levels/camp_asset_showcase.tscn` + `tests/test_camp_pack.gd`) once design decisions are confirmed:
 - **Palisades, Gates, Fences & Tents (13):** `big_tent`, `tent`, `gate`, `gate_with_doors`, `wall`, `fence_1`, `fence_2`, `one_pillar`, `low_pillars`, `corner_post`, `cross_post`, `pillars_support_1`, `pillars_support_2`
 - **Camp Props, Furniture & Spikes (15):** `barrel`, `bench`, `chair`, `chair_2`, `table`, `closed_chest`, `open_chest`, `bonfire`, `holder`, `pot`, `firewood`, `big_spike_1`, `big_spike_2`, `spike_long`, `spike_short`
 - **Towers, Platforms & Ladder (5):** `big_tower` *(using sloped ramp stairs per Sloped-Stair Rule)*, `tall_tower`, `tier_1` *(sloped ramp)*, `tier_2` *(platform deck)*, `stairs` *(wooden ladder)*
+
