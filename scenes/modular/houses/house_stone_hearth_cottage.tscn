@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modular/psx_house_prop.gd" id="1_house"]
+
+[node name="HouseStoneHearthCottage" type="Node3D"]
+script = ExtResource("1_house")
+house_id = "house_stone_hearth_cottage"
+occupancy_state = "lived_in"
+start_doors_open = false
+cull_interior_when_closed = true
+enable_lights = true

@@ -76,6 +76,16 @@ const NATURE_TEX_PATHS := {
 	"ds_pebble_riverbed": "res://assets/textures/psx/stone_brick/ds_pebble_riverbed.png",
 	"ds_dark_bark": "res://assets/textures/psx/wood_planks/ds_dark_bark.png",
 	"cat_woven_rope": "res://assets/textures/psx/ground_organic/cat_woven_rope.png",
+	# Additional existing 64x64 PSX medieval house textures (thatch, burlap, weathered stone & timber)
+	"psx_thatch": "res://assets/textures/psx/ground_organic/medieval_hay.png",
+	"psx_thatch_dried": "res://assets/textures/psx/ground_organic/medieval_hay_dried.png",
+	"psx_jute": "res://assets/textures/psx/ground_organic/medieval_jute.png",
+	"psx_derelict_wood": "res://assets/textures/psx/wood_planks/derelict_dark_wood.png",
+	"psx_studded_planks": "res://assets/textures/psx/wood_planks/dark_studded_planks.png",
+	"psx_weathered_ashlar": "res://assets/textures/psx/stone_brick/weathered_ashlar_blocks.png",
+	"psx_brown_bricks": "res://assets/textures/psx/stone_brick/brown_dungeon_bricks.png",
+	"psx_terracotta": "res://assets/textures/psx/stone_brick/medieval_terracotta.png",
+	"psx_worn_concrete": "res://assets/textures/psx/plaster_concrete/worn_stone_concrete.png",
 }
 
 const GRASS_FLAKE_SHADER_PATH := "res://assets/shaders/psx_grass_flake.gdshader"

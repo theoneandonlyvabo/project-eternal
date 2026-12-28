@@ -1,11 +1,16 @@
 extends Node3D
 
+signal door_state_changed(is_open: bool)
+signal door_fully_closed()
+
 @export var open_angle_deg: float = 98.0
 @export var swing_speed: float = 6.5
 @export var interact_range: float = 2.8
+@export var interact_offset: Vector3 = Vector3(0.66, 1.0, 0.0)
 
 var is_open: bool = false
 var _target_yaw: float = 0.0
+var _notified_closed: bool = true
 
 
 func _ready() -> void:
@@ -21,13 +26,31 @@ func get_interact_range() -> float:
 
 
 func get_interact_position() -> Vector3:
-	return to_global(Vector3(0.66, 1.0, 0.0))
+	return to_global(interact_offset)
+
+
+func set_open_immediate(open_state: bool) -> void:
+	is_open = open_state
+	_target_yaw = deg_to_rad(open_angle_deg) if is_open else 0.0
+	rotation.y = _target_yaw
+	_notified_closed = not is_open
+	door_state_changed.emit(is_open)
+	if not is_open:
+		door_fully_closed.emit()
 
 
 func interact(_actor: Node3D) -> void:
 	is_open = not is_open
 	_target_yaw = deg_to_rad(open_angle_deg) if is_open else 0.0
+	if is_open:
+		_notified_closed = false
+	door_state_changed.emit(is_open)
 
 
 func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, _target_yaw, clampf(swing_speed * delta, 0.0, 1.0))
+	if not is_open and not _notified_closed:
+		if absf(angle_difference(rotation.y, 0.0)) < 0.025:
+			rotation.y = 0.0
+			_notified_closed = true
+			door_fully_closed.emit()

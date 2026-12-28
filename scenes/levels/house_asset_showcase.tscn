@@ -1,0 +1,146 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="ext_player"]
+[ext_resource type="Texture2D" path="res://assets/textures/nature/psx_grass.png" id="ext_grass"]
+[ext_resource type="Texture2D" path="res://assets/textures/nature/psx_dirt.png" id="ext_dirt"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_woodcutter_cabin.tscn" id="ext_1"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_stilt_lakehouse.tscn" id="ext_2"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_stone_hearth_cottage.tscn" id="ext_3"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_nordic_longhouse.tscn" id="ext_4"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_raised_daub_homestead.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_colonnade_thatch_hall.tscn" id="ext_6"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_chimney_plaster_cottage.tscn" id="ext_7"]
+[ext_resource type="PackedScene" path="res://scenes/modular/houses/house_archway_bridge_manor.tscn" id="ext_8"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.18, 0.24, 0.26, 1)
+sky_horizon_color = Color(0.76, 0.75, 0.63, 1)
+ground_bottom_color = Color(0.18, 0.21, 0.17, 1)
+ground_horizon_color = Color(0.56, 0.58, 0.48, 1)
+
+[sub_resource type="Sky" id="sky_1"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env_1"]
+background_mode = 2
+sky = SubResource("sky_1")
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.44, 0.46, 1)
+ambient_light_energy = 0.82
+tonemap_mode = 0
+glow_enabled = false
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.68, 0.69, 0.60, 1)
+fog_sun_scatter = 0.0
+fog_aerial_perspective = 0.0
+fog_depth_begin = 58.0
+fog_depth_end = 190.0
+
+[sub_resource type="StandardMaterial3D" id="mat_grass"]
+shading_mode = 2
+diffuse_mode = 0
+specular_mode = 2
+albedo_color = Color(0.84, 0.88, 0.66, 1)
+albedo_texture = ExtResource("ext_grass")
+roughness = 1.0
+uv1_scale = Vector3(38, 24, 1)
+texture_filter = 0
+
+[sub_resource type="PlaneMesh" id="mesh_grass"]
+material = SubResource("mat_grass")
+size = Vector2(150, 96)
+
+[sub_resource type="StandardMaterial3D" id="mat_road"]
+shading_mode = 2
+diffuse_mode = 0
+specular_mode = 2
+albedo_color = Color(0.96, 0.86, 0.72, 1)
+albedo_texture = ExtResource("ext_dirt")
+roughness = 1.0
+uv1_scale = Vector3(26, 3, 1)
+texture_filter = 0
+
+[sub_resource type="PlaneMesh" id="mesh_road"]
+material = SubResource("mat_road")
+size = Vector2(118, 8.5)
+
+[sub_resource type="BoxShape3D" id="col_ground"]
+size = Vector3(150, 1, 96)
+
+[node name="HouseAssetShowcase" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env_1")
+
+[node name="KeySunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 26, 0)
+light_color = Color(1, 0.94, 0.82, 1)
+light_energy = 1.20
+shadow_enabled = false
+
+[node name="GroundBounceLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -5, 0)
+light_color = Color(0.48, 0.56, 0.52, 1)
+light_energy = 0.42
+shadow_enabled = false
+
+[node name="GroundBody" type="StaticBody3D" parent="."]
+
+[node name="FloorGrid" type="MeshInstance3D" parent="GroundBody"]
+mesh = SubResource("mesh_grass")
+cast_shadow = 0
+
+[node name="RoadStrip" type="MeshInstance3D" parent="GroundBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.02, 0)
+mesh = SubResource("mesh_road")
+cast_shadow = 0
+
+[node name="GroundCol" type="CollisionShape3D" parent="GroundBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("col_ground")
+
+[node name="OverviewCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.766044, 0.642788, 0, -0.642788, 0.766044, 0, 32, 48)
+fov = 50.0
+
+[node name="Player" parent="." instance=ExtResource("ext_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+
+[node name="Row1_RuralHouses" type="Node3D" parent="."]
+
+[node name="HouseWoodcutterCabin" parent="Row1_RuralHouses" instance=ExtResource("ext_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.00, 0, -18.00)
+
+[node name="HouseStiltLakehouse" parent="Row1_RuralHouses" instance=ExtResource("ext_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.00, 0, -18.00)
+
+[node name="HouseStoneHearthCottage" parent="Row1_RuralHouses" instance=ExtResource("ext_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.00, 0, -18.00)
+
+[node name="HouseNordicLonghouse" parent="Row1_RuralHouses" instance=ExtResource("ext_4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.00, 0, -18.00)
+
+[node name="Row2_TownHouses" type="Node3D" parent="."]
+
+[node name="HouseRaisedDaubHomestead" parent="Row2_TownHouses" instance=ExtResource("ext_5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -31.00, 0, 18.00)
+
+[node name="HouseColonnadeThatchHall" parent="Row2_TownHouses" instance=ExtResource("ext_6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12.00, 0, 18.00)
+
+[node name="HouseChimneyPlasterCottage" parent="Row2_TownHouses" instance=ExtResource("ext_7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.50, 0, 18.00)
+
+[node name="HouseArchwayBridgeManor" parent="Row2_TownHouses" instance=ExtResource("ext_8")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 28.50, 0, 18.00)
+
+[node name="Row3_AbandonedCompare" type="Node3D" parent="."]
+
+[node name="AbandonedStoneCottage" parent="Row3_AbandonedCompare" instance=ExtResource("ext_3")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -52.00, 0, -8.50)
+occupancy_state = "abandoned"
+
+[node name="AbandonedColonnadeHall" parent="Row3_AbandonedCompare" instance=ExtResource("ext_6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -52.00, 0, 10.50)
+occupancy_state = "abandoned"
