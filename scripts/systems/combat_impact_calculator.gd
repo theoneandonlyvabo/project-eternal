@@ -34,6 +34,20 @@ static func get_weapon_weight(inventory: InventorySystem, weapon_id: String) -> 
 			return 0.0
 
 
+static func get_weapon_damage_type(weapon_id: String) -> String:
+	match weapon_id:
+		"", "unarmed", "starter_stick", "iron_mace", "shepherd_crook":
+			return "blunt"
+		"iron_dagger", "needle_rapier":
+			return "pierce"
+		"crater_wand", "elder_staff", "arcane":
+			return "arcane"
+		"true":
+			return "true"
+		_:
+			return "slash"
+
+
 static func get_weapon_swing_speed_mult(weapon_weight: float) -> float:
 	# Heavier weapons swing deliberately slower for palpable Soulslike weight (0kg -> 1.00x, 4.5kg -> 0.91x, 18kg -> 0.68x)
 	return clampf(1.0 - weapon_weight * 0.018, 0.60, 1.0)
@@ -102,6 +116,7 @@ static func compute_hit_impact(
 		"mini_stagger": acuity_active,
 		"poise_damage": poise_damage,
 		"is_riposte": is_riposte,
+		"damage_type": "true" if is_riposte else get_weapon_damage_type(weapon_id),
 		"attacker_weight": attacker_total_weight,
 		"defender_weight": defender_total_weight,
 		"weight_delta": delta_w,

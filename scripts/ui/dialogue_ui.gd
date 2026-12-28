@@ -2,6 +2,9 @@ extends CanvasLayer
 
 signal dialogue_closed
 signal dialogue_action_triggered(action_id: String)
+signal dialogue_node_entered(node_id: String, node_data: Dictionary)
+
+const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
 
 @onready var root_control: Control = $Root
 @onready var name_label: Label = $Root/BottomMargin/Centerer/DialogueColumn/NamePlaque/NameLabel
@@ -13,8 +16,10 @@ signal dialogue_action_triggered(action_id: String)
 
 var is_open: bool = false
 var _using_gamepad: bool = false
+var _current_npc_key: String = ""
 var _tree: Dictionary = {}
 var _current_node_id: String = "start"
+var _current_node_data: Dictionary = {}
 var _visited_choices: Dictionary = {}
 
 var _full_speech_text: String = ""
@@ -37,6 +42,7 @@ func _ready() -> void:
 func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: bool) -> void:
 	_tree = dialogue_tree
 	_using_gamepad = using_gamepad
+	_current_npc_key = npc_name.strip_edges().to_lower()
 	is_open = true
 	_open_guard_ticks = 5
 	_stick_nav_cooldown = 0
@@ -46,6 +52,14 @@ func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: b
 		root_control.visible = true
 	_update_hint()
 	_enter_node("start")
+
+
+func get_current_node_id() -> String:
+	return _current_node_id
+
+
+func get_current_node_data() -> Dictionary:
+	return _current_node_data
 
 
 func close_dialogue() -> void:
@@ -78,12 +92,45 @@ func _update_hint() -> void:
 		hint_label.text = "W / S / Arrows: Select   ·   E / Enter / Click: Confirm   ·   Esc: Leave"
 
 
+func _apply_world_state_mutations(data: Dictionary) -> void:
+	if data.has("set_event"):
+		var ev: Variant = data["set_event"]
+		if ev is String and not (ev as String).is_empty():
+			WorldStateBankRef.set_world_event(ev as String, 1)
+		elif ev is Dictionary:
+			var ed := ev as Dictionary
+			WorldStateBankRef.set_world_event(str(ed.get("id", "")), ed.get("value", 1))
+	if data.has("unlock_topic"):
+		var ut: Variant = data["unlock_topic"]
+		if ut is String and not (ut as String).is_empty():
+			WorldStateBankRef.unlock_npc_topic(_current_npc_key, ut as String)
+		elif ut is Array:
+			for t in (ut as Array):
+				WorldStateBankRef.unlock_npc_topic(_current_npc_key, str(t))
+
+
+func _choice_passes_conditions(choice: Dictionary) -> bool:
+	var req_ev := str(choice.get("requires_event", ""))
+	if not req_ev.is_empty() and not WorldStateBankRef.has_world_event(req_ev):
+		return false
+	var hide_ev := str(choice.get("hide_if_event", ""))
+	if not hide_ev.is_empty() and WorldStateBankRef.has_world_event(hide_ev):
+		return false
+	var req_topic := str(choice.get("requires_topic", ""))
+	if not req_topic.is_empty() and not WorldStateBankRef.has_npc_topic(_current_npc_key, req_topic):
+		return false
+	return true
+
+
 func _enter_node(node_id: String) -> void:
 	if not _tree.has(node_id):
 		close_dialogue()
 		return
 	_current_node_id = node_id
 	var node_data: Dictionary = _tree[node_id]
+	_current_node_data = node_data
+	_apply_world_state_mutations(node_data)
+
 	_full_speech_text = str(node_data.get("text", ""))
 	_visible_chars = 0.0
 	_speech_finished = _full_speech_text.is_empty()
@@ -91,8 +138,15 @@ func _enter_node(node_id: String) -> void:
 		speech_label.text = _full_speech_text
 		speech_label.visible_characters = 0
 
-	_choice_data = node_data.get("choices", [])
+	var raw_choices: Array = node_data.get("choices", [])
+	var filtered_choices: Array = []
+	for cv in raw_choices:
+		if cv is Dictionary and _choice_passes_conditions(cv as Dictionary):
+			filtered_choices.append(cv)
+	_choice_data = filtered_choices
 	_rebuild_choice_buttons()
+
+	dialogue_node_entered.emit(node_id, node_data)
 	var node_action := str(node_data.get("action", ""))
 	if not node_action.is_empty():
 		dialogue_action_triggered.emit(node_action)
@@ -177,6 +231,7 @@ func _confirm_choice(idx: int) -> void:
 		return
 
 	var c: Dictionary = _choice_data[idx]
+	_apply_world_state_mutations(c)
 	var choice_action := str(c.get("action", ""))
 	if not choice_action.is_empty():
 		dialogue_action_triggered.emit(choice_action)

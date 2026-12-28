@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/shortcut_drop_ladder.gd" id="1_ladder"]
+
+[node name="ShortcutDropLadder" type="Node3D"]
+script = ExtResource("1_ladder")
+ladder_label = "Shortcut Ladder"
+segment_count = 5
+segment_height = 1.0
+ladder_width = 0.76
+drop_duration_ticks = 42

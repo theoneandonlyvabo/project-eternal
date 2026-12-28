@@ -16,6 +16,10 @@ Used for key characters, plot devices, faction representatives, merchants, and r
     - **Visited Topic Dimming**: Already-asked topics visually dim so players track exhausted threads effortlessly.
     - **Stat & Faction Check Tags**: Inline check prefixes (e.g., `[Magicka]`, `[Strength]`, `[[Faction System|Heartshore Favor]]`) hooked into [[Core Stats]] and [[Faction System]].
     - **Dual Input Support**: Full Mouse click/hover, Keyboard (`W/S`/`↑↓`, `E`/`Enter`/`Space`, `1–5`, `Esc`), and Controller (Left Stick/D-Pad, `A`/`Y` confirm, `B` leave), aligned with [[Controls & Movement]].
+- **Physical In-Dialogue Choreography, Non-VO Hums & Persistent Topic Gating (`NPCBase` + `DialogueUI` + `WorldStateBank`)**:
+  - Dialogue nodes directly drive live physical NPC actions on the speaking `NPCBase`: `npc_anim` (mapped onto `UAL`/`UAL2` gestures such as `greet`, `nod`, `offer`, `hand_off`, `fold_arms`), `hold_item` (spawns the real 3D PSX prop/weapon/spellbook via `UniversalItemPickup.build_prop_mesh_for_id` onto the NPC's `RightHand` bone socket), `hand_item` (plays hand-off gesture and glides the 3D prop physically toward [[Eterna]]), and `voice_grunt` (synthesized subtle PS1 non-VO vocal hum/grunt respecting ETERNAFALL's zero-voiceover rule).
+  - Nodes & choices support persistent `WorldStateBank` gating (`requires_event`, `hide_if_event`, `requires_topic`) and mutations (`set_event`, `unlock_topic`).
+  - **Modular Shop Toggle (`NPCBase.has_shop`)**: Any dedicated NPC can enable `has_shop = true` to automatically inject a `[Trade]` option opening `ShopUI` without requiring a separate merchant-only scene.
 
 ### 2. Ambient / Minor NPCs (`is_dedicated_npc = false`)
 Used for background townsfolk, guards, and quick world flavor.

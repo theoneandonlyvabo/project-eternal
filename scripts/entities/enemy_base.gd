@@ -41,6 +41,26 @@ const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 @export var reward_withershards: int = 75
 @export var reward_coins: int = 20
 
+# Flat customizable damage-type resistance multipliers (< 0 = auto-tuned by archetype; 1.0 = neutral; >1 = weak; <1 = resistant)
+@export var slash_damage_mult: float = -1.0
+@export var blunt_damage_mult: float = -1.0
+@export var pierce_damage_mult: float = -1.0
+@export var arcane_damage_mult: float = -1.0
+
+# Zone-bound custom territory aggro (inspired by God's Tears Field Demon cornfield aggro)
+@export var use_territory_aggro: bool = false
+@export var territory_half_extents: Vector3 = Vector3(8.0, 4.0, 8.0)
+@export var territory_area_path: NodePath = NodePath("")
+
+# Dormant / Statue head-snap stalking mode (stays eerie & still, snapping toward player until triggered)
+@export var dormant_statue_mode: bool = false
+@export var dormant_watch_radius: float = 13.0
+@export var dormant_wake_radius: float = 3.6
+
+# Fodder stumble quirk (optional vulnerable stumble after missing an attack; never opens Parry-Only Riposte)
+@export var can_stumble_fodder: bool = false
+@export_range(0.0, 1.0, 0.05) var stumble_chance: float = 0.18
+
 const BAR_WIDTH: float = 1.12
 const BAR_HEIGHT: float = 0.095
 
@@ -64,6 +84,13 @@ var _wraith_strips: Array[Node3D] = []
 var _wraith_anim_phase: float = 0.0
 var _wraith_blink_cd: int = 0
 var _wraith_is_ranged_attack: bool = false
+var _hound_pounce_cd: int = 0
+var _hound_is_pounce: bool = false
+var _is_dormant: bool = false
+var _stumble_cd: int = 0
+var _damage_type_mults: Dictionary = {}
+var _last_damage_mult: float = 1.0
+var _territory_area_ref: Area3D = null
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _body_col: CollisionShape3D = null
 var _is_dead: bool = false
@@ -135,8 +162,105 @@ func _ready() -> void:
 	rotation.y = 0.0
 	_spawn_yaw = world_init_yaw
 	_patrol_dir = -1.0 if initial_patrol_dir < 0.0 else 1.0
+	_init_archetype_damage_modifiers()
+	_is_dormant = dormant_statue_mode
+	if not territory_area_path.is_empty():
+		_territory_area_ref = get_node_or_null(territory_area_path) as Area3D
 	_build_body()
 	PsxBlobShadow.attach_to(self, 0.56)
+
+
+func _init_archetype_damage_modifiers() -> void:
+	var s := 1.0
+	var b := 1.0
+	var p := 1.0
+	var a := 1.0
+	match enemy_archetype:
+		"skeleton":
+			s = 0.90
+			b = 1.35
+			p = 0.78
+			a = 1.10
+		"wraith":
+			s = 0.72
+			b = 0.85
+			p = 0.72
+			a = 1.40
+		"shield_knight":
+			s = 0.80
+			b = 1.25
+			p = 0.95
+			a = 1.20
+		"wither_hound":
+			s = 1.20
+			b = 1.00
+			p = 1.15
+			a = 1.05
+		"arcane_acolyte":
+			s = 1.15
+			b = 1.10
+			p = 1.20
+			a = 0.75
+	_damage_type_mults = {
+		"slash": slash_damage_mult if slash_damage_mult >= 0.0 else s,
+		"blunt": blunt_damage_mult if blunt_damage_mult >= 0.0 else b,
+		"pierce": pierce_damage_mult if pierce_damage_mult >= 0.0 else p,
+		"arcane": arcane_damage_mult if arcane_damage_mult >= 0.0 else a,
+		"true": 1.0,
+	}
+
+
+func get_damage_multiplier(damage_type: String) -> float:
+	if damage_type == "true" or damage_type.is_empty():
+		return 1.0
+	return float(_damage_type_mults.get(damage_type.to_lower(), 1.0))
+
+
+func get_last_damage_multiplier() -> float:
+	return _last_damage_mult
+
+
+func is_dormant_stalking() -> bool:
+	return _is_dormant and not _is_dead
+
+
+func is_stumbled() -> bool:
+	return _state == "stumbled" and not _is_dead
+
+
+func trigger_stumble(duration_ticks: int = 42) -> void:
+	if _is_dead or _state == "riposte_open" or _state == "riposte_locked":
+		return
+	_state = "stumbled"
+	_state_ticks = maxi(12, duration_ticks)
+	_stumble_cd = 150
+	_telegraph_orb.visible = false
+	_set_status("STUMBLED!", Color(0.96, 0.86, 0.44), _state_ticks)
+	var st_clip: StringName = &"UAL2/Idle_Shield_Break" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield_Break")) else &"MeleeLib/Hurt2"
+	_play_anim(st_clip, 0.08, 0.65, true)
+
+
+func wake_from_dormant(alert_now: bool = true) -> void:
+	if not _is_dormant:
+		return
+	_is_dormant = false
+	if alert_now:
+		_is_alerted = true
+		_detect_ticks = detect_time_ticks
+		_lose_sight_ticks = 0
+		_set_status("AWAKENED!", Color(1.0, 0.34, 0.24), 42)
+	_sync_vision_cone_visual()
+
+
+func is_player_in_territory() -> bool:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	if "_is_dead" in _player_ref and bool(_player_ref.get("_is_dead")):
+		return false
+	if _territory_area_ref != null and is_instance_valid(_territory_area_ref):
+		return _territory_area_ref.overlaps_body(_player_ref)
+	var d := _player_ref.global_position - _spawn_pos
+	return absf(d.x) <= territory_half_extents.x and absf(d.y) <= territory_half_extents.y and absf(d.z) <= territory_half_extents.z
 
 
 func is_riposte_vulnerable() -> bool:
@@ -467,7 +591,41 @@ func _is_player_in_combat_radius() -> bool:
 
 
 func _update_vision_and_alert() -> void:
-	if not has_vision_cone or _is_dead:
+	if _is_dead:
+		_is_alerted = false
+		_detect_ticks = 0
+		_lose_sight_ticks = 0
+		return
+
+	# Dormant statue mode: stays eerily still snapping facing toward player until provoked or approached closely
+	if _is_dormant:
+		if _player_ref != null and is_instance_valid(_player_ref):
+			var d_flat := Vector2(_player_ref.global_position.x - global_position.x, _player_ref.global_position.z - global_position.z).length()
+			if d_flat <= dormant_wake_radius or (use_territory_aggro and is_player_in_territory()):
+				wake_from_dormant(true)
+		_sync_vision_cone_visual()
+		return
+
+	# Zone-bound custom territory aggro (e.g., church nave, cornfield/garden yard, crypt chamber)
+	if use_territory_aggro:
+		var in_zone := is_player_in_territory()
+		if in_zone:
+			_is_alerted = true
+			_detect_ticks = detect_time_ticks
+			_lose_sight_ticks = 0
+		elif _is_alerted:
+			_lose_sight_ticks += 1
+			var exit_limit := mini(deaggro_time_ticks, 60)
+			if _lose_sight_ticks >= exit_limit:
+				_is_alerted = false
+				_detect_ticks = 0
+				_lose_sight_ticks = 0
+				_state = "idle"
+				_set_status("LEFT TERRITORY", Color(0.72, 0.80, 0.76), 36)
+		_sync_vision_cone_visual()
+		return
+
+	if not has_vision_cone:
 		_is_alerted = false
 		_detect_ticks = 0
 		_lose_sight_ticks = 0
@@ -514,7 +672,7 @@ func _update_vision_and_alert() -> void:
 func _sync_vision_cone_visual() -> void:
 	if _vision_cone_vis == null or _vision_cone_mat == null:
 		return
-	_vision_cone_vis.visible = has_vision_cone and not _is_dead
+	_vision_cone_vis.visible = has_vision_cone and not _is_dead and not _is_dormant and not use_territory_aggro
 	if not _vision_cone_vis.visible:
 		return
 	if _is_alerted:
@@ -532,8 +690,11 @@ func reset_for_shrine_respawn() -> void:
 	_active_corpse_loot = null
 	_is_dead = false
 	_is_alerted = false
+	_is_dormant = dormant_statue_mode
 	_detect_ticks = 0
 	_lose_sight_ticks = 0
+	_hound_pounce_cd = 0
+	_stumble_cd = 0
 	hp = max_hp
 	poise = max_poise
 	_poise_regen_delay = 0
@@ -698,7 +859,7 @@ func _build_humanoid_or_skeleton_mesh() -> void:
 	if enemy_archetype == "arcane_acolyte" or enemy_archetype == "shield_knight":
 		var body_tex := "armor_plate" if enemy_archetype == "shield_knight" else "tunic_cloth"
 		var body_col := Color(0.76, 0.78, 0.84) if enemy_archetype == "shield_knight" else Color(0.46, 0.36, 0.70)
-		var body_mat := PsxTexturePalette.make_psx_material(body_col, body_tex, 1.15 if enemy_archetype == "shield_knight" else 0.95)
+		var body_mat := PsxTexturePalette.make_psx_material(body_col, body_tex, 0.80 if enemy_archetype == "shield_knight" else 0.70)
 		for child in model.find_children("*", "MeshInstance3D", true, false):
 			var mi := child as MeshInstance3D
 			if mi == null or mi.mesh == null:
@@ -827,8 +988,8 @@ func _build_wither_hound_mesh() -> void:
 	_hound_body_pivot.position = Vector3(0.0, 0.56, 0.0)
 	_hound_rig.add_child(_hound_body_pivot)
 
-	var hide_mat := PsxTexturePalette.make_psx_material(Color(0.28, 0.24, 0.24), "bedrock", 0.90)
-	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.72, 0.64), "cobblestone", 0.85)
+	var hide_mat := PsxTexturePalette.make_psx_material(Color(0.28, 0.24, 0.24), "bedrock", 0.58)
+	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.72, 0.64), "cobblestone", 0.58)
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	eye_mat.albedo_color = Color(1.0, 0.72, 0.26)
@@ -948,9 +1109,9 @@ func _build_wraith_mesh() -> void:
 	_wraith_body_pivot.position = Vector3(0.0, 1.18, 0.0)
 	_wraith_rig.add_child(_wraith_body_pivot)
 
-	var cloak_mat := PsxTexturePalette.make_psx_material(Color(0.20, 0.22, 0.24), "tunic_cloth", 1.1)
-	var shroud_dark := PsxTexturePalette.make_psx_material(Color(0.11, 0.13, 0.15), "tunic_cloth", 1.3)
-	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.70, 0.68, 0.60), "cobblestone", 1.1)
+	var cloak_mat := PsxTexturePalette.make_psx_material(Color(0.20, 0.22, 0.24), "tunic_cloth", 0.75)
+	var shroud_dark := PsxTexturePalette.make_psx_material(Color(0.11, 0.13, 0.15), "tunic_cloth", 0.85)
+	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.70, 0.68, 0.60), "cobblestone", 0.62)
 
 	var void_mat := StandardMaterial3D.new()
 	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1294,17 +1455,31 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	if _is_dead:
 		return
 
+	if _is_dormant:
+		wake_from_dormant(true)
+
 	# Heavy Iron Shield Knight frontal kite-shield block (light frontal attacks suffer 70% mitigation & no hitstun!)
 	var shield_blocked := is_shield_blocking_from(attacker, impact)
 	_last_hit_was_shield_blocked = shield_blocked
-	var effective_damage := damage * 0.30 if shield_blocked else damage
+
+	# Flat customizable damage-type resistance multiplier (Slash / Blunt / Pierce / Arcane / True)
+	var dmg_type := str(impact.get("damage_type", "true"))
+	var type_mult := get_damage_multiplier(dmg_type)
+	var stumble_bonus := 1.25 if _state == "stumbled" else 1.0
+	_last_damage_mult = type_mult * stumble_bonus
+	var effective_damage := (damage * 0.30 if shield_blocked else damage * _last_damage_mult)
 
 	hp = maxf(0.0, hp - effective_damage)
-	HitboxDebug.log("COMBAT", "%s %s -%.0f (HP %.0f/%.0f)" % [
+	HitboxDebug.log("COMBAT", "%s %s -%.0f (type=%s x%.2f, HP %.0f/%.0f)" % [
 		entity_name,
 		"blocked" if shield_blocked else "hit",
-		effective_damage, hp, max_hp
+		effective_damage, dmg_type, _last_damage_mult, hp, max_hp
 	])
+	if not shield_blocked and hp > 0.0 and not bool(impact.get("is_riposte", false)):
+		if type_mult >= 1.20:
+			_set_status("WEAK! %s" % dmg_type.to_upper(), Color(1.0, 0.86, 0.34), 26)
+		elif type_mult <= 0.80:
+			_set_status("RESIST %s" % dmg_type.to_upper(), Color(0.66, 0.78, 0.90), 24)
 	_trail_hold_ticks = 12
 	if _damage_hold_ticks > 0:
 		_damage_accum += effective_damage
@@ -1531,10 +1706,14 @@ func _physics_process(delta: float) -> void:
 		if _status_clear_ticks == 0 and _status_label:
 			_status_label.text = ""
 
-	if _cooldown_ticks > 0 and _state != "hurt" and _state != "staggered" and _state != "riposte_open":
+	if _cooldown_ticks > 0 and _state != "hurt" and _state != "staggered" and _state != "riposte_open" and _state != "stumbled":
 		_cooldown_ticks -= 1
 	if _wraith_blink_cd > 0:
 		_wraith_blink_cd -= 1
+	if _hound_pounce_cd > 0:
+		_hound_pounce_cd -= 1
+	if _stumble_cd > 0:
+		_stumble_cd -= 1
 	if _hurt_flash_ticks > 0:
 		_hurt_flash_ticks -= 1
 	if _poise_regen_delay > 0:
@@ -1584,7 +1763,7 @@ func _physics_process(delta: float) -> void:
 		_update_hitbox_visuals()
 		return
 
-	if _state == "hurt" or _state == "staggered":
+	if _state == "hurt" or _state == "staggered" or _state == "stumbled":
 		if _pushback_ticks > 0:
 			# Crisp grounded knockback slide damped smoothly to 0 across _pushback_total_ticks
 			var t := float(_pushback_ticks) / float(maxi(1, _pushback_total_ticks))
@@ -1599,6 +1778,25 @@ func _physics_process(delta: float) -> void:
 			_state = "idle"
 			_play_anim(&"UAL/Idle", 0.18, 1.0)
 		move_and_slide()
+		_sync_health_bar(delta)
+		_update_hitbox_visuals()
+		return
+
+	if _is_dormant:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if _player_ref != null and is_instance_valid(_player_ref):
+			var to_p_dormant := _player_ref.global_position - global_position
+			to_p_dormant.y = 0.0
+			if to_p_dormant.length() <= dormant_watch_radius and to_p_dormant.length() > 0.1:
+				# Eerie sudden head/body snap toward passing player!
+				set_facing_world_yaw(atan2(to_p_dormant.x, to_p_dormant.z), clampf(18.0 * delta, 0.0, 1.0))
+		_play_anim(&"UAL/Idle", 0.18, 0.25)
+		move_and_slide()
+		if enemy_archetype == "wither_hound":
+			_animate_wither_hound(delta)
+		elif enemy_archetype == "wraith":
+			_animate_wraith(delta)
 		_sync_health_bar(delta)
 		_update_hitbox_visuals()
 		return
@@ -1725,7 +1923,8 @@ func _step_sparring_ai(delta: float) -> void:
 		var is_ranged_strike := is_caster or (is_wraith and _wraith_is_ranged_attack)
 		var strike_yaw := get_facing_yaw()
 		var fwd := Vector3(sin(strike_yaw), 0.0, cos(strike_yaw))
-		var lunge_spd := 0.0 if is_ranged_strike else (8.6 if is_hound else (4.2 if is_wraith else (2.2 if is_knight else 2.6)))
+		var hound_spd := 8.6 if _hound_is_pounce else 3.8
+		var lunge_spd := 0.0 if is_ranged_strike else (hound_spd if is_hound else (4.2 if is_wraith else (2.2 if is_knight else 2.6)))
 		velocity.x = fwd.x * lunge_spd
 		velocity.z = fwd.z * lunge_spd
 		var strike_center := global_position + fwd * (1.05 if is_hound else 1.25) + Vector3(0.0, 0.72 if is_hound else 1.10, 0.0)
@@ -1750,6 +1949,9 @@ func _step_sparring_ai(delta: float) -> void:
 						_set_status("HIT PLAYER!", Color(1.0, 0.34, 0.28), 42)
 		_state_ticks -= 1
 		if _state_ticks <= 0:
+			if not is_ranged_strike and not _hit_applied and can_stumble_fodder and _stumble_cd <= 0 and randf() < stumble_chance:
+				trigger_stumble(42)
+				return
 			_state = "recover"
 			_state_ticks = 16 if is_hound else (24 if is_knight else 20)
 			_cooldown_ticks = 58 if is_caster else (28 if is_hound else (44 if is_knight else 36))
@@ -1840,8 +2042,15 @@ func _step_sparring_ai(delta: float) -> void:
 
 		if dist_player <= attack_range and _cooldown_ticks <= 0:
 			_state = "windup"
-			_state_ticks = 14 if is_hound else (22 if is_knight else 18)
-			_set_status("POUNCE!" if is_hound else ("HEAVY SWING!" if is_knight else "TELEGRAPH!"), Color(1.0, 0.45, 0.24), _state_ticks + 2)
+			if is_hound:
+				_hound_is_pounce = (_hound_pounce_cd <= 0)
+				if _hound_is_pounce:
+					_hound_pounce_cd = 90 # 3.0s cooldown so Hound alternates lunging pounces with bites
+				_state_ticks = 14 if _hound_is_pounce else 11
+				_set_status("POUNCE!" if _hound_is_pounce else "BITE!", Color(1.0, 0.45, 0.24), _state_ticks + 2)
+			else:
+				_state_ticks = 22 if is_knight else 18
+				_set_status("HEAVY SWING!" if is_knight else "TELEGRAPH!", Color(1.0, 0.45, 0.24), _state_ticks + 2)
 			var windup_clip: StringName = &"UAL2/Idle_Shield" if (_anim_player and _anim_player.has_animation(&"UAL2/Idle_Shield")) else &"MeleeLib/Guarding"
 			_play_anim(windup_clip, 0.12, 1.0, true)
 			return

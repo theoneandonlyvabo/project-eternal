@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/universal_item_pickup.gd" id="1_univ"]
+
+[node name="UniversalItemPickup" type="Node3D"]
+script = ExtResource("1_univ")
+item_preset = "rusted_broadsword"
+grounded_rest = true
+show_glint_beacon = true

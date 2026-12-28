@@ -11,10 +11,14 @@ const MELEE_LIB: AnimationLibrary = preload("res://assets/animations/melee_lib.r
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
 const LootTableScript := preload("res://scripts/systems/loot_table.gd")
+const UniversalItemPickupScript := preload("res://scripts/world/universal_item_pickup.gd")
 
 @export var npc_name: String = "Claude"
 @export var is_dedicated_npc: bool = true
 @export_enum("story", "ambient", "blacksmith", "merchant") var npc_role: String = "story"
+@export var has_shop: bool = false # Modular shop toggle: ANY NPC can open trade goods alongside dialogue!
+@export var enable_voice_grunts: bool = true # Short non-VO retro RPG vocal hum/grunt cues during dialogue
+@export var voice_pitch_hz: float = 152.0
 @export_enum("male_body", "humanoid_classic") var body_variant: String = "male_body"
 @export var interact_range: float = 2.8
 @export var initial_facing_yaw: float = 0.0
@@ -71,6 +75,13 @@ var _bubble_ticks: int = 0
 var _react_ticks: int = 0
 var _in_dialogue: bool = false
 var _player_ref: Node3D = null
+var _dialogue_actor_ref: Node3D = null
+var _dialogue_ui_ref: Node = null
+var _hand_prop_pivot: Node3D = null
+var _held_item_node: Node3D = null
+var _held_item_id: String = ""
+var _voice_player: AudioStreamPlayer3D = null
+var _dialogue_gesture_ticks: int = 0
 
 # Combat & Health bar runtime state (30 TPS)
 var _state: String = "peaceful" # peaceful, chase, windup, strike, recover, hurt, staggered, riposte_open, riposte_locked, dead
@@ -330,7 +341,7 @@ func _build_npc() -> void:
 	var body_mat := PsxTexturePalette.make_psx_material(
 		Color(0.84, 0.76, 0.66).lerp(tunic_color, 0.45),
 		"tunic_cloth",
-		0.85
+		0.70
 	)
 	for mi_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := mi_node as MeshInstance3D
@@ -352,6 +363,8 @@ func _build_npc() -> void:
 		_anim_player.add_animation_library(&"MeleeLib", MELEE_LIB)
 	_anim_player.playback_default_blend_time = 0.20
 	_play_role_idle(0.0)
+	_attach_hand_prop_socket(model)
+	_setup_voice_grunt_player()
 
 	# Combat telegraph & riposte orbs (visible only when provoked!)
 	_telegraph_orb = MeshInstance3D.new()
@@ -590,17 +603,252 @@ func _play_role_idle(blend: float = 0.22) -> void:
 		_anim_player.speed_scale = 1.0
 
 
+func _attach_hand_prop_socket(model: Node) -> void:
+	var skel := model.get_node_or_null("HumanoidRoot/GeneralSkeleton") as Skeleton3D
+	if skel != null:
+		var rh_idx := skel.find_bone("RightHand")
+		if rh_idx >= 0:
+			var rh := BoneAttachment3D.new()
+			rh.name = "NpcRightHandSocket"
+			rh.bone_name = "RightHand"
+			rh.bone_idx = rh_idx
+			skel.add_child(rh)
+			_hand_prop_pivot = Node3D.new()
+			_hand_prop_pivot.name = "HandPropPivot"
+			_hand_prop_pivot.transform = Transform3D(
+				Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)),
+				Vector3(0.0, 0.09, 0.03)
+			)
+			rh.add_child(_hand_prop_pivot)
+			return
+	_hand_prop_pivot = Node3D.new()
+	_hand_prop_pivot.name = "HandPropPivot"
+	_hand_prop_pivot.position = Vector3(0.24, 1.18, 0.34)
+	_visual.add_child(_hand_prop_pivot)
+
+
+func _setup_voice_grunt_player() -> void:
+	_voice_player = AudioStreamPlayer3D.new()
+	_voice_player.name = "NonVoVoiceGruntPlayer"
+	_voice_player.position = Vector3(0.0, 1.56, 0.12)
+	_voice_player.max_distance = 14.0
+	_voice_player.volume_db = -10.0
+	var gen := AudioStreamGenerator.new()
+	gen.mix_rate = 16000.0
+	gen.buffer_length = 0.28
+	_voice_player.stream = gen
+	_visual.add_child(_voice_player)
+
+
+func play_voice_grunt(mood: String = "greet") -> void:
+	# Synthesizes a subtle retro PS1 non-VO vocal hum/grunt (zero voice acting, zero external WAV dependencies).
+	if not enable_voice_grunts or _voice_player == null or not is_inside_tree():
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	var base_hz := clampf(voice_pitch_hz, 85.0, 290.0)
+	var pitch_end := base_hz * 0.92
+	var dur_sec := 0.16
+	match mood.to_lower():
+		"surprised", "gasp":
+			base_hz *= 1.18
+			pitch_end = base_hz * 1.12
+			dur_sec = 0.14
+		"hmph", "stern", "warn":
+			base_hz *= 0.88
+			pitch_end = base_hz * 0.78
+			dur_sec = 0.18
+		"offer", "affirm", "yes":
+			base_hz *= 1.04
+			pitch_end = base_hz * 1.10
+			dur_sec = 0.15
+		"farewell":
+			base_hz *= 0.96
+			pitch_end = base_hz * 0.82
+			dur_sec = 0.19
+		_:
+			pitch_end = base_hz * 0.94
+			dur_sec = 0.16
+	_voice_player.play()
+	var pb := _voice_player.get_stream_playback() as AudioStreamGeneratorPlayback
+	if pb == null:
+		return
+	var mix_rate := 16000.0
+	var frames := mini(pb.get_frames_available(), int(dur_sec * mix_rate))
+	var phase := 0.0
+	for i in range(frames):
+		var u := float(i) / float(maxi(1, frames))
+		var hz := lerpf(base_hz, pitch_end, u)
+		phase += TAU * hz / mix_rate
+		var env := sin(u * PI)
+		var sample := (sin(phase) * 0.62 + sin(phase * 2.0) * 0.26 + sin(phase * 3.0) * 0.10) * env * 0.28
+		pb.push_frame(Vector2(sample, sample))
+
+
+func anim_custom(clip_name: String, return_to_talk_ticks: int = 52) -> StringName:
+	if _anim_player == null:
+		return &""
+	var resolved: StringName = StringName(clip_name)
+	match clip_name.to_lower():
+		"greet", "wave", "surprised", "arms_out":
+			resolved = &"UAL2/Idle_Rail_Call" if _anim_player.has_animation(&"UAL2/Idle_Rail_Call") else &"UAL/Idle_Talking"
+		"nod", "yes", "affirm":
+			resolved = &"UAL2/Yes" if _anim_player.has_animation(&"UAL2/Yes") else &"UAL/Idle_Talking"
+		"offer", "hand_off", "hand_off_item_01", "interact":
+			resolved = &"UAL/Interact" if _anim_player.has_animation(&"UAL/Interact") else &"UAL2/Yes"
+		"fold_arms", "stern", "idle_fold":
+			resolved = &"UAL2/Idle_FoldArms" if _anim_player.has_animation(&"UAL2/Idle_FoldArms") else &"UAL/Idle"
+		"talk", "idle_talk":
+			resolved = &"UAL/Idle_Talking"
+		"idle":
+			resolved = _get_role_idle_anim()
+		_:
+			if not _anim_player.has_animation(resolved):
+				resolved = &"UAL/Idle_Talking"
+	if _anim_player.has_animation(resolved):
+		_play_anim(resolved, 0.14, 1.0, true)
+		if _in_dialogue and resolved != &"UAL/Idle_Talking" and return_to_talk_ticks > 0:
+			_dialogue_gesture_ticks = return_to_talk_ticks
+		elif not _in_dialogue and return_to_talk_ticks > 0:
+			_react_ticks = return_to_talk_ticks
+	return resolved
+
+
+func spawn_item_in_hand(item_id: String) -> Node3D:
+	clear_hand_item()
+	if item_id.is_empty() or _hand_prop_pivot == null:
+		return null
+	var prop := UniversalItemPickupScript.build_prop_mesh_for_id(item_id)
+	prop.name = "HeldDialogueProp_" + item_id
+	prop.scale = Vector3.ONE * 0.85
+	_hand_prop_pivot.add_child(prop)
+	_held_item_node = prop
+	_held_item_id = item_id
+	return prop
+
+
+func get_held_item_id() -> String:
+	return _held_item_id
+
+
+func hand_item_to_player(item_id: String = "") -> void:
+	var eff_id := item_id if not item_id.is_empty() else _held_item_id
+	if eff_id.is_empty():
+		return
+	if _held_item_node == null or not is_instance_valid(_held_item_node) or _held_item_id != eff_id:
+		spawn_item_in_hand(eff_id)
+	anim_custom("hand_off", 44)
+	play_voice_grunt("offer")
+	if _held_item_node == null or not is_instance_valid(_held_item_node):
+		return
+	# Detach into world space and glide smoothly toward the player/camera for readable physical hand-off!
+	var world_parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
+	var prop := _held_item_node
+	var start_xform := prop.global_transform
+	_held_item_node = null
+	_held_item_id = ""
+	if world_parent != null and prop.get_parent() != null:
+		prop.get_parent().remove_child(prop)
+		world_parent.add_child(prop)
+		prop.global_transform = start_xform
+		var fy := get_facing_yaw()
+		var fwd := Vector3(sin(fy), 0.0, cos(fy)).normalized()
+		var dest := global_position + fwd * 1.15 + Vector3(0.0, 1.24, 0.0)
+		var tw := prop.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(prop, "global_position", dest, 0.42)
+		tw.tween_property(prop, "scale", Vector3.ONE * 0.20, 0.44)
+		tw.chain().tween_callback(prop.queue_free)
+	else:
+		prop.queue_free()
+
+
+func clear_hand_item() -> void:
+	if _held_item_node != null and is_instance_valid(_held_item_node):
+		_held_item_node.queue_free()
+	_held_item_node = null
+	_held_item_id = ""
+
+
+func play_dialogue_choreography(node_data: Dictionary) -> void:
+	if node_data.is_empty():
+		return
+	var anim_tag := str(node_data.get("npc_anim", ""))
+	if not anim_tag.is_empty():
+		anim_custom(anim_tag)
+	var hold_id := str(node_data.get("hold_item", ""))
+	if not hold_id.is_empty():
+		spawn_item_in_hand(hold_id)
+	var hand_id := str(node_data.get("hand_item", ""))
+	if not hand_id.is_empty():
+		hand_item_to_player(hand_id)
+	elif bool(node_data.get("clear_hand", false)):
+		clear_hand_item()
+	var grunt := str(node_data.get("voice_grunt", ""))
+	if not grunt.is_empty():
+		play_voice_grunt(grunt)
+
+
+func _on_dialogue_node_entered(_node_id: String, node_data: Dictionary) -> void:
+	if not _in_dialogue or _is_dead:
+		return
+	play_dialogue_choreography(node_data)
+
+
+func _on_npc_dialogue_action(action_id: String) -> void:
+	if not _in_dialogue or _is_dead:
+		return
+	if action_id == "open_npc_shop" and has_shop and _dialogue_actor_ref != null and is_instance_valid(_dialogue_actor_ref):
+		if _dialogue_ui_ref != null and _dialogue_ui_ref.has_method("close_dialogue"):
+			_dialogue_ui_ref.close_dialogue()
+		if _dialogue_actor_ref.has_method("open_shop_menu"):
+			_dialogue_actor_ref.open_shop_menu(self)
+
+
 func set_in_dialogue(active: bool) -> void:
 	_in_dialogue = active
+	_dialogue_gesture_ticks = 0
 	if _bubble:
 		_bubble.visible = not active and not _is_hostile and not _is_dead
 	if _hurtbox_vis:
 		_hurtbox_vis.visible = HitboxDebug.enabled and not active and not _is_dead
-	if _anim_player:
-		if active and _anim_player.has_animation(&"UAL/Idle_Talking"):
+	if active:
+		_bind_dialogue_ui_signals()
+		if _anim_player and _anim_player.has_animation(&"UAL/Idle_Talking"):
 			_play_anim(&"UAL/Idle_Talking", 0.22, 1.0, true)
-		else:
+		play_voice_grunt("greet")
+		if _dialogue_ui_ref != null and _dialogue_ui_ref.has_method("get_current_node_data"):
+			var start_data: Dictionary = _dialogue_ui_ref.get_current_node_data()
+			if not start_data.is_empty():
+				play_dialogue_choreography(start_data)
+	else:
+		_unbind_dialogue_ui_signals()
+		clear_hand_item()
+		if _anim_player:
 			_play_role_idle(0.22)
+
+
+func _bind_dialogue_ui_signals() -> void:
+	var actor := _dialogue_actor_ref if (_dialogue_actor_ref != null and is_instance_valid(_dialogue_actor_ref)) else _player_ref
+	if actor == null or not is_instance_valid(actor):
+		return
+	var dui: Node = actor.get("dialogue_ui") as Node
+	if dui == null:
+		return
+	_dialogue_ui_ref = dui
+	if dui.has_signal("dialogue_node_entered") and not dui.dialogue_node_entered.is_connected(_on_dialogue_node_entered):
+		dui.dialogue_node_entered.connect(_on_dialogue_node_entered)
+	if dui.has_signal("dialogue_action_triggered") and not dui.dialogue_action_triggered.is_connected(_on_npc_dialogue_action):
+		dui.dialogue_action_triggered.connect(_on_npc_dialogue_action)
+
+
+func _unbind_dialogue_ui_signals() -> void:
+	if _dialogue_ui_ref != null and is_instance_valid(_dialogue_ui_ref):
+		if _dialogue_ui_ref.has_signal("dialogue_node_entered") and _dialogue_ui_ref.dialogue_node_entered.is_connected(_on_dialogue_node_entered):
+			_dialogue_ui_ref.dialogue_node_entered.disconnect(_on_dialogue_node_entered)
+		if _dialogue_ui_ref.has_signal("dialogue_action_triggered") and _dialogue_ui_ref.dialogue_action_triggered.is_connected(_on_npc_dialogue_action):
+			_dialogue_ui_ref.dialogue_action_triggered.disconnect(_on_npc_dialogue_action)
+	_dialogue_ui_ref = null
 
 
 func get_dialogue_camera_pose() -> Dictionary:
@@ -633,7 +881,13 @@ func interact(actor: Node3D) -> void:
 		return
 
 	if is_dedicated_npc and actor and actor.has_method("start_dedicated_dialogue"):
+		_dialogue_actor_ref = actor
 		actor.start_dedicated_dialogue(self, npc_name, _get_effective_tree())
+		return
+
+	if has_shop and actor and actor.has_method("open_shop_menu"):
+		anim_custom("yes", 54)
+		actor.open_shop_menu(self)
 		return
 
 	if ambient_lines.size() > 0 and _bubble:
@@ -651,6 +905,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 
 	var was_peaceful := not _is_hostile
 	_is_hostile = true
+	clear_hand_item()
 	hp = maxf(0.0, hp - maxf(1.0, damage))
 	HitboxDebug.log("COMBAT", "NPC %s hit -%.0f (HP %.0f/%.0f)" % [npc_name, damage, hp, max_hp])
 
@@ -822,48 +1077,66 @@ func _spawn_emerald_dissolve_puff(parent: Node, world_pos: Vector3) -> void:
 
 
 func _get_effective_tree() -> Dictionary:
+	var base_tree: Dictionary
 	if not dialogue_tree.is_empty():
-		return dialogue_tree
-	return {
-		"start": {
-			"text": "You woke near the Soul Shrine again. Most folk in Witherfeld forget when the air goes cold, yet here you stand.",
-			"choices": [
-				{"text": "What is this place?", "next": "about_place"},
-				{"text": "Tell me about the Sparring Guard over there.", "next": "about_guard"},
-				{"tag": "[Magicka 10]", "text": "I can sense the Shrine pulling at time itself.", "next": "magicka_check"},
-				{"text": "I should go.", "next": ""}
-			]
-		},
-		"about_place": {
-			"text": "Right now? Just proving grounds between Hearthshore and whatever waits beyond the mist. Every step, slope, and blade swing gets tested here first.",
-			"choices": [
-				{"text": "And the Soul Shrines?", "next": "about_shrines"},
-				{"text": "Let's talk about something else.", "next": "start"},
-				{"text": "I've heard enough. Farewell.", "next": ""}
-			]
-		},
-		"about_shrines": {
-			"text": "People pray to the old wanderer at those lanterns, hoping fate spares them. Strange thing is—the green flame only answers you.",
-			"choices": [
-				{"text": "Let's go back.", "next": "start"},
-				{"text": "I'll keep moving.", "next": ""}
-			]
-		},
-		"about_guard": {
-			"text": "Watch for the red telegraph before he swings. Once you're in combat, B rolls cleanly right into it—thirteen frames of grace, eight frames of recovery. Mistime it and he'll catch you standing up.",
-			"choices": [
-				{"text": "Good to know. Anything else?", "next": "start"},
-				{"text": "I'll test him myself.", "next": ""}
-			]
-		},
-		"magicka_check": {
-			"text": "Sharp senses. The Crater left more than scars in this soil... Orion always claimed time could be bent rather than endured. Be careful whose path you listen to.",
-			"choices": [
-				{"text": "Ask about something else.", "next": "start"},
-				{"text": "I'll remember that. Goodbye.", "next": ""}
-			]
+		base_tree = dialogue_tree.duplicate(true)
+	else:
+		base_tree = {
+			"start": {
+				"text": "You woke near the Soul Shrine again. Most folk in Witherfeld forget when the air goes cold, yet here you stand.",
+				"npc_anim": "greet",
+				"voice_grunt": "greet",
+				"choices": [
+					{"text": "What is this place?", "next": "about_place"},
+					{"text": "Tell me about the Sparring Guard over there.", "next": "about_guard"},
+					{"tag": "[Magicka 10]", "text": "I can sense the Shrine pulling at time itself.", "next": "magicka_check"},
+					{"text": "I should go.", "next": ""}
+				]
+			},
+			"about_place": {
+				"text": "Right now? Just proving grounds between Hearthshore and whatever waits beyond the mist. Every step, slope, and blade swing gets tested here first.",
+				"choices": [
+					{"text": "And the Soul Shrines?", "next": "about_shrines"},
+					{"text": "Let's talk about something else.", "next": "start"},
+					{"text": "I've heard enough. Farewell.", "next": ""}
+				]
+			},
+			"about_shrines": {
+				"text": "People pray to the old wanderer at those lanterns, hoping fate spares them. Strange thing is—the green flame only answers you.",
+				"choices": [
+					{"text": "Let's go back.", "next": "start"},
+					{"text": "I'll keep moving.", "next": ""}
+				]
+			},
+			"about_guard": {
+				"text": "Watch for the red telegraph before he swings. Once you're in combat, B rolls cleanly right into it—thirteen frames of grace, eight frames of recovery. Mistime it and he'll catch you standing up.",
+				"choices": [
+					{"text": "Good to know. Anything else?", "next": "start"},
+					{"text": "I'll test him myself.", "next": ""}
+				]
+			},
+			"magicka_check": {
+				"text": "Sharp senses. The Crater left more than scars in this soil... Orion always claimed time could be bent rather than endured. Be careful whose path you listen to.",
+				"choices": [
+					{"text": "Ask about something else.", "next": "start"},
+					{"text": "I'll remember that. Goodbye.", "next": ""}
+				]
+			}
 		}
-	}
+	# Modular shop toggle: any dedicated NPC with has_shop = true automatically offers trade!
+	if has_shop and base_tree.has("start") and base_tree["start"] is Dictionary:
+		var start_node: Dictionary = base_tree["start"]
+		var choices: Array = start_node.get("choices", [])
+		var already_has_shop := false
+		for cv in choices:
+			if cv is Dictionary and str((cv as Dictionary).get("action", "")) == "open_npc_shop":
+				already_has_shop = true
+				break
+		if not already_has_shop:
+			var insert_at := maxi(0, choices.size() - 1)
+			choices.insert(insert_at, {"tag": "[Trade]", "text": "Show me what goods you carry.", "action": "open_npc_shop", "next": ""})
+			start_node["choices"] = choices
+	return base_tree
 
 
 func _physics_process(delta: float) -> void:
@@ -977,6 +1250,11 @@ func _physics_process(delta: float) -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	move_and_slide()
+
+	if _in_dialogue and _dialogue_gesture_ticks > 0:
+		_dialogue_gesture_ticks -= 1
+		if _dialogue_gesture_ticks == 0 and _anim_player and _anim_player.has_animation(&"UAL/Idle_Talking"):
+			_play_anim(&"UAL/Idle_Talking", 0.20, 1.0, true)
 
 	if _react_ticks > 0:
 		_react_ticks -= 1
