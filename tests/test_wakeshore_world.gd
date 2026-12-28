@@ -101,6 +101,27 @@ func _run() -> void:
 	_assert_true(float(ws.call("get_terrain_height", 38.0, -210.0)) < -2.0, "Sea Cave bay must be open sea water")
 	_assert_true(float(ws.call("get_terrain_height", 196.0, -458.0)) < -8.0, "Northern sea beyond Bridge B must be deep sea")
 
+	# 6b. True U-Shaped River Trough Containment Check across inland mountain rivers!
+	for r_probe: Dictionary in [
+		{"name": "River2_NWValley", "c": Vector2(-172.8, -87.8), "perp": Vector2(-0.85, -0.53)},
+		{"name": "River3_MidEast",  "c": Vector2(7.2, -19.7),    "perp": Vector2(-0.78, 0.63)},
+		{"name": "River4_UpperVal", "c": Vector2(115.2, -12.5),  "perp": Vector2(-0.79, 0.61)},
+		{"name": "River5_SouthVal", "c": Vector2(7.2, 202.4),    "perp": Vector2(-0.96, -0.28)},
+		{"name": "River6_SEStream", "c": Vector2(57.6, 166.6),   "perp": Vector2(-0.48, -0.88)},
+	]:
+		var rc_pt: Vector2 = r_probe["c"]
+		var rp_vec: Vector2 = r_probe["perp"]
+		var h_bed: float = float(ws.call("get_terrain_height", rc_pt.x, rc_pt.y))
+		var h_l: float = maxf(
+			float(ws.call("get_terrain_height", rc_pt.x - rp_vec.x * 12.0, rc_pt.y - rp_vec.y * 12.0)),
+			float(ws.call("get_terrain_height", rc_pt.x - rp_vec.x * 16.0, rc_pt.y - rp_vec.y * 16.0))
+		)
+		var h_r: float = maxf(
+			float(ws.call("get_terrain_height", rc_pt.x + rp_vec.x * 12.0, rc_pt.y + rp_vec.y * 12.0)),
+			float(ws.call("get_terrain_height", rc_pt.x + rp_vec.x * 16.0, rc_pt.y + rp_vec.y * 16.0))
+		)
+		_assert_true(h_l > h_bed + 1.2 and h_r > h_bed + 1.2, "River '%s' must sit inside concave U-trough (bed=%.2f, bankL=%.2f, bankR=%.2f)" % [r_probe["name"], h_bed, h_l, h_r])
+
 	var max_sampled := -99.0
 	var flat_land := 0
 	var total_land := 0

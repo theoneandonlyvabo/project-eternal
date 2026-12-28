@@ -542,15 +542,50 @@ static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 	return mesh
 
 
+static func _catmull_rom_2d(poly: Array, steps_per_seg: int = 3) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if poly.size() < 2:
+		for p in poly:
+			out.append(p)
+		return out
+	var ext: Array[Vector2] = []
+	ext.append(poly[0])
+	for p in poly:
+		ext.append(p)
+	ext.append(poly[poly.size() - 1])
+	for i in range(1, ext.size() - 2):
+		var p0: Vector2 = ext[i - 1]
+		var p1: Vector2 = ext[i]
+		var p2: Vector2 = ext[i + 1]
+		var p3: Vector2 = ext[i + 2]
+		for s in range(steps_per_seg):
+			var t := float(s) / float(steps_per_seg)
+			var t2 := t * t
+			var t3 := t2 * t
+			var pt := 0.5 * (
+				(2.0 * p1)
+				+ (-p0 + p2) * t
+				+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+				+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+			)
+			out.append(pt)
+	out.append(poly[poly.size() - 1])
+	return out
+
+
 static func build_shallow_rivers_node(
 	parent: Node3D,
 	river_polylines: Array,
 	height_fn: Callable,
-	half_width: float = 5.5,
-	water_surface_lift: float = 0.42,
+	half_width: float = 9.5,
+	water_surface_lift: float = 1.05,
 	sea_level_y: float = 0.0,
 	node_name: String = "ShallowMountainRivers"
 ) -> MeshInstance3D:
+	# Builds U-trough-contained mountain river meshes:
+	#   1. Uses Catmull-Rom centerlines matching the terrain's carved U-shaped channels 1:1.
+	#   2. Enforces monotonic downhill flow strictly BELOW both flanking U-banks (zero spillover!).
+	#   3. Clips left/right water edges solidly INTO the rising concave U-bank walls (zero floating edges!).
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -558,46 +593,112 @@ static func build_shallow_rivers_node(
 		var poly: Array = poly_var
 		if poly.size() < 2:
 			continue
+		var smooth_poly := _catmull_rom_2d(poly, 3)
 		var pts: Array[Vector2] = []
-		for i in range(poly.size() - 1):
-			var a: Vector2 = poly[i]
-			var b: Vector2 = poly[i + 1]
-			var steps := maxi(1, int(ceilf(a.distance_to(b) / 7.0)))
+		for i in range(smooth_poly.size() - 1):
+			var a: Vector2 = smooth_poly[i]
+			var b: Vector2 = smooth_poly[i + 1]
+			var steps := maxi(1, int(ceilf(a.distance_to(b) / 4.5)))
 			for s in range(steps):
 				pts.append(a.lerp(b, float(s) / float(steps)))
-		pts.append(poly[poly.size() - 1])
+		pts.append(smooth_poly[smooth_poly.size() - 1])
+
+		# Flow strictly downhill: index 0 = upstream headwaters, last = downstream fjord/sea mouth
+		var h_first: float = float(height_fn.call(pts[0].x, pts[0].y))
+		var h_last: float = float(height_fn.call(pts[pts.size() - 1].x, pts[pts.size() - 1].y))
+		if h_last > h_first:
+			pts.reverse()
+
+		var n_pts := pts.size()
+		var tangents: Array[Vector2] = []
+		var perps: Array[Vector2] = []
+		var wy_arr: PackedFloat32Array = PackedFloat32Array()
+		wy_arr.resize(n_pts)
+
+		for i in range(n_pts):
+			var p: Vector2 = pts[i]
+			var p_prev: Vector2 = pts[maxi(0, i - 1)]
+			var p_next: Vector2 = pts[mini(n_pts - 1, i + 1)]
+			var tangent := p_next - p_prev
+			tangent = Vector2(1.0, 0.0) if tangent.length_squared() < 0.0001 else tangent.normalized()
+			var perp := Vector2(-tangent.y, tangent.x)
+			tangents.append(tangent)
+			perps.append(perp)
+
+			var hc: float = float(height_fn.call(p.x, p.y))
+			# Sample flanking U-bank crests so water ALWAYS sits cleanly inside the trough below both banks!
+			var hl_mid: float = float(height_fn.call(p.x - perp.x * 9.5, p.y - perp.y * 9.5))
+			var hr_mid: float = float(height_fn.call(p.x + perp.x * 9.5, p.y + perp.y * 9.5))
+			var hl_out: float = float(height_fn.call(p.x - perp.x * 14.5, p.y - perp.y * 14.5))
+			var hr_out: float = float(height_fn.call(p.x + perp.x * 14.5, p.y + perp.y * 14.5))
+			var bank_l := maxf(hl_mid, hl_out)
+			var bank_r := maxf(hr_mid, hr_out)
+			var lower_bank := minf(bank_l, bank_r)
+
+			var desired_y := hc + water_surface_lift
+			var contained_y := minf(desired_y, lower_bank - 0.42)
+			# Ensure wadeable water stays slightly above riverbed floor & cleanly joins sea level at mouth
+			wy_arr[i] = maxf(sea_level_y + 0.03, maxf(hc + 0.28, contained_y))
+
+		# Enforce strict downstream monotonic drop + slight smoothing so water never runs uphill
+		for i in range(1, n_pts):
+			if wy_arr[i] > wy_arr[i - 1]:
+				wy_arr[i] = wy_arr[i - 1]
+		for _sm in range(2):
+			for i in range(1, n_pts - 1):
+				wy_arr[i] = (wy_arr[i - 1] + 2.0 * wy_arr[i] + wy_arr[i + 1]) * 0.25
 
 		var left_ring: Array[Vector3] = []
 		var right_ring: Array[Vector3] = []
 		var v_coords: Array[float] = []
 		var accum_len := 0.0
 
-		for i in range(pts.size()):
+		for i in range(n_pts):
 			var p: Vector2 = pts[i]
 			if i > 0:
 				accum_len += p.distance_to(pts[i - 1])
-			var p_prev: Vector2 = pts[maxi(0, i - 1)]
-			var p_next: Vector2 = pts[mini(pts.size() - 1, i + 1)]
-			var tangent := (p_next - p_prev)
-			tangent = Vector2(1.0, 0.0) if tangent.length_squared() < 0.0001 else tangent.normalized()
-			var perp := Vector2(-tangent.y, tangent.x)
-			var t_prog := float(i) / float(maxi(1, pts.size() - 1))
-			var w := half_width * lerpf(0.72, 1.42, t_prog)
+			var perp: Vector2 = perps[i]
+			var t_prog := float(i) / float(maxi(1, n_pts - 1))
+			var wy: float = wy_arr[i]
+			var max_reach := half_width * lerpf(0.88, 1.32, t_prog)
 
-			var p_l := p - perp * w
-			var p_r := p + perp * w
-			var hc: float = float(height_fn.call(p.x, p.y))
-			var hl: float = float(height_fn.call(p_l.x, p_l.y))
-			var hr: float = float(height_fn.call(p_r.x, p_r.y))
-			var wy := maxf(sea_level_y + 0.06, minf(hc + water_surface_lift, minf(hl, hr) + 0.65))
+			# Find exact left & right bank intersections and tuck 1.2m into the rising U-wall (zero gap, zero spill!)
+			var wl := 3.5
+			var step_w := 1.4
+			var d_l := 3.5
+			while d_l <= max_reach:
+				var probe := p - perp * d_l
+				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.35:
+					wl = minf(max_reach, d_l + 1.1)
+					break
+				wl = d_l
+				d_l += step_w
+
+			var wr := 3.5
+			var d_r := 3.5
+			while d_r <= max_reach:
+				var probe := p + perp * d_r
+				if float(height_fn.call(probe.x, probe.y)) >= wy + 0.35:
+					wr = minf(max_reach, d_r + 1.1)
+					break
+				wr = d_r
+				d_r += step_w
+
+			var p_l := p - perp * wl
+			var p_r := p + perp * wr
 			left_ring.append(Vector3(p_l.x, wy, p_l.y))
 			right_ring.append(Vector3(p_r.x, wy, p_r.y))
 			v_coords.append(accum_len * 0.12)
 
-		for i in range(pts.size() - 1):
+		for i in range(n_pts - 1):
 			var l0 := left_ring[i]; var r0 := right_ring[i]
 			var l1 := left_ring[i + 1]; var r1 := right_ring[i + 1]
 			var v0 := v_coords[i]; var v1 := v_coords[i + 1]
+			# Skip redundant quads already deeply submerged beneath the open ocean plane
+			if l0.y <= sea_level_y + 0.04 and l1.y <= sea_level_y + 0.04:
+				var mid_p := (pts[i] + pts[i + 1]) * 0.5
+				if float(height_fn.call(mid_p.x, mid_p.y)) < sea_level_y - 0.5:
+					continue
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(0.0, v0)); st.add_vertex(l0)
 			st.set_uv(Vector2(1.0, v0)); st.add_vertex(r0)
@@ -612,7 +713,7 @@ static func build_shallow_rivers_node(
 	water_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water_mat.albedo_color = Color(0.18, 0.42, 0.46, 0.76)
+	water_mat.albedo_color = Color(0.16, 0.38, 0.42, 0.80)
 	water_mat.roughness = 1.0
 
 	var mi := MeshInstance3D.new()

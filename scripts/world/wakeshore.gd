@@ -611,19 +611,21 @@ func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> 
 		beach_w * (1.0 - smoothstep(2.0, 6.8, pos.y)) * 0.85,
 		(1.0 - smoothstep(0.0, 2.0, absf(pos.y - 0.8))) * smoothstep(0.80, 0.94, normal.y) * 0.65
 	)
+	# Damp earth/mud lining concave U-shaped riverbanks so channels visibly frame and hold water!
+	var riverbank_mud := smoothstep(0.08, 0.55, river_w) * (1.0 - smoothstep(0.68, 0.95, river_w)) * 0.92
 	# Abandoned footpaths soften & narrow organically where grass creeps in; hollow depressions expose dark loam
 	var trail_patch := clampf(road_w * (0.76 + 0.30 * wild_a + 0.16 * wild_b), 0.0, 1.0)
 	var wild_hollow_earth := clampf(concavity * 0.45, 0.0, 0.34) * flat_plateau * above_shore * maxf(0.0, wild_a)
-	var dirt_w := clampf(maxf(maxf(trail_patch * flat_plateau * 0.94, shore_earth), wild_hollow_earth), 0.0, 1.0)
+	var dirt_w := clampf(maxf(maxf(maxf(trail_patch * flat_plateau * 0.94, shore_earth), wild_hollow_earth), riverbank_mud), 0.0, 1.0)
 
-	# Broken, sparse weathered flagstones scattered unevenly along abandoned roads (never a neat uniform ribbon)
+	# Broken, sparse weathered flagstones scattered unevenly along abandoned roads + wet cobble riverbeds
 	var stone_cluster := smoothstep(0.10, 0.65, wild_a * 0.65 + wild_b * 0.45 + 0.18)
 	var road_stones := smoothstep(0.42, 0.88, road_w) * flat_plateau * stone_cluster * 0.78
-	var pave_w := clampf(maxf(river_w * 0.85, road_stones), 0.0, 1.0)
+	var pave_w := clampf(maxf(smoothstep(0.28, 0.85, river_w) * 0.90, road_stones), 0.0, 1.0)
 
 	var ao := clampf(1.0 - concavity * 0.18, 0.54, 1.04)
-	ao *= lerpf(1.0, 0.64, 1.0 - smoothstep(-0.8, 1.9, pos.y))
-	ao *= lerpf(1.0, 0.76, river_w * 0.68)
+	ao *= lerpf(1.0, 0.62, 1.0 - smoothstep(-0.8, 2.1, pos.y))
+	ao *= lerpf(1.0, 0.66, smoothstep(0.10, 0.78, river_w))
 	return Color(dirt_w, grass_w, ao, pave_w)
 
 
@@ -672,7 +674,7 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 		river_polylines_world.append(wpoly)
 
 	ModularNatureKit.build_shallow_rivers_node(
-		root, river_polylines_world, Callable(self, "_get_height_cb"), 5.4, 0.45, SEA_LEVEL_Y, "ShallowMountainRivers"
+		root, river_polylines_world, Callable(self, "_get_height_cb"), 9.5, 1.05, SEA_LEVEL_Y, "ShallowMountainRivers"
 	)
 
 	var spire_mesh := ModularNatureKit.build_sea_spire_mesh()
