@@ -467,6 +467,8 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 
 	var v_colors := PackedColorArray()
 	v_colors.resize(grid_n)
+	var v_norms := PackedVector3Array()
+	v_norms.resize(grid_n)
 	var two_cell := cell_size * 2.0
 	for gz in range(vz_total):
 		var wz := WORLD_MIN_Z + float(gz) * cell_size
@@ -484,6 +486,7 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			var h_d := heights[gz_p * vx_total + gx]
 			var n := Vector3(h_l - h_r, two_cell, h_u - h_d).normalized()
 			var avg_nb := (h_l + h_r + h_u + h_d) * 0.25
+			v_norms[row_off + gx] = n
 			v_colors[row_off + gx] = _sample_terrain_layers(Vector3(wx, h_c, wz), n, avg_nb - h_c)
 
 	# 4-layer PSX splat material with chunky PS1 texel scale (0.28 -> bold readable 64x64 pixel stone & grass!)
@@ -515,7 +518,7 @@ func _build_chunked_terrain(parent: Node3D) -> void:
 			_build_terrain_chunk(
 				terrain_root, cx, cz,
 				x_start, x_end, z_start, z_end,
-				vx_total, heights, v_colors, terrain_mat
+				vx_total, heights, v_norms, v_colors, terrain_mat
 			)
 
 
@@ -535,8 +538,8 @@ func get_faceted_terrain_height(x: float, z: float) -> float:
 	var h10 := _grid_heights[r0 + gx + 1]
 	var h01 := _grid_heights[r1 + gx]
 	var h11 := _grid_heights[r1 + gx + 1]
-	# Match exact alternating quad diagonal split used in _build_terrain_chunk!
-	if ((gx + gz) & 1) == 0:
+	# Match exact contour-aligned quad diagonal split used in _build_terrain_chunk (zero pyramid sawtooth!)
+	if absf(h00 - h11) <= absf(h10 - h01):
 		# Split along (0,0)-(1,1): tri A = (00,10,11) where u >= v; tri B = (00,11,01) where u < v
 		if u >= v:
 			return h00 + (h10 - h00) * u + (h11 - h10) * v
@@ -560,11 +563,15 @@ func get_faceted_terrain_normal(x: float, z: float) -> Vector3:
 	var v := fz - float(gz)
 	var r0 := gz * _grid_vx
 	var r1 := (gz + 1) * _grid_vx
-	var p00 := Vector3(0.0, _grid_heights[r0 + gx], 0.0)
-	var p10 := Vector3(cell_size, _grid_heights[r0 + gx + 1], 0.0)
-	var p01 := Vector3(0.0, _grid_heights[r1 + gx], cell_size)
-	var p11 := Vector3(cell_size, _grid_heights[r1 + gx + 1], cell_size)
-	if ((gx + gz) & 1) == 0:
+	var h00 := _grid_heights[r0 + gx]
+	var h10 := _grid_heights[r0 + gx + 1]
+	var h01 := _grid_heights[r1 + gx]
+	var h11 := _grid_heights[r1 + gx + 1]
+	var p00 := Vector3(0.0, h00, 0.0)
+	var p10 := Vector3(cell_size, h10, 0.0)
+	var p01 := Vector3(0.0, h01, cell_size)
+	var p11 := Vector3(cell_size, h11, cell_size)
+	if absf(h00 - h11) <= absf(h10 - h01):
 		if u >= v:
 			return (p11 - p00).cross(p10 - p00).normalized()
 		return (p01 - p00).cross(p11 - p00).normalized()
@@ -625,13 +632,15 @@ func _build_terrain_chunk(
 	z_start: int, z_end: int,
 	vx_total: int,
 	heights: PackedFloat32Array,
+	v_norms: PackedVector3Array,
 	v_colors: PackedColorArray,
 	terrain_mat: Material
 ) -> void:
-	# Authentic PS1 Low-Poly Faceted Terrain Chunk:
+	# Authentic PS1 Low-Poly Terrain Chunk:
 	#   - Coarse 8m quads (~1,740 tris/chunk = 4x fewer polygons than 4m modern heightfield!)
-	#   - Alternating quad diagonals break grid striping into organic polygonal crystal/rock facets
-	#   - Flat per-triangle geometric normals give crisp PS1 Gouraud facet contrast on every cliff & ridge
+	#   - Contour-aligned quad diagonals (minimum height delta) eliminate sharp sawtooth/pyramid cliff fins!
+	#   - Classic PS1 Gouraud normal blend (45% geometric facet + 55% smooth vertex normal) preserves chunky
+	#     low-poly silhouettes WITHOUT harsh black/white Toblerone triangle stripes on curved rock cliffs!
 	var cols_x := x_end - x_start
 	var cols_z := z_end - z_start
 	var tri_verts := cols_x * cols_z * 6
@@ -660,37 +669,50 @@ func _build_terrain_chunk(
 			var gi01 := r1 + gx
 			var gi11 := r1 + gx + 1
 
-			var p00 := Vector3(wx0, heights[gi00], wz0)
-			var p10 := Vector3(wx1, heights[gi10], wz0)
-			var p01 := Vector3(wx0, heights[gi01], wz1)
-			var p11 := Vector3(wx1, heights[gi11], wz1)
+			var h00 := heights[gi00]
+			var h10 := heights[gi10]
+			var h01 := heights[gi01]
+			var h11 := heights[gi11]
+
+			var p00 := Vector3(wx0, h00, wz0)
+			var p10 := Vector3(wx1, h10, wz0)
+			var p01 := Vector3(wx0, h01, wz1)
+			var p11 := Vector3(wx1, h11, wz1)
 
 			var c00 := v_colors[gi00]
 			var c10 := v_colors[gi10]
 			var c01 := v_colors[gi01]
 			var c11 := v_colors[gi11]
 
-			if ((gx + gz) & 1) == 0:
-				# Triangle 1: p00 -> p10 -> p11 (CW from +Y -> outward normal = (p11-p00) x (p10-p00))
+			var sn00 := v_norms[gi00]
+			var sn10 := v_norms[gi10]
+			var sn01 := v_norms[gi01]
+			var sn11 := v_norms[gi11]
+
+			if absf(h00 - h11) <= absf(h10 - h01):
+				# Contour-aligned split (0,0)-(1,1)
 				var n1 := (p11 - p00).cross(p10 - p00).normalized()
-				verts[o] = p00; norms[o] = n1; cols[o] = c00; o += 1
-				verts[o] = p10; norms[o] = n1; cols[o] = c10; o += 1
-				verts[o] = p11; norms[o] = n1; cols[o] = c11; o += 1
-				# Triangle 2: p00 -> p11 -> p01
+				var gb1 := 0.62 if n1.y < 0.85 else 0.15
+				verts[o] = p00; norms[o] = n1.lerp(sn00, gb1).normalized(); cols[o] = c00; o += 1
+				verts[o] = p10; norms[o] = n1.lerp(sn10, gb1).normalized(); cols[o] = c10; o += 1
+				verts[o] = p11; norms[o] = n1.lerp(sn11, gb1).normalized(); cols[o] = c11; o += 1
 				var n2 := (p01 - p00).cross(p11 - p00).normalized()
-				verts[o] = p00; norms[o] = n2; cols[o] = c00; o += 1
-				verts[o] = p11; norms[o] = n2; cols[o] = c11; o += 1
-				verts[o] = p01; norms[o] = n2; cols[o] = c01; o += 1
+				var gb2 := 0.62 if n2.y < 0.85 else 0.15
+				verts[o] = p00; norms[o] = n2.lerp(sn00, gb2).normalized(); cols[o] = c00; o += 1
+				verts[o] = p11; norms[o] = n2.lerp(sn11, gb2).normalized(); cols[o] = c11; o += 1
+				verts[o] = p01; norms[o] = n2.lerp(sn01, gb2).normalized(); cols[o] = c01; o += 1
 			else:
-				# Alternating diagonal: (p00 -> p10 -> p01) & (p10 -> p11 -> p01)
+				# Contour-aligned split (1,0)-(0,1)
 				var n1 := (p01 - p00).cross(p10 - p00).normalized()
-				verts[o] = p00; norms[o] = n1; cols[o] = c00; o += 1
-				verts[o] = p10; norms[o] = n1; cols[o] = c10; o += 1
-				verts[o] = p01; norms[o] = n1; cols[o] = c01; o += 1
+				var gb1 := 0.62 if n1.y < 0.85 else 0.15
+				verts[o] = p00; norms[o] = n1.lerp(sn00, gb1).normalized(); cols[o] = c00; o += 1
+				verts[o] = p10; norms[o] = n1.lerp(sn10, gb1).normalized(); cols[o] = c10; o += 1
+				verts[o] = p01; norms[o] = n1.lerp(sn01, gb1).normalized(); cols[o] = c01; o += 1
 				var n2 := (p01 - p10).cross(p11 - p10).normalized()
-				verts[o] = p10; norms[o] = n2; cols[o] = c10; o += 1
-				verts[o] = p11; norms[o] = n2; cols[o] = c11; o += 1
-				verts[o] = p01; norms[o] = n2; cols[o] = c01; o += 1
+				var gb2 := 0.62 if n2.y < 0.85 else 0.15
+				verts[o] = p10; norms[o] = n2.lerp(sn10, gb2).normalized(); cols[o] = c10; o += 1
+				verts[o] = p11; norms[o] = n2.lerp(sn11, gb2).normalized(); cols[o] = c11; o += 1
+				verts[o] = p01; norms[o] = n2.lerp(sn01, gb2).normalized(); cols[o] = c01; o += 1
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -1584,10 +1606,10 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 			if horiz.length_squared() < 0.001:
 				continue
 			horiz = horiz.normalized()
-			var sc := rng.randf_range(3.8, 6.4)
-			# Verify solid uphill cliff rock directly behind the buttress & ZERO intrusion onto roads!
-			var bx := x - horiz.x * (sc * 0.62)
-			var bz := z - horiz.y * (sc * 0.62)
+			var sc := rng.randf_range(2.6, 4.4)
+			# Verify solid uphill cliff rock directly behind the buttress & embed deeply (chunky ledge, not spiky wall!)
+			var bx := x - horiz.x * (sc * 0.76)
+			var bz := z - horiz.y * (sc * 0.76)
 			if get_land_weight(bx, bz) < 0.80 or get_road_weight(bx, bz) > 0.10:
 				continue
 			var road_near := false
@@ -1619,9 +1641,9 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				var fz := z + tang.y
 				if get_land_weight(fx, fz) >= 0.74 and get_road_weight(fx, fz) <= 0.10 and not _is_in_clear_zone(fx, fz, 2.0):
 					var fy := get_faceted_terrain_height(fx, fz)
-					var fsc := sc * rng.randf_range(0.62, 0.84)
-					var fbx := fx - horiz.x * (fsc * 0.60)
-					var fbz := fz - horiz.y * (fsc * 0.60)
+					var fsc := sc * rng.randf_range(0.65, 0.88)
+					var fbx := fx - horiz.x * (fsc * 0.74)
+					var fbz := fz - horiz.y * (fsc * 0.74)
 					var fy_front := get_faceted_terrain_height(fx + horiz.x * (fsc * 0.42), fz + horiz.y * (fsc * 0.42))
 					if get_road_weight(fbx, fbz) <= 0.10 and fy > 3.0 and fy_front > -0.5 and get_terrain_slope_y(fx, fz) <= 0.84:
 						var frot := Basis(Vector3.UP, face_yaw + rng.randf_range(-0.6, 0.6))

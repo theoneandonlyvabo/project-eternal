@@ -142,6 +142,82 @@ func _sample_arr(arr: PackedFloat32Array, wx: float, wz: float, w: int, h: int) 
 	)
 
 
+func _despike_pyramids(
+	arr: PackedFloat32Array,
+	land: PackedFloat32Array,
+	w: int,
+	h: int,
+	passes: int,
+	protect_features: bool,
+	road_band: PackedFloat32Array = PackedFloat32Array()
+) -> PackedFloat32Array:
+	var res := arr.duplicate()
+	var protected := PackedByteArray()
+	if protect_features:
+		protected.resize(w * h)
+		for py in range(h):
+			var row := py * w
+			for px in range(w):
+				var idx := row + px
+				if not road_band.is_empty() and road_band[idx] >= 0.65:
+					protected[idx] = 1
+					continue
+				var wp := _px_to_world(px, py, w, h)
+				for pad in LANDMARK_PADS:
+					var pr := minf(16.0, float(pad[3]) * 0.80)
+					if wp.distance_squared_to(Vector2(float(pad[0]), float(pad[1]))) < pr * pr:
+						protected[idx] = 1
+						break
+
+	# Multi-scale morphological opening (st=2 ~7.2m and st=3 ~10.8m) guarantees every upland ridge/summit
+	# is a broad flat-topped PS1 mesa (>=20m wide), NEVER a sharp 1-cell triangular pyramid!
+	for _p in range(passes):
+		for st: int in [2, 3]:
+			var nxt := res.duplicate()
+			for py in range(st, h - st):
+				var row := py * w
+				for px in range(st, w - st):
+					var idx := row + px
+					if land[idx] < 0.72:
+						continue
+					if protect_features and protected[idx] == 1:
+						continue
+					var c := res[idx]
+					if c < 15.0:
+						continue
+					var hl := res[idx - st]
+					var hr := res[idx + st]
+					var hu := res[idx - st * w]
+					var hd := res[idx + st * w]
+					var d1 := res[idx - st * w - st]
+					var d2 := res[idx - st * w + st]
+					var d3 := res[idx + st * w - st]
+					var d4 := res[idx + st * w + st]
+
+					var n_low := 0
+					if c - hl >= 3.5: n_low += 1
+					if c - hr >= 3.5: n_low += 1
+					if c - hu >= 3.5: n_low += 1
+					if c - hd >= 3.5: n_low += 1
+					var opp_ew := (c - hl >= 3.8 and c - hr >= 3.8)
+					var opp_ns := (c - hu >= 3.8 and c - hd >= 3.8)
+					var diag_low := 0
+					if c - d1 >= 4.0: diag_low += 1
+					if c - d2 >= 4.0: diag_low += 1
+					if c - d3 >= 4.0: diag_low += 1
+					if c - d4 >= 4.0: diag_low += 1
+
+					if n_low >= 3 or opp_ew or opp_ns or (n_low >= 2 and diag_low >= 3):
+						var nbs: Array[float] = [hl, hr, hu, hd]
+						nbs.sort()
+						var target := nbs[2] if n_low >= 3 else (nbs[1] + nbs[2]) * 0.5
+						var snapped_t := _snap_tier(maxf(4.5, target))
+						if snapped_t < c - 0.5:
+							nxt[idx] = snapped_t
+			res = nxt
+	return res
+
+
 func _run() -> void:
 	var hm_abs := ProjectSettings.globalize_path(HM_PATH)
 	var ft_abs := ProjectSettings.globalize_path(FT_PATH)
@@ -212,6 +288,11 @@ func _run() -> void:
 			var coast_blend := clampf((land[idx] - 0.62) / 0.18, 0.0, 1.0)
 			var riv_blend := 1.0 - clampf((river[idx] - 0.06) / 0.16, 0.0, 1.0)
 			out[idx] = lerpf(orig[idx], q, coast_blend * riv_blend)
+
+	# Step 2B: PYRAMID & RAZOR-RIDGE DE-SPIKER (eliminate sharp 1-cell triangular pyramids on 8m grid!)
+	# Any interior upland vertex narrower than 2 grid cells (surrounded on 3-4 sides OR opposite E/W or N/S
+	# by >=4.0m drops) is shaved down onto its neighboring plateau tier so every ridge has a broad mesa top!
+	out = _despike_pyramids(out, land, w, h, 8, false)
 
 	# Step 3: Build distance-to-road mask so coastal/river road corridors NEVER lose solid dry footing!
 	var road_core := PackedByteArray(); road_core.resize(n)
@@ -551,6 +632,31 @@ func _run() -> void:
 						var t := clampf(1.0 - d / 10.0, 0.0, 1.0)
 						var idx := py * w + px
 						out[idx] = minf(out[idx], lerpf(out[idx], target_bed, t * t * (3.0 - 2.0 * t)))
+
+	# Step 7B: Final pyramid & razor-ridge cleanup after river carving & road passes!
+	# Protects all landmark pads, roads & river probes while shaving off sharp leftover triangular cliff cones.
+	out = _despike_pyramids(out, land, w, h, 6, true, road_band)
+
+	# Step 7C: Soften extreme 2-tier-at-once vertical cliff walls (>15m jump in 1 pixel -> chamfered across 2 cells)
+	# so tall summits like Mine C rise in stepped natural rock terraces rather than sheer fortress pyramids!
+	for _ch in range(3):
+		var nxt_c := out.duplicate()
+		for py in range(2, h - 2):
+			var row := py * w
+			for px in range(2, w - 2):
+				var idx := row + px
+				if land[idx] < 0.72 or road_band[idx] >= 0.65:
+					continue
+				var c := out[idx]
+				var max_nb := maxf(maxf(out[idx - 1], out[idx + 1]), maxf(out[idx - w], out[idx + w]))
+				var min_nb := minf(minf(out[idx - 1], out[idx + 1]), minf(out[idx - w], out[idx + w]))
+				# Only chamfer extreme sheer drops (>11m per 3.6m pixel -> >22m per 8m cell!), leaving flat plateaus 100% untouched!
+				if (max_nb - min_nb) > 13.5 and c > min_nb + 1.0 and c < max_nb - 1.0:
+					nxt_c[idx] = lerpf(c, (out[idx - 1] + out[idx + 1] + out[idx - w] + out[idx + w]) * 0.25, 0.50)
+				elif (c - min_nb) > 14.5:
+					# Lip of a double-tier sheer drop: soften one pixel inward slightly
+					nxt_c[idx] = lerpf(c, (c * 2.0 + min_nb) / 3.0, 0.35)
+		out = nxt_c
 
 	# Step 8: Save lossless 16-bit RG heightmap PNG
 	var span := HEIGHT_MAX_Y - HEIGHT_MIN_Y

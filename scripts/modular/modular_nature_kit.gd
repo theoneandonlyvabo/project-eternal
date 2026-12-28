@@ -289,11 +289,11 @@ static func build_rock_crown_landmark(parent: Node3D, pos: Vector3, radius: floa
 		var ang := (float(i) / float(pillar_count)) * TAU + rng.randf_range(-0.22, 0.22)
 		var r := radius * rng.randf_range(0.55, 0.88)
 		var base := Vector3(cos(ang) * r, -14.0, sin(ang) * r)
-		var top_h := rng.randf_range(6.5, 13.5)
-		var r_bot := rng.randf_range(2.2, 3.4)
-		var r_mid := r_bot * 0.72
-		var r_top := rng.randf_range(0.45, 0.90)
-		_append_planar_jagged_column(st, base, top_h + 14.0, r_bot, r_mid, r_top, 5, seed_val + i * 29, 0.26)
+		var top_h := rng.randf_range(5.5, 11.0)
+		var r_bot := rng.randf_range(2.3, 3.4)
+		var r_mid := r_bot * 0.84
+		var r_top := rng.randf_range(1.25, 1.95)
+		_append_planar_jagged_column(st, base, top_h + 14.0, r_bot, r_mid, r_top, 6, seed_val + i * 29, 0.26, 1.02)
 
 	var mesh := st.commit()
 	mesh.surface_set_material(0, PsxTexturePalette.make_psx_uv_material(Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0)))
@@ -374,8 +374,8 @@ static func build_boulder_mesh(rock_mat: Material = null, use_instance_colors: b
 
 
 static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_colors: bool = true) -> ArrayMesh:
-	# Chunky 4-sided flat-faceted PS1 cliff-face rock slab buttress with 1:1 planar metric UVs (zero stretching!)
-	# and a deep -0.70 base skirt so cliff slabs NEVER float or expose open undersides.
+	# Chunky 6-sided flat-topped stepped PS1 slate cliff ledge / strata block (NO sharp 4-sided pyramids!).
+	# Broad beveled mesa top (r_top ~ 0.82 * r_bot, apex = 1.01) + deep -0.75 base skirt + 1:1 planar metric UVs.
 	var mat: Material = rock_mat
 	if mat == null:
 		var sm := PsxTexturePalette.make_psx_uv_material(Color.WHITE if use_instance_colors else Color(0.84, 0.88, 0.90), "bedrock", Vector2(1.0, 1.0))
@@ -383,8 +383,8 @@ static func build_cliff_buttress_mesh(rock_mat: Material = null, use_instance_co
 		mat = sm
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_planar_jagged_column(st, Vector3(0.0, -0.70, 0.0), 1.65, 1.12, 0.88, 0.46, 4, 41, 0.65)
-	_append_planar_jagged_column(st, Vector3(0.60, -0.70, 0.24), 1.20, 0.78, 0.58, 0.32, 4, 83, 0.65)
+	_append_planar_jagged_column(st, Vector3(0.0, -0.75, 0.0), 1.48, 1.24, 1.12, 0.96, 6, 41, 0.58, 1.01)
+	_append_planar_jagged_column(st, Vector3(0.68, -0.75, 0.22), 1.02, 0.94, 0.84, 0.72, 6, 83, 0.58, 1.01)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh
@@ -399,26 +399,27 @@ static func _append_planar_jagged_column(
 	r_top: float,
 	segs: int,
 	seed_val: int,
-	uv_density: float
+	uv_density: float,
+	top_apex_mult: float = 1.02
 ) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	var lean_x := rng.randf_range(-0.14, 0.14) * r_bot
-	var lean_z := rng.randf_range(-0.14, 0.14) * r_bot
+	var lean_x := rng.randf_range(-0.10, 0.10) * r_bot
+	var lean_z := rng.randf_range(-0.10, 0.10) * r_bot
 	var ring_0: Array[Vector3] = []
 	var ring_1: Array[Vector3] = []
 	var ring_2: Array[Vector3] = []
-	var y1 := height * rng.randf_range(0.46, 0.60)
+	var y1 := height * rng.randf_range(0.48, 0.58)
 	for s in range(segs):
-		var ang := (float(s) / float(segs)) * TAU + rng.randf_range(-0.16, 0.16)
+		var ang := (float(s) / float(segs)) * TAU + rng.randf_range(-0.14, 0.14)
 		var ca := cos(ang); var sa := sin(ang)
-		var j0 := rng.randf_range(0.84, 1.18)
-		var j1 := j0 * rng.randf_range(0.84, 1.12)
-		var j2 := rng.randf_range(0.76, 1.20)
+		var j0 := rng.randf_range(0.88, 1.14)
+		var j1 := j0 * rng.randf_range(0.88, 1.10)
+		var j2 := rng.randf_range(0.84, 1.12)
 		ring_0.append(base_pos + Vector3(ca * r_bot * j0, 0.0, sa * r_bot * j0))
-		ring_1.append(base_pos + Vector3(lean_x * 0.55 + ca * r_mid * j1, y1 + rng.randf_range(-0.06, 0.06) * height, lean_z * 0.55 + sa * r_mid * j1))
-		ring_2.append(base_pos + Vector3(lean_x + ca * r_top * j2, height * rng.randf_range(0.92, 1.04), lean_z + sa * r_top * j2))
-	var top_c := base_pos + Vector3(lean_x * 1.12, height * 1.08, lean_z * 1.12)
+		ring_1.append(base_pos + Vector3(lean_x * 0.55 + ca * r_mid * j1, y1 + rng.randf_range(-0.04, 0.04) * height, lean_z * 0.55 + sa * r_mid * j1))
+		ring_2.append(base_pos + Vector3(lean_x + ca * r_top * j2, height * rng.randf_range(0.96, 1.02), lean_z + sa * r_top * j2))
+	var top_c := base_pos + Vector3(lean_x * 1.04, height * top_apex_mult, lean_z * 1.04)
 	var bot_c := base_pos
 	for s in range(segs):
 		var ns := (s + 1) % segs
@@ -555,8 +556,8 @@ static func build_sea_spire_mesh(rock_mat: Material = null) -> ArrayMesh:
 		mat = PsxTexturePalette.make_psx_uv_material(Color(0.80, 0.84, 0.86), "bedrock", Vector2(1.0, 1.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_planar_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.35, 0.95, 0.56, 0.16, 5, 71, 2.2)
-	_append_planar_jagged_column(st, Vector3(0.55, -0.35, 0.24), 0.95, 0.62, 0.40, 0.18, 4, 97, 2.2)
+	_append_planar_jagged_column(st, Vector3(0.0, -0.35, 0.0), 1.30, 0.98, 0.72, 0.42, 6, 71, 2.2, 1.02)
+	_append_planar_jagged_column(st, Vector3(0.55, -0.35, 0.24), 0.92, 0.66, 0.50, 0.34, 5, 97, 2.2, 1.01)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	return mesh
