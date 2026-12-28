@@ -143,6 +143,7 @@ func _run() -> void:
 
 	var max_sampled := -99.0
 	var flat_land := 0
+	var tabletop_land := 0
 	var total_land := 0
 	for gx in range(-520, 521, 32):
 		for gz in range(-320, 321, 32):
@@ -150,10 +151,14 @@ func _run() -> void:
 			max_sampled = maxf(max_sampled, hh)
 			if hh > 2.5:
 				total_land += 1
-				if float(ws.call("get_terrain_slope_y", float(gx), float(gz))) >= 0.88:
+				var sy: float = float(ws.call("get_terrain_slope_y", float(gx), float(gz)))
+				if sy >= 0.88:
 					flat_land += 1
+				if sy >= 0.995: # <= ~5.7 deg true flat PS1 tabletop!
+					tabletop_land += 1
 	_assert_true(max_sampled > 55.0, "Plateau cliff bluffs must rise above 55m (max sampled=%.1f)" % max_sampled)
 	_assert_true(total_land > 0 and float(flat_land) / float(total_land) >= 0.50, "Limgrave plateau terrain must keep >=50%% walkable flat plateaus (got %.0f%%)" % (100.0 * float(flat_land) / maxf(1.0, float(total_land))))
+	_assert_true(total_land > 0 and float(tabletop_land) / float(total_land) >= 0.45, "PS1 tabletop terrain must keep >=45%% literally flat plateau tops (got %.0f%%)" % (100.0 * float(tabletop_land) / maxf(1.0, float(total_land))))
 
 	# 7. Player Spawn & Unattributed Death Narrator Preserved
 	var player := world.get_node_or_null("Player") as Node3D
