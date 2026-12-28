@@ -83,6 +83,12 @@ func _initialize() -> void:
 	_process_texture(skel_path, 128, 128, 16, true, 0.16)
 	processed += 1
 
+	# 8. Player Eterna Albedo: 128x128, <=24-color RGB555 post-war weathered CLUT, opaque, zero dither
+	var player_path := "res://assets/models/characters/player_eterna_albedo.png"
+	if FileAccess.file_exists(player_path):
+		_process_texture(player_path, 128, 128, 24, false, 0.0)
+		processed += 1
+
 	print("SUCCESS: Enforced PS1 texture constraints across %d PNG assets." % processed)
 	quit(0)
 

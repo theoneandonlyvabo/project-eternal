@@ -603,22 +603,28 @@ func get_belt_relic_visual_id() -> String:
 	return _belt_relic_id
 
 
+const PLAYER_BODY_ALBEDO: Texture2D = preload("res://assets/models/characters/player_eterna_albedo.png")
+
+
 func _refresh_player_armor_visual() -> void:
 	if model_root == null:
 		return
-	var chest_id := str(inventory.equipped.get("chest", "")) if inventory != null else ""
-	var legs_id := str(inventory.equipped.get("legs", "")) if inventory != null else ""
-	var use_plate := (chest_id == "greymore_plate") or (not chest_id.is_empty() and "plate" in chest_id) or (chest_id.is_empty() and legs_id == "iron_greaves")
-	var tex_key := "armor_plate" if use_plate else "tunic_cloth"
-	var tint := Color(0.80, 0.78, 0.74)
-	if not chest_id.is_empty() and inventory != null:
-		var cdef := inventory.get_item_def(chest_id)
-		var ccol: Color = cdef.get("color", Color(0.72, 0.74, 0.78))
-		tint = Color(0.92, 0.92, 0.94).lerp(ccol, 0.42) if use_plate else Color(0.86, 0.80, 0.72).lerp(ccol, 0.55)
-	var body_mat := PsxTexturePalette.make_psx_material(tint, tex_key, 0.80 if use_plate else 0.70)
+	# Preserve Eterna's custom UV-mapped 128x128 PS1 post-war weathered body & loincloth albedo
+	# (pure Gouraud per-vertex shading, Nearest filter, zero PBR specular, zero triplanar overwrite).
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_texture = PLAYER_BODY_ALBEDO
+	body_mat.albedo_color = Color.WHITE
+	body_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	body_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	body_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	body_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	body_mat.metallic = 0.0
+	body_mat.roughness = 1.0
 	for child in model_root.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if mi == null or mi.mesh == null:
+			continue
+		if mi.skin == null:
 			continue
 		if mi.name.contains("Hitbox") or mi.name.contains("Hurtbox"):
 			continue

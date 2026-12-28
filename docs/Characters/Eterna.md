@@ -8,6 +8,7 @@ The protagonist of **ETERNAFALL** — and, in an older incarnation outside time,
 
 ## Playable Eterna (New Timeline)
 - Awakens at an altar on [[Wakeshore]] with **total amnesia** regarding their origin and identity, somehow already clutching a glowing green [[Withershards|Withershard]] after emerging from the [[Wither Storm]] (the first in 45 years).
+- **Visual Silhouette & Condition**: Slightly lean, wiry low-poly build (`472` tris, `player_eterna.glb`) in battered post-war condition — sun-baked, ash-smudged, bruised and mud-streaked skin (`128×128` 24-color PS1 RGB555 CLUT, `player_eterna_albedo.png`), hollow collarbone/chest/rib weathering, frayed dirty off-white loincloth, and a tattered right-ankle cloth wrap (see [[VISUAL_STYLE]] & [[ARCHITECTURE]]).
 - **Role — The Liberator**: Does not serve under the gods; learns each faction/region, completes missions to grow stronger, defeats the ruling leaders, and ultimately **ascends** past [[Lucian]] into [[Oathspire]] (see [[Core Gameplay Loop]]).
 - **Pure Timeweaver**: Unlike [[Orion]] (who brute-forced corrupted time), [[Eterna]] is inherently a **pure Timeweaver**. Clashing with [[Orion]] does not teach [[Eterna]] an external technique — it forces [[Eterna]] to **realize and figure out** their own innate time power.
 - **Prophesied Saviour (*Lisan al Gaib* Vibe)**: Because inhabitants of [[Witherfeld]] worship [[Eterna|Older Eterna]] at [[Soul Shrine|Soul Shrines]], the player encounters glimpses of people who suspect or recognize them as the destined Chosen One — feared yet accepted as fate.

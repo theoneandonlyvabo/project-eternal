@@ -1,7 +1,7 @@
 [gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player_script"]
-[ext_resource type="PackedScene" path="res://assets/models/characters/humanoid_base.glb" id="2_humanoid"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/player_eterna.glb" id="2_humanoid"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/melee_lib.res" id="3_melee_lib"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/ual_standard.res" id="4_ual_lib"]
 [ext_resource type="AnimationLibrary" path="res://assets/animations/ual2_standard.res" id="12_ual2_lib"]
