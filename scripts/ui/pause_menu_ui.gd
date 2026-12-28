@@ -177,6 +177,7 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		_subtitle_label.text = "SETTINGS"
 		var sens := _get_cam_sens()
 		var inv_y := _get_invert_y()
+		var psx_on := _get_psx_enabled()
 		var psx_lbl := _get_psx_preset_label()
 		var dbg_on := HitboxDebug.is_debug_mode()
 
@@ -188,14 +189,18 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 			_toggle_invert_y()
 			_rebuild_view(1)
 		)
-		_add_action_button("Display:  %s" % MedievalUIStyle.format_title_case(psx_lbl), MedievalUIStyle.COL_GOLD_TITLE, func():
-			_cycle_psx_preset()
+		_add_action_button("PSX Shader (F6):  %s" % ("On" if psx_on else "Off"), MedievalUIStyle.COL_GOLD_TITLE, func():
+			_toggle_psx_shader()
 			_rebuild_view(2)
+		)
+		_add_action_button("PSX Preset:  %s" % MedievalUIStyle.format_title_case(psx_lbl), MedievalUIStyle.COL_PARCHMENT, func():
+			_cycle_psx_preset()
+			_rebuild_view(3)
 		)
 		_add_action_button("Debug Mode (`):  %s" % ("On" if dbg_on else "Off"), MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			HitboxDebug.toggle_debug_mode()
 			settings_changed.emit()
-			_rebuild_view(3)
+			_rebuild_view(4)
 		)
 		_add_action_button("Back", MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			_view = "main"
@@ -262,11 +267,25 @@ func _toggle_invert_y() -> void:
 	settings_changed.emit()
 
 
+func _get_psx_enabled() -> bool:
+	var pipe := get_node_or_null("/root/PsxRenderPipeline")
+	if pipe != null and pipe.has_method("is_psx_pass_enabled"):
+		return bool(pipe.is_psx_pass_enabled())
+	return false
+
+
+func _toggle_psx_shader() -> void:
+	var pipe := get_node_or_null("/root/PsxRenderPipeline")
+	if pipe != null and pipe.has_method("toggle_psx_pass"):
+		pipe.toggle_psx_pass()
+	settings_changed.emit()
+
+
 func _get_psx_preset_label() -> String:
 	var pipe := get_node_or_null("/root/PsxRenderPipeline")
 	if pipe != null and pipe.has_method("get_preset_label"):
 		return str(pipe.get_preset_label())
-	return "PS1 CRISP 360p"
+	return "Native · No Filter"
 
 
 func _cycle_psx_preset() -> void:

@@ -76,10 +76,13 @@ const PRESETS: Array[Dictionary] = [
 	},
 ]
 
+const DEFAULT_PRESET_INDEX := 3 # Native (PSX screen shader & vertex snap OFF by default; toggleable via F6 / Pause Menu!)
+
 var _overlay: ColorRect = null
 var _mat: ShaderMaterial = null
 var _world_shape_shader: Shader = null
-var _preset_index: int = 0
+var _preset_index: int = DEFAULT_PRESET_INDEX
+var _last_enabled_preset_index: int = 0
 var _converted_nodes: int = 0
 
 
@@ -88,7 +91,7 @@ func _ready() -> void:
 	_world_shape_shader = load(PSX_WORLD_SHAPE_SHADER_PATH) as Shader
 	_enforce_crisp_viewport_aa()
 	_build_overlay()
-	apply_preset_index(0, false) # Default: PS1 CRISP 360p · 15-bit + Bayer dither + vertex snap
+	apply_preset_index(DEFAULT_PRESET_INDEX, false) # Default: OFF (Native) — press F6 or use Pause Menu -> Settings to toggle ON/OFF!
 
 	# Enforce Pure PSX lighting globally on all existing & dynamically spawned nodes!
 	var tree := get_tree()
@@ -293,11 +296,28 @@ func _build_overlay() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if (event as InputEventKey).keycode == KEY_F6:
-			cycle_preset()
+		var kev := event as InputEventKey
+		if kev.keycode == KEY_F6:
+			if kev.shift_pressed:
+				cycle_preset()
+			else:
+				toggle_psx_pass()
 			var vp := get_viewport()
 			if vp:
 				vp.set_input_as_handled()
+
+
+func toggle_psx_pass(emit_signal_flag: bool = true) -> bool:
+	set_psx_pass_enabled(not is_psx_pass_enabled(), emit_signal_flag)
+	return is_psx_pass_enabled()
+
+
+func set_psx_pass_enabled(on: bool, emit_signal_flag: bool = true) -> void:
+	if on:
+		var target := _last_enabled_preset_index if (_last_enabled_preset_index >= 0 and _last_enabled_preset_index < PRESETS.size() and bool(PRESETS[_last_enabled_preset_index]["enabled"])) else 0
+		apply_preset_index(target, emit_signal_flag)
+	else:
+		apply_preset_index(DEFAULT_PRESET_INDEX, emit_signal_flag)
 
 
 func cycle_preset() -> String:
@@ -318,6 +338,8 @@ func apply_preset_index(idx: int, emit_signal_flag: bool = true) -> void:
 	_preset_index = clampi(idx, 0, PRESETS.size() - 1)
 	var p: Dictionary = PRESETS[_preset_index]
 	var is_on := bool(p["enabled"])
+	if is_on:
+		_last_enabled_preset_index = _preset_index
 	if _overlay != null:
 		_overlay.visible = is_on
 	if _mat != null:

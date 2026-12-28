@@ -840,9 +840,17 @@ func execute_command(raw_line: String) -> String:
 				result = "Player not found"
 		"psx":
 			var pipe := get_node_or_null("/root/PsxRenderPipeline")
-			if pipe != null and pipe.has_method("cycle_preset"):
-				pipe.call("cycle_preset")
-				result = "PSX Preset -> %s" % str(pipe.call("get_preset_label"))
+			if pipe != null:
+				var arg := parts[1].to_lower() if parts.size() > 1 else "toggle"
+				if arg == "on" and pipe.has_method("set_psx_pass_enabled"):
+					pipe.call("set_psx_pass_enabled", true)
+				elif arg == "off" and pipe.has_method("set_psx_pass_enabled"):
+					pipe.call("set_psx_pass_enabled", false)
+				elif arg == "cycle" and pipe.has_method("cycle_preset"):
+					pipe.call("cycle_preset")
+				elif pipe.has_method("toggle_psx_pass"):
+					pipe.call("toggle_psx_pass")
+				result = "PSX Shader -> %s" % str(pipe.call("get_preset_label"))
 			else:
 				result = "PsxRenderPipeline unavailable"
 		"stats":
