@@ -250,12 +250,83 @@ Whenever any agent builds a new 3D asset pack (e.g. Medieval Houses, Wooden Camp
 
 ---
 
-## 11. Active / Queued Packs
+## 11. Complete 33-Asset PSX Medieval Wooden Camp & Palisade Pack (`PsxCampLibrary`)
 
-### Queued — Medieval Wooden Camp & Palisade Pack (33 Atomic Assets — Pending Confirmation)
+- **Atomic Plug-and-Play Path Pattern:** `res://scenes/modular/camp/<category>/<asset_id>.tscn`
+- **Root Script:** `PsxCampProp` (`res://scripts/modular/psx_camp_prop.gd`) — exports `asset_id: String`, `prop_scale: float (0.25–4.0)`, `wood_tint: Color`, `enable_collision: bool`.
+- **Batch Mesh API:** `PsxCampLibrary.build_mesh(asset_id, wood_tint)` or `PsxCampLibrary.build_multimesh_mesh(asset_id)`.
+- **Studio Showcase:** `res://scenes/levels/camp_asset_showcase.tscn` (all 33 prefabs laid out together for visual inspection).
+- **Audit Test:** `res://tests/test_camp_pack.gd` (`33/33` assets verified, `3,973` total tris, avg `120.4` tris/asset, 100% Pure PSX Gouraud + 12 existing `64×64`/`64×128` Nearest textures, zero new PNGs, Sloped-Stair Rule compliant).
 
-Will follow the **exact same atomic plug-and-play pattern** as `PsxNatureLibrary` (`PsxCampLibrary` + `PsxCampProp` + `res://scenes/modular/camp/<category>/<asset_id>.tscn` + `scenes/levels/camp_asset_showcase.tscn` + `tests/test_camp_pack.gd`) once design decisions are confirmed:
-- **Palisades, Gates, Fences & Tents (13):** `big_tent`, `tent`, `gate`, `gate_with_doors`, `wall`, `fence_1`, `fence_2`, `one_pillar`, `low_pillars`, `corner_post`, `cross_post`, `pillars_support_1`, `pillars_support_2`
-- **Camp Props, Furniture & Spikes (15):** `barrel`, `bench`, `chair`, `chair_2`, `table`, `closed_chest`, `open_chest`, `bonfire`, `holder`, `pot`, `firewood`, `big_spike_1`, `big_spike_2`, `spike_long`, `spike_short`
-- **Towers, Platforms & Ladder (5):** `big_tower` *(using sloped ramp stairs per Sloped-Stair Rule)*, `tall_tower`, `tier_1` *(sloped ramp)*, `tier_2` *(platform deck)*, `stairs` *(wooden ladder)*
+### Plug-and-Play Usage Snippet
+```gdscript
+# Option 1: Instantiate atomic .tscn prefab directly
+var tower := preload("res://scenes/modular/camp/towers/big_tower.tscn").instantiate() as PsxCampProp
+tower.position = Vector3(x, ground_y, z)
+tower.rotation.y = yaw
+parent.add_child(tower)
+
+# Option 2: Spawn any Camp asset by ID via PsxCampProp
+var prop := PsxCampProp.new()
+prop.asset_id = "bonfire"
+prop.prop_scale = 1.0
+prop.position = Vector3(x, ground_y, z)
+parent.add_child(prop)
+```
+
+### 11.1 Palisades, Fences & Barricade Wall (`palisades/` — 9 assets)
+| `asset_id` | Prefab Path | Ref Code | Tris | Footprint (`W×H×D` m) | Collider | Placement / Snapping Notes |
+|---|---|---|---:|---|---|---|
+| `one_pillar` | `res://scenes/modular/camp/palisades/one_pillar.tscn` | `09_ONE_PILLAR` | 18 | `0.34 × 2.70 × 0.34` | `cylinder` | Single gap-filler or gatepost log. |
+| `corner_post` | `res://scenes/modular/camp/palisades/corner_post.tscn` | `02_CORNER_POST` | 90 | `0.95 × 2.65 × 0.95` | `box` | 90° L-corner palisade junction (`+X` and `+Z` arms). |
+| `cross_post` | `res://scenes/modular/camp/palisades/cross_post.tscn` | `03_CROSS_POST` | 135 | `1.15 × 2.68 × 1.15` | `box` | 4-way `+` intersection palisade cluster. |
+| `low_pillars` | `res://scenes/modular/camp/palisades/low_pillars.tscn` | `08_LOW_PILLARS` | 138 | `2.30 × 2.40 × 0.42` | `box` | Straight 7-log palisade wall; tile every `~2.20m` along X. |
+| `pillars_support_1` | `res://scenes/modular/camp/palisades/pillars_support_1.tscn` | `10_PILLARS_SUPPORT_1` | 177 | `2.45 × 2.90 × 1.45` | `box` | Tall 7-log wall with 3 interior angled buttresses (`+Z` = interior brace side). |
+| `pillars_support_2` | `res://scenes/modular/camp/palisades/pillars_support_2.tscn` | `11_PILLARS_SUPPORT_2` | 79 | `1.05 × 2.90 × 1.45` | `box` | Short 3-log braced palisade segment (`+Z` = interior brace side). |
+| `fence_1` | `res://scenes/modular/camp/palisades/fence_1.tscn` | `04_FENCE_1` | 44 | `2.25 × 1.02 × 0.24` | `box` | Low rustic 2-rail fence (weathered tilted rails); tile every `~2.0m`. |
+| `fence_2` | `res://scenes/modular/camp/palisades/fence_2.tscn` | `05_FENCE_2` | 44 | `2.25 × 1.00 × 0.24` | `box` | Low rustic 2-rail fence (parallel rails); alternate with `fence_1`. |
+| `wall` | `res://scenes/modular/camp/palisades/wall.tscn` | `13_WALL` | 96 | `2.35 × 2.15 × 0.90` | `box` | Plank shield barricade with rear A-frame braces (`-Z` = braced back). |
+
+*(Note: `wall` is grouped under `palisades/`, giving 9 files in `palisades/` + 4 files in `structures/` = 13 total perimeter/structure pieces.)*
+
+### 11.2 Tents & Gates (`structures/` — 4 assets)
+| `asset_id` | Prefab Path | Ref Code | Tris | Footprint (`W×H×D` m) | Collider | Placement / Enterability Notes |
+|---|---|---|---:|---|---|---|
+| `big_tent` | `res://scenes/modular/camp/structures/big_tent.tscn` | `01_BIG_TENT` | 198 | `3.80 × 2.55 × 2.70` | `trimesh` | **Enterable open-front (`+Z`) pavilion tent** with double-sided canvas (`CULL_DISABLED`). |
+| `tent` | `res://scenes/modular/camp/structures/tent.tscn` | `12_TENT` | 92 | `2.40 × 2.05 × 2.65` | `trimesh` | **Enterable small A-frame tent** open along `±Z` with double-sided canvas. |
+| `gate` | `res://scenes/modular/camp/structures/gate.tscn` | `06_GATE` | 176 | `3.60 × 3.65 × 1.45` | `trimesh` | **Walk-through open canopied palisade arch** (`~2.5m` clear width × `~2.6m` height). |
+| `gate_with_doors` | `res://scenes/modular/camp/structures/gate_with_doors.tscn` | `07_GATE_WITH_DOORS` | 276 | `3.60 × 3.65 × 1.45` | `box` | Closed canopied palisade gate with double `door_medieval` doors & iron ring pulls. |
+
+### 11.3 Camp Props & Furniture (`props/` — 11 assets, all `<= 120` tris)
+| `asset_id` | Prefab Path | Ref Code | Tris | Footprint (`W×H×D` m) | Collider | Notes |
+|---|---|---|---:|---|---|---|
+| `barrel` | `res://scenes/modular/camp/props/barrel.tscn` | `01_BARREL` | 70 | `0.68 × 0.90 × 0.68` | `cylinder` | 8-sided bulged oak stave barrel + 2 raised iron hoops. |
+| `bench` | `res://scenes/modular/camp/props/bench.tscn` | `02_BENCH` | 100 | `1.86 × 0.46 × 0.46` | `box` | 6-legged wooden bench (`0.46m` seat height; pairs with `table`). |
+| `bonfire` | `res://scenes/modular/camp/props/bonfire.tscn` | `05_BONFIRE` | 114 | `1.28 × 0.44 × 1.28` | `cylinder` | 7-stone campfire ring + crossed kindling + ash bed (pairs with `holder` + `pot`). |
+| `chair` | `res://scenes/modular/camp/props/chair.tscn` | `06_CHAIR` | 96 | `0.54 × 0.94 × 0.52` | `box` | High-back rustic camp chair (`0.46m` seat). |
+| `chair_2` | `res://scenes/modular/camp/props/chair_2.tscn` | `07_CHAIR_2` | 76 | `0.46 × 0.45 × 0.46` | `box` | 4-legged wooden camp stool. |
+| `closed_chest` | `res://scenes/modular/camp/props/closed_chest.tscn` | `08_CLOSED_CHEST` | 72 | `0.96 × 0.56 × 0.58` | `box` | Static closed supply chest (`chest_medieval` + iron straps). |
+| `open_chest` | `res://scenes/modular/camp/props/open_chest.tscn` | `11_OPEN_CHEST` | 76 | `0.96 × 0.50 × 0.58` | `box` | Hollow open-top wooden supply crate. |
+| `firewood` | `res://scenes/modular/camp/props/firewood.tscn` | `09_FIREWOOD` | 120 | `1.56 × 0.78 × 0.80` | `box` | Stacked firewood logs inside slatted rack. |
+| `holder` | `res://scenes/modular/camp/props/holder.tscn` | `10_HOLDER` | 70 | `1.78 × 1.18 × 0.72` | `box` | A-frame campfire cooking crossbar with center iron hook (straddles `bonfire`). |
+| `pot` | `res://scenes/modular/camp/props/pot.tscn` | `12_POT` | 108 | `0.46 × 0.44 × 0.44` | `cylinder` | Cast-iron cooking cauldron with lid, ears & arch bail handle. |
+| `table` | `res://scenes/modular/camp/props/table.tscn` | `15_TABLE` | 76 | `1.88 × 0.78 × 0.92` | `box` | Sturdy 4-legged wooden camp table (`0.78m` top). |
+
+### 11.4 Defensive Spikes (`defenses/` — 4 assets, all `<= 120` tris)
+| `asset_id` | Prefab Path | Ref Code | Tris | Footprint (`W×H×D` m) | Collider | Notes |
+|---|---|---|---:|---|---|---|
+| `big_spike_1` | `res://scenes/modular/camp/defenses/big_spike_1.tscn` | `03_BIG_SPIKE_1` | 84 | `1.42 × 1.32 × 1.22` | `box` | Heavy cheval-de-frise X-spike barricade (6 crossed stakes). |
+| `big_spike_2` | `res://scenes/modular/camp/defenses/big_spike_2.tscn` | `04_BIG_SPIKE_2` | 108 | `1.56 × 1.56 × 1.42` | `box` | Denser taller X-spike barricade (8 crossed stakes). |
+| `spike_long` | `res://scenes/modular/camp/defenses/spike_long.tscn` | `13_SPIKE_LONG` | 112 | `2.85 × 1.22 × 1.12` | `box` | Long row of 7 angled sharpened stakes (`+Z` = threat/spike side). |
+| `spike_short` | `res://scenes/modular/camp/defenses/spike_short.tscn` | `14_SPIKE_SHORT` | 88 | `1.75 × 1.22 × 1.12` | `box` | Short row of 5 angled sharpened stakes (`+Z` = threat/spike side). |
+
+### 11.5 Watchtowers, Modular Platforms & Ladder (`towers/` — 5 assets)
+| `asset_id` | Prefab Path | Ref Code | Tris | Footprint (`W×H×D` m) | Collider | Walkability & Snapping Rules |
+|---|---|---|---:|---|---|---|
+| `big_tower` | `res://scenes/modular/camp/towers/big_tower.tscn` | `01_BIG_TOWER` | 432 | `6.20 × 6.25 × 6.00` | `trimesh` | **100% Walkable** from `y=0.0m` → lower deck (`0.85m`) → mid landing (`1.80m`) → roofed lookout deck (`3.20m`) via 3 **smooth sloped plank ramps** (Sloped-Stair Rule compliant). Place on flat pad `>= 7m × 7m`. |
+| `tall_tower` | `res://scenes/modular/camp/towers/tall_tower.tscn` | `03_TALL_TOWER` | 304 | `3.00 × 6.95 × 3.00` | `trimesh` | **Walkable** slender X-braced watchtower (`4.35m` deck height, rear parapet gap on `-Z` sized to pair with `stairs` or `ShortcutDropLadder`). |
+| `tier_1` | `res://scenes/modular/camp/towers/tier_1.tscn` | `04_TIER_1` | 88 | `2.10 × 1.85 × 3.00` | `trimesh` | **Walkable** modular sloped plank ramp climbing `y=0.0m → 1.35m` along `-Z`. **Snaps flush to `tier_2` at `y=1.35m`!** |
+| `tier_2` | `res://scenes/modular/camp/towers/tier_2.tscn` | `05_TIER_2` | 104 | `2.30 × 1.85 × 2.30` | `trimesh` | **Walkable** modular `2.2m × 2.2m` elevated platform deck at `y=1.35m` (exact match to `tier_1`; tile every `2.2m` for rampart walkways). |
+| `stairs` | `res://scenes/modular/camp/towers/stairs.tscn` | `02_STAIRS` | 112 | `0.72 × 4.40 × 0.16` | `box` | Static `4.40m` tall wooden rung ladder grounded upright at `y=0` (matches `tall_tower` `4.35m` deck height; rotate `X` to lean or lay flat). |
+
 
