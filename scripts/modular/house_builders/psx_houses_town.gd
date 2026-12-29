@@ -116,12 +116,24 @@ static func _build_raised_daub_homestead(ext: Node3D, intr: Node3D, m: Dictionar
 	])
 	K.build_window(ext, Vector3(5.6, fy + 1.58, -1.5), PI * 0.5, 1.15, 1.13, m, abandoned, true, true)
 
-	# Half-timber framing across wattle-daub facades
-	K.build_timber_frame_face(ext, Vector3(-1.4, fy, 1.94), 6.8, wall_h, 0.0, m["timber_dark"], 4, true, false, 0.16, 0.05)
-	K.build_timber_frame_face(ext, Vector3(0.4, fy, -3.54), 10.4, wall_h, PI, m["timber_dark"], 6, true, false, 0.16, 0.05)
-	K.build_timber_frame_face(ext, Vector3(-4.94, fy, -0.8), 5.2, wall_h, -PI * 0.5, m["timber_dark"], 3, true, false, 0.16, 0.05)
-	K.build_timber_frame_face(ext, Vector3(3.8, fy, 0.54), 3.6, wing_h, 0.0, m["timber_dark"], 2, true, false, 0.16, 0.05)
-	K.build_timber_frame_face(ext, Vector3(5.74, fy, -1.5), 3.8, wing_h, PI * 0.5, m["timber_dark"], 2, true, false, 0.16, 0.05)
+	# Opening-aware half-timber framing across wattle-daub facades (zero beams cutting doors/windows!)
+	K.build_timber_frame_face(ext, Vector3(-1.4, fy, 1.94), 6.8, wall_h, 0.0, m["timber_dark"], 4, true, false, 0.16, 0.05, [
+		{"x": 0.4, "w": 1.38, "y0": 0.0, "y1": 2.36},
+		{"x": -1.8, "w": 1.30, "y0": 1.02, "y1": 2.30},
+	])
+	K.build_timber_frame_face(ext, Vector3(0.4, fy, -3.54), 10.4, wall_h, PI, m["timber_dark"], 6, true, false, 0.16, 0.05, [
+		{"x": 2.4, "w": 1.30, "y0": 1.05, "y1": 2.30},
+		{"x": -3.2, "w": 1.25, "y0": 1.05, "y1": 2.25},
+	])
+	K.build_timber_frame_face(ext, Vector3(-4.94, fy, -0.8), 5.2, wall_h, -PI * 0.5, m["timber_dark"], 3, true, false, 0.16, 0.05, [
+		{"x": 1.2, "w": 1.18, "y0": 1.05, "y1": 2.25},
+	])
+	K.build_timber_frame_face(ext, Vector3(3.8, fy, 0.54), 3.6, wing_h, 0.0, m["timber_dark"], 3, true, false, 0.16, 0.05, [
+		{"x": 0.0, "w": 1.34, "y0": 0.0, "y1": 2.32},
+	])
+	K.build_timber_frame_face(ext, Vector3(5.74, fy, -1.5), 3.8, wing_h, PI * 0.5, m["timber_dark"], 2, true, false, 0.16, 0.05, [
+		{"x": 0.0, "w": 1.15, "y0": 1.02, "y1": 2.15},
+	])
 
 	# Intersecting Dark Shingle Gable Roofs (Main along X + Wing along X slightly lower, Ref #8 & #28!)
 	K.build_gable_roof(
@@ -272,11 +284,23 @@ static func _build_colonnade_thatch_hall(ext: Node3D, intr: Node3D, m: Dictionar
 	doors.append(door_u)
 	K.build_window(ext, Vector3(5.1, fy2 + 1.63, -2.0), PI * 0.5, 1.15, 1.22, m, abandoned, true, false)
 
-	# Dense Tudor Half-Timber X-Brace Framing on ALL upper facades!
-	K.build_timber_frame_face(ext, Vector3(0.0, fy2, 3.54), 10.2, h2, 0.0, m["timber_dark"], 5, true, true, 0.16, 0.06)
-	K.build_timber_frame_face(ext, Vector3(0.0, fy2, -3.54), 10.2, h2, PI, m["timber_dark"], 5, true, true, 0.16, 0.06)
-	K.build_timber_frame_face(ext, Vector3(-5.24, fy2, 0.0), 6.8, h2, -PI * 0.5, m["timber_dark"], 3, true, true, 0.16, 0.06)
-	K.build_timber_frame_face(ext, Vector3(5.24, fy2, 0.0), 6.8, h2, PI * 0.5, m["timber_dark"], 3, true, false, 0.16, 0.06)
+	# Opening-aware Tudor Half-Timber X-Brace Framing on ALL upper facades (X-braces strictly in lower apron y<=1.0m, never across glass/doors!)
+	K.build_timber_frame_face(ext, Vector3(0.0, fy2, 3.54), 10.2, h2, 0.0, m["timber_dark"], 5, true, true, 0.16, 0.06, [
+		{"x": -3.0, "w": 1.30, "y0": 1.00, "y1": 2.30},
+		{"x": 0.2, "w": 1.30, "y0": 1.00, "y1": 2.30},
+		{"x": 3.2, "w": 1.30, "y0": 1.00, "y1": 2.30},
+	], 0.98)
+	K.build_timber_frame_face(ext, Vector3(0.0, fy2, -3.54), 10.2, h2, PI, m["timber_dark"], 5, true, true, 0.16, 0.06, [
+		{"x": 2.4, "w": 1.30, "y0": 1.00, "y1": 2.30},
+		{"x": -2.4, "w": 1.30, "y0": 1.00, "y1": 2.30},
+	], 0.98)
+	K.build_timber_frame_face(ext, Vector3(-5.24, fy2, 0.0), 6.8, h2, -PI * 0.5, m["timber_dark"], 3, true, true, 0.16, 0.06, [
+		{"x": 0.0, "w": 1.30, "y0": 1.00, "y1": 2.30},
+	], 0.98)
+	K.build_timber_frame_face(ext, Vector3(5.24, fy2, 0.0), 6.8, h2, PI * 0.5, m["timber_dark"], 3, true, false, 0.16, 0.06, [
+		{"x": -0.2, "w": 1.36, "y0": 0.0, "y1": 2.34},
+		{"x": 2.0, "w": 1.15, "y0": 1.02, "y1": 2.24},
+	], 0.98)
 
 	# --- EXTERIOR BALCONY LANDING & SLOPED STAIRCASE UP TO 2ND FLOOR (Ref #5, #7, #18-#21, #25!) ---
 	K.static_box(ext, Vector3(6.15, fy2 - 0.10, -0.2), Vector3(2.1, 0.22, 3.2), m["plank_weathered"], Vector3.ZERO, "UpperBalconyDeck")
@@ -405,12 +429,25 @@ static func _build_chimney_plaster_cottage(ext: Node3D, intr: Node3D, m: Diction
 	])
 	K.build_window(ext, Vector3(5.4, fy + 1.70, -1.6), PI * 0.5, 1.28, 1.30, m, abandoned, true, true)
 
-	# Orderly Rectilinear Town Timber Grid (Ref #14-#17)
-	K.build_timber_frame_face(ext, Vector3(0.0, fy, -4.14), 10.8, wall_h, PI, m["timber_dark"], 6, true, false, 0.14, 0.05)
-	K.build_timber_frame_face(ext, Vector3(-5.54, fy, 0.2), 8.4, wall_h, -PI * 0.5, m["timber_dark"], 5, true, false, 0.14, 0.05)
-	K.build_timber_frame_face(ext, Vector3(-2.9, fy, 4.54), 5.0, wall_h, 0.0, m["timber_dark"], 3, true, false, 0.14, 0.05)
-	K.build_timber_frame_face(ext, Vector3(2.5, fy, 0.94), 5.8, wall_h, 0.0, m["timber_dark"], 3, true, false, 0.14, 0.05)
-	K.build_timber_frame_face(ext, Vector3(5.54, fy, -1.6), 4.8, wall_h, PI * 0.5, m["timber_dark"], 3, true, false, 0.14, 0.05)
+	# Opening-aware Orderly Rectilinear Town Timber Grid (Ref #14-#17, zero beams crossing windows/doors!)
+	K.build_timber_frame_face(ext, Vector3(0.0, fy, -4.14), 10.8, wall_h, PI, m["timber_dark"], 6, true, false, 0.14, 0.05, [
+		{"x": 2.8, "w": 1.35, "y0": 1.05, "y1": 2.35},
+		{"x": -0.4, "w": 1.35, "y0": 1.05, "y1": 2.35},
+	])
+	K.build_timber_frame_face(ext, Vector3(-5.54, fy, 0.2), 8.4, wall_h, -PI * 0.5, m["timber_dark"], 5, true, false, 0.14, 0.05, [
+		{"x": -2.0, "w": 1.30, "y0": 1.05, "y1": 2.35},
+		{"x": 1.8, "w": 1.30, "y0": 1.05, "y1": 2.35},
+	])
+	K.build_timber_frame_face(ext, Vector3(-2.9, fy, 4.54), 5.0, wall_h, 0.0, m["timber_dark"], 3, true, false, 0.14, 0.05, [
+		{"x": 0.0, "w": 1.40, "y0": 1.05, "y1": 2.35},
+	])
+	K.build_timber_frame_face(ext, Vector3(2.5, fy, 0.94), 5.8, wall_h, 0.0, m["timber_dark"], 3, true, false, 0.14, 0.05, [
+		{"x": 0.0, "w": 1.42, "y0": 0.0, "y1": 2.38},
+		{"x": 1.85, "w": 1.25, "y0": 1.05, "y1": 2.35},
+	])
+	K.build_timber_frame_face(ext, Vector3(5.54, fy, -1.6), 4.8, wall_h, PI * 0.5, m["timber_dark"], 3, true, false, 0.14, 0.05, [
+		{"x": 0.0, "w": 1.28, "y0": 1.05, "y1": 2.35},
+	])
 
 	# --- COVERED PICKET-FENCED VERANDA (x in [-0.4, +5.4], z in [+0.8, +4.4], Ref #15 & #17!) ---
 	for px in [1.35, 3.65, 5.25]:
@@ -450,7 +487,7 @@ static func _build_chimney_plaster_cottage(ext: Node3D, intr: Node3D, m: Diction
 	K.prop_chair(intr, Vector3(2.8, fy, -0.35), PI, m, abandoned, false)
 	K.prop_chair(intr, Vector3(2.2, fy, -2.05), 0.0, m, abandoned, false)
 	K.prop_rug(intr, Vector3(2.2, fy, -1.2), Vector2(3.4, 2.5), m, true)
-	K.prop_bookshelf(intr, Vector3(-0.3, fy, -3.55), 0.0, m, 1.85)
+	K.prop_bookshelf(intr, Vector3(-1.25, fy, -3.55), 0.0, m, 1.55)
 	K.prop_table(intr, Vector3(-3.3, fy, -2.6), 0.0, m, abandoned, 1.65, 0.85, "ledger")
 	K.prop_chair(intr, Vector3(-3.3, fy, -1.8), PI, m, abandoned, false)
 	K.prop_chandelier(intr, Vector3(2.0, fy + wall_h, -1.3), m, abandoned, enable_lights)
@@ -487,8 +524,8 @@ static func _build_archway_bridge_manor(ext: Node3D, intr: Node3D, m: Dictionary
 	K.static_box(ext, Vector3(-6.1, (fy1 - 0.75) * 0.5, 0.55), Vector3(7.4, fy1 + 0.75, 8.1), m["stone_mossy"], Vector3.ZERO, "LeftWingBase")
 	# Right Wing: x in [+3.3, +9.7], z in [-3.4, +2.6] + Front Porch z in [+2.6, +4.3]
 	K.static_box(ext, Vector3(6.5, (fy1 - 0.75) * 0.5, 0.45), Vector3(6.6, fy1 + 0.75, 7.9), m["stone_mossy"], Vector3.ZERO, "RightWingBase")
-	# Cobble roadway floor under the open cart archway (y = 0.0)
-	K.mesh_box(ext, Vector3(0.4, 0.02, 0.0), Vector3(5.9, 0.04, 7.4), m["stone_flag"])
+	# Cobble roadway floor under the open cart archway (y = 0.0, crisp grey river cobbles)
+	K.mesh_box(ext, Vector3(0.4, 0.02, 0.0), Vector3(5.9, 0.04, 7.4), m["cobble_base"])
 	# Smooth sloped entry stairs for both wings (Sloped-Stair Rule!)
 	K.build_sloped_stair(ext, Vector3(-6.1, 0.0, 5.45), Vector3(-6.1, fy1, 4.55), 2.3, 3, m["stair_stone"], m["stone_mossy"], 0.48, false, null, "SlopedStairLeftWing")
 	K.build_sloped_stair(ext, Vector3(6.5, 0.0, 5.25), Vector3(6.5, fy1, 4.35), 2.0, 3, m["stair_stone"], m["stone_mossy"], 0.48, false, null, "SlopedStairRightWing")
@@ -594,9 +631,14 @@ static func _build_archway_bridge_manor(ext: Node3D, intr: Node3D, m: Dictionary
 		{"x": 0.0, "w": 1.40, "y0": 1.05, "y1": 2.15},
 	])
 	K.build_window(ext, Vector3(0.4, fy2 + 1.60, -2.4), PI, 1.40, 1.10, m, abandoned, false, true)
-	# Signature continuous X-brace bridge parapet along both bridge facades (Ref #2, #10, #35!)
-	K.build_timber_frame_face(ext, Vector3(0.4, fy2, 2.14), 5.8, br_h, 0.0, m["timber_dark"], 4, true, true, 0.14, 0.06)
-	K.build_timber_frame_face(ext, Vector3(0.4, fy2, -2.54), 5.8, br_h, PI, m["timber_dark"], 4, true, true, 0.14, 0.06)
+	# Signature continuous X-brace bridge parapet strictly below window sills (Ref #2, #10, #35!)
+	K.build_timber_frame_face(ext, Vector3(0.4, fy2, 2.14), 5.8, br_h, 0.0, m["timber_dark"], 4, true, true, 0.14, 0.06, [
+		{"x": -1.4, "w": 1.25, "y0": 1.05, "y1": 2.15},
+		{"x": 1.4, "w": 1.25, "y0": 1.05, "y1": 2.15},
+	], 1.02)
+	K.build_timber_frame_face(ext, Vector3(0.4, fy2, -2.54), 5.8, br_h, PI, m["timber_dark"], 4, true, true, 0.14, 0.06, [
+		{"x": 0.0, "w": 1.40, "y0": 1.05, "y1": 2.15},
+	], 1.02)
 
 	# Right Tower Wing Upper Walls
 	K.build_wall_segment(ext, Vector3(6.5, fy2, 2.6), 6.4, h2, 0.26, 0.0, m["plaster_white"], [
@@ -618,11 +660,19 @@ static func _build_archway_bridge_manor(ext: Node3D, intr: Node3D, m: Dictionary
 		{"x": -0.2, "w": 1.80, "y0": 0.0, "y1": 2.45},
 	])
 
-	# Upper Wing Timber Framing
-	K.build_timber_frame_face(ext, Vector3(-6.1, fy2, 2.74), 7.2, h2, 0.0, m["timber_dark"], 3, false, false, 0.16, 0.06)
+	# Upper Wing Opening-Aware Timber Framing (zero studs crossing dormer bays!)
+	K.build_timber_frame_face(ext, Vector3(-6.1, fy2, 2.74), 7.2, h2, 0.0, m["timber_dark"], 4, true, true, 0.16, 0.06, [
+		{"x": -1.8, "w": 1.45, "y0": 1.05, "y1": 2.40},
+		{"x": 1.8, "w": 1.45, "y0": 1.05, "y1": 2.40},
+	], 1.00)
 	K.build_timber_frame_face(ext, Vector3(-9.84, fy2, -0.4), 6.0, h2, -PI * 0.5, m["timber_dark"], 2, false, false, 0.16, 0.06)
-	K.build_timber_frame_face(ext, Vector3(6.5, fy2, 2.74), 6.4, h2, 0.0, m["timber_dark"], 3, false, false, 0.16, 0.06)
-	K.build_timber_frame_face(ext, Vector3(9.84, fy2, -0.4), 6.0, h2, PI * 0.5, m["timber_dark"], 2, false, false, 0.16, 0.06)
+	K.build_timber_frame_face(ext, Vector3(6.5, fy2, 2.74), 6.4, h2, 0.0, m["timber_dark"], 4, true, true, 0.16, 0.06, [
+		{"x": -1.5, "w": 1.40, "y0": 1.05, "y1": 2.38},
+		{"x": 1.5, "w": 1.40, "y0": 1.05, "y1": 2.38},
+	], 1.00)
+	K.build_timber_frame_face(ext, Vector3(9.84, fy2, -0.4), 6.0, h2, PI * 0.5, m["timber_dark"], 3, true, true, 0.16, 0.06, [
+		{"x": 0.0, "w": 1.38, "y0": 1.05, "y1": 2.38},
+	], 1.00)
 
 	# --- ROOFS: Left Main Gable + Lower Bridge Gable + TALL STEEP RIGHT TOWER ROOF (Ref #10 & #35!) ---
 	K.build_gable_roof(
@@ -656,13 +706,13 @@ static func _build_archway_bridge_manor(ext: Node3D, intr: Node3D, m: Dictionary
 
 	# --- INTERIOR FURNISHINGS (ALL 4 SPACES + BRIDGE CULLED UNTIL EITHER DOOR OPENS!) ---
 	# 1. Left Ground Floor — Grand Guild/Reception Hall + Sloped Stair to Floor 2!
-	K.build_stone_hearth(intr, Vector3(-9.05, fy1, 0.1), PI * 0.5, m, abandoned, enable_lights, 1.15)
-	K.prop_table(intr, Vector3(-5.8, fy1, -0.05), 0.0, m, abandoned, 2.45, 1.08, "ledger")
-	K.prop_chair(intr, Vector3(-6.5, fy1, 0.80), PI, m, abandoned, true)
-	K.prop_chair(intr, Vector3(-5.1, fy1, 0.80), PI, m, abandoned, false)
-	K.prop_chair(intr, Vector3(-6.5, fy1, -0.90), 0.0, m, abandoned, false)
-	K.prop_chair(intr, Vector3(-5.1, fy1, -0.90), 0.0, m, abandoned, false)
-	K.prop_rug(intr, Vector3(-5.8, fy1, -0.05), Vector2(3.8, 2.7), m, true)
+	K.build_stone_hearth(intr, Vector3(-9.05, fy1, 0.25), PI * 0.5, m, abandoned, enable_lights, 1.15)
+	K.prop_table(intr, Vector3(-5.8, fy1, 0.25), 0.0, m, abandoned, 2.30, 1.02, "ledger")
+	K.prop_chair(intr, Vector3(-6.45, fy1, 1.05), PI, m, abandoned, true)
+	K.prop_chair(intr, Vector3(-5.15, fy1, 1.05), PI, m, abandoned, false)
+	K.prop_chair(intr, Vector3(-6.45, fy1, -0.58), 0.0, m, abandoned, false)
+	K.prop_chair(intr, Vector3(-5.15, fy1, -0.58), 0.0, m, abandoned, false)
+	K.prop_rug(intr, Vector3(-5.8, fy1, 0.25), Vector2(3.6, 2.5), m, true)
 	K.prop_bookshelf(intr, Vector3(-3.0, fy1, 0.6), -PI * 0.5, m, 2.05)
 	K.prop_chandelier(intr, Vector3(-6.0, fy1 + h1, 0.3), m, abandoned, enable_lights)
 	# Smooth Sloped Interior Staircase ascending along back wall up to Floor 2! (Sloped-Stair Rule!)

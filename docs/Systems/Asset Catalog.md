@@ -232,9 +232,9 @@ parent.add_child(lad)
 
 Always build materials via `PsxTexturePalette.make_psx_material(tint, key, triplanar_scale)` (architecture/world), `make_psx_uv_material(tint, key, uv_repeat)` (UV-mapped wood/cloth/cylinders), `make_psx_prop_material(tint, key)` (1:1 hero props), or `make_psx_stair_material(tint, key)` (sloped stairs).
 
-- **Wood & Timber:** `wood`, `wood_planks`, `ds_dark_bark`, `psx_old_planks`, `psx_medieval_wood`, `psx_medieval_planks`, `psx_dirty_wood`, `psx_dark_planks`, `psx_mossy_wood`
-- **Stone, Rock & Masonry:** `bedrock`, `cobblestone`, `psx_cliff_rock`, `ds_cliff_strata`, `ds_mossy_cliff`, `psx_cracked_ashlar`, `psx_slate_bricks`, `psx_mossy_teal_bricks`, `psx_mossy_ashlar`, `psx_mossy_cobble`, `psx_mossy_flagstone`, `ds_mossy_flagstone`, `ds_pebble_riverbed`, `psx_dirty_brick`, `ashlar_stone`, `flagstone_floor`
-- **Ground, Cloth, Rope & Plaster:** `grass`, `ds_limgrave_grass`, `ds_forest_moss`, `psx_moss_ground`, `dirt`, `ds_earth_path`, `ds_dark_loam`, `psx_sandstone_dirt`, `sand`, `ds_coastal_sand`, `clay`, `psx_damp_plaster`, `psx_cracked_plaster`, `cat_woven_rope`, `psx_stained_linen`, `psx_worn_curtain`, `psx_ornate_rug`, `roof`, `leaves`
+- **Wood & Timber:** `wood`, `wood_planks`, `ds_dark_bark`, `psx_old_planks`, `psx_medieval_wood`, `psx_medieval_planks`, `psx_dirty_wood`, `psx_dark_planks`, `psx_mossy_wood`, `psx_derelict_wood`, `psx_studded_planks`
+- **Stone, Rock & Masonry:** `bedrock`, `cobblestone`, `psx_cliff_rock`, `ds_cliff_strata`, `ds_mossy_cliff`, `psx_cracked_ashlar`, `psx_weathered_ashlar`, `psx_slate_bricks`, `psx_brown_bricks`, `psx_terracotta`, `psx_mossy_teal_bricks`, `psx_mossy_ashlar`, `psx_mossy_cobble`, `psx_mossy_flagstone`, `ds_mossy_flagstone`, `ds_pebble_riverbed`, `psx_dirty_brick`, `ashlar_stone`, `flagstone_floor`
+- **Ground, Thatch, Cloth, Rope & Plaster:** `grass`, `ds_limgrave_grass`, `ds_forest_moss`, `psx_moss_ground`, `dirt`, `ds_earth_path`, `ds_dark_loam`, `psx_sandstone_dirt`, `sand`, `ds_coastal_sand`, `clay`, `psx_damp_plaster`, `psx_cracked_plaster`, `psx_worn_concrete`, `psx_thatch`, `psx_thatch_dried`, `psx_jute`, `cat_woven_rope`, `psx_stained_linen`, `psx_worn_curtain`, `psx_ornate_rug`, `roof`, `leaves`
 - **Metal & Gothic Detail:** `psx_riveted_iron`, `psx_iron_door`, `psx_diamond_grate`, `psx_rust_grate`, `psx_prison_bars`, `psx_gothic_frieze`, `psx_crypt_skull`, `psx_crypt_chevron`, `psx_blood_wall`
 - **Sloped Stairs (`uv1_triplanar = false`):** `psx_stair_stone`, `psx_stair_stone_02`, `psx_stair_bricks`, `psx_stair_carpet_red`, `ribbed_tread`
 - **Identity-Critical Hero Props (`64×64` / `64×128`):** `door_medieval`, `chest_medieval`, `gate_portcullis`, `shrine_carved`, `crate_medieval`, `barrel_medieval`, `window_medieval`, `blade_steel`, `hilt_wrapped`, `shield_kite`, `armor_plate`, `tunic_cloth`
@@ -328,5 +328,51 @@ parent.add_child(prop)
 | `tier_1` | `res://scenes/modular/camp/towers/tier_1.tscn` | `04_TIER_1` | 88 | `2.10 × 1.85 × 3.00` | `trimesh` | **Walkable** modular sloped plank ramp climbing `y=0.0m → 1.35m` along `-Z`. **Snaps flush to `tier_2` at `y=1.35m`!** |
 | `tier_2` | `res://scenes/modular/camp/towers/tier_2.tscn` | `05_TIER_2` | 104 | `2.30 × 1.85 × 2.30` | `trimesh` | **Walkable** modular `2.2m × 2.2m` elevated platform deck at `y=1.35m` (exact match to `tier_1`; tile every `2.2m` for rampart walkways). |
 | `stairs` | `res://scenes/modular/camp/towers/stairs.tscn` | `02_STAIRS` | 112 | `0.72 × 4.40 × 0.16` | `box` | Static `4.40m` tall wooden rung ladder grounded upright at `y=0` (matches `tall_tower` `4.35m` deck height; rotate `X` to lean or lay flat). |
+
+---
+
+## 12. Complete 8-Asset PSX Low-Poly Medieval House Pack (`PsxHouseLibrary`)
+
+- **Atomic Plug-and-Play Path Pattern:** `res://scenes/modular/houses/<house_id>.tscn`
+- **Root Script:** `PsxHouseProp` (`res://scripts/modular/psx_house_prop.gd`) — `@tool` node powered by `PsxHouseLibrary` (`res://scripts/modular/psx_house_library.gd` + `scripts/modular/house_builders/{psx_house_kit,psx_houses_rural,psx_houses_town}.gd`).
+- **Key `@export` Parameters:**
+  - `house_id: String` — one of the 8 unique house IDs below.
+  - `occupancy_state: String` — `"lived_in"` *(default: warm candlelit windows, `PsxLightShaft`, glowing hearths, upright lived-in furniture)* or `"abandoned"` *(dark shuttered windows, zero lights, extinguished embers, toppled chairs/stools/barrels, weathered darker tints)*.
+  - `start_doors_open: bool = false` — leave `false` so exterior doors start shut and interior stays unrendered until opened.
+  - `cull_interior_when_closed: bool = true` — **Door-Gated Interior Culling**: `Interior` meshes & lights stay `visible = false` while exterior doors are closed, flip `visible = true` on frame 0 as soon as ANY exterior door opens (`InteractableDoor.door_state_changed`), and re-cull automatically once all exterior doors finish closing while [[Eterna]] is outside the house's local interior `AABB`s.
+  - `enable_lights: bool = true` — toggles unshadowed vertex `OmniLight3D`s (always off in `"abandoned"`).
+  - `editor_preview_interior: bool = false` — optional Godot Editor-only toggle to inspect interiors without opening doors (ignored at runtime).
+- **Grounding & Placement Rules:**
+  - Local `+Z` is always the primary front entrance.
+  - Every foundation / pier / stilt piling extends cleanly below ground (`min_y = -0.65m` to `-1.80m` on `house_stilt_lakehouse`) so houses ground cleanly on terraced/sloped PS1 terrain without floating edges. Place on flat plateau pads sized to `footprint_xz + 2m`.
+  - Every staircase (porch steps, pier ramp, exterior 2nd-floor stair, interior manor stair) strictly obeys the **Sloped-Stair Rule** (`ModularStairs.build_sloped_stair_between`).
+- **Playable Studio Showcase:** `res://scenes/levels/house_asset_showcase.tscn` (all 8 houses in `"lived_in"` across a playable boulevard with [[Eterna]] spawned in the center + 2 `"abandoned"` comparison houses on the west flank).
+- **Headless Audit Test:** `res://tests/test_house_pack.gd` (verifies all 8 prefabs in both `"lived_in"` & `"abandoned"`, door-gated interior culling on open/close/inside-close, sloped stairs, grounding `min_y <= -0.35m`, Pure PSX Gouraud + existing Nearest textures, and showcase load).
+
+### Plug-and-Play Usage Snippet
+```gdscript
+# Option 1: Instantiate atomic .tscn prefab directly
+var cottage := preload("res://scenes/modular/houses/house_stone_hearth_cottage.tscn").instantiate() as PsxHouseProp
+cottage.occupancy_state = "abandoned" # or "lived_in"
+cottage.position = Vector3(x, ground_y, z)
+cottage.rotation.y = yaw
+parent.add_child(cottage)
+
+# Option 2: Query resident & biome metadata programmatically
+var meta := PsxHouseLibrary.get_house_meta("house_archway_bridge_manor")
+```
+
+### 12.1 All 8 Unique Houses — Architecture, Footprint & Resident Profiles (`scenes/modular/houses/`)
+
+| `house_id` | Prefab Path | Stories · Footprint (`W×D` m) · `MinY` | Doors / Stairs | Architecture & Lived-In Interior | Resident Profile (Pekerjaan · Personality · Kekayaan · Lingkungan [[Witherfeld]]) |
+|---|---|---|---|---|---|
+| `house_woodcutter_cabin` | `res://scenes/modular/houses/house_woodcutter_cabin.tscn` | `1F` · `12.2 × 9.6` · `-0.65m` | `1` / `1` | Vertical weathered planks, plank gable roof, attached left woodshed, rustic fence yard, chopping block & axe, stick drying screen. Interior: corner stone hearth, craft workbench, straw cot, firewood & sacks *(zero bookshelves)*. | **Penebang kayu / pemburu / peramu** · penyendiri, pragmatis, keras kepala · **Miskin–pas-pasan** · pinggir hutan liar [[Wakeshore]] & [[Hearthshore]]. |
+| `house_stilt_lakehouse` | `res://scenes/modular/houses/house_stilt_lakehouse.tscn` | `1F` · `13.6 × 13.0` · `-1.80m` | `1` / `1` | Elevated pier deck on 16 stone-collared pilings, sloped dock ramp, mossy plank roof, open boathouse canopy, leaning ladder, mooring ropes. Interior: fish-gutting table, stove brazier w/ full iron flue, sailor bunk, sea chest, salt barrels *(zero bookshelves)*. | **Nelayan / tukang perahu / penyelundup** · sabar, waspada, irit bicara · **Pas-pasan–menengah bawah** · tepi danau, sungai, fjord [[Wakeshore]] & pesisir [[Hearthshore]]. |
+| `house_stone_hearth_cottage` | `res://scenes/modular/houses/house_stone_hearth_cottage.tscn` | `1F` · `11.6 × 8.6` · `-0.65m` | `1` / `1` | Massive exterior cobblestone corner buttresses & door cheeks, dark timber walls, grey-brown thatch w/ crossed horns & sweeping side livestock shelter. Interior: stone fireplace, rustic meal table + benches, straw bed, jugs & grain sacks *(zero bookshelves)*. | **Penggembala / petani subsisten** · tabah, tradisional-religius, curiga penguasa luar *(ideal untuk desa & [[The Island Keeper]])* · **Miskin–sederhana** · padang pastoral berangin [[Wakeshore]] & pedalaman [[Hearthshore]]. |
+| `house_nordic_longhouse` | `res://scenes/modular/houses/house_nordic_longhouse.tscn` | `1F` · `13.8 × 12.6` · `-0.70m` | `1` / `1` | Long dark northern timber hall, crossed gable horns, golden laced thatch sweeping down to ground on back slope, gable vestibule & open cart shed w/ 2-wheel cart. Interior: central firepit w/ suspended iron cauldron, banquet table, sword & shield rack, twin fur bunks. | **Tetua klan / pemburu gunung / penjaga batas utara** · tangguh, komunal, protektif · **Menengah (kaya pasokan & senjata)** · lereng dingin & pegunungan [[Wyrmreach]]. |
+| `house_raised_daub_homestead` | `res://scenes/modular/houses/house_raised_daub_homestead.tscn` | `1F` · `12.8 × 11.4` · `-0.72m` | `2` / `1` | L-shaped ochre wattle-and-daub home elevated on stone piers & criss-cross lattice crawlspace, wrap-around deck, draped cloth, leaning ladder & farm cart. Interior: separated living/hearth bedroom wing + leather/craft workshop wing w/ hide tanning frame. | **Petani mapan / penyamak kulit / perajin desa** · pekerja keras, teliti, protektif · **Menengah** · lembah basah/bertingkat [[Hearthshore]] & desa utama [[Wakeshore]]. |
+| `house_colonnade_thatch_hall` | `res://scenes/modular/houses/house_colonnade_thatch_hall.tscn` | `2F` · `13.6 × 11.4` · `-0.70m` | `2` / `2` | 2-story stone ground + open timber colonnade & thatch shop porch; jettied white plaster X-brace upper floor + chunky thatch roof + exterior sloped stair to balcony. Interior: Lt.1 merchant/apothecary counter, hearth & goods; Lt.2 private bedroom, ledger desk & bookshelf. | **Pedagang desa / tabib / pemilik kedai** · ramah, cermat baca situasi, oportunis · **Menengah-atas desa** · persimpangan jalan utama & pasar kecil [[Hearthshore]] / pinggiran [[Greymore]]. |
+| `house_chimney_plaster_cottage` | `res://scenes/modular/houses/house_chimney_plaster_cottage.tscn` | `1F` · `12.2 × 10.6` · `-0.65m` | `1` / `1` | L-shaped town house on clean cobblestone plinth, weathered white plaster & orderly timber grid, slate shingle roofs, tall cobblestone chimney, covered picket veranda & planters. Interior: grand stone hearth, dining set, writing desk, bookshelf, wardrobe & tidy bedroom wing. | **Perajin kota / juru tulis / warga sipil mapan** · tertib, hati-hati, patuh aturan tapi cemas politik · **Menengah-mapan** · kota teratur [[Hearthshore]] & distrik sipil [[Greymore]]. |
+| `house_archway_bridge_manor` | `res://scenes/modular/houses/house_archway_bridge_manor.tscn` | `2F` · `21.4 × 10.8` · `-0.75m` | `2` / `3` | Monumental twin-wing 2-story townhouse: stone ground masonry, hooded dormer windows w/ X-brace aprons, steep right tower gable, & **walkable elevated 2nd-floor bridge** spanning open cobble cart archway w/ 4-wheel wagon. Interior: Lt.1 guild hall + sloped stair + guard warehouse; Lt.2 study, crimson-runner archive bridge & noble canopy bedroom. | **Saudagar besar / kepala serikat / pejabat lokal / bangsawan minor** · ambisius, terstruktur, jaga gengsi · **Kaya / elit kota** · pusat dagang [[Hearthshore]], distrik administratif [[Greymore]], jalur dekat [[Citadel of Solvar]]. |
 
 

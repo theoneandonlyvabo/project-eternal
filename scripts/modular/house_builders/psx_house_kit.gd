@@ -621,10 +621,14 @@ static func build_timber_frame_face(
 	with_mid_rail: bool = true,
 	with_x_braces: bool = false,
 	beam_thick: float = 0.16,
-	relief: float = 0.06
+	relief: float = 0.06,
+	openings: Array = [],
+	apron_height: float = 1.02
 ) -> Node3D:
-	# Adds proud half-timber structural framing (bottom sill, top plate, studs, optional X-braces)
-	# along a wall face centered at center_bottom, facing +Z.
+	# Opening-aware half-timber structural framing along a wall face centered at center_bottom, facing +Z.
+	# Automatically skips/breaks studs, mid-rails, and X-braces around windows & doors so beams NEVER
+	# cut across glass panes or doorways! When with_x_braces=true, places crisp Tudor X-braces in the
+	# lower apron (y in [0, apron_height]) and in solid bays without openings (matching Refs #2, #5, #10, #25, #35).
 	var fr := Node3D.new()
 	fr.position = center_bottom
 	fr.rotation.y = yaw
@@ -632,28 +636,98 @@ static func build_timber_frame_face(
 
 	var bt := beam_thick
 	var z := relief * 0.5
-	mesh_box(fr, Vector3(0.0, bt * 0.5, z), Vector3(width + bt, bt, relief + 0.06), mat)
+	# Top wall-plate beam (always continuous)
 	mesh_box(fr, Vector3(0.0, height - bt * 0.5, z), Vector3(width + bt, bt, relief + 0.06), mat)
-	if with_mid_rail:
-		mesh_box(fr, Vector3(0.0, height * 0.5, z), Vector3(width, bt * 0.82, relief + 0.04), mat)
 
+	# Bottom sill beam (breaks cleanly around floor-level doorways where y0 <= 0.05)
+	_add_broken_horizontal_rail(fr, width, bt * 0.5, bt, relief + 0.06, z, mat, openings, 0.0, bt)
+
+	# Mid/sill rail at apron_height (or height * 0.5 when apron_height <= 0)
+	var rail_y := apron_height if with_x_braces else (height * 0.48)
+	if with_mid_rail:
+		_add_broken_horizontal_rail(fr, width, rail_y, bt * 0.82, relief + 0.04, z, mat, openings, rail_y - bt * 0.5, rail_y + bt * 0.5)
+
+	# Vertical studs (always keep corner posts; skip interior studs colliding with any opening!)
 	var bays := maxi(1, bay_count)
 	var step := width / float(bays)
 	for i in range(bays + 1):
 		var px := -width * 0.5 + float(i) * step
+		var is_corner := (i == 0 or i == bays)
+		if not is_corner and _x_hits_opening(px, openings, 0.14):
+			continue
 		mesh_box(fr, Vector3(px, height * 0.5, z), Vector3(bt, height, relief + 0.06), mat)
 
+	# Diagonal X-braces in the lower apron band [0 .. apron_height] (never colliding with doors!)
 	if with_x_braces:
-		var diag_h := height * 0.5 if with_mid_rail else height
+		var diag_h := clampf(apron_height, 0.75, height * 0.5)
 		var diag_y := diag_h * 0.5
-		var diag_len := sqrt(step * step + diag_h * diag_h) * 0.92
+		var diag_len := sqrt(step * step + diag_h * diag_h) * 0.90
 		var ang := atan2(diag_h, step)
 		for i in range(bays):
-			var cx := -width * 0.5 + (float(i) + 0.5) * step
+			var x0 := -width * 0.5 + float(i) * step
+			var x1 := x0 + step
+			var cx := (x0 + x1) * 0.5
+			if _rect_hits_opening(x0 + 0.08, x1 - 0.08, 0.08, diag_h - 0.08, openings):
+				continue
 			mesh_box(fr, Vector3(cx, diag_y, z), Vector3(diag_len, bt * 0.62, relief + 0.02), mat, Vector3(0.0, 0.0, ang))
 			mesh_box(fr, Vector3(cx, diag_y, z), Vector3(diag_len, bt * 0.62, relief + 0.02), mat, Vector3(0.0, 0.0, -ang))
 
 	return fr
+
+
+static func _x_hits_opening(x: float, openings: Array, margin: float) -> bool:
+	for op in openings:
+		var ox := float(op["x"])
+		var hw := float(op["w"]) * 0.5 + margin
+		if x > ox - hw and x < ox + hw:
+			return true
+	return false
+
+
+static func _rect_hits_opening(x0: float, x1: float, y0: float, y1: float, openings: Array) -> bool:
+	for op in openings:
+		var ox := float(op["x"])
+		var hw := float(op["w"]) * 0.5
+		var oy0 := float(op.get("y0", 0.0))
+		var oy1 := float(op.get("y1", 2.4))
+		if x1 > ox - hw and x0 < ox + hw and y1 > oy0 and y0 < oy1:
+			return true
+	return false
+
+
+static func _add_broken_horizontal_rail(
+	parent: Node3D,
+	width: float,
+	rail_y: float,
+	rail_h: float,
+	depth: float,
+	z: float,
+	mat: Material,
+	openings: Array,
+	band_y0: float,
+	band_y1: float
+) -> void:
+	var blocked: Array = []
+	for op in openings:
+		var oy0 := float(op.get("y0", 0.0))
+		var oy1 := float(op.get("y1", 2.4))
+		if oy1 > band_y0 + 0.04 and oy0 < band_y1 - 0.04:
+			var ox := float(op["x"])
+			var hw := float(op["w"]) * 0.5 + 0.06
+			blocked.append([ox - hw, ox + hw])
+	blocked.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var cursor := -width * 0.5
+	var end_x := width * 0.5
+	for b in blocked:
+		var bx0 := maxf(cursor, float(b[0]))
+		var bx1 := minf(end_x, float(b[1]))
+		if bx0 - cursor > 0.08:
+			var sw := bx0 - cursor
+			mesh_box(parent, Vector3(cursor + sw * 0.5, rail_y, z), Vector3(sw, rail_h, depth), mat)
+		cursor = maxf(cursor, bx1)
+	if end_x - cursor > 0.08:
+		var rem := end_x - cursor
+		mesh_box(parent, Vector3(cursor + rem * 0.5, rail_y, z), Vector3(rem, rail_h, depth), mat)
 
 
 static func build_fence_run(
@@ -1050,9 +1124,13 @@ static func prop_wooden_cart(parent: Node3D, pos: Vector3, yaw: float, m: Dictio
 	mesh_box(ct, Vector3(-bw * 0.36, bed_y - 0.12, bl * 0.5 + 0.68), Vector3(0.08, 0.08, 1.40), m["timber_dark"], Vector3(0.18, 0.0, 0.0))
 	mesh_box(ct, Vector3(bw * 0.36, bed_y - 0.12, bl * 0.5 + 0.68), Vector3(0.08, 0.08, 1.40), m["timber_dark"], Vector3(0.18, 0.0, 0.0))
 	# Octagonal low-poly spoked wheels
-	var wheel_zs: Array[float] = [-bl * 0.34, bl * 0.34] if four_wheel else [0.0]
+	var wheel_zs: Array[float] = []
+	if four_wheel:
+		wheel_zs.assign([-bl * 0.34, bl * 0.34])
+	else:
+		wheel_zs.assign([0.0])
 	var wr := 0.52 if four_wheel else 0.48
-	for wz: float in wheel_zs:
+	for wz in wheel_zs:
 		mesh_cyl(ct, Vector3(0.0, wr, wz), 0.06, 0.06, bw + 0.34, m["timber_dark"], 6, Vector3(0.0, 0.0, PI * 0.5))
 		for sx: float in [-bw * 0.5 - 0.10, bw * 0.5 + 0.10]:
 			mesh_cyl(ct, Vector3(sx, wr, wz), wr, wr, 0.10, m["timber_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
@@ -1089,10 +1167,21 @@ static func prop_weapon_rack(parent: Node3D, pos: Vector3, yaw: float, m: Dictio
 	wr.position = pos
 	wr.rotation.y = yaw
 	parent.add_child(wr)
-	static_box(wr, Vector3(0.0, 0.65, 0.0), Vector3(1.35, 1.30, 0.32), m["timber_dark"])
-	mesh_box(wr, Vector3(-0.36, 0.92, 0.08), Vector3(0.09, 1.56, 0.05), m["steel"], Vector3(0.08, 0.0, 0.0))
-	mesh_box(wr, Vector3(0.0, 0.98, 0.08), Vector3(0.11, 1.68, 0.05), m["steel"], Vector3(0.08, 0.0, 0.0))
-	mesh_box(wr, Vector3(0.38, 0.85, 0.16), Vector3(0.56, 0.72, 0.07), m["shield"], Vector3(-0.12, 0.0, 0.0))
+	# Open timber frame rack (side posts + base trough + top notched rail)
+	static_box(wr, Vector3(0.0, 0.14, 0.0), Vector3(1.42, 0.28, 0.36), m["timber_dark"])
+	mesh_box(wr, Vector3(-0.66, 0.70, 0.0), Vector3(0.11, 1.36, 0.14), m["timber_dark"])
+	mesh_box(wr, Vector3(0.66, 0.70, 0.0), Vector3(0.11, 1.36, 0.14), m["timber_dark"])
+	mesh_box(wr, Vector3(0.0, 1.18, -0.06), Vector3(1.42, 0.11, 0.12), m["timber_mid"])
+	# Two medieval swords with crossguards & leather-wrapped hilts leaning cleanly in rack
+	for s_info in [[-0.42, 1.12], [-0.10, 1.24]]:
+		var sx: float = float(s_info[0])
+		var blen: float = float(s_info[1])
+		mesh_box(wr, Vector3(sx, 0.28 + blen * 0.42, 0.02), Vector3(0.08, blen * 0.84, 0.03), m["steel"], Vector3(-0.10, 0.0, 0.0))
+		mesh_box(wr, Vector3(sx, 0.28 + blen * 0.85, -0.02), Vector3(0.28, 0.055, 0.06), m["iron"])
+		mesh_box(wr, Vector3(sx, 0.28 + blen * 0.98, -0.03), Vector3(0.055, 0.24, 0.055), m["timber_mid"])
+		mesh_box(wr, Vector3(sx, 0.28 + blen * 1.10, -0.03), Vector3(0.09, 0.08, 0.09), m["brass"])
+	# Kite shield resting on right half of rack
+	mesh_box(wr, Vector3(0.36, 0.72, 0.10), Vector3(0.54, 0.76, 0.07), m["shield"], Vector3(-0.14, 0.0, 0.0))
 	return wr
 
 

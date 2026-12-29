@@ -97,19 +97,19 @@ static func _build_woodcutter_cabin(ext: Node3D, intr: Node3D, m: Dictionary, ab
 		Vector3(-5.04, fy + shed_h * 0.5, -1.64), Vector3(-5.04, fy + shed_h * 0.5, 2.24),
 	]:
 		K.mesh_box(ext, cp, Vector3(0.24, wall_h if cp.x > -3.0 else shed_h, 0.24), m["timber_dark"])
-	# Porch corner support post & right eaves beam
-	K.static_box(ext, Vector3(4.62, fy + wall_h * 0.5 - 0.15, 4.10), Vector3(0.20, wall_h - 0.1, 0.20), m["timber_dark"])
-	K.static_box(ext, Vector3(-1.85, fy + wall_h * 0.5 - 0.15, 4.10), Vector3(0.20, wall_h - 0.1, 0.20), m["timber_dark"])
-	K.mesh_box(ext, Vector3(1.38, fy + wall_h - 0.18, 4.10), Vector3(6.8, 0.20, 0.20), m["timber_dark"])
+	# Porch corner support posts tucked cleanly beneath main front roof eaves (no poking through slope!)
+	K.static_box(ext, Vector3(4.62, fy + 1.34, 3.66), Vector3(0.20, 2.68, 0.20), m["timber_dark"])
+	K.static_box(ext, Vector3(-1.85, fy + 1.34, 3.66), Vector3(0.20, 2.68, 0.20), m["timber_dark"])
+	K.mesh_box(ext, Vector3(1.38, fy + 2.66, 3.66), Vector3(6.8, 0.20, 0.20), m["timber_dark"])
 
 	# --- MAIN PITCHED PLANK GABLE ROOF ---
 	K.build_gable_roof(
 		ext, Vector3(1.1, fy + wall_h, 0.0), 7.4, 5.4, 2.55, 1.35, 0.55, 0.22,
 		true, m["roof_plank"], m["timber_dark"], m["plank_weathered"], false, true
 	)
-	# Compact stone/iron chimney stack on back-right aligned with interior stove hearth
-	K.static_box(ext, Vector3(3.75, fy + 3.4, -1.75), Vector3(0.95, 6.8, 0.95), m["stone_mossy"], Vector3.ZERO, "CabinChimney")
-	K.mesh_box(ext, Vector3(3.75, fy + 6.92, -1.75), Vector3(1.12, 0.20, 1.12), m["stone_ashlar"])
+	# Compact stone chimney stack outside back-right corner (aligned with interior stove hearth, zero interior protrusion!)
+	K.static_box(ext, Vector3(4.25, fy + 3.4, -3.15), Vector3(1.00, 6.8, 1.00), m["stone_mossy"], Vector3.ZERO, "CabinChimney")
+	K.mesh_box(ext, Vector3(4.25, fy + 6.92, -3.15), Vector3(1.16, 0.20, 1.16), m["stone_ashlar"])
 
 	# --- EXTERIOR STORYTELLING CLUTTER (Woodcutter Yard) ---
 	# Rustic pole fence wrapping around front & sides (leaving clear path to front porch!)
@@ -117,8 +117,8 @@ static func _build_woodcutter_cabin(ext: Node3D, intr: Node3D, m: Dictionary, ab
 	K.build_fence_run(ext, Vector3(1.9, 0.0, 4.6), Vector3(5.6, 0.0, 4.6), m["timber_mid"], 1.02, "rustic")
 	K.build_fence_run(ext, Vector3(-5.6, 0.0, -2.5), Vector3(-5.6, 0.0, 4.6), m["timber_mid"], 1.02, "rustic")
 	K.build_fence_run(ext, Vector3(5.6, 0.0, -2.8), Vector3(5.6, 0.0, 4.6), m["timber_mid"], 1.02, "rustic")
-	# Stick drying screen on right side (Ref #34 signature!)
-	K.prop_drying_rack(ext, Vector3(5.25, 0.0, 0.0), PI * 0.5, m, "sticks")
+	# Stick drying screen on right side offset cleanly away from right window (Ref #34 signature!)
+	K.prop_drying_rack(ext, Vector3(5.25, 0.0, -1.65), PI * 0.5, m, "sticks")
 	K.prop_chopping_block(ext, Vector3(-2.8, 0.0, 3.6), m)
 	K.prop_firewood_stack(ext, Vector3(-4.2, 0.0, 2.85), 0.0, m)
 	K.prop_barrel(ext, Vector3(1.55, fy, 3.22), m, 0.95, abandoned)
@@ -226,14 +226,20 @@ static func _build_stilt_lakehouse(ext: Node3D, intr: Node3D, m: Dictionary, aba
 	K.mesh_box(ext, Vector3(-2.0, fy + 2.98, 3.65), Vector3(6.6, 0.18, 0.18), m["timber_dark"])
 	K.static_box(ext, Vector3(-2.0, fy + 3.22, 2.85), Vector3(6.9, 0.16, 2.25), m["roof_plank_mossy"], Vector3(0.22, 0.0, 0.0), "PorchCanopy")
 
-	# Main mossy plank gable roof
-	K.build_gable_roof(
+	# Main mossy plank gable roof + subtle horizontal timber purlins
+	var lrf := K.build_gable_roof(
 		ext, Vector3(-2.0, fy + wall_h, -1.0), 6.6, 5.8, 2.65, 0.85, 0.55, 0.22,
 		true, m["roof_plank_mossy"], m["timber_dark"], m["plank_lake"], false, true
 	)
-	# Small iron stovepipe chimney
-	K.mesh_cyl(ext, Vector3(-4.3, fy + 4.3, -2.9), 0.20, 0.24, 3.6, m["iron"], 7)
-	K.mesh_cyl(ext, Vector3(-4.3, fy + 6.18, -2.9), 0.34, 0.18, 0.18, m["iron"], 7)
+	for py_t: float in [0.28, 0.62]:
+		var s_len := sqrt(2.9 * 2.9 + 2.65 * 2.65)
+		var ang := atan2(2.65, 2.9)
+		var dist := s_len * py_t
+		K.mesh_box(lrf, Vector3(0.0, 2.65 - dist * sin(ang) + 0.22, dist * cos(ang)), Vector3(7.6, 0.10, 0.12), m["timber_dark"], Vector3(ang, 0.0, 0.0))
+		K.mesh_box(lrf, Vector3(0.0, 2.65 - dist * sin(ang) + 0.22, -dist * cos(ang)), Vector3(7.6, 0.10, 0.12), m["timber_dark"], Vector3(-ang, 0.0, 0.0))
+	# Iron stovepipe chimney extending continuously from roof cap cleanly down to interior brazier!
+	K.mesh_cyl(ext, Vector3(-4.3, fy + 4.95, -2.9), 0.20, 0.22, 2.4, m["iron"], 7)
+	K.mesh_cyl(ext, Vector3(-4.3, fy + 6.22, -2.9), 0.34, 0.18, 0.18, m["iron"], 7)
 
 	# --- DETACHED OPEN BOATHOUSE / GEAR SHED ON RIGHT DECK (Ref #30, #32) ---
 	for bx in [2.6, 5.6]:
@@ -264,9 +270,10 @@ static func _build_stilt_lakehouse(ext: Node3D, intr: Node3D, m: Dictionary, aba
 	K.prop_table(intr, Vector3(-0.4, fy, -1.2), PI * 0.5, m, abandoned, 1.95, 0.92, "fish")
 	K.prop_stool(intr, Vector3(-1.35, fy, -1.0), m, abandoned)
 	K.prop_stool(intr, Vector3(-1.35, fy, -1.8), m, false)
-	# Small corner stove brazier (under stovepipe x=-4.3, z=-2.9)
+	# Small corner stove brazier with full continuous flue pipe connecting to exterior roof stovepipe!
 	K.static_box(intr, Vector3(-4.3, fy + 0.45, -2.9), Vector3(1.05, 0.90, 1.05), m["stone_mossy"])
 	K.mesh_box(intr, Vector3(-4.3, fy + 0.95, -2.9), Vector3(0.55, 0.18, 0.55), m["ember"])
+	K.mesh_cyl(intr, Vector3(-4.3, fy + 2.45, -2.9), 0.18, 0.20, 3.05, m["iron"], 7)
 	K.add_point_light(intr, Vector3(-4.0, fy + 1.35, -2.6), Color(1.0, 0.58, 0.22), 1.8, 6.5, (not abandoned) and enable_lights)
 	# Sailor bunk, sea chest, salt barrels, rope coils, sacks, woven mat (NO bookshelves!)
 	K.prop_bed(intr, Vector3(-4.1, fy, 0.2), 0.0, m, "straw")
@@ -329,21 +336,26 @@ static func _build_stone_hearth_cottage(ext: Node3D, intr: Node3D, m: Dictionary
 	# Right wall (+X = +2.8) bordering the sweeping thatch lean-to
 	K.build_wall_segment(ext, Vector3(2.8, fy, 0.0), 5.8, wall_h, 0.28, PI * 0.5, m["timber_nordic"])
 
-	# --- MASSIVE STONE CORNER BUTTRESSES & DOOR CHEEK PIERS (Exact Signature of Ref #13, #22-#24!) ---
+	# --- MASSIVE STONE CORNER BUTTRESSES & DOOR CHEEK PIERS (Wrapped cleanly OUTSIDE interior corners! Ref #13, #22-#24) ---
 	for bp in [
-		[Vector3(-4.45, 1.25, -2.95), Vector3(1.05, 3.60, 1.05)],
-		[Vector3(-4.45, 0.95, 2.95), Vector3(1.05, 3.00, 1.05)],
-		[Vector3(2.85, 1.25, -2.95), Vector3(1.00, 3.60, 1.00)],
-		[Vector3(2.85, 0.95, 2.95), Vector3(1.00, 3.00, 1.00)],
+		[Vector3(-4.72, 1.25, -3.14), Vector3(0.96, 3.60, 0.96)],
+		[Vector3(-4.72, 0.95, 3.14), Vector3(0.96, 3.00, 0.96)],
+		[Vector3(3.06, 1.25, -3.14), Vector3(0.94, 3.60, 0.94)],
+		[Vector3(3.06, 0.95, 3.14), Vector3(0.94, 3.00, 0.94)],
 		# Low stone cheek piers flanking doorway
-		[Vector3(-1.82, 0.42, 3.18), Vector3(0.68, 1.85, 0.68)],
-		[Vector3(0.22, 0.42, 3.18), Vector3(0.68, 1.85, 0.68)],
+		[Vector3(-1.82, 0.42, 3.22), Vector3(0.68, 1.85, 0.68)],
+		[Vector3(0.22, 0.42, 3.22), Vector3(0.68, 1.85, 0.68)],
 	]:
 		K.static_box(ext, bp[0], bp[1], m["cobble_base"])
 
-	# Timber framing & rustic side trellis (Ref #22!)
-	K.build_timber_frame_face(ext, Vector3(-0.8, fy, 3.06), 7.2, wall_h, 0.0, m["timber_dark"], 3, false, false, 0.18, 0.06)
-	K.build_timber_frame_face(ext, Vector3(-4.56, fy, 0.0), 5.8, wall_h, -PI * 0.5, m["timber_dark"], 3, false, false, 0.18, 0.06)
+	# Opening-aware timber framing
+	K.build_timber_frame_face(ext, Vector3(-0.8, fy, 3.06), 7.2, wall_h, 0.0, m["timber_dark"], 3, false, false, 0.18, 0.06, [
+		{"x": 0.0, "w": 1.38, "y0": 0.0, "y1": 2.34},
+		{"x": 2.2, "w": 1.08, "y0": 1.05, "y1": 2.15},
+	])
+	K.build_timber_frame_face(ext, Vector3(-4.56, fy, 0.0), 5.8, wall_h, -PI * 0.5, m["timber_dark"], 3, false, false, 0.18, 0.06, [
+		{"x": -1.4, "w": 1.12, "y0": 1.05, "y1": 2.15},
+	])
 
 	# --- CHUNKY STORM-BEATEN THATCH GABLE ROOF + ASYMMETRIC SWEEPING RIGHT SHELTER (Ref #24!) ---
 	# Main gable ridge along Z (spanning X from -4.4 to +2.8, width 7.2m -> half_span 3.6m, ridge_height 2.55m)
@@ -458,17 +470,28 @@ static func _build_nordic_longhouse(ext: Node3D, intr: Node3D, m: Dictionary, ab
 	for bx in [-0.9, 0.4, 1.4]:
 		K.mesh_box(ext, Vector3(bx, fy + 0.85, 3.52), Vector3(0.16, 1.85, 0.16), m["timber_dark"], Vector3(-0.34, 0.0, 0.0))
 
-	# --- MASSIVE SWEEPING NORDIC THATCH ROOF (Ridge along X, back slope sweeping down near ground! Ref #11) ---
+	# --- MASSIVE SWEEPING NORDIC THATCH ROOF (Ridge along X, back slope sweeping seamlessly down near ground! Ref #11) ---
 	var rf := K.build_gable_roof(
 		ext, Vector3(0.0, fy + wall_h, 0.0), 11.2, 6.2, 3.15, 0.90, 0.72, 0.38,
 		true, m["roof_thatch"], m["timber_dark"], m["timber_nordic"], true, true
 	)
-	# Dramatic extended back sweeping thatch skirt running all the way down toward ground (-Z = -5.6!)
-	K.static_box(rf, Vector3(0.0, -1.65, -4.45), Vector3(12.5, 0.36, 4.45), m["roof_thatch"], Vector3(-0.78, 0.0, 0.0), "SweepingGroundThatch")
-	# Laced dark wooden wind-poles resting across both thatch slopes (Ref #11 & #12 visual signature!)
-	for px in [-5.0, -3.0, -1.0, 1.0, 3.0, 5.0]:
-		K.mesh_box(rf, Vector3(px, 1.60, 1.95), Vector3(0.11, 0.12, 4.8), m["timber_dark"], Vector3(0.79, 0.0, 0.0))
-		K.mesh_box(rf, Vector3(px, 0.35, -3.15), Vector3(0.11, 0.12, 7.8), m["timber_dark"], Vector3(-0.79, 0.0, 0.0))
+	# Seamless flush continuation of back thatch slope running all the way down to y ~ 0.35m (exact slope angle atan2(3.15, 3.1))
+	var back_ang := atan2(3.15, 3.10)
+	var cont_s := 6.75 # midpoint down continuous back slope from ridge
+	K.static_box(
+		rf,
+		Vector3(0.0, 3.15 - cont_s * sin(back_ang) + 0.18, -cont_s * cos(back_ang)),
+		Vector3(12.64, 0.38, 4.30),
+		m["roof_thatch"],
+		Vector3(-back_ang, 0.0, 0.0),
+		"SweepingGroundThatch"
+	)
+	# Laced dark wooden wind-poles resting cleanly across both thatch slopes (Ref #11 & #12 visual signature!)
+	for px: float in [-5.0, -3.0, -1.0, 1.0, 3.0, 5.0]:
+		var f_mid := 2.65
+		K.mesh_box(rf, Vector3(px, 3.15 - f_mid * sin(back_ang) + 0.38, f_mid * cos(back_ang)), Vector3(0.11, 0.12, 4.9), m["timber_dark"], Vector3(back_ang, 0.0, 0.0))
+		var b_mid := 4.45
+		K.mesh_box(rf, Vector3(px, 3.15 - b_mid * sin(back_ang) + 0.38, -b_mid * cos(back_ang)), Vector3(0.11, 0.12, 8.2), m["timber_dark"], Vector3(-back_ang, 0.0, 0.0))
 	# Ridge smoke-vent louver cap above central hearth
 	K.mesh_box(rf, Vector3(0.4, 3.60, 0.0), Vector3(1.85, 0.42, 0.90), m["timber_dark"])
 
@@ -493,6 +516,7 @@ static func _build_nordic_longhouse(ext: Node3D, intr: Node3D, m: Dictionary, ab
 	K.mesh_box(intr, Vector3(-0.6, fy + 0.95, 0.0), Vector3(0.08, 1.55, 0.08), m["iron"])
 	K.mesh_box(intr, Vector3(1.4, fy + 0.95, 0.0), Vector3(0.08, 1.55, 0.08), m["iron"])
 	K.mesh_box(intr, Vector3(0.4, fy + 1.72, 0.0), Vector3(2.1, 0.08, 0.08), m["iron"])
+	K.mesh_box(intr, Vector3(0.4, fy + 1.44, 0.0), Vector3(0.055, 0.56, 0.055), m["iron"]) # Iron chain suspending cauldron!
 	K.mesh_cyl(intr, Vector3(0.4, fy + 0.98, 0.0), 0.26, 0.32, 0.40, m["iron"], 8)
 	K.add_point_light(intr, Vector3(0.4, fy + 1.25, 0.0), Color(1.0, 0.54, 0.18), 2.5, 11.0, (not abandoned) and enable_lights)
 
