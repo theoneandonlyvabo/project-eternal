@@ -397,7 +397,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open or _open_guard_ticks > 0:
+	if not is_open:
+		return
+	if _open_guard_ticks > 0:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var kc := (event as InputEventKey).keycode

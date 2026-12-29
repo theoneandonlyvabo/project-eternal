@@ -37,7 +37,8 @@ void vertex() {
 		vec4(inst_pos, 1.0)
 	);
 	MODELVIEW_MATRIX = VIEW_MATRIX * bb_model;
-	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+	// Unit-length rotation basis so Gouraud lighting stays uniform across all instance scales (sx, sy)!
+	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX) * mat3(right, vec3(0.0, 1.0, 0.0), fwd);
 	POSITION = psx_snap_clip(PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0), psx_vertex_snap, VIEWPORT_SIZE);
 }
 

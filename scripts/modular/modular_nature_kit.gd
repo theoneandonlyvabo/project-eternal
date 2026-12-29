@@ -165,7 +165,7 @@ static func build_doom_billboard_mesh(sprite_kind: String, half_width: float, he
 		sm.shader = _doom_billboard_shader
 		sm.set_shader_parameter("sprite_texture", tex)
 		sm.set_shader_parameter("alpha_scissor", 0.45)
-		sm.set_shader_parameter("tint_color", Color.WHITE)
+		sm.set_shader_parameter("tint_color", Color(1.36, 1.36, 1.36, 1.0))
 		mat = sm
 	else:
 		var fb := StandardMaterial3D.new()
@@ -182,7 +182,8 @@ static func build_doom_billboard_mesh(sprite_kind: String, half_width: float, he
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nrm := Vector3(0.0, 0.36, 0.933)
+	# Upward-biased sunlit crown normal so 2D sprites stay evenly lit from all 360° camera angles (no black cutouts into sun!)
+	var nrm := Vector3(0.0, 0.88, 0.475)
 	st.set_normal(nrm)
 	st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(Vector3(-half_width, y_offset, 0.0))
 	st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(Vector3(half_width, y_offset, 0.0))
@@ -1038,7 +1039,8 @@ static func create_multimesh_layer(
 	mmi.name = node_name
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.extra_cull_margin = 2.0
+	# Wide cull margin prevents flat Z=0 cylindrical billboard quads from popping at frustum edges when rotated toward camera
+	mmi.extra_cull_margin = 6.0
 	if vis_end > 0.0:
 		mmi.visibility_range_begin = vis_begin
 		mmi.visibility_range_end = vis_end

@@ -125,6 +125,78 @@ func _run() -> void:
 			pipe.call("set_graphics_preset", "potato", true)
 			_assert_true(we.environment.fog_enabled and we.environment.fog_depth_end <= 200.0, "Potato fog preset must restore tight fog live")
 
+		# Regression: Close-range foliage MUST NEVER be culled by chunk AABB-center visibility_range,
+		# and 3D <-> DOOM 2D billboard chunks MUST swap atomically with zero blind spots or close 2D pop!
+		var saved_p := world.get_node_or_null("Player") as Node3D
+		if saved_p != null and forest != null:
+			var orig_pos := saved_p.global_position
+			var pset := opt.get_active_preset()
+			var lod0_lim := float(forest.lod0_end)
+			var bush_lim := float(pset.get("bush_3d_end", 32.0))
+			var bush_2d_lim := float(pset.get("bush_2d_end", 122.0))
+			var fern_lim := float(pset.get("fern_3d_end", 22.0))
+			var fern_2d_lim := float(pset.get("fern_2d_end", 74.0))
+			var saw_midfar_2d_trees := false
+			var saw_close_3d_trees := false
+			var saw_close_3d_bushes := false
+			var saw_midfar_2d_bushes := false
+			var saw_close_3d_ferns := false
+			var saw_midfar_2d_ferns := false
+			for probe_xz: Vector2 in [Vector2(120.0, 40.0), Vector2(-80.0, 80.0), Vector2(180.0, -40.0)]:
+				var py := float(world.call("get_faceted_terrain_height", probe_xz.x, probe_xz.y))
+				saved_p.global_position = Vector3(probe_xz.x, py + 0.5, probe_xz.y)
+				opt.refresh_now()
+				for rec_v in forest.get("_chunk_records"):
+					var rec: Dictionary = rec_v
+					var cn: Node3D = rec["node"]
+					var l0g: Node3D = rec["lod0_group"]
+					var bbg: Node3D = rec["bb_group"]
+					var fc: Vector2 = rec["center"]
+					var fdx := maxf(0.0, absf(probe_xz.x - fc.x) - float(rec["half_x"]))
+					var fdz := maxf(0.0, absf(probe_xz.y - fc.y) - float(rec["half_z"]))
+					var fd := sqrt(fdx * fdx + fdz * fdz)
+					if cn.visible:
+						_assert_true(l0g.visible != bbg.visible, "ForestChunk %s must never overlap or hide both 3D & 2D billboards" % cn.name)
+						if bbg.visible:
+							saw_midfar_2d_trees = true
+					if fd <= lod0_lim:
+						saw_close_3d_trees = true
+						_assert_true(cn.visible and l0g.visible and not bbg.visible, "Close ForestChunk %s (d=%.1fm) MUST render in 3D (not hidden or 2D!)" % [cn.name, fd])
+					for mmi: MultiMeshInstance3D in rec["lod0"]:
+						_assert_true(mmi.visibility_range_begin == 0.0 and mmi.visibility_range_end == 0.0, "Forest LOD0 %s must not use AABB-center visibility_range" % mmi.name)
+					for mmi: MultiMeshInstance3D in rec["lod2"]:
+						_assert_true(mmi.visibility_range_begin == 0.0 and mmi.visibility_range_end == 0.0, "Forest LOD2 %s must not use AABB-center visibility_range" % mmi.name)
+				for nc_v in opt.get("_nature_chunks"):
+					var nc: Dictionary = nc_v
+					var nnode: Node3D = nc["node"]
+					var subs: Dictionary = nc["sub_nodes"]
+					var grps: Dictionary = nc["groups"]
+					var ncc: Vector2 = nc["center"]
+					var ndx := maxf(0.0, absf(probe_xz.x - ncc.x) - float(nc["half_x"]))
+					var ndz := maxf(0.0, absf(probe_xz.y - ncc.y) - float(nc["half_z"]))
+					var nd := sqrt(ndx * ndx + ndz * ndz)
+					for mmi: MultiMeshInstance3D in grps.get("bush_3d", []):
+						_assert_true(mmi.visibility_range_end == 0.0, "NatureChunk bush_3d must not use AABB-center visibility_range")
+					for mmi: MultiMeshInstance3D in grps.get("fern_3d", []):
+						_assert_true(mmi.visibility_range_end == 0.0, "NatureChunk fern_3d must not use AABB-center visibility_range")
+					if nd <= bush_lim:
+						saw_close_3d_bushes = true
+						_assert_true(nnode.visible and (subs["bush_3d"] as Node3D).visible and not (subs["bush_2d"] as Node3D).visible, "Close bush chunk %s (d=%.1fm) MUST render in 3D!" % [nnode.name, nd])
+					elif nd > bush_lim + 6.0 and nd <= bush_2d_lim:
+						saw_midfar_2d_bushes = true
+						_assert_true(nnode.visible and (subs["bush_2d"] as Node3D).visible and not (subs["bush_3d"] as Node3D).visible, "Mid-far bush chunk %s (d=%.1fm) MUST render as DOOM 2D sprite!" % [nnode.name, nd])
+					if nd <= fern_lim:
+						saw_close_3d_ferns = true
+						_assert_true(nnode.visible and (subs["fern_3d"] as Node3D).visible and not (subs["fern_2d"] as Node3D).visible, "Close fern chunk %s (d=%.1fm) MUST render in 3D!" % [nnode.name, nd])
+					elif nd > fern_lim + 6.0 and nd <= fern_2d_lim:
+						saw_midfar_2d_ferns = true
+						_assert_true(nnode.visible and (subs["fern_2d"] as Node3D).visible and not (subs["fern_3d"] as Node3D).visible, "Mid-far fern chunk %s (d=%.1fm) MUST render as DOOM 2D sprite!" % [nnode.name, nd])
+			_assert_true(saw_close_3d_trees and saw_midfar_2d_trees, "Wakeshore forest must render close trees in 3D AND mid-far trees as DOOM 2D sprites (close_3d=%s midfar_2d=%s)" % [str(saw_close_3d_trees), str(saw_midfar_2d_trees)])
+			_assert_true(saw_close_3d_bushes and saw_midfar_2d_bushes, "Wakeshore understory must render close bushes in 3D AND mid-far bushes as DOOM 2D sprites")
+			_assert_true(saw_close_3d_ferns and saw_midfar_2d_ferns, "Wakeshore understory must render close ferns in 3D AND mid-far ferns as DOOM 2D sprites")
+			saved_p.global_position = orig_pos
+			opt.refresh_now()
+
 	var floating_rocks := 0
 	for col_body: StaticBody3D in [rock_col_body, talus_col_body]:
 		if col_body == null:
@@ -263,6 +335,15 @@ func _run() -> void:
 		if stick_pk != null:
 			var stick_d := player.global_position.distance_to(stick_pk.global_position)
 			_assert_true(stick_d >= 2.5 and stick_d <= 10.0, "WakeshoreStarterStick must lie immediately outside Awakening Chamber doorway (dist=%.2fm)" % stick_d)
+			_assert_true(stick_pk.find_child("GroundContactShadow", true, false) is MeshInstance3D, "Grounded UniversalItemPickup must include PSX GroundContactShadow disc")
+
+		# Verify 5-ray indoor shelter probe detects Awakening Altar Chamber shelter at spawn!
+		player.call("_update_shelter_probe")
+		_assert_true(bool(player.call("is_sheltered_indoors")), "Player spawning inside roofed Awakening Altar Chamber must report is_sheltered_indoors() == true")
+
+		# Verify ChunkedForestLOD builds baked PSX Ground Contact Shadows for nearby 3D trees!
+		var tree_sh := world.find_child("LOD0_TreeShadows", true, false) as MultiMeshInstance3D
+		_assert_true(tree_sh != null and tree_sh.multimesh != null and tree_sh.multimesh.instance_count > 0, "ChunkedForestLOD must build LOD0_TreeShadows ground contact shadow MultiMesh")
 
 		# Regression: South Rope Bridge connecting Spawn Island (Lookout D) to central island MUST be visible at spawn!
 		var south_bridge := world.find_child("Bridge_South_LookoutD", true, false) as Node3D
@@ -492,6 +573,20 @@ func _run() -> void:
 	_assert_true(str(world.call("get_current_district_name")) == "SUNKEN CHAPEL", "Entering Ruined Temple must update Mental-Map district to SUNKEN CHAPEL (got %s)" % str(world.call("get_current_district_name")))
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_discovered_ruined_temple_south"), "First visit to Sunken Chapel must persist wakeshore_discovered_ruined_temple_south")
 	_assert_true(int(world.call("get_discovered_landmark_count")) >= 2, "Discovered landmark counter must track discovered Wakeshore districts")
+
+	# Verify Seed + Delta-Only Save/Load snapshot round-trip (Coding Quests "It has to save")
+	var saved_coins := int(inv.coins) if inv != null else 0
+	var saved_pos := player.global_position
+	var delta_snap := DeltaSaveManager.build_delta_snapshot(world, player)
+	_assert_true(int(delta_snap.get("world_seed", 0)) == int(world.get("world_seed")), "Delta snapshot must record deterministic world_seed")
+	WorldStateBankRef.clear_all()
+	if inv != null:
+		inv.coins = 9999
+	player.global_position = Vector3.ZERO
+	_assert_true(DeltaSaveManager.apply_delta_snapshot(world, player, delta_snap), "DeltaSaveManager.apply_delta_snapshot must succeed")
+	_assert_true(player.global_position.distance_to(saved_pos) < 0.05, "Delta restore must restore exact player position")
+	_assert_true(inv == null or int(inv.coins) == saved_coins, "Delta restore must restore exact currency delta")
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_discovered_ruined_temple_south"), "Delta restore must restore WorldStateBank events")
 
 	# 10. 1:1 Heightmap & River Containment Integrity Check
 	var ws: Script = world.get_script() as Script

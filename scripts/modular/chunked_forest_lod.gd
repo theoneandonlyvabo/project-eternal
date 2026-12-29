@@ -14,8 +14,8 @@ class_name ChunkedForestLOD
 #   7. Player-Centered Dynamic Trunk Physics Pool (64 colliders snapping smoothly within ~55m of player!)
 
 @export var grid_cell_size: float = 7.4
-@export var chunk_cols_x: int = 14
-@export var chunk_cols_z: int = 10
+@export var chunk_cols_x: int = 20
+@export var chunk_cols_z: int = 14
 @export var lod0_end: float = 48.0
 @export var lod2_end: float = 192.0
 @export var collider_pool_size: int = 64
@@ -45,6 +45,7 @@ var _collider_body: StaticBody3D = null
 var _collider_pool: Array[CollisionShape3D] = []
 var _last_col_center: Vector2 = Vector2(999999.0, 999999.0)
 var _chunk_records: Array[Dictionary] = []
+var _sap_end: float = 42.0
 var total_tree_count: int = 0
 var visible_chunk_count: int = 0
 
@@ -103,10 +104,12 @@ func build_forest(
 	var bb_pine_xf: Array = []; var bb_pine_col: Array = []
 	var bb_oak_xf: Array = [];  var bb_oak_col: Array = []
 	var bb_dead_xf: Array = []; var bb_dead_col: Array = []
+	var sh_xf: Array = []
 	for _i in range(chunk_count):
 		bb_pine_xf.append([] as Array[Transform3D]); bb_pine_col.append([] as Array[Color])
 		bb_oak_xf.append([] as Array[Transform3D]);  bb_oak_col.append([] as Array[Color])
 		bb_dead_xf.append([] as Array[Transform3D]); bb_dead_col.append([] as Array[Color])
+		sh_xf.append([] as Array[Transform3D])
 
 	var world_w := max_x - min_x
 	var world_d := max_z - min_z
@@ -164,7 +167,8 @@ func build_forest(
 				y_max = maxf(y_max, fy)
 			if not valid_foot or (y_max - y_min) > 0.52 or y_min < 2.6:
 				continue
-			var rot := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+			var yaw := rng.randf_range(0.0, TAU)
+			var rot := Basis(Vector3.UP, yaw)
 			var y_ground := y_min - 0.24
 			var xf := Transform3D(rot.scaled_local(Vector3(sc, sy, sc)), Vector3(x, y_ground, z))
 
@@ -260,6 +264,18 @@ func build_forest(
 					_:
 						(bb_oak_xf[ci] as Array[Transform3D]).append(lod_xf)
 						(bb_oak_col[ci] as Array[Color]).append(lod_tint)
+				# Slope-aligned PSX ground contact shadow hex beneath each 3D tree trunk
+				# (Coding Quests "Why is this tree floating?" — roots trees with 0 dynamic lights!)
+				var hx_d: float = float(height_fn.call(x + 1.4, z)) - float(height_fn.call(x - 1.4, z))
+				var hz_d: float = float(height_fn.call(x, z + 1.4)) - float(height_fn.call(x, z - 1.4))
+				var g_up := Vector3(-hx_d, 2.8, -hz_d).normalized()
+				var g_fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+				var g_right := g_up.cross(g_fwd)
+				g_right = g_right.normalized() if g_right.length_squared() > 0.001 else Vector3.RIGHT
+				var g_z := g_right.cross(g_up).normalized()
+				var sh_rad := sc * (0.95 if bb_kind == "dead" else 1.55)
+				var sh_b := Basis(g_right * sh_rad, g_up, g_z * sh_rad)
+				(sh_xf[ci] as Array[Transform3D]).append(Transform3D(sh_b, Vector3(x, y_ground + 0.05, z)))
 
 			if register_col:
 				var bkey := Vector2i(int(floor(x / BUCKET_SIZE)), int(floor(z / BUCKET_SIZE)))
@@ -279,8 +295,9 @@ func build_forest(
 	var m_bb_pine := ModularNatureKit.build_doom_billboard_mesh("pine", 2.55, 8.2, -0.18)
 	var m_bb_oak := ModularNatureKit.build_doom_billboard_mesh("oak", 2.85, 8.4, -0.18)
 	var m_bb_dead := ModularNatureKit.build_doom_billboard_mesh("dead", 2.35, 7.6, -0.18)
+	var m_tree_shadow := _build_tree_contact_shadow_mesh()
 
-	var bb_begin := maxf(0.0, lod0_end - 4.0)
+	_sap_end = clampf(lod0_end * 0.85, 32.0, 95.0)
 	for ci in range(chunk_count):
 		var px_arr: Array[Transform3D] = bb_pine_xf[ci]
 		var ox_arr: Array[Transform3D] = bb_oak_xf[ci]
@@ -289,12 +306,21 @@ func build_forest(
 		if px_arr.is_empty() and ox_arr.is_empty() and dx_arr.is_empty() and sap_arr.is_empty():
 			continue
 
-		var ci_x := ci % chunk_cols_x
-		var ci_z := ci / chunk_cols_x
-		var c_center := Vector2(
-			min_x + (float(ci_x) + 0.5) * chunk_w,
-			min_z + (float(ci_z) + 0.5) * chunk_d
-		)
+		# Compute tight world-space XZ bounding box of actual trees in this chunk (+4.5m crown pad)
+		# so point-to-box distance guarantees EVERY close tree stays in full 3D with ZERO blind-spot gaps!
+		var b_min_x := INF
+		var b_max_x := -INF
+		var b_min_z := INF
+		var b_max_z := -INF
+		for arr_ref: Array[Transform3D] in [px_arr, ox_arr, dx_arr, sap_arr]:
+			for xf_t: Transform3D in arr_ref:
+				b_min_x = minf(b_min_x, xf_t.origin.x)
+				b_max_x = maxf(b_max_x, xf_t.origin.x)
+				b_min_z = minf(b_min_z, xf_t.origin.z)
+				b_max_z = maxf(b_max_z, xf_t.origin.z)
+		var c_center := Vector2((b_min_x + b_max_x) * 0.5, (b_min_z + b_max_z) * 0.5)
+		var c_half_x := (b_max_x - b_min_x) * 0.5 + 4.5
+		var c_half_z := (b_max_z - b_min_z) * 0.5 + 4.5
 
 		var chunk_node := Node3D.new()
 		chunk_node.name = "ForestChunk_%d" % ci
@@ -304,10 +330,16 @@ func build_forest(
 		lod0_group.name = "LOD0_3DTrees"
 		chunk_node.add_child(lod0_group)
 
+		var sapling_group := Node3D.new()
+		sapling_group.name = "LOD0_SaplingsGroup"
+		chunk_node.add_child(sapling_group)
+
 		var lod0_mmis: Array[MultiMeshInstance3D] = []
 		var sapling_mmis: Array[MultiMeshInstance3D] = []
 		var lod2_mmis: Array[MultiMeshInstance3D] = []
 
+		# ZERO per-MultiMesh visibility_range (Godot measures AABB center, which culls close corner trees & creates 3D<->2D gaps!).
+		# Instead apply_radius_culling() switches lod0_group <-> bb_group atomically per chunk via exact point-to-box distance!
 		for slot in SPECIES_SLOTS:
 			var sk: String = str(slot[0])
 			var node_name: String = str(slot[2])
@@ -317,31 +349,39 @@ func build_forest(
 				continue
 			var cols: Array[Color] = slot_col[sk][ci] if use_ic else ([] as Array[Color])
 			var is_sap := (sk == "sapling")
-			var vis_e := minf(lod0_end, 42.0) if is_sap else lod0_end
-			var mmi := ModularNatureKit.create_multimesh_layer(lod0_group, slot_meshes[sk], xfs, cols, node_name, 0.0, vis_e)
+			var target_grp := sapling_group if is_sap else lod0_group
+			var mmi := ModularNatureKit.create_multimesh_layer(target_grp, slot_meshes[sk], xfs, cols, node_name, 0.0, 0.0)
 			if is_sap:
 				sapling_mmis.append(mmi)
 			else:
 				lod0_mmis.append(mmi)
 
+		# Baked PSX ground contact shadow discs under nearby 3D tree trunks (hidden outside tree_3d_end!)
+		var sh_arr: Array[Transform3D] = sh_xf[ci]
+		if not sh_arr.is_empty():
+			lod0_mmis.append(ModularNatureKit.create_multimesh_layer(lod0_group, m_tree_shadow, sh_arr, [] as Array[Color], "LOD0_TreeShadows", 0.0, 0.0))
+
 		# Species-accurate DOOM-style Y-billboard 2D sprites (2 triangles per tree!)
 		var bb_group := Node3D.new()
 		bb_group.name = "LOD2_BillboardTrees"
+		bb_group.visible = false
 		chunk_node.add_child(bb_group)
 		if not px_arr.is_empty():
-			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_pine, px_arr, bb_pine_col[ci], "LOD2_DoomPine", bb_begin, lod2_end))
+			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_pine, px_arr, bb_pine_col[ci], "LOD2_DoomPine", 0.0, 0.0))
 		if not ox_arr.is_empty():
-			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_oak, ox_arr, bb_oak_col[ci], "LOD2_DoomBroadleaf", bb_begin, lod2_end))
+			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_oak, ox_arr, bb_oak_col[ci], "LOD2_DoomBroadleaf", 0.0, 0.0))
 		if not dx_arr.is_empty():
-			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_dead, dx_arr, bb_dead_col[ci], "LOD2_DoomDead", bb_begin, lod2_end))
+			lod2_mmis.append(ModularNatureKit.create_multimesh_layer(bb_group, m_bb_dead, dx_arr, bb_dead_col[ci], "LOD2_DoomDead", 0.0, 0.0))
 
 		_chunk_records.append({
 			"node": chunk_node,
 			"lod0_group": lod0_group,
+			"sapling_group": sapling_group,
 			"bb_group": bb_group,
 			"center": c_center,
-			"half_x": chunk_w * 0.5 + 4.0,
-			"half_z": chunk_d * 0.5 + 4.0,
+			"half_x": c_half_x,
+			"half_z": c_half_z,
+			"is_3d": true,
 			"lod0": lod0_mmis,
 			"saplings": sapling_mmis,
 			"lod2": lod2_mmis,
@@ -355,31 +395,48 @@ func build_forest(
 			_refresh_collider_pool(Vector2(_target_node.global_position.x, _target_node.global_position.z))
 
 
+func _build_tree_contact_shadow_mesh() -> Mesh:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.06
+	cyl.height = 0.025
+	cyl.radial_segments = 6
+	cyl.rings = 0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.11, 0.14, 0.09)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	cyl.material = mat
+	return cyl
+
+
 func apply_graphics_preset(preset: Dictionary) -> void:
 	lod0_end = float(preset.get("tree_3d_end", 48.0))
 	lod2_end = float(preset.get("tree_2d_end", 192.0))
-	var bb_begin := maxf(0.0, lod0_end - 4.0)
-	var sap_end := clampf(lod0_end * 0.85, 32.0, 95.0)
+	_sap_end = clampf(lod0_end * 0.85, 32.0, 95.0)
 	for rec: Dictionary in _chunk_records:
+		rec["is_3d"] = true
 		for mmi: MultiMeshInstance3D in rec["lod0"]:
 			if is_instance_valid(mmi):
 				mmi.visibility_range_begin = 0.0
-				mmi.visibility_range_end = lod0_end
+				mmi.visibility_range_end = 0.0
 		for mmi: MultiMeshInstance3D in rec["saplings"]:
 			if is_instance_valid(mmi):
 				mmi.visibility_range_begin = 0.0
-				mmi.visibility_range_end = sap_end
+				mmi.visibility_range_end = 0.0
 		for mmi: MultiMeshInstance3D in rec["lod2"]:
 			if is_instance_valid(mmi):
-				mmi.visibility_range_begin = bb_begin
-				mmi.visibility_range_end = lod2_end
+				mmi.visibility_range_begin = 0.0
+				mmi.visibility_range_end = 0.0
 
 
 func apply_radius_culling(center_xz: Vector2, render_radius: float) -> int:
-	# Hard-cull entire forest chunks outside fog/render radius AND cull LOD0 3D groups on mid-far chunks
-	# so distant chunks only traverse their 2-triangle DOOM 2D billboard MultiMeshes!
-	var r_sq := (render_radius + 10.0) * (render_radius + 10.0)
-	var lod0_r_sq := (lod0_end + 12.0) * (lod0_end + 12.0)
+	# Hard-cull entire forest chunks outside fog/render radius AND atomically swap LOD0 3D <-> LOD2 2D
+	# using exact point-to-chunk-box distance with 6m hysteresis so close trees ALWAYS render in 3D,
+	# distant trees ALWAYS render as 2-tri DOOM 2D sprites, and ZERO blind spots or overlap can ever occur!
+	var max_r := minf(render_radius, lod2_end) + 12.0
+	var r_sq := max_r * max_r
+	var sap_r_sq := (_sap_end + 4.0) * (_sap_end + 4.0)
 	var vis_n := 0
 	for rec: Dictionary in _chunk_records:
 		var ch_node: Node3D = rec["node"]
@@ -396,11 +453,21 @@ func apply_radius_culling(center_xz: Vector2, render_radius: float) -> int:
 			ch_node.visible = show_chunk
 		if show_chunk:
 			vis_n += 1
+			var was_3d := bool(rec.get("is_3d", true))
+			var lim_3d := (lod0_end + 6.0) if was_3d else lod0_end
+			var show_3d := d2 <= lim_3d * lim_3d
+			rec["is_3d"] = show_3d
 			var l0g: Node3D = rec["lod0_group"]
-			if l0g != null and is_instance_valid(l0g):
-				var show_3d := d2 <= lod0_r_sq
-				if l0g.visible != show_3d:
-					l0g.visible = show_3d
+			if l0g != null and is_instance_valid(l0g) and l0g.visible != show_3d:
+				l0g.visible = show_3d
+			var bbg: Node3D = rec["bb_group"]
+			var show_2d := not show_3d
+			if bbg != null and is_instance_valid(bbg) and bbg.visible != show_2d:
+				bbg.visible = show_2d
+			var sapg: Node3D = rec.get("sapling_group", null) as Node3D
+			var show_sap := d2 <= sap_r_sq
+			if sapg != null and is_instance_valid(sapg) and sapg.visible != show_sap:
+				sapg.visible = show_sap
 	visible_chunk_count = vis_n
 	return vis_n
 

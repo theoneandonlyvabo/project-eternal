@@ -74,8 +74,8 @@ const HEIGHT_MIN_Y: float = -22.0
 const HEIGHT_MAX_Y: float = 118.0
 const SEA_LEVEL_Y: float = 0.0
 const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
-const NATURE_COLS_X: int = 12
-const NATURE_COLS_Z: int = 8
+const NATURE_COLS_X: int = 20
+const NATURE_COLS_Z: int = 14
 const CATACOMBS_OFFSET: Vector3 = Vector3(0.0, -160.0, 0.0)
 const CELLAR_OFFSET: Vector3 = Vector3(60.0, -160.0, 0.0)
 
@@ -626,8 +626,12 @@ func _update_distant_storm_lightning(delta: float) -> void:
 		if bolt_vis:
 			_lightning_bolt_mat.albedo_color = Color(0.55, 1.0, 0.72, clampf(strength * 0.92, 0.0, 1.0))
 	if _sun_light:
-		_sun_light.light_energy = _base_sun_energy + strength * 0.42
-		_sun_light.light_color = _base_sun_color.lerp(Color(0.36, 1.0, 0.60, 1.0), clampf(strength * 0.50, 0.0, 0.58))
+		var shelter_mult := 1.0
+		var pnode_s := get_node_or_null("Player")
+		if pnode_s != null and pnode_s.has_method("is_sheltered_indoors") and bool(pnode_s.call("is_sheltered_indoors")):
+			shelter_mult = 0.22
+		_sun_light.light_energy = _base_sun_energy + strength * 0.42 * shelter_mult
+		_sun_light.light_color = _base_sun_color.lerp(Color(0.36, 1.0, 0.60, 1.0), clampf(strength * 0.50 * shelter_mult, 0.0, 0.58))
 
 
 # ---------------------------------------------------------------------------
@@ -1340,8 +1344,8 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 	var forest := ChunkedForestLOD.new()
 	forest.name = "ChunkedForestLOD"
 	forest.grid_cell_size = forest_grid_spacing
-	forest.chunk_cols_x = 14
-	forest.chunk_cols_z = 10
+	forest.chunk_cols_x = 20
+	forest.chunk_cols_z = 14
 	nature.add_child(forest)
 	forest.build_forest(
 		WORLD_MIN_X + 34.0, WORLD_MAX_X - 34.0,
@@ -1483,14 +1487,20 @@ func _get_or_create_nature_chunk(cell: Vector2i) -> Dictionary:
 	for gkey: String in ["bush_3d", "bush_2d", "fern_3d", "fern_2d", "small_flora", "timber", "rocks"]:
 		var gn := Node3D.new()
 		gn.name = "Grp_" + gkey
+		if gkey == "bush_2d" or gkey == "fern_2d":
+			gn.visible = false
 		c_node.add_child(gn)
 		sub_nodes[gkey] = gn
 	var rec := {
 		"node": c_node,
 		"sub_nodes": sub_nodes,
 		"center": Vector2(WORLD_MIN_X + (float(cell.x) + 0.5) * cw, WORLD_MIN_Z + (float(cell.y) + 0.5) * cd),
-		"half_x": cw * 0.5 + 6.0,
-		"half_z": cd * 0.5 + 6.0,
+		"half_x": cw * 0.5 + 4.0,
+		"half_z": cd * 0.5 + 4.0,
+		"min_x": INF,
+		"max_x": -INF,
+		"min_z": INF,
+		"max_z": -INF,
 		"groups": {
 			"bush_3d": [] as Array[MultiMeshInstance3D],
 			"bush_2d": [] as Array[MultiMeshInstance3D],
@@ -1511,8 +1521,8 @@ func _commit_chunked_multimesh(
 	colors: Array[Color],
 	layer_name: String,
 	lod_group: String,
-	vis_begin: float,
-	vis_end: float
+	_vis_begin: float,
+	_vis_end: float
 ) -> void:
 	_nature_layer_totals[layer_name] = int(_nature_layer_totals.get(layer_name, 0)) + xforms.size()
 	if xforms.is_empty():
@@ -1537,7 +1547,25 @@ func _commit_chunked_multimesh(
 		var target_parent: Node3D = sub_nodes.get(lod_group, rec["node"]) as Node3D
 		var sub_xf: Array[Transform3D] = cell_xf[ck]
 		var sub_col: Array[Color] = cell_col[ck] if use_cols else ([] as Array[Color])
-		var mmi := ModularNatureKit.create_multimesh_layer(target_parent, mesh, sub_xf, sub_col, layer_name, vis_begin, vis_end)
+		# Expand tight chunk XZ bounds to enclose every placed instance (+3m pad)
+		var bx0: float = float(rec["min_x"])
+		var bx1: float = float(rec["max_x"])
+		var bz0: float = float(rec["min_z"])
+		var bz1: float = float(rec["max_z"])
+		for sxf: Transform3D in sub_xf:
+			bx0 = minf(bx0, sxf.origin.x)
+			bx1 = maxf(bx1, sxf.origin.x)
+			bz0 = minf(bz0, sxf.origin.z)
+			bz1 = maxf(bz1, sxf.origin.z)
+		rec["min_x"] = bx0
+		rec["max_x"] = bx1
+		rec["min_z"] = bz0
+		rec["max_z"] = bz1
+		rec["center"] = Vector2((bx0 + bx1) * 0.5, (bz0 + bz1) * 0.5)
+		rec["half_x"] = (bx1 - bx0) * 0.5 + 3.0
+		rec["half_z"] = (bz1 - bz0) * 0.5 + 3.0
+		# ZERO per-MultiMesh visibility_range (WorldStreamOptimizer swaps 3D<->2D atomically per chunk via exact box distance!)
+		var mmi := ModularNatureKit.create_multimesh_layer(target_parent, mesh, sub_xf, sub_col, layer_name, 0.0, 0.0)
 		if mmi != null:
 			var groups: Dictionary = rec["groups"]
 			if groups.has(lod_group):

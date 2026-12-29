@@ -341,7 +341,11 @@ func _physics_process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open or _open_guard_ticks > 0:
+	if not is_open:
+		return
+	if _open_guard_ticks > 0:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _view == "settings":
@@ -364,6 +368,12 @@ func _input(event: InputEvent) -> void:
 	if _view == "settings" and _buttons.size() >= 6:
 		var focused := get_viewport().gui_get_focus_owner()
 		var dir := -1 if event.is_action_pressed("ui_left") else (1 if event.is_action_pressed("ui_right") else 0)
+		if dir == 0 and event is InputEventKey and event.pressed and not event.echo:
+			var skc := (event as InputEventKey).keycode
+			if skc == KEY_A:
+				dir = -1
+			elif skc == KEY_D:
+				dir = 1
 		if dir != 0:
 			if focused == _buttons[0]:
 				_step_camera_sensitivity(0.2 * float(dir))

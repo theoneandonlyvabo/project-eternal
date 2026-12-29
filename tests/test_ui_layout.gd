@@ -29,6 +29,7 @@ func _run_tests() -> void:
 	await _test_shop_ui_layout_and_focus()
 	await _test_loot_popup_ui_layout_and_focus()
 	await _test_pause_menu_ui_layout_and_focus()
+	await _test_gamepad_a_accept_on_all_ui_screens()
 	await _test_debug_console_layout()
 	await _test_modular_prefabs_load()
 
@@ -434,6 +435,184 @@ func _test_pause_menu_ui_layout_and_focus() -> void:
 		vp.queue_free()
 		await process_frame
 	print("OK: PauseMenuUI (Main & Settings) layout, reopen interactivity & in-place clicks verified across 16:9, 21:9, 4:3")
+
+
+func _tap_joy_a(vp: Viewport) -> void:
+	var ev_d := InputEventJoypadButton.new()
+	ev_d.button_index = JOY_BUTTON_A
+	ev_d.pressed = true
+	vp.push_input(ev_d)
+	var ev_u := InputEventJoypadButton.new()
+	ev_u.button_index = JOY_BUTTON_A
+	ev_u.pressed = false
+	vp.push_input(ev_u)
+
+
+func _test_gamepad_a_accept_on_all_ui_screens() -> void:
+	# 1. Verify InputMap ui_accept includes JOY_BUTTON_A (Bottom Action / Xbox A / PS Cross)
+	var has_joy_a := false
+	for ev in InputMap.action_get_events("ui_accept"):
+		if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+			has_joy_a = true
+			break
+	if not has_joy_a:
+		_fail("InputMap action 'ui_accept' MUST include JOY_BUTTON_A so Gamepad A works across all UI screens")
+
+	# 2. PauseMenuUI: Gamepad A enters Settings & cycles Fog preset, Keyboard A/D adjusts settings
+	var pause_ui: CanvasLayer = load("res://scripts/ui/pause_menu_ui.gd").new()
+	root.add_child(pause_ui)
+	await process_frame
+	pause_ui.open_menu(null, true, "main")
+	pause_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	var main_btns: Array = pause_ui.get("_buttons")
+	(main_btns[3] as Button).grab_focus() # Settings
+	await process_frame
+	_tap_joy_a(root)
+	await process_frame
+	if str(pause_ui.get("_view")) != "settings":
+		_fail("PauseMenuUI: Pressing Gamepad A on 'Settings' must open Settings view (got '%s')" % str(pause_ui.get("_view")))
+	var sbtns: Array = pause_ui.get("_buttons")
+	var fog_btn: Button = sbtns[2] as Button
+	fog_btn.grab_focus()
+	await process_frame
+	var fog_before := fog_btn.text
+	_tap_joy_a(root)
+	await process_frame
+	if fog_btn.text == fog_before:
+		_fail("PauseMenuUI Settings: Pressing Gamepad A on 'Fog & Render' must cycle preset")
+	var fog_after_a := fog_btn.text
+	var key_a := InputEventKey.new()
+	key_a.keycode = KEY_A
+	key_a.pressed = true
+	root.push_input(key_a)
+	await process_frame
+	if fog_btn.text == fog_after_a:
+		_fail("PauseMenuUI Settings: Pressing Keyboard A on focused setting must step left")
+	pause_ui.queue_free()
+	await process_frame
+
+	# 3. InventoryUI: Gamepad A equips/unequips focused gear item
+	var inv := InventorySystem.new()
+	root.add_child(inv)
+	var inv_ui := (load("res://scenes/ui/inventory_ui.tscn") as PackedScene).instantiate()
+	root.add_child(inv_ui)
+	await process_frame
+	inv_ui.open_menu(inv, false, true, null, null, "gear")
+	inv_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	var eq_before := str(inv.equipped.get("main_hand", ""))
+	if inv.gear_items.is_empty():
+		inv.add_item("rusted_broadsword", 1)
+		inv_ui._refresh_all("items", 0)
+		await process_frame
+	var ibtns: Array = inv_ui.get("_item_buttons")
+	if not ibtns.is_empty():
+		(ibtns[0] as Button).grab_focus()
+		await process_frame
+		var snap_eq := inv.equipped.duplicate()
+		_tap_joy_a(root)
+		await process_frame
+		if inv.equipped == snap_eq:
+			_fail("InventoryUI: Pressing Gamepad A on focused gear button must toggle equip state (before=%s)" % eq_before)
+	inv_ui.queue_free()
+	await process_frame
+
+	# 4. SoulShrineUI: Gamepad A enters Level Up sub-view from Hub
+	var shrine_ui: CanvasLayer = load("res://scripts/ui/soul_shrine_ui.gd").new()
+	root.add_child(shrine_ui)
+	await process_frame
+	shrine_ui.open_menu(inv, true, "hub")
+	shrine_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	_tap_joy_a(root)
+	await process_frame
+	if str(shrine_ui.call("get_view_mode")) != "level":
+		_fail("SoulShrineUI: Pressing Gamepad A on 'Level Up' must open level view (got '%s')" % str(shrine_ui.call("get_view_mode")))
+	shrine_ui.queue_free()
+	await process_frame
+
+	# 5. DialogueUI: Gamepad A finishes speech reveal then confirms choice
+	var dlg_ui := (load("res://scenes/ui/dialogue_ui.tscn") as PackedScene).instantiate()
+	root.add_child(dlg_ui)
+	await process_frame
+	var sample_tree := {
+		"start": {"text": "Hello traveler.", "choices": [{"text": "Tell me more.", "next": "more"}]},
+		"more": {"text": "The storm awaits.", "choices": [{"text": "Leave.", "next": ""}]},
+	}
+	dlg_ui.open_dialogue("Keeper", sample_tree, true)
+	dlg_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	_tap_joy_a(root) # finishes reveal
+	await process_frame
+	_tap_joy_a(root) # confirms choice -> "more"
+	await process_frame
+	if str(dlg_ui.call("get_current_node_id")) != "more":
+		_fail("DialogueUI: Pressing Gamepad A must advance dialogue choice (got '%s')" % str(dlg_ui.call("get_current_node_id")))
+	dlg_ui.queue_free()
+	await process_frame
+
+	# 6. ShopUI: Gamepad A buys focused item
+	inv.coins = 5000
+	var shop_ui: CanvasLayer = load("res://scripts/ui/shop_ui.gd").new()
+	root.add_child(shop_ui)
+	await process_frame
+	shop_ui.open_menu(inv, true)
+	shop_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	var coins_before := inv.coins
+	_tap_joy_a(root)
+	await process_frame
+	if inv.coins >= coins_before:
+		_fail("ShopUI: Pressing Gamepad A on focused buyable ware must purchase item (coins %d -> %d)" % [coins_before, inv.coins])
+	shop_ui.queue_free()
+	await process_frame
+
+	# 7. BlacksmithUI: Gamepad A reinforces focused weapon
+	var smith_ui: CanvasLayer = load("res://scripts/ui/blacksmith_ui.gd").new()
+	root.add_child(smith_ui)
+	await process_frame
+	var owned_w := inv.get_owned_weapons()
+	if owned_w.is_empty():
+		inv.add_item("rusted_broadsword", 1)
+		owned_w = inv.get_owned_weapons()
+	var w0 := owned_w[0]
+	var lvl_before := inv.get_weapon_upgrade_level(w0)
+	smith_ui.open_menu(inv, true)
+	smith_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	_tap_joy_a(root)
+	await process_frame
+	if inv.get_weapon_upgrade_level(w0) <= lvl_before:
+		_fail("BlacksmithUI: Pressing Gamepad A on focused weapon must reinforce it")
+	smith_ui.queue_free()
+	await process_frame
+
+	# 8. LootPopupUI: Gamepad A takes focused loot entry
+	var corpse := Node3D.new()
+	corpse.set_script(load("res://scripts/world/loot_drop.gd"))
+	root.add_child(corpse)
+	var entries: Array[Dictionary] = [
+		{"item_id": "hound_meat", "name": "Hound Meat", "amount": 2, "coins": 0, "shards": 0, "color": Color.WHITE, "auto_equip": false},
+		{"item_id": "", "name": "Coins", "amount": 1, "coins": 25, "shards": 0, "color": Color.GOLD, "auto_equip": false},
+	]
+	corpse.call("setup_corpse_loot", "Wither Hound", entries, null, "wither_hound", 3.2)
+	var loot_ui: CanvasLayer = load("res://scripts/ui/loot_popup_ui.gd").new()
+	root.add_child(loot_ui)
+	await process_frame
+	loot_ui.call("open_loot", corpse, null, inv, true)
+	loot_ui.set("_open_guard_ticks", 0)
+	await process_frame
+	_tap_joy_a(root)
+	await process_frame
+	if int(loot_ui.call("get_listed_item_count")) != 1:
+		_fail("LootPopupUI: Pressing Gamepad A must take focused loot item (remaining=%d)" % int(loot_ui.call("get_listed_item_count")))
+	loot_ui.queue_free()
+	corpse.queue_free()
+	inv.queue_free()
+	await process_frame
+
+	print("OK: Gamepad A (JOY_BUTTON_A -> ui_accept) verified functional on all 7 modal UI screens!")
 
 
 func _test_debug_console_layout() -> void:

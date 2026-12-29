@@ -174,6 +174,9 @@ var _current_anim: StringName = &""
 var _current_cam_height: float = 1.34
 var _using_gamepad: bool = false
 var _current_interactable: Node3D = null
+var _nearby_interactable_count: int = 0
+var _is_sheltered_indoors: bool = false
+var _shelter_probe_ticks: int = 0
 var _in_dialogue: bool = false
 var _in_inventory: bool = false
 var _in_pause_menu: bool = false
@@ -1284,6 +1287,10 @@ func _physics_process(delta: float) -> void:
 	_process_stick_camera(delta)
 	PsxTexturePalette.set_grass_interactor_pos(global_position)
 	_update_nearest_interactable()
+	_shelter_probe_ticks += 1
+	if _shelter_probe_ticks >= 7:
+		_shelter_probe_ticks = 0
+		_update_shelter_probe()
 	if _attack_hitbox_vis_ticks > 0:
 		_attack_hitbox_vis_ticks -= 1
 	if _hurt_flash_ticks > 0:
@@ -2493,13 +2500,91 @@ func _on_death_sequence_finished() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
+func is_sheltered_indoors() -> bool:
+	return _is_sheltered_indoors
+
+
+func _update_shelter_probe() -> void:
+	# Coding Quests "How does a bed know it's indoors?" — lightweight 5-ray enclosure check:
+	# 1 upward roof ray (only 1 ray outdoors!) + 4 horizontal cardinal wall rays when a roof hits.
+	if global_position.y < -60.0:
+		_is_sheltered_indoors = true
+		return
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		_is_sheltered_indoors = false
+		return
+	var space := w3d.direct_space_state
+	var ex: Array[RID] = [get_rid()]
+	var head_p := global_position + Vector3(0.0, 1.35, 0.0)
+	var roof_q := PhysicsRayQueryParameters3D.create(head_p, head_p + Vector3(0.0, 7.5, 0.0))
+	roof_q.exclude = ex
+	roof_q.collide_with_areas = false
+	var roof_hit := space.intersect_ray(roof_q)
+	if roof_hit.is_empty():
+		_is_sheltered_indoors = false
+		return
+	var wall_hits := 0
+	var chest_p := global_position + Vector3(0.0, 1.15, 0.0)
+	for dir: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		var wq := PhysicsRayQueryParameters3D.create(chest_p, chest_p + dir * 7.0)
+		wq.exclude = ex
+		wq.collide_with_areas = false
+		if not space.intersect_ray(wq).is_empty():
+			wall_hits += 1
+			if wall_hits >= 2:
+				_is_sheltered_indoors = true
+				return
+	_is_sheltered_indoors = false
+
+
+func _has_clear_los_to_node(from_pos: Vector3, to_pos: Vector3, target_node: Node3D) -> bool:
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return true
+	if from_pos.distance_squared_to(to_pos) < 0.09:
+		return true
+	var q := PhysicsRayQueryParameters3D.create(from_pos, to_pos)
+	var ex: Array[RID] = [get_rid()]
+	if target_node is CollisionObject3D:
+		ex.append((target_node as CollisionObject3D).get_rid())
+	q.exclude = ex
+	q.collide_with_areas = false
+	var hit := w3d.direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col: Object = hit.get("collider", null)
+	if col == target_node:
+		return true
+	if col is Node:
+		var cn := col as Node
+		if target_node.is_ancestor_of(cn) or cn.is_ancestor_of(target_node):
+			return true
+		if target_node.get_parent() != null and target_node.get_parent() == cn.get_parent():
+			return true
+	# Allow close grazes right next to the target point (e.g. grounded pickup resting on table/floor)
+	var hit_pos: Vector3 = hit.get("position", to_pos)
+	if hit_pos.distance_squared_to(to_pos) <= 0.36:
+		return true
+	return false
+
+
 func _update_nearest_interactable() -> void:
+	# Coding Quests "Which one did you mean?" — Facing-Wedge + Camera-Aim + Wall-LOS targeting
+	# so overlapping pickups, chests, doors, ladders, and NPCs pick what the player is actually facing!
 	var best_node: Node3D = null
-	var best_dist := INF
+	var best_score := INF
 	var origin := global_position + Vector3(0.0, 0.9, 0.0)
+	var eye_origin := global_position + Vector3(0.0, 1.35, 0.0)
+	var vis_fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+	var cam_fwd := Vector3(-camera.global_basis.z.x, 0.0, -camera.global_basis.z.z) if camera != null else vis_fwd
+	cam_fwd = cam_fwd.normalized() if cam_fwd.length_squared() > 0.001 else vis_fwd
+	var in_range_count := 0
 
 	for node in get_tree().get_nodes_in_group("interactable"):
 		if not (node is Node3D) or not is_instance_valid(node):
+			continue
+		if not (node as Node3D).is_visible_in_tree():
 			continue
 		if not node.has_method("interact"):
 			continue
@@ -2509,16 +2594,34 @@ func _update_nearest_interactable() -> void:
 		var max_range: float = float(node.get_interact_range()) if node.has_method("get_interact_range") else 2.9
 		var target_pos: Vector3 = node.get_interact_position() if node.has_method("get_interact_position") else (node as Node3D).global_position
 		var d := origin.distance_to(target_pos)
-		if d <= max_range and d < best_dist:
-			best_dist = d
+		if d > max_range:
+			continue
+		if d > 0.95 and not _has_clear_los_to_node(eye_origin, target_pos + Vector3(0.0, 0.12, 0.0), node as Node3D):
+			continue
+
+		in_range_count += 1
+		var to_h := Vector3(target_pos.x - global_position.x, 0.0, target_pos.z - global_position.z)
+		var aim_dot := 1.0
+		if to_h.length_squared() > 0.12:
+			var dir_h := to_h.normalized()
+			aim_dot = maxf(vis_fwd.dot(dir_h), cam_fwd.dot(dir_h) * 0.92)
+
+		var norm_d := d / maxf(0.5, max_range)
+		var behind_penalty := 1.65 if aim_dot < 0.25 else 0.0
+		var score := norm_d * 0.72 + (1.0 - aim_dot) * 0.95 + behind_penalty
+		if score < best_score:
+			best_score = score
 			best_node = node as Node3D
 
+	_nearby_interactable_count = in_range_count
 	_current_interactable = best_node
 	if interact_prompt_ui == null:
 		return
 
 	if _current_interactable != null:
 		var action_text: String = str(_current_interactable.get_interact_prompt()) if _current_interactable.has_method("get_interact_prompt") else "Interact"
+		if in_range_count > 1:
+			action_text += "  (+%d)" % (in_range_count - 1)
 		interact_prompt_ui.show_prompt(action_text, _using_gamepad)
 	else:
 		interact_prompt_ui.hide_prompt()
@@ -4094,16 +4197,21 @@ func _switch_lock_on_target(dir_sign: float) -> bool:
 
 
 func _find_lock_on_target() -> Node3D:
+	# Coding Quests "Which thief would you go after?" — Tactical Priority + Wall-LOS Lock-On:
+	# prioritizes enemies actively attacking/engaged in clear line of sight over passive mobs!
 	var best: Node3D = null
 	var best_score := INF
 	var cam_fwd := -camera.global_transform.basis.z
+	var eye_origin := global_position + Vector3(0.0, 1.40, 0.0)
 	for node in get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node):
 			continue
 		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var en := node as Node3D
-		var lock_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else en.global_position
+		if not en.is_visible_in_tree():
+			continue
+		var lock_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else (en.global_position + Vector3(0.0, 1.25, 0.0))
 		var to_e: Vector3 = lock_p - global_position
 		var dist := to_e.length()
 		var max_r := 26.0 if (en.has_method("is_boss") and bool(en.is_boss())) else lock_on_range
@@ -4112,8 +4220,13 @@ func _find_lock_on_target() -> Node3D:
 		var dot := cam_fwd.normalized().dot(to_e.normalized())
 		if dot < 0.25:
 			continue
-		var peaceful_penalty := 6.0 if (en.is_in_group("npcs") and not (en.has_method("is_engaged_with_player") and bool(en.is_engaged_with_player()))) else 0.0
-		var score := dist * (1.5 - dot) + peaceful_penalty
+		if not _has_clear_los_to_node(eye_origin, lock_p, en):
+			continue
+		var engaged := en.has_method("is_engaged_with_player") and bool(en.is_engaged_with_player())
+		var mid_attack := ("_state" in en and (str(en.get("_state")) == "windup" or str(en.get("_state")) == "strike"))
+		var threat_bonus := -4.8 if mid_attack else (-2.6 if engaged else 0.0)
+		var peaceful_penalty := 8.0 if (en.is_in_group("npcs") and not engaged) else 0.0
+		var score := dist * (1.5 - dot) + threat_bonus + peaceful_penalty
 		if score < best_score:
 			best_score = score
 			best = node as Node3D

@@ -228,7 +228,9 @@ func start_chapter_complete(title_text: String, subtitle_text: String) -> void:
 func _input(event: InputEvent) -> void:
 	if not _note_open:
 		return
-	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("dodge_sprint"):
+	var jb_idx: int = (event as InputEventJoypadButton).button_index if (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed) else -1
+	var joy_close: bool = (jb_idx == JOY_BUTTON_A or jb_idx == JOY_BUTTON_B)
+	if joy_close or event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept") or event.is_action_pressed("sprint"):
 		close_lore_note()
 		get_viewport().set_input_as_handled()
 

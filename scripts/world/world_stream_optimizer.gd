@@ -13,7 +13,7 @@ class_name WorldStreamOptimizer
 #      without ever clobbering gameplay state flags (vanished NPC, collected pickup, dead enemy)
 #   5. Spatial Static Collider Bubble: disables distant rock/talus/buttress/timber CollisionShape3Ds in Jolt Physics!
 
-const UPDATE_INTERVAL_TICKS: int = 6 # 5 Hz @ 30 TPS (plus immediate refresh on teleport / preset change)
+const UPDATE_INTERVAL_TICKS: int = 5 # 6 Hz @ 30 TPS (plus immediate refresh on teleport / preset change)
 
 var _world: Node3D = null
 var _player: Node3D = null
@@ -106,6 +106,8 @@ func register_nature_chunk(chunk_node: Node3D, center: Vector2, half_x: float, h
 		"center": center,
 		"half_x": half_x,
 		"half_z": half_z,
+		"bush_is_3d": true,
+		"fern_is_3d": true,
 		"groups": groups,
 	})
 
@@ -225,24 +227,14 @@ func _apply_preset_parameters() -> void:
 	if _grass_bubble != null and is_instance_valid(_grass_bubble):
 		_grass_bubble.apply_graphics_preset(_preset)
 
-	# Update DOOM 2D foliage & scatter visibility_range distances live across all NatureChunks!
-	var bush_3d := float(_preset.get("bush_3d_end", 32.0))
-	var bush_2d := float(_preset.get("bush_2d_end", 122.0))
-	var fern_3d := float(_preset.get("fern_3d_end", 22.0))
-	var fern_2d := float(_preset.get("fern_2d_end", 74.0))
-	var small_end := float(_preset.get("small_flora_end", 46.0))
-	var rock_end := float(_preset.get("rock_end", 192.0))
-	var stump_end := minf(rock_end, float(_preset.get("prop_radius", 105.0)) + 25.0)
-
+	# Clear per-MultiMesh visibility_range across all NatureChunks so Godot's AABB-center culling
+	# NEVER fights atomic chunk-box 3D <-> DOOM 2D billboard swapping or hides close-range foliage!
 	for ch: Dictionary in _nature_chunks:
+		ch["bush_is_3d"] = true
+		ch["fern_is_3d"] = true
 		var groups: Dictionary = ch["groups"]
-		_set_mmi_ranges(groups.get("bush_3d", []), 0.0, bush_3d)
-		_set_mmi_ranges(groups.get("bush_2d", []), maxf(0.0, bush_3d - 3.0), bush_2d)
-		_set_mmi_ranges(groups.get("fern_3d", []), 0.0, fern_3d)
-		_set_mmi_ranges(groups.get("fern_2d", []), maxf(0.0, fern_3d - 2.0), fern_2d)
-		_set_mmi_ranges(groups.get("small_flora", []), 0.0, small_end)
-		_set_mmi_ranges(groups.get("timber", []), 0.0, stump_end)
-		_set_mmi_ranges(groups.get("rocks", []), 0.0, rock_end)
+		for gk: String in ["bush_3d", "bush_2d", "fern_3d", "fern_2d", "small_flora", "timber", "rocks"]:
+			_set_mmi_ranges(groups.get(gk, []), 0.0, 0.0)
 
 
 static func _set_mmi_ranges(arr: Array, vis_begin: float, vis_end: float) -> void:
@@ -336,7 +328,7 @@ func _physics_process(_delta: float) -> void:
 	if _tick_accum < UPDATE_INTERVAL_TICKS:
 		return
 	_tick_accum = 0
-	if moved_sq < 16.0: # < 4m movement skips full sweep
+	if moved_sq < 6.25: # < 2.5m movement skips full sweep
 		return
 	refresh_now()
 
@@ -388,14 +380,17 @@ func refresh_now() -> void:
 		_forest_lod.apply_radius_culling(center, render_r)
 
 	# 3. Chunked Nature Scatter (Bushes, Ferns, Flowers, Decay, Rocks, Cliff Buttresses/Talus)
-	#    Culls entire chunks outside render_radius AND culls inner 3D/small-flora sub-groups by exact band!
+	#    Culls entire chunks outside render_radius AND atomically swaps 3D <-> DOOM 2D billboards
+	#    with 4m hysteresis via exact point-to-chunk-box distance (ZERO missing close foliage / gaps!)
 	var n_r2 := (render_r + 10.0) * (render_r + 10.0)
-	var b3_r2 := pow(float(_preset.get("bush_3d_end", 32.0)) + 10.0, 2.0)
-	var b2_r2 := pow(float(_preset.get("bush_2d_end", 122.0)) + 10.0, 2.0)
-	var f3_r2 := pow(float(_preset.get("fern_3d_end", 22.0)) + 10.0, 2.0)
-	var f2_r2 := pow(float(_preset.get("fern_2d_end", 74.0)) + 10.0, 2.0)
-	var sf_r2 := pow(float(_preset.get("small_flora_end", 46.0)) + 10.0, 2.0)
-	var tb_r2 := pow(minf(float(_preset.get("rock_end", 192.0)), prop_r + 25.0) + 10.0, 2.0)
+	var bush_3d_end := float(_preset.get("bush_3d_end", 32.0))
+	var b2_r2 := pow(float(_preset.get("bush_2d_end", 122.0)) + 8.0, 2.0)
+	var fern_3d_end := float(_preset.get("fern_3d_end", 22.0))
+	var f2_r2 := pow(float(_preset.get("fern_2d_end", 74.0)) + 8.0, 2.0)
+	var sf_r2 := pow(float(_preset.get("small_flora_end", 46.0)) + 6.0, 2.0)
+	var rk_end := float(_preset.get("rock_end", 192.0))
+	var rk_r2 := pow(rk_end + 10.0, 2.0)
+	var tb_r2 := pow(minf(rk_end, prop_r + 25.0) + 6.0, 2.0)
 	visible_nature_chunks = 0
 	for nc: Dictionary in _nature_chunks:
 		var cn: Node3D = nc["node"]
@@ -409,12 +404,23 @@ func refresh_now() -> void:
 			visible_nature_chunks += 1
 			var subs: Dictionary = nc.get("sub_nodes", {})
 			if not subs.is_empty():
-				_set_sub_vis(subs, "bush_3d", d2 <= b3_r2)
-				_set_sub_vis(subs, "bush_2d", d2 <= b2_r2)
-				_set_sub_vis(subs, "fern_3d", d2 <= f3_r2)
-				_set_sub_vis(subs, "fern_2d", d2 <= f2_r2)
+				var was_b3 := bool(nc.get("bush_is_3d", true))
+				var b3_lim := (bush_3d_end + 4.0) if was_b3 else bush_3d_end
+				var show_b3 := d2 <= b3_lim * b3_lim
+				nc["bush_is_3d"] = show_b3
+				_set_sub_vis(subs, "bush_3d", show_b3)
+				_set_sub_vis(subs, "bush_2d", (not show_b3) and (d2 <= b2_r2))
+
+				var was_f3 := bool(nc.get("fern_is_3d", true))
+				var f3_lim := (fern_3d_end + 4.0) if was_f3 else fern_3d_end
+				var show_f3 := d2 <= f3_lim * f3_lim
+				nc["fern_is_3d"] = show_f3
+				_set_sub_vis(subs, "fern_3d", show_f3)
+				_set_sub_vis(subs, "fern_2d", (not show_f3) and (d2 <= f2_r2))
+
 				_set_sub_vis(subs, "small_flora", d2 <= sf_r2)
 				_set_sub_vis(subs, "timber", d2 <= tb_r2)
+				_set_sub_vis(subs, "rocks", d2 <= rk_r2)
 
 	# 4. POIs, Roadside/Wilderness Vignettes, Bridges & Sightlines
 	visible_pois = 0

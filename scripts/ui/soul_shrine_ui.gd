@@ -632,6 +632,12 @@ func _physics_process(_delta: float) -> void:
 		_open_guard_ticks -= 1
 
 
+func _input(event: InputEvent) -> void:
+	if is_open and _open_guard_ticks > 0:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open or _open_guard_ticks > 0:
 		return

@@ -596,7 +596,11 @@ func _update_detail_panel() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_open or _open_guard_ticks > 0:
+	if not is_open:
+		return
+	if _open_guard_ticks > 0:
+		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("toggle_inventory") or event.is_action_pressed("ui_cancel"):
 		close_menu()
