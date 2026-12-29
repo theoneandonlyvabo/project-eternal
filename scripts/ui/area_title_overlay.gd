@@ -39,11 +39,12 @@ func _build_ui() -> void:
 	root.name = "Root"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MedievalUIStyle.apply_hd_ui_filter(root)
 	add_child(root)
 
 	_black_veil = ColorRect.new()
 	_black_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_black_veil.color = Color(0.01, 0.012, 0.01, 0.0)
+	_black_veil.color = Color(0.012, 0.011, 0.010, 0.0)
 	_black_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_black_veil)
 
@@ -63,27 +64,27 @@ func _build_ui() -> void:
 	_title_label = Label.new()
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.add_theme_font_override("font", MedievalUIStyle.get_display_font())
-	_title_label.add_theme_font_size_override("font_size", 46)
-	_title_label.add_theme_color_override("font_color", Color(0.92, 0.90, 0.80))
-	_title_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.02, 0.95))
-	_title_label.add_theme_constant_override("shadow_offset_x", 2)
-	_title_label.add_theme_constant_override("shadow_offset_y", 2)
+	_title_label.add_theme_font_size_override("font_size", 44)
+	_title_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
+	MedievalUIStyle.apply_floating_shadow(_title_label, 2, 2, 0.76)
 	_title_box.add_child(_title_label)
 
-	var rule := ColorRect.new()
-	rule.custom_minimum_size = Vector2(360, 2)
+	var rule := TextureRect.new()
+	rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+	MedievalUIStyle.apply_hd_icon_filter(rule)
+	rule.custom_minimum_size = Vector2(360, 14)
+	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rule.stretch_mode = TextureRect.STRETCH_SCALE
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	rule.color = Color(0.74, 0.66, 0.42, 0.88)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_box.add_child(rule)
 
 	_subtitle_label = Label.new()
 	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_label.add_theme_font_override("font", MedievalUIStyle.get_italic_font())
 	_subtitle_label.add_theme_font_size_override("font_size", 18)
-	_subtitle_label.add_theme_color_override("font_color", Color(0.76, 0.86, 0.78))
-	_subtitle_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.02, 0.95))
-	_subtitle_label.add_theme_constant_override("shadow_offset_x", 2)
-	_subtitle_label.add_theme_constant_override("shadow_offset_y", 2)
+	_subtitle_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
+	MedievalUIStyle.apply_floating_shadow(_subtitle_label, 1, 1, 0.72)
 	_title_box.add_child(_subtitle_label)
 
 	# Unattributed bare Narrator text at lower-center (NEVER shows a speaker label!)
@@ -98,15 +99,13 @@ func _build_ui() -> void:
 	_narrator_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_narrator_label.add_theme_font_override("font", MedievalUIStyle.get_italic_font())
 	_narrator_label.add_theme_font_size_override("font_size", 20)
-	_narrator_label.add_theme_color_override("font_color", Color(0.84, 0.94, 0.86))
-	_narrator_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.02, 0.95))
-	_narrator_label.add_theme_constant_override("shadow_offset_x", 2)
-	_narrator_label.add_theme_constant_override("shadow_offset_y", 2)
+	_narrator_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
+	MedievalUIStyle.apply_floating_shadow(_narrator_label, 1, 2, 0.74)
 	_narrator_label.modulate.a = 0.0
 	_narrator_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_narrator_label)
 
-	# Subtle Device-Aware One-Time Onboarding Controls Prompt (bottom-center pill)
+	# Subtle Device-Aware One-Time Onboarding Controls Prompt (bottom-center plaque)
 	_onboard_panel = PanelContainer.new()
 	_onboard_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_onboard_panel.offset_left = -290.0
@@ -115,22 +114,17 @@ func _build_ui() -> void:
 	_onboard_panel.offset_bottom = -28.0
 	_onboard_panel.visible = false
 	_onboard_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.08, 0.09, 0.82)
-	sb.border_color = Color(0.68, 0.58, 0.34, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(8)
-	_onboard_panel.add_theme_stylebox_override("panel", sb)
+	_onboard_panel.theme_type_variation = &"PromptBox"
 	root.add_child(_onboard_panel)
 
 	_onboard_label = Label.new()
 	_onboard_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_onboard_label.add_theme_font_override("font", MedievalUIStyle.get_body_font())
-	_onboard_label.add_theme_font_size_override("font_size", 17)
-	_onboard_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.74))
+	_onboard_label.add_theme_font_size_override("font_size", 16)
+	_onboard_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
 	_onboard_panel.add_child(_onboard_label)
 
-	# Lore Note Reader Modal (for 2-4 placeholder world notes)
+	# Lore Note Reader Modal (uses worn ash ModalWindow theme)
 	_note_panel = PanelContainer.new()
 	_note_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_note_panel.offset_left = -310.0
@@ -138,12 +132,7 @@ func _build_ui() -> void:
 	_note_panel.offset_top = -165.0
 	_note_panel.offset_bottom = 165.0
 	_note_panel.visible = false
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(0.11, 0.10, 0.12, 0.96)
-	nsb.border_color = Color(0.78, 0.66, 0.38, 1.0)
-	nsb.set_border_width_all(3)
-	nsb.set_content_margin_all(22)
-	_note_panel.add_theme_stylebox_override("panel", nsb)
+	_note_panel.theme_type_variation = &"ModalWindow"
 	root.add_child(_note_panel)
 
 	var nvbox := VBoxContainer.new()
@@ -153,22 +142,22 @@ func _build_ui() -> void:
 	_note_title = Label.new()
 	_note_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note_title.add_theme_font_override("font", MedievalUIStyle.get_display_font())
-	_note_title.add_theme_font_size_override("font_size", 24)
-	_note_title.add_theme_color_override("font_color", Color(0.92, 0.84, 0.56))
+	_note_title.add_theme_font_size_override("font_size", 22)
+	_note_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 	nvbox.add_child(_note_title)
 
 	_note_body = Label.new()
 	_note_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note_body.add_theme_font_override("font", MedievalUIStyle.get_body_font())
-	_note_body.add_theme_font_size_override("font_size", 18)
-	_note_body.add_theme_color_override("font_color", Color(0.88, 0.86, 0.80))
+	_note_body.add_theme_font_size_override("font_size", 17)
+	_note_body.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
 	nvbox.add_child(_note_body)
 
 	var nhint := Label.new()
 	nhint.text = "[E / B / ESC] Close Note"
 	nhint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nhint.add_theme_font_size_override("font_size", 14)
-	nhint.add_theme_color_override("font_color", Color(0.68, 0.64, 0.52))
+	nhint.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
 	nvbox.add_child(nhint)
 
 

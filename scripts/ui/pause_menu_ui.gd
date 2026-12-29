@@ -36,12 +36,12 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
-	MedievalUIStyle.apply_ps1_nearest(root_control)
+	MedievalUIStyle.apply_hd_ui_filter(root_control)
 	add_child(root_control)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.018, 0.035, 0.45)
+	dim.color = Color(0.025, 0.023, 0.021, 0.50)
 	root_control.add_child(dim)
 
 	# Classic PS1 left-docked carved gold-bevel RPG command window

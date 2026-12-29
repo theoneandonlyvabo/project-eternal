@@ -396,13 +396,17 @@ func _build_visual() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
 
-	# Crisp world-space tag visible when player approaches the slain body
+	# Crisp HD world-space tag visible when player approaches the slain body
 	_label = Label3D.new()
 	_label.position = Vector3(0.0, 1.18 if is_corpse_container else 0.84, 0.0)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 22
-	_label.outline_size = 7
-	_label.modulate = glow_color.lightened(0.42)
+	_label.font = MedievalUIStyle.get_body_font()
+	_label.font_size = 32
+	_label.pixel_size = 0.0024
+	_label.outline_size = 6
+	_label.outline_modulate = Color(0.02, 0.018, 0.016, 0.78)
+	_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_label.modulate = glow_color.lerp(MedievalUIStyle.COL_PARCHMENT, 0.55)
 	_label.text = get_display_label()
 	_label.visible = true
 	add_child(_label)

@@ -36,7 +36,9 @@ var _stick_nav_cooldown: int = 0
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
-		MedievalUIStyle.apply_ps1_nearest(root_control)
+		MedievalUIStyle.apply_hd_ui_filter(root_control)
+	if hint_label:
+		MedievalUIStyle.apply_floating_shadow(hint_label)
 
 
 func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: bool) -> void:

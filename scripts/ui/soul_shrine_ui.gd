@@ -101,13 +101,13 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
-	MedievalUIStyle.apply_ps1_nearest(root_control)
+	MedievalUIStyle.apply_hd_ui_filter(root_control)
 	add_child(root_control)
 
 	_dim_bg = ColorRect.new()
 	_dim_bg.name = "DimBG"
 	_dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dim_bg.color = Color(0.025, 0.02, 0.04, 0.72)
+	_dim_bg.color = MedievalUIStyle.COL_BACKDROP
 	_dim_bg.visible = false
 	root_control.add_child(_dim_bg)
 
@@ -160,6 +160,7 @@ func _build_ui() -> void:
 
 	var ws_ico := TextureRect.new()
 	ws_ico.texture = MedievalUIStyle.get_icon("icon_withershard")
+	MedievalUIStyle.apply_hd_icon_filter(ws_ico)
 	ws_ico.custom_minimum_size = Vector2(22, 22)
 	ws_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ws_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -255,6 +256,7 @@ func _build_ui() -> void:
 
 	var ws_sub_ico := TextureRect.new()
 	ws_sub_ico.texture = MedievalUIStyle.get_icon("icon_withershard")
+	MedievalUIStyle.apply_hd_icon_filter(ws_sub_ico)
 	ws_sub_ico.custom_minimum_size = Vector2(20, 20)
 	ws_sub_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ws_sub_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -574,13 +576,13 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 	var st := _inventory.get_effective_stats(false, false)
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
 	_detail_label.text = (
-		"[color=#dec894][b]%s[/b][/color]\n"
+		"[color=#c7b896][b]%s[/b][/color]\n"
 		+ "%s\n\n"
-		+ "[color=#a69c88]Sworn Path[/color]    %s\n"
-		+ "[color=#a69c88]Max HP[/color]          %d       [color=#a69c88]Max Arcane[/color]    %d\n"
-		+ "[color=#a69c88]Max Stamina[/color]   %d       [color=#a69c88]Equip Load[/color]    %.1f / %.1f\n"
-		+ "[color=#a69c88]Attack Power[/color]  %d%%    [color=#a69c88]Spell Power[/color]   %d%%\n"
-		+ "[color=#a69c88]Defense[/color]          %.1f     [color=#a69c88]Poise[/color]             %.0f"
+		+ "[color=#999286]Sworn Path[/color]    %s\n"
+		+ "[color=#999286]Max HP[/color]          %d       [color=#999286]Max Arcane[/color]    %d\n"
+		+ "[color=#999286]Max Stamina[/color]   %d       [color=#999286]Equip Load[/color]    %.1f / %.1f\n"
+		+ "[color=#999286]Attack Power[/color]  %d%%    [color=#999286]Spell Power[/color]   %d%%\n"
+		+ "[color=#999286]Defense[/color]          %.1f     [color=#999286]Poise[/color]             %.0f"
 	) % [
 		stat_key.to_upper(),
 		stat_desc,
@@ -597,12 +599,12 @@ func _show_path_detail(path_id: String) -> void:
 		return
 	var pd := PathSystem.get_path_def(path_id)
 	var is_cur := _inventory != null and _inventory.active_path_id == path_id
-	var tag := "\n\n[color=#84b898][b]Currently Sworn Path[/b][/color]" if is_cur else "\n\n[color=#a69c88]Select to swear this Path (changeable at any Soul Shrine).[/color]"
+	var tag := "\n\n[color=#91b09c][b]Currently Sworn Path[/b][/color]" if is_cur else "\n\n[color=#999286]Select to swear this Path (changeable at any Soul Shrine).[/color]"
 	_detail_label.text = (
-		"[color=#dec894][b]%s[/b][/color]\n"
-		+ "[color=#a69c88]%s[/color]\n\n"
+		"[color=#c7b896][b]%s[/b][/color]\n"
+		+ "[color=#999286]%s[/color]\n\n"
 		+ "%s\n\n"
-		+ "[color=#d6bc82][b]Combat Rules[/b][/color]\n%s%s"
+		+ "[color=#c7b896][b]Combat Rules[/b][/color]\n%s%s"
 	) % [str(pd["name"]), str(pd["faction_tie"]), str(pd["summary"]), str(pd["rule_note"]), tag]
 
 

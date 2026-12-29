@@ -28,12 +28,12 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
-	MedievalUIStyle.apply_ps1_nearest(root_control)
+	MedievalUIStyle.apply_hd_ui_filter(root_control)
 	add_child(root_control)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.025, 0.02, 0.04, 0.72)
+	dim.color = MedievalUIStyle.COL_BACKDROP
 	root_control.add_child(dim)
 
 	var safe := MarginContainer.new()
@@ -72,6 +72,7 @@ func _build_ui() -> void:
 
 	var coin_ico := TextureRect.new()
 	coin_ico.texture = MedievalUIStyle.get_icon("icon_coin")
+	MedievalUIStyle.apply_hd_icon_filter(coin_ico)
 	coin_ico.custom_minimum_size = Vector2(20, 20)
 	coin_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -142,6 +143,7 @@ func _build_ui() -> void:
 	right_v.add_child(icon_frame)
 
 	_detail_icon = TextureRect.new()
+	MedievalUIStyle.apply_hd_icon_filter(_detail_icon)
 	_detail_icon.custom_minimum_size = Vector2(46, 46)
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -269,14 +271,14 @@ func _show_weapon_detail(wid: String) -> void:
 	var cur_mult := _inventory.get_weapon_damage_mult(wid)
 	var next_mult := 1.0 + float(lvl + 1) * 0.14
 	var base_dmg := float(def.get("stats", {}).get("damage", 20.0))
-	var cost_line := "[color=#84b898]Maximum Forging Reached (+10)[/color]" if cost < 0 else (
-		"Reinforcement Cost: [color=#dec894][b]%d Coins[/b][/color]\nDamage: [b]%.0f → %.0f[/b]  (%d%% → %d%%)" % [
+	var cost_line := "[color=#91b09c]Maximum Forging Reached (+10)[/color]" if cost < 0 else (
+		"Reinforcement Cost: [color=#c7b896][b]%d Coins[/b][/color]\nDamage: [b]%.0f → %.0f[/b]  (%d%% → %d%%)" % [
 			cost, base_dmg * cur_mult, base_dmg * next_mult, int(roundf(cur_mult * 100.0)), int(roundf(next_mult * 100.0))
 		]
 	)
 	_detail_label.text = (
-		"[color=#dec894][b]%s[/b][/color]\n"
-		+ "[color=#a69c88]%s   ·   Weight %.1f kg   ·   Value %d[/color]\n\n"
+		"[color=#c7b896][b]%s[/b][/color]\n"
+		+ "[color=#999286]%s   ·   Weight %.1f kg   ·   Value %d[/color]\n\n"
 		+ "%s\n\n"
 		+ "%s"
 	) % [

@@ -1,41 +1,81 @@
 extends RefCounted
 class_name MedievalUIStyle
 
-# Centralized Vintage PS1 Dark-Fantasy UI visual tokens, aliased serif font accessors,
-# 16x16 pixel-art icon resolver, and crisp Nearest pixel helpers.
+# Centralized HD Battle-Worn Dark-Fantasy UI visual tokens (Elden Ring x Dark Souls),
+# crisp anti-aliased Cinzel + EB Garamond font accessors, 64x64 HD icon resolver,
+# and floating unboxed text drop-shadow helper.
 
-# --- Clean 15-bit PS1 RPG Palette (Castlevania SotN / Vagrant Story / King's Field) ---
-const COL_BACKDROP := Color(0.03, 0.025, 0.045, 0.78)
-const COL_SIDEBAR := Color(0.06, 0.055, 0.09, 0.94)
-const COL_PARCHMENT := Color(0.94, 0.91, 0.82, 1.0)
-const COL_PARCHMENT_DIM := Color(0.72, 0.69, 0.62, 1.0)
-const COL_PARCHMENT_FAINT := Color(0.56, 0.54, 0.52, 0.90)
-const COL_GOLD_TITLE := Color(0.94, 0.84, 0.50, 1.0)
-const COL_GOLD_BRIGHT := Color(0.99, 0.94, 0.72, 1.0)
-const COL_BRASS_RULE := Color(0.74, 0.58, 0.26, 1.0)
-const COL_BRASS_FAINT := Color(0.48, 0.35, 0.14, 0.85)
-const COL_CRIMSON_TEXT := Color(0.90, 0.34, 0.30, 1.0)
-const COL_SAPPHIRE_TEXT := Color(0.56, 0.76, 0.96, 1.0)
-const COL_JADE_TEXT := Color(0.52, 0.84, 0.62, 1.0)
-const COL_AMBER_TEXT := Color(0.94, 0.80, 0.42, 1.0)
-const COL_SHADOW := Color(0.03, 0.025, 0.04, 1.0)
+# --- Pale, Desaturated Battle-Worn Ash & Tarnished Bronze Palette ---
+const COL_BACKDROP        := Color(0.032, 0.030, 0.028, 0.76)
+const COL_SIDEBAR         := Color(0.055, 0.052, 0.048, 0.92)
+const COL_PARCHMENT       := Color(0.84, 0.81, 0.75, 1.0)
+const COL_PARCHMENT_DIM   := Color(0.60, 0.575, 0.525, 1.0)
+const COL_PARCHMENT_FAINT := Color(0.42, 0.405, 0.375, 0.92)
+const COL_GOLD_TITLE      := Color(0.78, 0.72, 0.59, 1.0)
+const COL_GOLD_BRIGHT     := Color(0.89, 0.85, 0.75, 1.0)
+const COL_BRASS_RULE      := Color(0.50, 0.45, 0.37, 0.82)
+const COL_BRASS_FAINT     := Color(0.36, 0.325, 0.27, 0.58)
+const COL_CRIMSON_TEXT    := Color(0.72, 0.38, 0.35, 1.0)
+const COL_SAPPHIRE_TEXT   := Color(0.52, 0.64, 0.72, 1.0)
+const COL_JADE_TEXT       := Color(0.57, 0.69, 0.61, 1.0)
+const COL_AMBER_TEXT      := Color(0.78, 0.69, 0.52, 1.0)
+const COL_SHADOW          := Color(0.02, 0.018, 0.016, 0.78)
+const COL_SHADOW_SUBTLE   := Color(0.02, 0.018, 0.016, 0.34)
+
+# Pale worn BBCode hex tags for RichTextLabel detail views
+const HEX_TITLE := "#c7b896"
+const HEX_MUTED := "#999286"
+const HEX_SAGE  := "#91b09c"
+const HEX_BLOOD := "#b86159"
 
 static var _display_font: FontVariation = null
+static var _display_bold_font: FontVariation = null
 static var _body_font: FontVariation = null
 static var _italic_font: FontVariation = null
 static var _tex_cache: Dictionary = {}
 
 
-static func apply_ps1_nearest(ctrl: Control) -> void:
+static func apply_hd_ui_filter(ctrl: Control) -> void:
 	if ctrl:
-		ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-static func get_display_font(_bold: bool = false) -> Font:
+static func apply_hd_icon_filter(ctrl: Control) -> void:
+	if ctrl:
+		ctrl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+# Kept as compatibility alias so legacy call sites automatically inherit crisp HD linear filtering.
+static func apply_ps1_nearest(ctrl: Control) -> void:
+	apply_hd_ui_filter(ctrl)
+
+
+static func apply_floating_shadow(lbl: Control, offset_y: int = 1, blur_size: int = 1, alpha: float = 0.72) -> void:
+	if lbl == null:
+		return
+	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.018, 0.016, alpha))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", offset_y)
+	lbl.add_theme_constant_override("shadow_outline_size", blur_size)
+	lbl.add_theme_constant_override("outline_size", 0)
+
+
+static func get_display_font(bold: bool = false) -> Font:
+	var ts := TextServerManager.get_primary_interface()
+	var wght_tag: int = ts.name_to_tag("wght") if ts else 2003265652
+	if bold:
+		if _display_bold_font == null:
+			var fb: FontFile = load("res://assets/fonts/cinzel.ttf")
+			_display_bold_font = FontVariation.new()
+			_display_bold_font.base_font = fb
+			_display_bold_font.variation_opentype = { wght_tag: 650 }
+			_display_bold_font.spacing_glyph = 1
+		return _display_bold_font
 	if _display_font == null:
-		var f: FontFile = load("res://assets/fonts/almendra_bold.ttf")
+		var f: FontFile = load("res://assets/fonts/cinzel.ttf")
 		_display_font = FontVariation.new()
 		_display_font.base_font = f
+		_display_font.variation_opentype = { wght_tag: 540 }
 		_display_font.spacing_glyph = 1
 	return _display_font
 
@@ -47,7 +87,7 @@ static func get_body_font() -> Font:
 		var f: FontFile = load("res://assets/fonts/eb_garamond.ttf")
 		_body_font = FontVariation.new()
 		_body_font.base_font = f
-		_body_font.variation_opentype = { wght_tag: 550 }
+		_body_font.variation_opentype = { wght_tag: 500 }
 	return _body_font
 
 
@@ -152,37 +192,28 @@ static func get_spell_icon(type_tag: String) -> Texture2D:
 	return get_icon("icon_spell_proj")
 
 
-static func make_filigree_divider(min_height: float = 14.0) -> Control:
-	# 3-part pixel-exact divider so the center gold diamond never stretches on wide windows!
+static func make_filigree_divider(min_height: float = 12.0) -> Control:
+	# Razor-thin HD tarnished-bronze divider with centered etched diamond
 	var hb := HBoxContainer.new()
 	hb.custom_minimum_size = Vector2(0.0, min_height)
 	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_theme_constant_override("separation", 4)
+	hb.add_theme_constant_override("separation", 6)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hb.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	for side in range(2):
-		var line_v := VBoxContainer.new()
-		line_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line_v.add_theme_constant_override("separation", 0)
-		line_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var top_r := ColorRect.new()
-		top_r.custom_minimum_size = Vector2(0.0, 2.0)
-		top_r.color = COL_BRASS_RULE
-		top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var bot_r := ColorRect.new()
-		bot_r.custom_minimum_size = Vector2(0.0, 2.0)
-		bot_r.color = Color(0.26, 0.18, 0.08, 1.0)
-		bot_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line_v.add_child(top_r)
-		line_v.add_child(bot_r)
-		hb.add_child(line_v)
+		var line := ColorRect.new()
+		line.custom_minimum_size = Vector2(0.0, 1.0)
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.color = COL_BRASS_RULE
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(line)
 		if side == 0:
 			var dia := TextureRect.new()
 			dia.texture = get_icon("icon_quest")
-			dia.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			dia.custom_minimum_size = Vector2(14.0, 14.0)
+			dia.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			dia.custom_minimum_size = Vector2(12.0, 12.0)
 			dia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			dia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			dia.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -193,7 +224,7 @@ static func make_filigree_divider(min_height: float = 14.0) -> Control:
 
 static func make_hrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 	var r := ColorRect.new()
-	r.custom_minimum_size = Vector2(0.0, 2.0)
+	r.custom_minimum_size = Vector2(0.0, 1.0)
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.color = col
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -202,7 +233,7 @@ static func make_hrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 
 static func make_vrule(col: Color = COL_BRASS_FAINT) -> ColorRect:
 	var r := ColorRect.new()
-	r.custom_minimum_size = Vector2(2.0, 0.0)
+	r.custom_minimum_size = Vector2(1.0, 0.0)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r.color = col
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE

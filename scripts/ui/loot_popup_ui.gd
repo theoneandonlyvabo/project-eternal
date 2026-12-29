@@ -38,12 +38,12 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
-	MedievalUIStyle.apply_ps1_nearest(root_control)
+	MedievalUIStyle.apply_hd_ui_filter(root_control)
 	add_child(root_control)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.018, 0.032, 0.56)
+	dim.color = Color(0.028, 0.026, 0.024, 0.62)
 	root_control.add_child(dim)
 
 	var center := CenterContainer.new()
@@ -122,6 +122,7 @@ func _build_ui() -> void:
 	detail_row.add_child(icon_box)
 
 	_detail_icon = TextureRect.new()
+	MedievalUIStyle.apply_hd_icon_filter(_detail_icon)
 	_detail_icon.custom_minimum_size = Vector2(36.0, 36.0)
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -262,13 +263,13 @@ func _entry_row_text(entry: Dictionary) -> String:
 func _entry_tint(entry: Dictionary) -> Color:
 	var iid := str(entry.get("item_id", ""))
 	if iid.is_empty():
-		return Color(0.96, 0.86, 0.54) if int(entry.get("coins", 0)) > 0 else Color(0.56, 0.96, 0.78)
+		return MedievalUIStyle.COL_GOLD_TITLE if int(entry.get("coins", 0)) > 0 else MedievalUIStyle.COL_JADE_TEXT
 	var def: Dictionary = _inventory.get_item_def(iid) if _inventory != null else InventorySystem.ITEM_DB.get(iid, {})
 	var eff: Dictionary = def.get("effect", {})
 	if eff.has("learn_spell") or iid.contains("essence") or iid.contains("remnant") or iid.contains("shard"):
-		return Color(0.62, 0.96, 0.80)
+		return MedievalUIStyle.COL_JADE_TEXT
 	if str(def.get("category", "")) == "gear":
-		return Color(0.96, 0.86, 0.54)
+		return MedievalUIStyle.COL_GOLD_TITLE
 	return MedievalUIStyle.COL_PARCHMENT
 
 
@@ -326,7 +327,7 @@ func _show_entry_detail(entry: Dictionary) -> void:
 		var s := int(entry.get("shards", 0))
 		var title := "%d Coins" % c if c > 0 else "%d Withershards" % s
 		var desc := "Loose hammered coinage recovered from the fallen." if c > 0 else "Crystallized Withershard essence absorbed into your vessel."
-		_detail_label.text = "[color=#dec894][b]%s[/b][/color]\n%s" % [title, desc]
+		_detail_label.text = "[color=#c7b896][b]%s[/b][/color]\n%s" % [title, desc]
 		return
 
 	var def: Dictionary = _inventory.get_item_def(iid) if _inventory != null else InventorySystem.ITEM_DB.get(iid, {})
@@ -336,7 +337,7 @@ func _show_entry_detail(entry: Dictionary) -> void:
 	var qty_txt := " ×%d" % amt if amt > 1 else ""
 	var val_txt := "   ·   Value: %d Coins" % val if val > 0 else ""
 	var desc := str(def.get("desc", "Recovered from a slain foe."))
-	_detail_label.text = "[color=#dec894][b]%s%s[/b][/color][color=#a69c88]   (%s%s)[/color]\n%s" % [
+	_detail_label.text = "[color=#c7b896][b]%s%s[/b][/color][color=#999286]   (%s%s)[/color]\n%s" % [
 		nm, qty_txt, _entry_tag(entry), val_txt, desc
 	]
 

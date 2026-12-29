@@ -39,8 +39,8 @@ const UniversalItemPickupScript := preload("res://scripts/world/universal_item_p
 	"As long as all things persist, humanity will remain."
 ])
 
-const BAR_WIDTH: float = 1.08
-const BAR_HEIGHT: float = 0.090
+const BAR_WIDTH: float = 0.82
+const BAR_HEIGHT: float = 0.036
 
 var hp: float = 100.0
 var poise: float = 55.0
@@ -253,7 +253,7 @@ func receive_riposte_stage1(damage: float, attacker: Node3D, impact: Dictionary)
 		_damage_alpha = 1.0
 		if _damage_label:
 			_damage_label.text = "-%d" % int(roundf(_damage_accum))
-			_damage_label.modulate = Color(1.0, 0.78, 0.32, 1.0)
+			_damage_label.modulate = Color(0.84, 0.76, 0.58, 1.0)
 	var strike_dir := (global_position - attacker.global_position) if attacker else Vector3.FORWARD
 	strike_dir.y = 0.0
 	strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3.FORWARD
@@ -404,13 +404,17 @@ func _build_npc() -> void:
 	_visual.add_child(_riposte_orb)
 
 	_bubble = Label3D.new()
-	_bubble.position = Vector3(0.0, 2.25, 0.0)
+	_bubble.position = Vector3(0.0, 2.22, 0.0)
 	_bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_bubble.font_size = 24
-	_bubble.outline_size = 8
+	_bubble.font = MedievalUIStyle.get_body_font()
+	_bubble.font_size = 34
+	_bubble.pixel_size = 0.0025
+	_bubble.outline_size = 6
+	_bubble.outline_modulate = Color(0.02, 0.018, 0.016, 0.78)
+	_bubble.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bubble.width = 480.0
-	_bubble.modulate = Color(0.92, 0.96, 0.86)
+	_bubble.modulate = Color(0.84, 0.81, 0.75, 0.96)
 	_bubble.text = _get_default_bubble_text()
 	add_child(_bubble)
 
@@ -436,27 +440,36 @@ func _get_default_bubble_text() -> String:
 func _build_health_bar() -> void:
 	_hp_bar_pivot = Node3D.new()
 	_hp_bar_pivot.name = "HealthBarPivot"
-	_hp_bar_pivot.position = Vector3(0.0, 2.22, 0.0)
+	_hp_bar_pivot.position = Vector3(0.0, 2.18, 0.0)
 	_hp_bar_pivot.visible = false # Hidden while peaceful & undamaged!
 	add_child(_hp_bar_pivot)
 
+	var rim := MeshInstance3D.new()
+	var rim_q := QuadMesh.new()
+	rim_q.size = Vector2(BAR_WIDTH + 0.024, BAR_HEIGHT + 0.018)
+	rim.mesh = rim_q
+	rim.material_override = _make_bar_mat(Color(0.38, 0.345, 0.29, 0.88), 0)
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hp_bar_pivot.add_child(rim)
+
 	var bg := MeshInstance3D.new()
 	var bg_q := QuadMesh.new()
-	bg_q.size = Vector2(BAR_WIDTH + 0.05, BAR_HEIGHT + 0.04)
+	bg_q.size = Vector2(BAR_WIDTH + 0.010, BAR_HEIGHT + 0.008)
 	bg.mesh = bg_q
-	bg.material_override = _make_bar_mat(Color(0.05, 0.055, 0.065, 0.90), 0)
+	bg.position.z = 0.002
+	bg.material_override = _make_bar_mat(Color(0.038, 0.036, 0.033, 0.94), 1)
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hp_bar_pivot.add_child(bg)
 
 	_hp_trail_anchor = Node3D.new()
-	_hp_trail_anchor.position = Vector3(-BAR_WIDTH * 0.5, 0.0, 0.004)
+	_hp_trail_anchor.position = Vector3(-BAR_WIDTH * 0.5, 0.0, 0.005)
 	_hp_bar_pivot.add_child(_hp_trail_anchor)
 	var trail_mi := MeshInstance3D.new()
 	var tq := QuadMesh.new()
 	tq.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
 	trail_mi.mesh = tq
 	trail_mi.position.x = BAR_WIDTH * 0.5
-	trail_mi.material_override = _make_bar_mat(Color(0.86, 0.64, 0.24, 0.96), 1)
+	trail_mi.material_override = _make_bar_mat(Color(0.66, 0.57, 0.40, 0.94), 2)
 	trail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hp_trail_anchor.add_child(trail_mi)
 
@@ -468,32 +481,44 @@ func _build_health_bar() -> void:
 	fq.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
 	fill_mi.mesh = fq
 	fill_mi.position.x = BAR_WIDTH * 0.5
-	fill_mi.material_override = _make_bar_mat(Color(0.76, 0.14, 0.16, 1.0), 2)
+	fill_mi.material_override = _make_bar_mat(Color(0.49, 0.165, 0.155, 1.0), 3)
 	fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hp_fill_anchor.add_child(fill_mi)
 
 	var name_lbl := Label3D.new()
-	name_lbl.position = Vector3(0.0, 0.13, 0.008)
-	name_lbl.font_size = 24
-	name_lbl.outline_size = 7
-	name_lbl.modulate = Color(0.96, 0.92, 0.84)
+	name_lbl.position = Vector3(0.0, 0.072, 0.009)
+	name_lbl.font = MedievalUIStyle.get_body_font()
+	name_lbl.font_size = 34
+	name_lbl.pixel_size = 0.0024
+	name_lbl.outline_size = 6
+	name_lbl.outline_modulate = Color(0.02, 0.018, 0.016, 0.78)
+	name_lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	name_lbl.modulate = Color(0.84, 0.81, 0.75, 0.96)
 	name_lbl.text = npc_name
 	_hp_bar_pivot.add_child(name_lbl)
 
 	_damage_label = Label3D.new()
 	_damage_label.name = "DamageLabel"
-	_damage_label.position = Vector3(BAR_WIDTH * 0.5, -0.14, 0.01)
+	_damage_label.position = Vector3(BAR_WIDTH * 0.5, -0.076, 0.010)
 	_damage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_damage_label.font_size = 30
-	_damage_label.outline_size = 8
-	_damage_label.modulate = Color(1.0, 0.42, 0.34, 0.0)
+	_damage_label.font = MedievalUIStyle.get_body_font()
+	_damage_label.font_size = 38
+	_damage_label.pixel_size = 0.0024
+	_damage_label.outline_size = 6
+	_damage_label.outline_modulate = Color(0.02, 0.018, 0.016, 0.80)
+	_damage_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_damage_label.modulate = Color(0.84, 0.78, 0.68, 0.0)
 	_damage_label.text = ""
 	_hp_bar_pivot.add_child(_damage_label)
 
 	_status_label = Label3D.new()
-	_status_label.position = Vector3(0.0, 0.31, 0.008)
-	_status_label.font_size = 25
-	_status_label.outline_size = 8
+	_status_label.position = Vector3(0.0, 0.165, 0.009)
+	_status_label.font = MedievalUIStyle.get_display_font()
+	_status_label.font_size = 30
+	_status_label.pixel_size = 0.0024
+	_status_label.outline_size = 6
+	_status_label.outline_modulate = Color(0.02, 0.018, 0.016, 0.80)
+	_status_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_status_label.text = ""
 	_hp_bar_pivot.add_child(_status_label)
 
@@ -557,7 +582,7 @@ func _sync_health_bar(delta: float) -> void:
 	elif _damage_alpha > 0.0:
 		_damage_alpha = move_toward(_damage_alpha, 0.0, 2.4 * delta)
 		if _damage_label:
-			_damage_label.modulate = Color(1.0, 0.42, 0.34, _damage_alpha)
+			_damage_label.modulate = Color(0.84, 0.78, 0.68, _damage_alpha)
 			if _damage_alpha <= 0.001:
 				_damage_label.text = ""
 				_damage_accum = 0.0
@@ -918,7 +943,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 	_damage_alpha = 1.0
 	if _damage_label:
 		_damage_label.text = "-%d" % int(roundf(_damage_accum))
-		_damage_label.modulate = Color(1.0, 0.42, 0.34, 1.0)
+		_damage_label.modulate = Color(0.84, 0.78, 0.68, 1.0)
 	if _hp_bar_pivot:
 		_hp_bar_pivot.visible = true
 	if _bubble:

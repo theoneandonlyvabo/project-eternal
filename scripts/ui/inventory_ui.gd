@@ -45,7 +45,9 @@ var _item_buttons: Array[Button] = []
 func _ready() -> void:
 	if root_control:
 		root_control.visible = false
-		MedievalUIStyle.apply_ps1_nearest(root_control)
+		MedievalUIStyle.apply_hd_ui_filter(root_control)
+	for ico in [top_rule_diamond, shards_icon, coins_icon, weight_icon, detail_icon]:
+		MedievalUIStyle.apply_hd_icon_filter(ico)
 	if top_rule_diamond:
 		top_rule_diamond.texture = MedievalUIStyle.get_icon("icon_quest")
 	if shards_icon:

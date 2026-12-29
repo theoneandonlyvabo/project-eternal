@@ -32,12 +32,12 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
-	MedievalUIStyle.apply_ps1_nearest(root_control)
+	MedievalUIStyle.apply_hd_ui_filter(root_control)
 	add_child(root_control)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.025, 0.02, 0.04, 0.72)
+	dim.color = MedievalUIStyle.COL_BACKDROP
 	root_control.add_child(dim)
 
 	var safe := MarginContainer.new()
@@ -76,6 +76,7 @@ func _build_ui() -> void:
 
 	var coin_ico := TextureRect.new()
 	coin_ico.texture = MedievalUIStyle.get_icon("icon_coin")
+	MedievalUIStyle.apply_hd_icon_filter(coin_ico)
 	coin_ico.custom_minimum_size = Vector2(20, 20)
 	coin_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	coin_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -162,6 +163,7 @@ func _build_ui() -> void:
 	right_v.add_child(icon_frame)
 
 	_detail_icon = TextureRect.new()
+	MedievalUIStyle.apply_hd_icon_filter(_detail_icon)
 	_detail_icon.custom_minimum_size = Vector2(46, 46)
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -337,22 +339,22 @@ func _show_item_detail(iid: String, is_buy_mode: bool) -> void:
 	if is_buy_mode:
 		var disc := _get_discount_pct()
 		var p_final := _inventory.get_buy_price(iid, disc)
-		var disc_txt := " [color=#84b898](-%d%% Standing)[/color]" % int(roundf(disc * 100.0)) if disc > 0.001 else ""
-		price_line = "Price: [color=#dec894][b]%d Coins[/b][/color]%s" % [p_final, disc_txt]
+		var disc_txt := " [color=#91b09c](-%d%% Standing)[/color]" % int(roundf(disc * 100.0)) if disc > 0.001 else ""
+		price_line = "Price: [color=#c7b896][b]%d Coins[/b][/color]%s" % [p_final, disc_txt]
 	elif is_q:
 		price_line = "Quest Item  (Protected from sale)"
 	else:
-		price_line = "Value: %d   ·   Sell For: [color=#dec894][b]%d Coins[/b][/color]" % [val, _inventory.get_sell_price(iid)]
+		price_line = "Value: %d   ·   Sell For: [color=#c7b896][b]%d Coins[/b][/color]" % [val, _inventory.get_sell_price(iid)]
 
 	var extra := ""
 	if str(def.get("slot", "")) == "main_hand":
 		var mount := "Back" if InventorySystem.is_weapon_back_sheathed(iid) else "Hip"
-		extra = "\n[color=#a69c88]%s   ·   Sheath: %s   ·   Weight %.1f kg   ·   Poise %.0f[/color]" % [
+		extra = "\n[color=#999286]%s   ·   Sheath: %s   ·   Weight %.1f kg   ·   Poise %.0f[/color]" % [
 			str(def.get("weapon_class", "")), mount, float(def.get("weight", 0.0)), float(def.get("poise_dmg", 18.0))
 		]
 
 	_detail_label.text = (
-		"[color=#dec894][b]%s[/b][/color]\n"
+		"[color=#c7b896][b]%s[/b][/color]\n"
 		+ "%s%s\n\n"
 		+ "%s"
 	) % [_inventory.get_item_display_name(iid), price_line, extra, str(def.get("desc", ""))]

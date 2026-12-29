@@ -7,7 +7,7 @@ layer = 16
 script = ExtResource("1_inv_ui_script")
 
 [node name="Root" type="Control" parent="."]
-texture_filter = 1
+texture_filter = 4
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -23,7 +23,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.025, 0.02, 0.04, 0.72)
+color = Color(0.032, 0.03, 0.028, 0.76)
 
 [node name="SafeMargin" type="MarginContainer" parent="Root"]
 layout_mode = 1
@@ -107,34 +107,34 @@ stretch_mode = 5
 [node name="Value" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/HeaderRow/StatusChips/WeightBox"]
 layout_mode = 2
 theme_type_variation = &"CurrencyValueLabel"
-theme_override_colors/font_color = Color(0.80, 0.78, 0.72, 1)
+theme_override_colors/font_color = Color(0.72, 0.69, 0.64, 1)
 text = "0.0 / 56.0"
 
 [node name="TopRule" type="HBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox"]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="LeftLine" type="ColorRect" parent="Root/SafeMargin/WindowPanel/MainVBox/TopRule"]
-custom_minimum_size = Vector2(0, 2)
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-color = Color(0.74, 0.58, 0.26, 1)
+color = Color(0.5, 0.45, 0.37, 0.82)
 
 [node name="Diamond" type="TextureRect" parent="Root/SafeMargin/WindowPanel/MainVBox/TopRule"]
-custom_minimum_size = Vector2(14, 14)
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 expand_mode = 1
 stretch_mode = 5
 
 [node name="RightLine" type="ColorRect" parent="Root/SafeMargin/WindowPanel/MainVBox/TopRule"]
-custom_minimum_size = Vector2(0, 2)
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-color = Color(0.74, 0.58, 0.26, 1)
+color = Color(0.5, 0.45, 0.37, 0.82)
 
 [node name="Columns" type="HBoxContainer" parent="Root/SafeMargin/WindowPanel/MainVBox"]
 layout_mode = 2
@@ -256,14 +256,14 @@ text = "Select an item"
 
 [node name="DetailDesc" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.85, 0.78, 1)
+theme_override_colors/font_color = Color(0.78, 0.75, 0.69, 1)
 theme_override_font_sizes/font_size = 15
 text = ""
 autowrap_mode = 3
 
 [node name="DetailStats" type="Label" parent="Root/SafeMargin/WindowPanel/MainVBox/Columns/RightCol/DetailBox/DetailArea/DetailVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.84, 0.50, 1)
+theme_override_colors/font_color = Color(0.76, 0.70, 0.57, 1)
 theme_override_font_sizes/font_size = 14
 text = ""
 autowrap_mode = 3

@@ -109,7 +109,9 @@ var _bound_quests: QuestSystem = null
 
 
 func _ready() -> void:
-	# Assign medieval icons & filigree divider textures
+	# Assign HD battle-worn icons & filigree divider textures with mipmapped linear filtering
+	for ico in [quest_rule, shards_icon, coins_icon, weapon_icon, spell_icon, item_icon, relic_icon]:
+		MedievalUIStyle.apply_hd_icon_filter(ico)
 	if quest_rule:
 		quest_rule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
 	if shards_icon:
@@ -124,6 +126,10 @@ func _ready() -> void:
 		item_icon.texture = MedievalUIStyle.get_icon("icon_vial_crimson")
 	if relic_icon:
 		relic_icon.texture = MedievalUIStyle.get_icon("icon_relic")
+
+	# Ensure every unboxed floating HUD label carries a crisp subtle drop shadow
+	for fl in [zone_label, quest_title_label, quest_objective_label, weapon_name_label, weapon_tag_label, spell_name_label, item_count_label, item_name_label, relic_name_label, boss_name_label, boss_damage_label]:
+		MedievalUIStyle.apply_floating_shadow(fl)
 
 	if shards_delta_label:
 		shards_delta_label.text = ""
@@ -269,11 +275,11 @@ func update_minimap(player: Node3D, visual_yaw: float, cam_fwd_3d: Vector3) -> v
 		minimap_widget.set_tracking_target(player, visual_yaw, cam_fwd_3d)
 
 
-func show_banner(text: String, tint: Color = Color(0.89, 0.80, 0.58), duration_ticks: int = 75) -> void:
+func show_banner(text: String, tint: Color = Color(0.78, 0.72, 0.59), duration_ticks: int = 75) -> void:
 	if banner_panel == null or banner_label == null:
 		return
 	banner_label.text = text.to_upper()
-	banner_label.add_theme_color_override("font_color", tint.lerp(MedievalUIStyle.COL_GOLD_BRIGHT, 0.35))
+	banner_label.add_theme_color_override("font_color", tint.lerp(MedievalUIStyle.COL_GOLD_BRIGHT, 0.40))
 	_banner_hold_ticks = duration_ticks
 	_banner_alpha = 1.0
 	banner_panel.modulate.a = 1.0

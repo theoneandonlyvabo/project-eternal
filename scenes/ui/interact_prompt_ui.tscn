@@ -7,7 +7,7 @@ layer = 10
 script = ExtResource("1_prompt_script")
 
 [node name="Root" type="Control" parent="."]
-texture_filter = 1
+texture_filter = 4
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -59,7 +59,7 @@ vertical_alignment = 1
 
 [node name="ActionLabel" type="Label" parent="Root/BottomAnchor/Centerer/PromptBox/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.90, 0.87, 0.80, 0.98)
+theme_override_colors/font_color = Color(0.84, 0.81, 0.75, 0.98)
 theme_override_font_sizes/font_size = 17
 text = "Interact"
 vertical_alignment = 1

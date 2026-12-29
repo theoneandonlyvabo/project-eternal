@@ -1,12 +1,10 @@
 extends Control
 class_name MedievalVitalBars
 
-# Vintage PS1 32-bit Borderless Top-Left Vitals Widget:
-# Strict 2x integer pixel-art grid (ZERO AA, ZERO blur, ZERO grunge).
-# Octagonal pixel-art Arcane Crest Medallion joined to 4 stepped-bevel jewel bars
-# (Vitality ruby-red, Stamina emerald-green, Arcane royal-sapphire, Acuity burnished-gold).
-
-const PX: float = 2.0
+# HD Battle-Worn Top-Left Vitals Widget (Elden Ring x Dark Souls):
+# Smooth anti-aliased octagonal weathered-bronze Arcane Crest Medallion united with
+# 4 slim tarnished-iron bars using pale desaturated war pigments
+# (dried-blood HP, muted olive-moss Stamina, cold storm-slate Arcane, pale brass Acuity).
 
 var hp_ratio: float = 1.0
 var hp_trail_ratio: float = 1.0
@@ -29,7 +27,7 @@ var _crest_glow_tex: Texture2D = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	custom_minimum_size = Vector2(340.0, 68.0)
 	_crest_tex = MedievalUIStyle.get_tex("res://assets/ui/hud_crest.png")
 	_crest_glow_tex = MedievalUIStyle.get_tex("res://assets/ui/hud_crest_glow.png")
@@ -68,139 +66,151 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var bar_x := 58.0
-	var hp_w := 232.0
-	var sta_w := 200.0
+	var bar_x := 56.0
+	var hp_w := 234.0
+	var sta_w := 202.0
 	var arc_w := 172.0
-	var acu_w := 140.0
+	var acu_w := 138.0
 
-	# Forged pixel-bevel collar uniting octagonal medallion with all 4 bar roots
-	draw_rect(Rect2(44.0, 6.0, 22.0, 56.0), Color(0.04, 0.035, 0.055, 1.0))
-	draw_rect(Rect2(46.0, 8.0, 18.0, 52.0), Color(0.12, 0.11, 0.16, 1.0))
-	draw_rect(Rect2(46.0, 8.0, 18.0, 2.0), Color(0.74, 0.58, 0.26, 1.0))
-	draw_rect(Rect2(46.0, 58.0, 18.0, 2.0), Color(0.48, 0.35, 0.14, 1.0))
+	# Forged dark-iron collar uniting octagonal crest with the 4 slim bar roots
+	draw_rect(Rect2(45.0, 8.0, 16.0, 50.0), Color(0.03, 0.028, 0.026, 0.88))
+	draw_rect(Rect2(46.0, 9.0, 14.0, 48.0), Color(0.08, 0.075, 0.068, 0.92))
+	draw_line(Vector2(46.0, 9.0), Vector2(60.0, 9.0), Color(0.50, 0.45, 0.37, 0.78), 1.0, true)
+	draw_line(Vector2(46.0, 57.0), Vector2(60.0, 57.0), Color(0.28, 0.25, 0.20, 0.78), 1.0, true)
 
-	# 1. Vitality Bar (classic PS1 ruby-crimson 3-band jewel fill + gold trail)
-	_draw_ps1_bar(
-		bar_x, 6.0, hp_w, 14.0,
+	# 1. Vitality Bar (Battle-worn dried arterial crimson + pale dusty bone-ochre trail)
+	_draw_hd_bar(
+		bar_x, 9.0, hp_w, 11.0,
 		hp_ratio, hp_trail_ratio,
-		Color(0.90, 0.32, 0.28, 1.0),
-		Color(0.68, 0.12, 0.12, 1.0),
-		Color(0.38, 0.05, 0.07, 1.0),
-		Color(0.88, 0.70, 0.28, 1.0),
-		Color(0.92, 0.82, 0.50, 1.0),
-		Color(0.48, 0.35, 0.14, 1.0)
+		Color(0.58, 0.25, 0.23, 1.0),
+		Color(0.44, 0.16, 0.15, 1.0),
+		Color(0.26, 0.085, 0.085, 1.0),
+		Color(0.66, 0.57, 0.40, 0.92),
+		Color(0.54, 0.48, 0.39, 0.90),
+		Color(0.28, 0.25, 0.20, 0.90)
 	)
 
-	# 2. Stamina Bar (classic dark-fantasy forest-emerald 3-band jewel fill + pale sage trail)
-	_draw_ps1_bar(
-		bar_x, 22.0, sta_w, 12.0,
+	# 2. Stamina Bar (Pale desaturated war-moss / dried olive-sage)
+	_draw_hd_bar(
+		bar_x, 24.0, sta_w, 9.0,
 		stamina_ratio, stamina_trail_ratio,
-		Color(0.48, 0.86, 0.56, 1.0),
-		Color(0.18, 0.56, 0.30, 1.0),
-		Color(0.08, 0.30, 0.16, 1.0),
-		Color(0.66, 0.84, 0.60, 1.0),
-		Color(0.84, 0.76, 0.48, 1.0),
-		Color(0.44, 0.34, 0.16, 1.0)
+		Color(0.42, 0.51, 0.39, 1.0),
+		Color(0.27, 0.36, 0.25, 1.0),
+		Color(0.16, 0.22, 0.15, 1.0),
+		Color(0.56, 0.58, 0.46, 0.88),
+		Color(0.48, 0.44, 0.36, 0.86),
+		Color(0.25, 0.23, 0.19, 0.86)
 	)
 
-	# 3. Arcane Bar (classic PS1 royal-sapphire 3-band jewel fill + ice trail)
-	_draw_ps1_bar(
-		bar_x, 36.0, arc_w, 12.0,
+	# 3. Arcane Bar (Pale cold storm-slate / faded ink-cerulean)
+	_draw_hd_bar(
+		bar_x, 37.0, arc_w, 9.0,
 		arcane_ratio, arcane_trail_ratio,
-		Color(0.46, 0.72, 0.96, 1.0),
-		Color(0.18, 0.38, 0.74, 1.0),
-		Color(0.08, 0.18, 0.42, 1.0),
-		Color(0.62, 0.80, 0.94, 1.0),
-		Color(0.82, 0.74, 0.48, 1.0),
-		Color(0.44, 0.34, 0.16, 1.0)
+		Color(0.39, 0.50, 0.58, 1.0),
+		Color(0.24, 0.34, 0.42, 1.0),
+		Color(0.14, 0.21, 0.27, 1.0),
+		Color(0.52, 0.60, 0.66, 0.88),
+		Color(0.48, 0.44, 0.36, 0.86),
+		Color(0.25, 0.23, 0.19, 0.86)
 	)
 
-	# 4. Acuity / Rage Bar (burnished vintage gold; crisp stepped flash when Unbroken)
-	var blink := ((_pulse_tick / 8) % 2) == 0
-	var acu_hi := Color(0.99, 0.96, 0.78, 1.0) if (acuity_active and blink) else Color(0.94, 0.84, 0.50, 1.0)
-	var acu_mid := Color(0.88, 0.72, 0.32, 1.0) if acuity_active else Color(0.74, 0.56, 0.22, 1.0)
-	var acu_lo := Color(0.46, 0.34, 0.12, 1.0)
-	var acu_rim_hi := Color(0.99, 0.94, 0.72, 1.0) if acuity_active else Color(0.74, 0.58, 0.26, 1.0)
-	_draw_ps1_bar(
-		bar_x, 50.0, acu_w, 10.0,
+	# 4. Acuity / Rage Bar (Tarnished pale ash-ochre; subtle smooth pulse when Unbroken)
+	var pulse := 0.5 + 0.5 * sin(float(_pulse_tick) * 0.22)
+	var acu_hi := Color(0.84, 0.79, 0.66, 1.0).lerp(Color(0.70, 0.63, 0.49, 1.0), 1.0 - pulse) if acuity_active else Color(0.68, 0.61, 0.46, 1.0)
+	var acu_mid := Color(0.62, 0.54, 0.38, 1.0) if acuity_active else Color(0.50, 0.44, 0.31, 1.0)
+	var acu_lo := Color(0.31, 0.26, 0.18, 1.0)
+	var acu_rim_hi := Color(0.74, 0.68, 0.55, 0.94) if acuity_active else Color(0.46, 0.42, 0.34, 0.84)
+	_draw_hd_bar(
+		bar_x, 50.0, acu_w, 7.0,
 		acuity_ratio, acuity_ratio,
 		acu_hi, acu_mid, acu_lo,
-		acu_mid, acu_rim_hi, Color(0.38, 0.26, 0.10, 1.0)
+		acu_mid, acu_rim_hi, Color(0.24, 0.21, 0.17, 0.84)
 	)
 
-	# 5. Crisp 64x64 (2x Nearest) PS1 Octagonal Crest Medallion
+	# 5. Crisp HD 64x64 (from 192x192 mipmapped) Octagonal Weathered Crest Medallion
 	var crest_rect := Rect2(0.0, 2.0, 64.0, 64.0)
 	if _crest_tex:
 		draw_texture_rect(_crest_tex, crest_rect, false)
 	if _crest_glow_tex and (in_combat or acuity_active):
-		var step_a := 0.85 if ((_pulse_tick / 10) % 2 == 0) else 0.45
-		var gcol := Color(1.0, 0.96, 0.72, step_a) if acuity_active else Color(0.94, 0.80, 0.48, step_a * 0.65)
+		var glow_a := (0.45 + 0.30 * pulse) if acuity_active else (0.22 + 0.16 * pulse)
+		var gcol := Color(0.86, 0.80, 0.65, glow_a) if acuity_active else Color(0.64, 0.76, 0.68, glow_a)
 		draw_texture_rect(_crest_glow_tex, crest_rect, false, gcol)
 
-	# 6. Crisp aliased transient hit/heal delta beside HP tip (hard 2px PS1 shadow)
+	# 6. Crisp HD floating transient hit/heal delta beside HP tip (subtle drop shadow)
 	var font := MedievalUIStyle.get_display_font(false)
 	if delta_alpha > 0.05 and not delta_text.is_empty() and font:
-		var dpos := Vector2(bar_x + hp_w + 10.0, 18.0)
-		var dcol := Color(0.52, 0.86, 0.62, delta_alpha) if delta_is_heal else Color(0.96, 0.40, 0.34, delta_alpha)
-		draw_string(font, dpos + Vector2(2.0, 2.0), delta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.03, 0.025, 0.04, delta_alpha))
-		draw_string(font, dpos, delta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, dcol)
+		var dpos := Vector2(bar_x + hp_w + 10.0, 19.0)
+		var dcol := Color(0.62, 0.74, 0.65, delta_alpha) if delta_is_heal else Color(0.78, 0.46, 0.42, delta_alpha)
+		_draw_shadowed_string(font, dpos, delta_text, 14, dcol, delta_alpha)
 
-	# 7. Crisp vintage "UNBROKEN" beside Acuity tip during Peak Acuity
+	# 7. Subtle "UNBROKEN" beside Acuity tip during Peak Acuity (floating drop shadow)
 	if acuity_active and font:
-		var upos := Vector2(bar_x + acu_w + 10.0, 60.0)
-		var ucol := Color(0.99, 0.94, 0.72, 1.0) if blink else Color(0.92, 0.80, 0.46, 1.0)
-		draw_string(font, upos + Vector2(2.0, 2.0), "UNBROKEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.03, 0.025, 0.04, 1.0))
-		draw_string(font, upos, "UNBROKEN", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ucol)
+		var upos := Vector2(bar_x + acu_w + 10.0, 58.0)
+		var ucol := Color(0.84, 0.79, 0.66, 0.78 + 0.20 * pulse)
+		_draw_shadowed_string(font, upos, "UNBROKEN", 12, ucol, 0.95)
 
 
-func _draw_ps1_bar(
+func _draw_shadowed_string(font: Font, pos: Vector2, text: String, font_size: int, col: Color, alpha_scale: float) -> void:
+	var sh := Color(0.02, 0.018, 0.016, 0.72 * alpha_scale)
+	draw_string(font, pos + Vector2(1.0, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, sh)
+	draw_string(font, pos + Vector2(0.0, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(sh.r, sh.g, sh.b, sh.a * 0.55))
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col)
+
+
+func _draw_hd_bar(
 	x: float, y: float, w: float, h: float,
 	fill_r: float, trail_r: float,
 	c_hi: Color, c_mid: Color, c_lo: Color,
 	c_trail: Color, rim_hi: Color, rim_lo: Color
 ) -> void:
-	# Quantize everything to crisp 2px PS1 pixel blocks!
-	var qx := floorf(x / PX) * PX
-	var qy := floorf(y / PX) * PX
-	var qw := floorf(w / PX) * PX
-	var qh := floorf(h / PX) * PX
+	# Subtle soft drop shadow directly beneath bar (floating over 3D world)
+	draw_rect(Rect2(x + 1.0, y + 2.0, w + 1.0, h + 1.0), Color(0.015, 0.014, 0.013, 0.52))
+	# Outer dark ink edge
+	draw_rect(Rect2(x - 1.0, y - 1.0, w + 2.0, h + 2.0), Color(0.03, 0.028, 0.026, 0.90))
 
-	# Hard 2px pure-black drop shadow (zero soft blur)
-	draw_rect(Rect2(qx + PX, qy + PX, qw, qh), Color(0.03, 0.025, 0.04, 0.90))
-	# Outer 2px ink outline
-	draw_rect(Rect2(qx, qy, qw, qh), Color(0.04, 0.035, 0.055, 1.0))
-	# Classic 32-bit gold/bronze pixel bevel frame
-	draw_rect(Rect2(qx + PX, qy + PX, qw - PX * 2.0, PX), rim_hi)
-	draw_rect(Rect2(qx + PX, qy + PX, PX, qh - PX * 2.0), rim_hi)
-	draw_rect(Rect2(qx + PX, qy + qh - PX * 2.0, qw - PX * 2.0, PX), rim_lo)
-	draw_rect(Rect2(qx + qw - PX * 2.0, qy + PX, PX, qh - PX * 2.0), rim_lo)
+	# Dark weathered ash trough
+	draw_rect(Rect2(x, y, w, h), Color(0.06, 0.056, 0.052, 0.94))
 
-	# Inner dark obsidian trough
-	var ix := qx + PX * 2.0
-	var iy := qy + PX * 2.0
-	var iw := maxf(PX, qw - PX * 4.0)
-	var ih := maxf(PX, qh - PX * 4.0)
-	draw_rect(Rect2(ix, iy, iw, ih), Color(0.06, 0.055, 0.085, 1.0))
+	var ix := x + 1.5
+	var iy := y + 1.5
+	var iw := maxf(1.0, w - 3.0)
+	var ih := maxf(1.0, h - 3.0)
 
-	# Stepped pixel delayed trail
-	var tw := floorf((iw * trail_r) / PX) * PX
-	var fw := floorf((iw * fill_r) / PX) * PX
-	if tw > fw:
+	# Smooth delayed pale-ochre damage trail
+	var tw := iw * trail_r
+	var fw := iw * fill_r
+	if tw > fw + 0.4:
 		draw_rect(Rect2(ix + fw, iy, tw - fw, ih), c_trail)
 
-	# Classic PS1 3-band stepped jewel fill (top shine, mid body, bottom shade)
-	if fw >= PX:
+	# Smooth 3-tier battle-worn pigment fill (subtle metallic top catch, matte body, shaded underside)
+	if fw >= 0.8:
 		draw_rect(Rect2(ix, iy, fw, ih), c_mid)
-		draw_rect(Rect2(ix, iy, fw, PX), c_hi)
-		if ih >= PX * 3.0:
-			draw_rect(Rect2(ix, iy + ih - PX, fw, PX), c_lo)
-		# Bright pixel vertical glint at active right edge
-		if fw < iw:
-			draw_rect(Rect2(ix + fw - PX, iy, PX, ih), Color(0.98, 0.96, 0.86, 1.0))
+		var sheen_h := minf(2.0, ih * 0.32)
+		draw_rect(Rect2(ix, iy, fw, sheen_h), c_hi)
+		if ih >= 4.0:
+			var shade_h := minf(2.0, ih * 0.30)
+			draw_rect(Rect2(ix, iy + ih - shade_h, fw, shade_h), c_lo)
+		# Delicate pale ash glint at active fill tip
+		if fw < iw - 1.0:
+			draw_rect(Rect2(ix + fw - 1.2, iy, 1.2, ih), Color(0.88, 0.85, 0.78, 0.65))
 
-	# Crisp pixel ornamental gold end-cap stud on right tip
-	var cx := qx + qw
-	var cy := qy + floorf((qh * 0.5) / PX) * PX - PX
-	draw_rect(Rect2(cx - PX, cy - PX, PX * 3.0, PX * 4.0), Color(0.04, 0.035, 0.055, 1.0))
-	draw_rect(Rect2(cx, cy, PX, PX * 2.0), rim_hi)
+	# Razor-thin 1px tarnished antique-bronze bevel border
+	draw_line(Vector2(x, y), Vector2(x + w, y), rim_hi, 1.0, true)
+	draw_line(Vector2(x, y), Vector2(x, y + h), rim_hi, 1.0, true)
+	draw_line(Vector2(x, y + h), Vector2(x + w, y + h), rim_lo, 1.0, true)
+	draw_line(Vector2(x + w, y), Vector2(x + w, y + h), rim_lo, 1.0, true)
+
+	# Delicate tapered tarnished-brass finial point on right tip
+	var cy := y + h * 0.5
+	var tip := PackedVector2Array([
+		Vector2(x + w - 0.5, cy - h * 0.5),
+		Vector2(x + w + 4.5, cy),
+		Vector2(x + w - 0.5, cy + h * 0.5),
+	])
+	draw_colored_polygon(tip, Color(0.03, 0.028, 0.026, 0.90))
+	var tip_in := PackedVector2Array([
+		Vector2(x + w, cy - h * 0.36),
+		Vector2(x + w + 3.2, cy),
+		Vector2(x + w, cy + h * 0.36),
+	])
+	draw_colored_polygon(tip_in, rim_hi)

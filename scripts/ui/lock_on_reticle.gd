@@ -55,10 +55,10 @@ func _draw() -> void:
 	var ring_r := 11.5 * pop * pulse
 	var dot_r := 4.8 * pop
 
-	# Soft dark halo behind white reticle so it stays readable over bright greybox or sky
-	draw_circle(_screen_pos, dot_r + 2.2, Color(0.0, 0.0, 0.0, 0.58))
-	draw_arc(_screen_pos, ring_r + 1.0, 0.0, TAU, 28, Color(0.0, 0.0, 0.0, 0.45), 2.4)
+	# Subtle soft dark halo behind pale bone reticle so it stays readable over bright terrain or sky
+	draw_circle(_screen_pos, dot_r + 2.0, Color(0.02, 0.018, 0.016, 0.54))
+	draw_arc(_screen_pos, ring_r + 0.8, 0.0, TAU, 36, Color(0.02, 0.018, 0.016, 0.42), 2.2, true)
 
-	# Crisp white torso dot ("bulet putih") + delicate outer white ring
-	draw_circle(_screen_pos, dot_r, Color(1.0, 1.0, 1.0, 0.98))
-	draw_arc(_screen_pos, ring_r, 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.78), 1.5)
+	# Crisp HD pale-ivory torso dot + delicate anti-aliased outer ring
+	draw_circle(_screen_pos, dot_r, Color(0.92, 0.90, 0.84, 0.96))
+	draw_arc(_screen_pos, ring_r, 0.0, TAU, 36, Color(0.86, 0.82, 0.74, 0.76), 1.4, true)
