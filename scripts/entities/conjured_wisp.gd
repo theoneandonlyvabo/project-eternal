@@ -89,27 +89,40 @@ func _physics_process(delta: float) -> void:
 
 
 func _find_target() -> Node3D:
-	# Prefer player's current lock-on target if alive and in range
+	# Coding Quests "Which thief would you go after?" — Tactical Threat Priority:
+	# 1) Player's current lock-on target (if alive & in range)
+	# 2) Enemies actively attacking/engaged with the player (mid-attack prioritized first!)
+	# 3) Nearest awake hostile within clear line of sight (avoids pulling passive mobs while under attack!)
 	if "_lock_target" in owner_player:
 		var lt: Node3D = owner_player.get("_lock_target") as Node3D
-		if lt != null and is_instance_valid(lt) and not (lt.has_method("is_dead") and bool(lt.is_dead())):
+		if lt != null and is_instance_valid(lt) and lt.is_visible_in_tree() and not (lt.has_method("is_dead") and bool(lt.is_dead())):
 			if global_position.distance_to(lt.global_position) <= detect_range:
 				return lt
 
 	var best: Node3D = null
-	var best_d := detect_range
+	var best_score := INF
 	for node in get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node):
 			continue
-		if node.has_method("is_dead") and bool(node.is_dead()):
-			continue
-		# Auto-attack enemies, and only attack NPCs that have been provoked into hostility
-		if node.is_in_group("npcs") and not (node.has_method("is_engaged_with_player") and bool(node.is_engaged_with_player())):
-			continue
 		var en := node as Node3D
+		if not en.is_visible_in_tree():
+			continue
+		if en.has_method("is_dead") and bool(en.is_dead()):
+			continue
+		if en.has_method("is_sleep_frozen") and bool(en.is_sleep_frozen()):
+			continue
+		var engaged := en.has_method("is_engaged_with_player") and bool(en.is_engaged_with_player())
+		# Auto-attack enemies, and only attack NPCs that have been provoked into hostility
+		if en.is_in_group("npcs") and not engaged:
+			continue
 		var d := global_position.distance_to(en.global_position)
-		if d < best_d:
-			best_d = d
+		if d > detect_range:
+			continue
+		var mid_attack := ("_state" in en and (str(en.get("_state")) == "windup" or str(en.get("_state")) == "strike"))
+		var priority_bias := -18.0 if mid_attack else (-10.0 if engaged else 0.0)
+		var score := d + priority_bias
+		if score < best_score:
+			best_score = score
 			best = en
 	return best
 

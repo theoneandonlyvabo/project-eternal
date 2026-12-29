@@ -15,6 +15,7 @@ extends CanvasLayer
 signal debug_mode_changed(active: bool)
 
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
+const DeltaSaveManagerRef := preload("res://scripts/systems/delta_save_manager.gd")
 
 const MAX_LOG_ENTRIES: int = 220
 const FRAME_HISTORY_SIZE: int = 60
@@ -110,6 +111,7 @@ var _telemetry_panel: PanelContainer = null
 var _perf_line_1: Label = null
 var _perf_line_2: Label = null
 var _perf_line_3: Label = null
+var _perf_line_4: Label = null
 var _frame_graph: _FrameGraph = null
 
 var _console_panel: PanelContainer = null
@@ -216,7 +218,7 @@ func _build_ui() -> void:
 	_telemetry_panel.offset_left = -266.0
 	_telemetry_panel.offset_right = 266.0
 	_telemetry_panel.offset_top = 8.0
-	_telemetry_panel.offset_bottom = 90.0
+	_telemetry_panel.offset_bottom = 104.0
 	_telemetry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_telemetry_panel.add_theme_stylebox_override("panel", panel_style)
 	root_control.add_child(_telemetry_panel)
@@ -235,9 +237,11 @@ func _build_ui() -> void:
 	_perf_line_1 = _make_debug_label(mono_font, 10, Color(0.72, 0.96, 0.78))
 	_perf_line_2 = _make_debug_label(mono_font, 10, Color(0.78, 0.88, 0.98))
 	_perf_line_3 = _make_debug_label(mono_font, 10, Color(0.95, 0.88, 0.62))
+	_perf_line_4 = _make_debug_label(mono_font, 10, Color(0.66, 0.86, 0.92))
 	tel_vbox.add_child(_perf_line_1)
 	tel_vbox.add_child(_perf_line_2)
 	tel_vbox.add_child(_perf_line_3)
+	tel_vbox.add_child(_perf_line_4)
 
 	_frame_graph = _FrameGraph.new()
 	_frame_graph.name = "FrameGraph"
@@ -740,6 +744,36 @@ func _refresh_telemetry_labels() -> void:
 			"ON" if HitboxDebug.enabled else "OFF",
 		]
 
+	if _perf_line_4 != null:
+		var opt := _find_stream_optimizer()
+		var shelter_tag := ""
+		if p != null and p.has_method("is_sheltered_indoors") and bool(p.call("is_sheltered_indoors")):
+			shelter_tag = " [INDOORS]"
+		if opt != null and opt.has_method("get_stats_summary"):
+			var st: Dictionary = opt.call("get_stats_summary")
+			_perf_line_4.text = "STRM [%s·%s]%s | T:%d F:%d N:%d POI:%d | ENT %dA/%dS | LGT:%d COL:%d" % [
+				str(st.get("preset", "?")).to_upper(),
+				str(st.get("zone", "ow")).to_upper(),
+				shelter_tag,
+				int(st.get("terrain_chunks", 0)),
+				int(st.get("forest_chunks", 0)),
+				int(st.get("nature_chunks", 0)),
+				int(st.get("pois", 0)),
+				int(st.get("awake_entities", 0)),
+				int(st.get("sleeping_entities", 0)),
+				int(st.get("active_lights", 0)),
+				int(st.get("collider_cells", 0)),
+			]
+		else:
+			_perf_line_4.text = "STRM: N/A%s  |  HIT AREAS: %s" % [shelter_tag, "ON" if HitboxDebug.enabled else "OFF"]
+
+
+func _find_stream_optimizer() -> Node:
+	var tree := get_tree()
+	if tree == null or tree.current_scene == null:
+		return null
+	return tree.current_scene.find_child("WorldStreamOptimizer", true, false)
+
 
 func _flush_log_view(force_rebuild: bool) -> void:
 	if _log_view == null:
@@ -804,7 +838,7 @@ func execute_command(raw_line: String) -> String:
 
 	match cmd:
 		"help", "?":
-			result = "Commands: help | clear | hitbox [on|off] | fps [cap] | timescale <val> | dmg [n] | heal | stats | resetclock | psx | fog [potato|balanced|far|clear|cycle]"
+			result = "Commands: help | clear | hitbox [on|off] | fps [cap] | timescale <val> | dmg [n] | heal | stats | perf | save | load | resetclock | psx | fog [potato|balanced|far|clear|cycle]"
 		"clear", "cls":
 			clear_log()
 			return "cleared"
@@ -894,6 +928,31 @@ func execute_command(raw_line: String) -> String:
 					result = "Fog / Render Preset -> %s" % str(pipe.call("get_graphics_preset_label"))
 			else:
 				result = "PsxRenderPipeline unavailable"
+		"perf", "stream":
+			var opt := _find_stream_optimizer()
+			if opt != null and opt.has_method("get_stats_summary"):
+				var st: Dictionary = opt.call("get_stats_summary")
+				result = "Stream [%s/%s]: Terr=%d Forest=%d Nature=%d POIs=%d Ent=%dA/%dS Lights=%d ColCells=%d | DC=%d Tri=%.1fk" % [
+					str(st.get("preset", "?")), str(st.get("zone", "?")),
+					int(st.get("terrain_chunks", 0)), int(st.get("forest_chunks", 0)),
+					int(st.get("nature_chunks", 0)), int(st.get("pois", 0)),
+					int(st.get("awake_entities", 0)), int(st.get("sleeping_entities", 0)),
+					int(st.get("active_lights", 0)), int(st.get("collider_cells", 0)),
+					int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+					Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
+				]
+			else:
+				result = "WorldStreamOptimizer not active in current scene"
+		"save":
+			var p := _find_player() as Node3D
+			var sc := get_tree().current_scene if get_tree() else null
+			var sv := DeltaSaveManagerRef.save_to_file(sc, p)
+			result = "Delta save written (%d bytes) -> %s" % [int(sv.get("bytes", 0)), str(sv.get("path", ""))] if bool(sv.get("ok", false)) else str(sv.get("error", "Save failed"))
+		"load":
+			var p := _find_player() as Node3D
+			var sc := get_tree().current_scene if get_tree() else null
+			var ld := DeltaSaveManagerRef.load_from_file(sc, p)
+			result = "Delta save loaded (%d bytes) <- %s" % [int(ld.get("bytes", 0)), str(ld.get("path", ""))] if bool(ld.get("ok", false)) else str(ld.get("error", "Load failed"))
 		"stats":
 			var snap := get_telemetry_snapshot()
 			var p := _find_player()

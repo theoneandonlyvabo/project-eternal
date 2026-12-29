@@ -259,6 +259,31 @@ func _run_tests() -> void:
 	_assert_true(player.velocity.y > 4.0, "Coyote time must allow jumping shortly after stepping off a ledge (got vy=%.2f)" % player.velocity.y)
 	_assert_true(int(player.get("_coyote_ticks")) == 0, "Consuming coyote jump must immediately clear remaining coyote ticks")
 
+	# =========================================================================
+	# 7. FACING-WEDGE INTERACTION DISAMBIGUATION ("Which one did you mean?")
+	# =========================================================================
+	player.global_position = Vector3(0.0, 0.2, 0.0)
+	player.velocity = Vector3.ZERO
+	var vis_n := player.get_node_or_null("Visual") as Node3D
+	if vis_n:
+		vis_n.rotation.y = 0.0 # Facing +Z
+	var cam_yaw_n := player.get_node_or_null("CameraYaw") as Node3D
+	if cam_yaw_n:
+		cam_yaw_n.rotation.y = PI # Camera looking toward +Z
+	var pk_front := UniversalItemPickup.new()
+	pk_front.name = "FrontPickupTest"
+	pk_front.item_preset = "starter_stick"
+	pk_front.position = Vector3(0.0, 0.05, 1.5) # Directly in front (+Z), slightly farther (1.5m)
+	arena.add_child(pk_front)
+	var pk_back := UniversalItemPickup.new()
+	pk_back.name = "BackPickupTest"
+	pk_back.item_preset = "crimson_vial"
+	pk_back.position = Vector3(0.0, 0.05, -1.2) # Behind player (-Z), slightly closer (1.2m)
+	arena.add_child(pk_back)
+	await process_frame
+	player.call("_update_nearest_interactable")
+	_assert_true(player.get("_current_interactable") == pk_front, "Facing-wedge targeting must prefer interactable in front (1.5m) over one behind player's back (1.2m)")
+
 	arena.queue_free()
 	await process_frame
 	print("Combat Mechanics (Parry-Only Riposte, Acuity, Stamina & Weapon Combos) Test Results: %d failed" % _failed)

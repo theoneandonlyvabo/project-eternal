@@ -135,6 +135,26 @@ func _rebuild_visual_and_bounds() -> void:
 	_area_3d.add_child(col)
 	assembly.add_child(_area_3d)
 
+	# Grounded contact shadow disc (Coding Quests "Why is this tree floating?" — roots items on bright grass!)
+	if grounded_rest:
+		var sh_mi := MeshInstance3D.new()
+		sh_mi.name = "GroundContactShadow"
+		var sh_cyl := CylinderMesh.new()
+		var sh_r := clampf(maxf(aabb_size.x, aabb_size.z) * 0.42, 0.22, 0.62)
+		sh_cyl.top_radius = sh_r
+		sh_cyl.bottom_radius = sh_r * 1.08
+		sh_cyl.height = 0.02
+		sh_cyl.radial_segments = 6
+		sh_cyl.rings = 0
+		sh_mi.mesh = sh_cyl
+		var sh_mat := StandardMaterial3D.new()
+		sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sh_mat.albedo_color = Color(0.11, 0.13, 0.10)
+		sh_mi.material_override = sh_mat
+		sh_mi.position = Vector3(aabb_center.x, 0.015, aabb_center.z)
+		sh_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		assembly.add_child(sh_mi)
+
 	if show_glint_beacon:
 		_beacon_mesh = MeshInstance3D.new()
 		_beacon_mesh.name = "PsxGlintBeacon"
