@@ -3304,20 +3304,23 @@ func _build_stream_optimizer(container: Node3D) -> void:
 		})
 	opt.register_collider_cells(col_cells)
 
-	# 5. Register Bridges & Natural Horizon Sightlines
+	# 5. Register Bridges & Natural Horizon Sightlines using TRUE world-space XZ bounds
+	#    (ModularRopeBridge & ModularStoneBridge anchor at start_pos and span +Z in local space,
+	#    so child local positions are (0,0,0) — always measure world MeshInstance3D AABBs!)
 	var bridges := container.get_node_or_null("ReusableIslandBridges") as Node3D
 	if bridges != null:
 		for br in bridges.get_children():
 			if br is Node3D:
 				var bn := br as Node3D
-				var bc := _compute_group_center_xz(bn)
-				opt.register_poi_group(bn, bc, 72.0, "building")
+				var bb := _compute_group_bounds_xz(bn, 48.0)
+				opt.register_poi_group(bn, bb["center"] as Vector2, maxf(float(bb["radius"]) + 24.0, 72.0), "building")
 	var sightlines := container.get_node_or_null("ReusableNatureLayers/NaturalHorizonSightlines") as Node3D
 	if sightlines != null:
 		for sl in sightlines.get_children():
 			if sl is Node3D:
 				var sn := sl as Node3D
-				opt.register_poi_group(sn, Vector2(sn.position.x, sn.position.z), 36.0, "building")
+				var sb := _compute_group_bounds_xz(sn, 24.0)
+				opt.register_poi_group(sn, sb["center"] as Vector2, maxf(float(sb["radius"]) + 16.0, 36.0), "building")
 
 	# 6. Register All 16 POIs + Roadside & Wilderness Micro-Vignettes
 	var poi_root := container.get_node_or_null("WakeshorePOIsAndProps") as Node3D
@@ -3330,9 +3333,11 @@ func _build_stream_optimizer(container: Node3D) -> void:
 				for vch in n3.get_children():
 					if vch is Node3D:
 						var vn := vch as Node3D
-						opt.register_poi_group(vn, _compute_group_center_xz(vn), 14.0, "prop")
+						var vb := _compute_group_bounds_xz(vn, 10.0)
+						opt.register_poi_group(vn, vb["center"] as Vector2, maxf(float(vb["radius"]) + 6.0, 14.0), "prop")
 			else:
-				opt.register_poi_group(n3, _compute_group_center_xz(n3), 36.0, "building")
+				var pb := _compute_group_bounds_xz(n3, 28.0)
+				opt.register_poi_group(n3, pb["center"] as Vector2, maxf(float(pb["radius"]) + 14.0, 36.0), "building")
 
 	# 7. Register Overworld Entities (Enemies + NPCs) & Interactables for Sleep / Freeze!
 	if ent_root != null:
@@ -3352,14 +3357,48 @@ func _build_stream_optimizer(container: Node3D) -> void:
 	opt.finalize_and_apply()
 
 
-static func _compute_group_center_xz(group_node: Node3D) -> Vector2:
+static func _compute_group_bounds_xz(group_node: Node3D, fallback_radius: float = 24.0) -> Dictionary:
+	# Compute true world-space XZ bounding center + half-diagonal across every MeshInstance3D
+	# under group_node so prefabs anchored at one end (e.g. ModularRopeBridge / ModularStoneBridge)
+	# never collapse to local (0, 0).
+	var min_x := INF
+	var min_z := INF
+	var max_x := -INF
+	var max_z := -INF
+	var found_mesh := false
+
+	var stack: Array[Node] = [group_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh != null:
+				var aabb := mi.mesh.get_aabb()
+				var xf := mi.global_transform
+				for ci in range(8):
+					var pt := xf * aabb.get_endpoint(ci)
+					min_x = minf(min_x, pt.x)
+					min_z = minf(min_z, pt.z)
+					max_x = maxf(max_x, pt.x)
+					max_z = maxf(max_z, pt.z)
+				found_mesh = true
+		for ch in cur.get_children():
+			stack.append(ch)
+
+	if found_mesh:
+		var c := Vector2((min_x + max_x) * 0.5, (min_z + max_z) * 0.5)
+		var r := Vector2(max_x - min_x, max_z - min_z).length() * 0.5
+		return {"center": c, "radius": maxf(r, 4.0)}
+
+	# Fallback for empty/non-mesh groups: average global_position of direct Node3D children
 	var sum := Vector2.ZERO
 	var cnt := 0
 	for ch in group_node.get_children():
 		if ch is Node3D:
-			var p := (ch as Node3D).position
-			sum += Vector2(p.x, p.z)
+			var gp := (ch as Node3D).global_position
+			sum += Vector2(gp.x, gp.z)
 			cnt += 1
 	if cnt > 0:
-		return sum / float(cnt)
-	return Vector2(group_node.position.x, group_node.position.z)
+		return {"center": sum / float(cnt), "radius": fallback_radius}
+	var rp := group_node.global_position
+	return {"center": Vector2(rp.x, rp.z), "radius": fallback_radius}

@@ -406,9 +406,34 @@ func _test_pause_menu_ui_layout_and_focus() -> void:
 		if not found_fog_btn:
 			_fail("PauseMenuUI Settings must include 'Fog & Render:' graphics preset button at %s" % [sz])
 
+		# Verify reopen after UIScreenStack pop restores focus/mouse interactivity and Settings click updates in place!
+		var stack := UIScreenStack.new()
+		vp.add_child(stack)
+		stack.push_screen("pause_menu", ui.get("root_control"), ui.call("get_default_focus_control"))
+		ui.close_menu(false)
+		stack.pop_screen("pause_menu")
+		await process_frame
+		ui.open_menu(null, false, "main")
+		stack.push_screen("pause_menu", ui.get("root_control"), ui.call("get_default_focus_control"))
+		await process_frame
+		var rc: Control = ui.get("root_control")
+		if rc.mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_INHERITED or rc.focus_behavior_recursive != Control.FOCUS_BEHAVIOR_INHERITED:
+			_fail("PauseMenuUI reopen must restore mouse & focus behavior to INHERITED at %s" % [sz])
+		# Click Settings -> click Fog & Render twice in place (button node identity preserved, label changes!)
+		var main_btns: Array = ui.get("_buttons")
+		(main_btns[3] as Button).pressed.emit()
+		await process_frame
+		var sbtns: Array = ui.get("_buttons")
+		var fog_btn: Button = sbtns[2] as Button
+		var fog_before := fog_btn.text
+		fog_btn.pressed.emit()
+		await process_frame
+		if not is_instance_valid(fog_btn) or fog_btn.text == fog_before:
+			_fail("PauseMenuUI Fog & Render button must update label in place without freeing on click at %s" % [sz])
+
 		vp.queue_free()
 		await process_frame
-	print("OK: PauseMenuUI (Main & Settings) layout & gamepad focus verified across 16:9, 21:9, 4:3")
+	print("OK: PauseMenuUI (Main & Settings) layout, reopen interactivity & in-place clicks verified across 16:9, 21:9, 4:3")
 
 
 func _test_debug_console_layout() -> void:

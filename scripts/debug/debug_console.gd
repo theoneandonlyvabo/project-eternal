@@ -195,6 +195,8 @@ func _build_ui() -> void:
 	root_control.name = "Root"
 	root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	add_child(root_control)
 
 	var mono_font := ThemeDB.fallback_font
@@ -278,7 +280,7 @@ func _build_ui() -> void:
 	_log_view.name = "LogView"
 	_log_view.bbcode_enabled = true
 	_log_view.scroll_following = true
-	_log_view.selection_enabled = true
+	_log_view.selection_enabled = false
 	_log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_log_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,6 +365,7 @@ func set_debug_mode(active: bool) -> void:
 		_refresh_header()
 		_refresh_telemetry_labels()
 		_flush_log_view(true)
+		_sync_console_panel_menu_clearance()
 	log_event("SYS", "Debug Mode %s (Hit Areas %s)" % [
 		"ON" if active else "OFF",
 		"ON" if HitboxDebug.enabled else "OFF",
@@ -548,11 +551,17 @@ func _set_command_focus(typing: bool) -> void:
 		return
 	_typing_command = typing
 	HitboxDebug.console_typing = typing
+	if root_control:
+		root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if typing else Control.MOUSE_BEHAVIOR_DISABLED
+		root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if typing else Control.FOCUS_BEHAVIOR_DISABLED
 	if _cmd_row:
 		_cmd_row.visible = typing
 	if _console_panel:
 		_console_panel.mouse_filter = Control.MOUSE_FILTER_STOP if typing else Control.MOUSE_FILTER_IGNORE
+		if typing:
+			_console_panel.visible = true
 	if _log_view:
+		_log_view.selection_enabled = typing
 		_log_view.mouse_filter = Control.MOUSE_FILTER_PASS if typing else Control.MOUSE_FILTER_IGNORE
 	if typing:
 		_prev_mouse_mode = Input.get_mouse_mode()
@@ -618,6 +627,8 @@ func _process(delta: float) -> void:
 	if not _debug_active:
 		return
 
+	_sync_console_panel_menu_clearance()
+
 	if _log_dirty:
 		_flush_log_view(false)
 
@@ -653,6 +664,22 @@ func _find_player() -> Node:
 		return null
 	_player_cache = tree.root.find_child("Player", true, false)
 	return _player_cache
+
+
+func _sync_console_panel_menu_clearance() -> void:
+	if _console_panel == null:
+		return
+	if _typing_command:
+		_console_panel.visible = true
+		return
+	var p := _find_player()
+	var modal_open := false
+	if p != null and is_instance_valid(p):
+		for flag_name: String in ["_in_pause_menu", "_in_inventory", "_in_shrine_menu", "_in_service_menu", "_in_loot_menu"]:
+			if flag_name in p and bool(p.get(flag_name)):
+				modal_open = true
+				break
+	_console_panel.visible = not modal_open
 
 
 func _refresh_header() -> void:

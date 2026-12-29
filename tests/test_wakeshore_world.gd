@@ -264,6 +264,28 @@ func _run() -> void:
 			var stick_d := player.global_position.distance_to(stick_pk.global_position)
 			_assert_true(stick_d >= 2.5 and stick_d <= 10.0, "WakeshoreStarterStick must lie immediately outside Awakening Chamber doorway (dist=%.2fm)" % stick_d)
 
+		# Regression: South Rope Bridge connecting Spawn Island (Lookout D) to central island MUST be visible at spawn!
+		var south_bridge := world.find_child("Bridge_South_LookoutD", true, false) as Node3D
+		_assert_true(south_bridge != null and south_bridge.visible and south_bridge.is_visible_in_tree(), "Bridge_South_LookoutD from Spawn Island to main island MUST be visible at player spawn under default Fog preset")
+		var spawn_opt := world.find_child("WorldStreamOptimizer", true, false)
+		if spawn_opt != null:
+			var pois_arr: Array = spawn_opt.get("_poi_entries")
+			for br_check: Array in [
+				["Bridge_South_LookoutD", Vector2(177.0, 294.0)],
+				["Bridge_NW_LookoutA", Vector2(-538.0, -317.5)],
+				["Bridge_NE_LookoutB", Vector2(134.0, -355.5)],
+				["MainlandGreatBridge_B", Vector2(196.0, -437.0)],
+			]:
+				var found_br := false
+				for pe_v in pois_arr:
+					var pe: Dictionary = pe_v
+					if pe["node"] != null and (pe["node"] as Node).name == str(br_check[0]):
+						found_br = true
+						var d_err := (pe["center"] as Vector2).distance_to(br_check[1] as Vector2)
+						_assert_true(d_err < 12.0, "%s registered stream center %s must match true world midpoint %s (err=%.1fm)" % [str(br_check[0]), str(pe["center"]), str(br_check[1]), d_err])
+						break
+				_assert_true(found_br, "%s must be registered in WorldStreamOptimizer" % str(br_check[0]))
+
 		# Death narrator must NEVER show a speaker label
 		var death_ui := player.get_node_or_null("DeathOverlayUI")
 		if death_ui != null:

@@ -51,6 +51,8 @@ func open_dialogue(npc_name: String, dialogue_tree: Dictionary, using_gamepad: b
 	if name_label:
 		name_label.text = npc_name.to_upper()
 	if root_control:
+		root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 		root_control.visible = true
 	_update_hint()
 	_enter_node("start")

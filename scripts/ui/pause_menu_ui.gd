@@ -64,7 +64,7 @@ func _build_ui() -> void:
 	hbox.add_child(vcenter)
 
 	var win := PanelContainer.new()
-	win.custom_minimum_size = Vector2(344, 0)
+	win.custom_minimum_size = Vector2(400, 0)
 	win.theme_type_variation = &"ModalWindow"
 	vcenter.add_child(win)
 
@@ -107,7 +107,10 @@ func open_menu(player: Node, using_gamepad: bool, initial_view: String = "main")
 	_view = initial_view
 	is_open = true
 	_open_guard_ticks = 4
-	root_control.visible = true
+	if root_control:
+		root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+		root_control.visible = true
 	_rebuild_view(0)
 
 
@@ -175,48 +178,61 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		)
 	else:
 		_subtitle_label.text = "SETTINGS"
-		var sens := _get_cam_sens()
-		var inv_y := _get_invert_y()
-		var fog_lbl := _get_graphics_preset_label()
-		var psx_on := _get_psx_enabled()
-		var psx_lbl := _get_psx_preset_label()
-		var dbg_on := HitboxDebug.is_debug_mode()
-
-		_add_action_button("Camera Speed:  %.1fx" % sens, MedievalUIStyle.COL_PARCHMENT, func():
+		_add_action_button("", MedievalUIStyle.COL_PARCHMENT, func():
 			_step_camera_sensitivity(0.2)
-			_rebuild_view(0)
+			_refresh_settings_labels(0)
 		)
-		_add_action_button("Invert Y-Axis:  %s" % ("On" if inv_y else "Off"), MedievalUIStyle.COL_PARCHMENT, func():
+		_add_action_button("", MedievalUIStyle.COL_PARCHMENT, func():
 			_toggle_invert_y()
-			_rebuild_view(1)
+			_refresh_settings_labels(1)
 		)
-		_add_action_button("Fog & Render:  %s" % fog_lbl, MedievalUIStyle.COL_JADE_TEXT, func():
+		_add_action_button("", MedievalUIStyle.COL_JADE_TEXT, func():
 			_cycle_graphics_preset(1)
-			_rebuild_view(2)
+			_refresh_settings_labels(2)
 		)
-		_add_action_button("PSX Shader (F6):  %s" % ("On" if psx_on else "Off"), MedievalUIStyle.COL_GOLD_TITLE, func():
+		_add_action_button("", MedievalUIStyle.COL_GOLD_TITLE, func():
 			_toggle_psx_shader()
-			_rebuild_view(3)
+			_refresh_settings_labels(3)
 		)
-		_add_action_button("PSX Preset:  %s" % MedievalUIStyle.format_title_case(psx_lbl), MedievalUIStyle.COL_PARCHMENT, func():
-			_cycle_psx_preset()
-			_rebuild_view(4)
+		_add_action_button("", MedievalUIStyle.COL_PARCHMENT, func():
+			_cycle_psx_preset(1)
+			_refresh_settings_labels(4)
 		)
-		_add_action_button("Debug Mode (`):  %s" % ("On" if dbg_on else "Off"), MedievalUIStyle.COL_PARCHMENT_DIM, func():
+		_add_action_button("", MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			HitboxDebug.toggle_debug_mode()
 			settings_changed.emit()
-			_rebuild_view(5)
+			_refresh_settings_labels(5)
 		)
 		_add_action_button("Back", MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			_view = "main"
 			_rebuild_view(3)
 		)
+		_refresh_settings_labels(-1)
 
 	_wire_focus()
 	if not _buttons.is_empty():
 		var idx := clampi(focus_idx, 0, _buttons.size() - 1)
 		if _buttons[idx].is_inside_tree():
 			_buttons[idx].grab_focus()
+
+
+func _refresh_settings_labels(keep_focus_idx: int = -1) -> void:
+	if _view != "settings" or _buttons.size() < 6:
+		return
+	var sens := _get_cam_sens()
+	var inv_y := _get_invert_y()
+	var fog_lbl := _get_graphics_preset_label()
+	var psx_on := _get_psx_enabled()
+	var psx_lbl := _get_psx_preset_label()
+	var dbg_on := HitboxDebug.is_debug_mode()
+	_buttons[0].text = "Camera Speed:  %.1fx" % sens
+	_buttons[1].text = "Invert Y-Axis:  %s" % ("On" if inv_y else "Off")
+	_buttons[2].text = "Fog & Render:  %s" % fog_lbl
+	_buttons[3].text = "PSX Shader (F6):  %s" % ("On" if psx_on else "Off")
+	_buttons[4].text = "PSX Preset:  %s" % MedievalUIStyle.format_title_case(psx_lbl)
+	_buttons[5].text = "Debug Mode (`):  %s" % ("On" if dbg_on else "Off")
+	if keep_focus_idx >= 0 and keep_focus_idx < _buttons.size() and _buttons[keep_focus_idx].is_inside_tree():
+		_buttons[keep_focus_idx].grab_focus()
 
 
 func _add_action_button(label_text: String, tint: Color, on_pressed: Callable) -> Button:
@@ -293,10 +309,15 @@ func _get_psx_preset_label() -> String:
 	return "Native · No Filter"
 
 
-func _cycle_psx_preset() -> void:
+func _cycle_psx_preset(step: int = 1) -> void:
 	var pipe := get_node_or_null("/root/PsxRenderPipeline")
-	if pipe != null and pipe.has_method("cycle_preset"):
-		pipe.cycle_preset()
+	if pipe != null:
+		if step < 0 and pipe.has_method("apply_preset_index"):
+			var presets_count := 4
+			var cur_idx := int(pipe.get("_preset_index"))
+			pipe.call("apply_preset_index", wrapi(cur_idx + step, 0, presets_count), true)
+		elif pipe.has_method("cycle_preset"):
+			pipe.cycle_preset()
 	settings_changed.emit()
 
 
@@ -330,28 +351,49 @@ func _input(event: InputEvent) -> void:
 			close_menu(true)
 		get_viewport().set_input_as_handled()
 		return
-	if _view == "settings" and not _buttons.is_empty():
+	if not _buttons.is_empty() and event is InputEventKey and event.pressed and not event.echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_W or kc == KEY_S:
+			var cur_idx := _buttons.find(get_viewport().gui_get_focus_owner())
+			if cur_idx < 0:
+				cur_idx = 0
+			var next_idx := wrapi(cur_idx + (-1 if kc == KEY_W else 1), 0, _buttons.size())
+			_buttons[next_idx].grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+	if _view == "settings" and _buttons.size() >= 6:
 		var focused := get_viewport().gui_get_focus_owner()
-		if focused == _buttons[0]:
-			if event.is_action_pressed("ui_left"):
-				_step_camera_sensitivity(-0.2)
-				_rebuild_view(0)
+		var dir := -1 if event.is_action_pressed("ui_left") else (1 if event.is_action_pressed("ui_right") else 0)
+		if dir != 0:
+			if focused == _buttons[0]:
+				_step_camera_sensitivity(0.2 * float(dir))
+				_refresh_settings_labels(0)
 				get_viewport().set_input_as_handled()
 				return
-			elif event.is_action_pressed("ui_right"):
-				_step_camera_sensitivity(0.2)
-				_rebuild_view(0)
+			elif focused == _buttons[1]:
+				_toggle_invert_y()
+				_refresh_settings_labels(1)
 				get_viewport().set_input_as_handled()
 				return
-		elif _buttons.size() > 2 and focused == _buttons[2]:
-			if event.is_action_pressed("ui_left"):
-				_cycle_graphics_preset(-1)
-				_rebuild_view(2)
+			elif focused == _buttons[2]:
+				_cycle_graphics_preset(dir)
+				_refresh_settings_labels(2)
 				get_viewport().set_input_as_handled()
 				return
-			elif event.is_action_pressed("ui_right"):
-				_cycle_graphics_preset(1)
-				_rebuild_view(2)
+			elif focused == _buttons[3]:
+				_toggle_psx_shader()
+				_refresh_settings_labels(3)
+				get_viewport().set_input_as_handled()
+				return
+			elif focused == _buttons[4]:
+				_cycle_psx_preset(dir)
+				_refresh_settings_labels(4)
+				get_viewport().set_input_as_handled()
+				return
+			elif focused == _buttons[5]:
+				HitboxDebug.toggle_debug_mode()
+				settings_changed.emit()
+				_refresh_settings_labels(5)
 				get_viewport().set_input_as_handled()
 				return
 	if event is InputEventJoypadButton and event.pressed:

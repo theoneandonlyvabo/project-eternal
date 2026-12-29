@@ -181,8 +181,9 @@ func open_loot(corpse: Node3D, actor: Node3D, inv: InventorySystem, using_gamepa
 	_using_gamepad = using_gamepad
 	is_open = true
 	_open_guard_ticks = 6
-	root_control.visible = true
 	root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	root_control.visible = true
 	_refresh_list(0)
 
 

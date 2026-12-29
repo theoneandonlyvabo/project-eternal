@@ -189,7 +189,10 @@ func open_menu(inv: InventorySystem, using_gamepad: bool, factions: FactionSyste
 	_using_gamepad = using_gamepad
 	is_open = true
 	_open_guard_ticks = 5
-	root_control.visible = true
+	if root_control:
+		root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+		root_control.visible = true
 	_refresh_all(0)
 
 

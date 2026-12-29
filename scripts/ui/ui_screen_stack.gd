@@ -32,7 +32,23 @@ func top_screen_id() -> String:
 
 
 func push_screen(screen_id: String, root_ctrl: Control, default_focus: Control = null) -> void:
-	if root_ctrl == null or has_screen(screen_id):
+	if root_ctrl == null:
+		return
+	if has_screen(screen_id):
+		# Re-promote & ensure interactivity is restored if the screen was already registered
+		for i in range(_stack.size() - 1, -1, -1):
+			if str(_stack[i]["id"]) == screen_id:
+				var existing: Dictionary = _stack[i]
+				_stack.remove_at(i)
+				if not _stack.is_empty():
+					_set_interactive(_stack.back()["root"], false)
+				existing["root"] = root_ctrl
+				_stack.append(existing)
+				break
+		_set_interactive(root_ctrl, true)
+		root_ctrl.visible = true
+		if default_focus != null and is_instance_valid(default_focus) and default_focus.is_visible_in_tree():
+			default_focus.grab_focus()
 		return
 	var prev_focus: Control = null
 	if get_viewport():

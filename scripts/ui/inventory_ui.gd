@@ -84,6 +84,8 @@ func open_menu(inv: InventorySystem, acuity_active: bool, using_gamepad: bool, q
 	is_open = true
 	_open_guard_ticks = 4
 	if root_control:
+		root_control.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		root_control.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
 		root_control.visible = true
 	_refresh_all("items", 0)
 
