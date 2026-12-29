@@ -375,4 +375,29 @@ var meta := PsxHouseLibrary.get_house_meta("house_archway_bridge_manor")
 | `house_chimney_plaster_cottage` | `res://scenes/modular/houses/house_chimney_plaster_cottage.tscn` | `1F` · `12.2 × 10.6` · `-0.65m` | `1` / `1` | L-shaped town house on clean cobblestone plinth, weathered white plaster & orderly timber grid, slate shingle roofs, tall cobblestone chimney, covered picket veranda & planters. Interior: grand stone hearth, dining set, writing desk, bookshelf, wardrobe & tidy bedroom wing. | **Perajin kota / juru tulis / warga sipil mapan** · tertib, hati-hati, patuh aturan tapi cemas politik · **Menengah-mapan** · kota teratur [[Hearthshore]] & distrik sipil [[Greymore]]. |
 | `house_archway_bridge_manor` | `res://scenes/modular/houses/house_archway_bridge_manor.tscn` | `2F` · `21.4 × 10.8` · `-0.75m` | `2` / `3` | Monumental twin-wing 2-story townhouse: stone ground masonry, hooded dormer windows w/ X-brace aprons, steep right tower gable, & **walkable elevated 2nd-floor bridge** spanning open cobble cart archway w/ 4-wheel wagon. Interior: Lt.1 guild hall + sloped stair + guard warehouse; Lt.2 study, crimson-runner archive bridge & noble canopy bedroom. | **Saudagar besar / kepala serikat / pejabat lokal / bangsawan minor** · ambisius, terstruktur, jaga gengsi · **Kaya / elit kota** · pusat dagang [[Hearthshore]], distrik administratif [[Greymore]], jalur dekat [[Citadel of Solvar]]. |
 
+---
+
+## 13. Complete 12-Asset PSX Stone Ruin, Abbey, Quarry & Village Prop Kit (`PsxRuinLibrary`)
+
+- **Atomic Plug-and-Play Path Pattern:** `res://scenes/modular/ruins/<category>/<asset_id>.tscn`
+- **Root Script:** `PsxRuinProp` (`res://scripts/modular/psx_ruin_prop.gd`) — exports `asset_id: String`, `prop_scale: float (0.25–4.0)`, `stone_tint: Color`, `enable_collision: bool`.
+- **Studio Showcase:** `res://scenes/levels/ruin_asset_showcase.tscn` · **Audit Test:** `res://tests/test_ruin_pack.gd` (`12/12` verified, `1,373` total tris, 100% existing `64×64` Nearest textures, Sloped-Stair Rule compliant, grounded foundations `-0.45m .. -1.60m`).
+- **World Orchestrator:** `WakeshorePoiBuilder` (`res://scripts/world/wakeshore_poi_builder.gd`) assembles all 16 [[Wakeshore]] POIs plus automated **30-Second Rule** roadside (`<= 85m`) & wilderness (`<= 96m`) micro-vignettes using `PsxHouseLibrary`, `PsxCampLibrary`, `PsxRuinLibrary`, `SoulShrine`, and `LampPost`.
+
+| `asset_id` | Prefab Path | Tris | Footprint (`W×H×D` m) | Collider | Role / Notes |
+|---|---|---:|---|---|---|
+| `awakening_altar_chamber` | `res://scenes/modular/ruins/landmarks/awakening_altar_chamber.tscn` | 190 | `7.6 × 5.4 × 8.6` | `trimesh` | **Enterable** ancient stone awakening sanctuary (`+Z` doorway + sloped stone stair + skylight + central altar; Zone A spawn). |
+| `hilltop_abbey_gatehouse` | `res://scenes/modular/ruins/landmarks/hilltop_abbey_gatehouse.tscn` | 200 | `16.0 × 16.0 × 14.2` | `trimesh` | **Walkable approach** twin-spire gothic Abbey & Catacomb portal (*Clock Tower* summit silhouette; grounded to `-1.60m`). |
+| `ruined_gothic_chapel` | `res://scenes/modular/ruins/landmarks/ruined_gothic_chapel.tscn` | 210 | `10.6 × 8.0 × 14.2` | `trimesh` | **Enterable** roofless abandoned stone chapel w/ standing bell-gable facade & rear stone altar dais (`Ruined Temple ★`). |
+| `mine_portal_timber` | `res://scenes/modular/ruins/quarry/mine_portal_timber.tscn` | 180 | `5.8 × 4.4 × 5.0` | `trimesh` | **Walk-in** timber-cribbed stone quarry / mine tunnel entrance w/ dark shadow throat (`Mines A–D`). |
+| `stone_gateway_arch` | `res://scenes/modular/ruins/ruins/stone_gateway_arch.tscn` | 116 | `5.8 × 5.0 × 1.9` | `trimesh` | **Walk-through** weathered mossy road stone arch (`3.8m` clear road span). |
+| `stone_village_well` | `res://scenes/modular/ruins/village/stone_village_well.tscn` | 132 | `1.9 × 2.8 × 1.9` | `cylinder` | Roofed 8-sided cobblestone medieval village well w/ rope windlass & hanging bucket. |
+| `broken_wooden_cart` | `res://scenes/modular/ruins/village/broken_wooden_cart.tscn` | 130 | `2.5 × 1.15 × 1.6` | `box` | Abandoned tilted 2-wheel wooden farm/quarry cart w/ detached leaning wheel. |
+| `ruined_pillar_tall` | `res://scenes/modular/ruins/ruins/ruined_pillar_tall.tscn` | 38 | `0.95 × 3.9 × 0.95` | `cylinder` | Tall fractured hexagonal weathered stone column. |
+| `ruined_pillar_broken` | `res://scenes/modular/ruins/ruins/ruined_pillar_broken.tscn` | 46 | `2.1 × 1.55 × 1.2` | `box` | Short broken column stump + fallen stone drum. |
+| `ruined_wall_corner` | `res://scenes/modular/ruins/ruins/ruined_wall_corner.tscn` | 50 | `3.6 × 2.15 × 2.8` | `box` | Crumbling L-shaped mossy stone foundation wall. |
+| `waystone_cairn` | `res://scenes/modular/ruins/ruins/waystone_cairn.tscn` | 34 | `1.0 × 2.25 × 1.0` | `cylinder` | Carved ancient trail waystone obelisk marking junctions & passes. |
+| `weathered_signpost` | `res://scenes/modular/ruins/village/weathered_signpost.tscn` | 47 | `1.3 × 2.65 × 1.1` | `cylinder` | Leaning rustic wooden crossroads signpost with 2 directional arrow boards. |
+
+
 

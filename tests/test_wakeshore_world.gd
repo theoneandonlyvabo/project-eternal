@@ -195,7 +195,7 @@ func _run() -> void:
 	var bolt := world.find_child("StormLightningBolt", true, false) as MeshInstance3D
 	_assert_true(bolt != null and bolt.mesh != null, "Horizon PSX StormLightningBolt billboard plane must exist")
 
-	# 5. Pure Landscape Mode Zero Buildings/NPCs/Enemies + All 4 Reusable Bridges Present!
+	# 5. Pure Landscape Mode Zero NPCs/Enemies + All 4 Reusable Bridges + All 16 Lore POIs & 30-Second Rule Audit!
 	_assert_true(get_nodes_in_group("npcs").is_empty(), "Pure landscape mode must have 0 NPCs")
 	_assert_true(get_nodes_in_group("enemies").is_empty(), "Pure landscape mode must have 0 enemies")
 	for r_name: String in ["Bridge_NW_LookoutA", "Bridge_NE_LookoutB", "Bridge_South_LookoutD"]:
@@ -203,6 +203,105 @@ func _run() -> void:
 		_assert_true(rb != null and rb.find_child("BridgeCollision", true, false) != null, "Reusable ModularRopeBridge '%s' must exist with smooth collision" % r_name)
 	var sb := world.find_child("MainlandGreatBridge_B", true, false) as ModularStoneBridge
 	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null, "Reusable ModularStoneBridge 'MainlandGreatBridge_B' must exist")
+
+	# 5b. 16 Handcrafted Lore POIs, 3 Soul Shrines, Lore-Accurate Rural Housing & Zero Urban Manors!
+	var poi_root := world.find_child("WakeshorePOIsAndProps", true, false) as Node3D
+	_assert_true(poi_root != null, "WakeshorePOIsAndProps orchestrator container must exist when show_world_pois=true")
+	for poi_name: String in [
+		"POI_AwakeningIslet_LookoutD", "POI_VillageD_CentralHub", "POI_VillageE_SEBeach",
+		"POI_VillageA_SW", "POI_VillageB_NWBay", "POI_VillageC_NorthPen",
+		"POI_Fort_NECoast", "POI_LookoutA_NWIslet", "POI_LookoutB_GreatBridge", "POI_LookoutC_EastCape",
+		"POI_HilltopAbbey_MineC", "POI_MineA_NW", "POI_MineB_NorthPen", "POI_MineD_SE",
+		"POI_RuinedTemple_HiddenChapel", "POI_SeaCave_SmugglerLanding",
+		"RoadsideVignettes", "WildernessDiscoveries",
+	]:
+		_assert_true(poi_root != null and poi_root.get_node_or_null(poi_name) != null, "Missing orchestrated world group: %s" % poi_name)
+
+	# Verify exact 3 purposeful Soul Shrines
+	for sh_name: String in ["SoulShrine_1_Awakening", "SoulShrine_2_VillageCrossroads", "SoulShrine_3_AbbeyThreshold"]:
+		_assert_true(world.find_child(sh_name, true, false) != null, "Missing purposeful Wakeshore SoulShrine: %s" % sh_name)
+
+	# Verify Lore-Accurate Housing: exactly 1 lived_in (The Island Keeper), all others abandoned, 0 rich city manors!
+	var lived_in_houses := 0
+	var abandoned_houses := 0
+	var urban_manors := 0
+	var stack_nodes: Array[Node] = []
+	if poi_root != null:
+		stack_nodes.append(poi_root)
+	while not stack_nodes.is_empty():
+		var cur: Node = stack_nodes.pop_back()
+		if cur is PsxHouseProp:
+			var hp := cur as PsxHouseProp
+			if hp.occupancy_state == "lived_in":
+				lived_in_houses += 1
+			else:
+				abandoned_houses += 1
+			if hp.house_id == "house_archway_bridge_manor" or hp.house_id == "house_chimney_plaster_cottage":
+				urban_manors += 1
+		for ch in cur.get_children():
+			stack_nodes.append(ch)
+	_assert_true(lived_in_houses == 1, "Wakeshore lore requires EXACTLY 1 lived_in house (The Island Keeper), got %d" % lived_in_houses)
+	_assert_true(abandoned_houses >= 12, "Wakeshore 5 villages + fort must include >=12 abandoned rural houses (got %d)" % abandoned_houses)
+	_assert_true(urban_manors == 0, "Rural pastoral Wakeshore must NOT place rich urban manors (got %d)" % urban_manors)
+
+	# 5c. AUTOMATED 30-SECOND WORLD DENSITY RULE AUDIT (walk_speed = 3.2 m/s -> 30s = 96.0m; roads <= 85.0m!)
+	var beats: Array = world.call("get_world_beats")
+	_assert_true(beats.size() >= 45, "Expected rich 30-Second Rule beat coverage across 1.44km island (got %d)" % beats.size())
+	var max_road_beat_dist := 0.0
+	var worst_road_pt := Vector2.ZERO
+	if ft_img != null and not beats.is_empty():
+		var fw := ft_img.get_width(); var fh := ft_img.get_height(); var ft_raw := ft_img.get_data()
+		for py in range(2, fh - 2, 2):
+			for px in range(2, fw - 2, 2):
+				var o := (py * fw + px) * 4
+				if ft_raw[o] < 120 or ft_raw[o + 3] < 200:
+					continue
+				var wx := -720.0 + (float(px) / float(fw - 1)) * 1440.0
+				var wz := -464.0 + (float(py) / float(fh - 1)) * 928.0
+				if float(world.call("get_faceted_terrain_height", wx, wz)) < 1.8:
+					continue
+				if float(world.call("get_faceted_terrain_slope_y", wx, wz)) < 0.80:
+					continue
+				var best_d2 := 1e18
+				var pt := Vector2(wx, wz)
+				for b: Dictionary in beats:
+					var d2 := pt.distance_squared_to(b["pos"] as Vector2)
+					if d2 < best_d2:
+						best_d2 = d2
+				var d := sqrt(best_d2)
+				if d > max_road_beat_dist:
+					max_road_beat_dist = d
+					worst_road_pt = pt
+	var max_wild_beat_dist := 0.0
+	var worst_wild_pt := Vector2.ZERO
+	for gx in range(-690, 691, 24):
+		for gz in range(-440, 441, 24):
+			var wx := float(gx); var wz := float(gz)
+			if float(world.call("get_land_weight", wx, wz)) < 0.82:
+				continue
+			var wy: float = float(world.call("get_faceted_terrain_height", wx, wz))
+			if wy < 2.5 or wy > 68.0:
+				continue
+			if float(world.call("get_faceted_terrain_slope_y", wx, wz)) < 0.90:
+				continue
+			if float(world.call("get_river_weight", wx, wz)) > 0.14:
+				continue
+			var best_d2 := 1e18
+			var pt := Vector2(wx, wz)
+			for b: Dictionary in beats:
+				var d2 := pt.distance_squared_to(b["pos"] as Vector2)
+				if d2 < best_d2:
+					best_d2 = d2
+			var d := sqrt(best_d2)
+			if d > max_wild_beat_dist:
+				max_wild_beat_dist = d
+				worst_wild_pt = pt
+	print("=== 30-SECOND RULE WORLD DENSITY AUDIT ===")
+	print("Total authored beats: %d | Houses: %d lived_in, %d abandoned" % [beats.size(), lived_in_houses, abandoned_houses])
+	print("Max road gap: %.1fm (%.1fs walk @ 3.2m/s) at %s [limit <= 85.0m]" % [max_road_beat_dist, max_road_beat_dist / 3.2, str(worst_road_pt)])
+	print("Max wild gap: %.1fm (%.1fs walk @ 3.2m/s) at %s [limit <= 96.0m]" % [max_wild_beat_dist, max_wild_beat_dist / 3.2, str(worst_wild_pt)])
+	_assert_true(max_road_beat_dist <= 85.0, "30-Second Rule VIOLATION on roads: max gap %.1fm (>85m) at %s" % [max_road_beat_dist, str(worst_road_pt)])
+	_assert_true(max_wild_beat_dist <= 96.0, "30-Second Rule VIOLATION on playable wilderness: max gap %.1fm (>96m / 30s) at %s" % [max_wild_beat_dist, str(worst_wild_pt)])
 
 	# 6. 1:1 Heightmap Fidelity Check (All Landmarks Dry, Fjord & Sea Cave Bay Wet, Alpine Peaks > 70m)
 	var ws: Script = world.get_script() as Script

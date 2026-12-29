@@ -38,6 +38,13 @@ extends Node3D
 		show_bridges = v
 		if is_inside_tree():
 			_rebuild_world()
+@export var show_world_pois: bool = true:
+	set(v):
+		if show_world_pois == v:
+			return
+		show_world_pois = v
+		if is_inside_tree():
+			_rebuild_world()
 @export var show_fog_and_mist: bool = false:
 	set(v):
 		if show_fog_and_mist == v:
@@ -131,6 +138,8 @@ var _terrain_chunk_colliders: Array[Dictionary] = [] # {col: CollisionShape3D, c
 var _last_terrain_bubble_pos: Vector2 = Vector2(999999.0, 999999.0)
 var _grass_bubble: DynamicGrassBubble = null
 var _forest_lod: ChunkedForestLOD = null
+var _dynamic_clear_zones: Array[Dictionary] = []
+var _world_beats: Array[Dictionary] = []
 
 # Wired God's Tears gameplay entity references (active when landscape_only = false)
 var _keeper_npc: Node3D = null
@@ -414,6 +423,8 @@ func _rebuild_world() -> void:
 	_last_terrain_bubble_pos = Vector2(999999.0, 999999.0)
 	_grass_bubble = null
 	_forest_lod = null
+	_dynamic_clear_zones.clear()
+	_world_beats.clear()
 	_lightning_bolt_plane = null
 	_lightning_bolt_mat = null
 	_keeper_npc = null
@@ -444,9 +455,20 @@ func _rebuild_world() -> void:
 	_build_ocean_and_shallow_rivers(container)
 	if show_bridges:
 		_build_reusable_island_bridges(container)
+	var poi_plan: Dictionary = {}
+	if show_world_pois:
+		poi_plan = WakeshorePoiBuilder.compute_world_plan(self, world_seed)
+		_dynamic_clear_zones = poi_plan.get("clear_zones", [])
+		_world_beats = poi_plan.get("beats", [])
 	_build_natural_sightlines_and_forest(container, rng)
+	if show_world_pois:
+		WakeshorePoiBuilder.build_world_pois(container, self, poi_plan)
 	if not landscape_only:
 		_build_gameplay_entities_layer(container)
+
+
+func get_world_beats() -> Array[Dictionary]:
+	return _world_beats
 
 
 # ---------------------------------------------------------------------------
@@ -638,6 +660,12 @@ func _is_in_clear_zone(x: float, z: float, extra_pad: float = 0.0) -> bool:
 	for ht: Vector2 in [Vector2(-348.0, -68.0), Vector2(122.0, -162.0), Vector2(64.0, 212.0)]:
 		var rr := 12.0 + extra_pad
 		if p.distance_squared_to(ht) < rr * rr:
+			return true
+	# 4. Pre-computed POI & 30-Second Rule vignette footprints (zero trees/boulders inside buildings or campfires!)
+	for dz: Dictionary in _dynamic_clear_zones:
+		var dp: Vector2 = dz["pos"] as Vector2
+		var dr: float = float(dz["radius"]) + extra_pad
+		if dr > 0.0 and p.distance_squared_to(dp) < dr * dr:
 			return true
 	return false
 
