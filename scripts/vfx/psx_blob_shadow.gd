@@ -13,6 +13,13 @@ var base_radius: float = 0.56
 var max_ray_height: float = 5.5
 var _mesh_node: MeshInstance3D = null
 var _mat: StandardMaterial3D = null
+var _culled: bool = false
+
+
+func set_shadow_culled(culled: bool) -> void:
+	_culled = culled
+	if culled and _mesh_node != null and is_instance_valid(_mesh_node):
+		_mesh_node.visible = false
 
 
 static func attach_to(host: Node3D, radius: float = 0.56) -> PsxBlobShadow:
@@ -50,7 +57,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _mesh_node == null or not is_instance_valid(_mesh_node):
+	if _culled or _mesh_node == null or not is_instance_valid(_mesh_node):
 		return
 	var host := get_parent() as Node3D
 	if host == null or not host.is_visible_in_tree():

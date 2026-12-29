@@ -80,6 +80,19 @@ func set_player_inside_immediate(inside: bool) -> void:
 		_notify_zone_change(inside)
 
 
+func sync_outdoor_fog_preset(preset: Dictionary) -> void:
+	_resolve_scene_refs()
+	if preset.is_empty():
+		return
+	_out_fog_enabled = bool(preset.get("fog_enabled", true))
+	_out_fog_begin = float(preset.get("fog_begin", 55.0))
+	_out_fog_end = float(preset.get("fog_end", 185.0))
+	_out_fog_curve = float(preset.get("fog_curve", 0.90))
+	_captured_outdoor = true
+	if not is_player_inside and blend_t <= 0.01:
+		_apply_blend(0.0)
+
+
 func _resolve_scene_refs() -> void:
 	var tree := get_tree()
 	if tree == null or tree.current_scene == null:

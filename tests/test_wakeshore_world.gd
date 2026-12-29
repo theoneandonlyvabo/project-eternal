@@ -43,13 +43,13 @@ func _run() -> void:
 	await physics_frame
 
 	_assert_true(not bool(world.get("landscape_only")), "Wakeshore must default to landscape_only=false (full playable Chapter 1 slice)")
-	_assert_true(not bool(world.get("show_fog_and_mist")), "Fog & mist must default to off for clear default view")
+	_assert_true(bool(world.get("show_fog_and_mist")), "Fog & render radius must default to enabled for low-spec performance")
 
-	# 1. Lighting & PSX Ground-Bounce Check
+	# 1. Lighting, Default Fog Preset & PSX Ground-Bounce Check
 	var we := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	_assert_true(we != null and we.environment != null and not we.environment.fog_enabled, "WorldEnvironment fog_enabled must be false initially")
+	_assert_true(we != null and we.environment != null and we.environment.fog_enabled, "WorldEnvironment fog_enabled must default to true (Low · Close Fog preset)")
 	if we and we.environment:
-		_assert_true(we.environment.fog_depth_end >= 600.0, "Balanced open-world fog_depth_end must keep distant landmarks readable (>=600m)")
+		_assert_true(we.environment.fog_depth_begin >= 40.0 and we.environment.fog_depth_end <= 220.0, "Default potato fog preset must enclose render radius cleanly (got %.0f..%.0fm)" % [we.environment.fog_depth_begin, we.environment.fog_depth_end])
 	var bounce := world.get_node_or_null("GroundBounceLight") as DirectionalLight3D
 	_assert_true(bounce != null and not bounce.shadow_enabled and (-bounce.global_transform.basis.z).y > 0.85, "Upward PSX GroundBounceLight must illuminate tree undersides & shadows cleanly")
 
@@ -67,7 +67,7 @@ func _run() -> void:
 	var active_cols: int = int(world.call("get_active_terrain_collider_count"))
 	_assert_true(active_cols >= 2 and active_cols < 24, "Terrain collision bubble must keep nearby/entity chunks active & disable empty distant chunks (active=%d/24)" % active_cols)
 
-	# 3. Rule-Based Multi-Species Chunked Forest + 3-Tier LODs
+	# 3. Rule-Based Multi-Species Chunked Forest + DOOM-Style 2D Y-Billboard Foliage LODs
 	var forest := world.find_child("ChunkedForestLOD", true, false) as ChunkedForestLOD
 	_assert_true(forest != null and forest.total_tree_count >= 1500, "Grid-spaced rule-based forest must populate >=1500 trees across 1.44km island (got %d)" % (forest.total_tree_count if forest else 0))
 	_assert_true(forest != null and forest.find_child("LOD0_PineCrowns", true, false) != null, "Forest must include Tall Coastal Pine species")
@@ -75,35 +75,55 @@ func _run() -> void:
 	_assert_true(forest != null and forest.find_child("LOD0_BirchCrowns", true, false) != null, "Forest must include Pale Wind Birch species")
 	_assert_true(forest != null and forest.find_child("LOD0_DeadGnarled", true, false) != null, "Forest must include storm-blasted Dead Trees from PsxNatureLibrary")
 	_assert_true(forest != null and forest.find_child("LOD0_FrondConifers", true, false) != null, "Forest must include coastal Frond Conifers from PsxNatureLibrary")
-	_assert_true(forest != null and forest.find_child("LOD1_SimpleTrees", true, false) != null, "Forest must include LOD1 simplified 3D tier")
-	_assert_true(forest != null and forest.find_child("LOD2_BillboardTrees", true, false) != null, "Forest must include LOD2 2D billboard impostor tier")
+	_assert_true(forest != null and forest.find_child("LOD2_BillboardTrees", true, false) != null, "Forest must include DOOM 2D billboard tree tier")
+	_assert_true(forest != null and forest.find_child("LOD2_DoomPine", true, false) != null and forest.find_child("LOD2_DoomBroadleaf", true, false) != null, "Forest must include species-accurate DOOM 2D pine & broadleaf sprites")
 	_assert_true(forest != null and forest.find_child("DynamicTreeColliderPool", true, false) != null, "Forest must include dynamic player-centered trunk collider pool")
 
-	# 4. Grass Bubble, Shallow Rivers, Sightlines, Solid Boulders (0 floating), Bridges & Road Walkability
+	# 4. Grass Bubble, Shallow Rivers, Sightlines, Chunked DOOM 2D Bushes/Ferns, Solid Boulders (0 floating), Bridges & Optimization Audit
 	var gbubble := world.find_child("DynamicGrassBubble", true, false) as DynamicGrassBubble
 	_assert_true(gbubble != null and gbubble.get_active_blade_count() >= 400, "DynamicGrassBubble must populate lush grass across Zone A Awakening Islet (got %d)" % (gbubble.get_active_blade_count() if gbubble else 0))
 	var rivers := world.find_child("ShallowMountainRivers", true, false) as MeshInstance3D
 	_assert_true(rivers != null and rivers.mesh != null and rivers.mesh.get_surface_count() > 0, "ShallowMountainRivers batched mesh must exist")
 	_assert_true(world.find_child("GiantHeroTree_WestOverlook", true, false) != null, "Natural sightline Giant Hero Tree must exist")
 	_assert_true(world.find_child("RockCrown_EastRidge", true, false) != null, "Natural sightline Standing Rock Crown must exist")
-	_assert_true(world.find_child("ForestFerns", true, false) is MultiMeshInstance3D, "Understory ForestFerns MultiMesh must exist")
+	_assert_true(int(world.call("get_nature_layer_instance_count", "ForestFerns")) >= 500, "Chunked understory ForestFerns must exist")
+	_assert_true(int(world.call("get_nature_layer_instance_count", "LOD2_DoomBushes")) >= 500, "DOOM 2D billboard bushes must populate mid-far band")
+	_assert_true(int(world.call("get_nature_layer_instance_count", "LOD2_DoomFerns")) >= 500, "DOOM 2D billboard ferns must populate mid-far band")
 
-	var buttresses := world.find_child("CliffFaceButtresses", true, false) as MultiMeshInstance3D
-	_assert_true(buttresses != null and buttresses.multimesh != null and buttresses.multimesh.instance_count >= 250, "CliffFaceButtresses must populate steep cliffs")
-	var talus := world.find_child("CliffBaseTalus", true, false) as MultiMeshInstance3D
-	_assert_true(talus != null and talus.multimesh != null and talus.multimesh.instance_count >= 250, "CliffBaseTalus must cluster fallen scree boulders")
+	var buttress_total: int = int(world.call("get_nature_layer_instance_count", "CliffFaceButtresses"))
+	_assert_true(buttress_total >= 250, "CliffFaceButtresses must populate steep cliffs (got %d)" % buttress_total)
+	var talus_total: int = int(world.call("get_nature_layer_instance_count", "CliffBaseTalus"))
+	_assert_true(talus_total >= 250, "CliffBaseTalus must cluster fallen scree boulders (got %d)" % talus_total)
 
 	var rock_col_body := world.find_child("RocksAndOutcropsColliders", true, false) as StaticBody3D
 	var talus_col_body := world.find_child("CliffTalusColliders", true, false) as StaticBody3D
 	var buttress_col_body := world.find_child("CliffButtressColliders", true, false) as StaticBody3D
 	var total_field_rocks := 0
 	for r_layer: String in ["MassiveMegalithBoulders", "MassiveMossyOutcrops", "RocksAndOutcrops", "RocksAndOutcrops_Peaked", "MossyBoulders_Round", "MossyBoulders_Peaked", "MossyRockClusters"]:
-		var rm := world.find_child(r_layer, true, false) as MultiMeshInstance3D
-		if rm != null and rm.multimesh != null:
-			total_field_rocks += rm.multimesh.instance_count
+		total_field_rocks += int(world.call("get_nature_layer_instance_count", r_layer))
 	_assert_true(rock_col_body != null and rock_col_body.get_child_count() == total_field_rocks, "RocksAndOutcropsColliders must match 1:1 with all field boulders")
-	_assert_true(talus_col_body != null and talus != null and talus_col_body.get_child_count() == talus.multimesh.instance_count, "CliffTalusColliders must match 1:1 with CliffBaseTalus")
-	_assert_true(buttress_col_body != null and buttresses != null and buttress_col_body.get_child_count() == buttresses.multimesh.instance_count, "CliffButtressColliders must match 1:1 with CliffFaceButtresses")
+	_assert_true(talus_col_body != null and talus_col_body.get_child_count() == talus_total, "CliffTalusColliders must match 1:1 with CliffBaseTalus")
+	_assert_true(buttress_col_body != null and buttress_col_body.get_child_count() == buttress_total, "CliffButtressColliders must match 1:1 with CliffFaceButtresses")
+
+	# Verify Spatial Radius Culling, Fog Presets & Entity Sleep/Freeze Optimizer!
+	var opt: WorldStreamOptimizer = world.call("get_stream_optimizer") as WorldStreamOptimizer
+	_assert_true(opt != null, "Wakeshore must initialize WorldStreamOptimizer")
+	if opt != null:
+		var s0 := opt.get_stats_summary()
+		_assert_true(int(s0["terrain_chunks"]) < 24 and int(s0["terrain_chunks"]) >= 2, "Radius culling must hide distant terrain chunks outside fog (visible=%d/24)" % int(s0["terrain_chunks"]))
+		_assert_true(int(s0["sleeping_entities"]) >= 12, "Distant overworld entities must be sleep-frozen on spawn (sleeping=%d)" % int(s0["sleeping_entities"]))
+		_assert_true(forest != null and forest.visible_chunk_count < forest.get_total_chunk_count(), "Forest radius culling must hide distant forest chunks outside fog")
+		var cat_host := world.find_child("WakeshoreCatacombsHost", true, false) as Node3D
+		_assert_true(cat_host != null and not cat_host.visible and cat_host.process_mode == Node.PROCESS_MODE_DISABLED, "Subterranean Catacombs must be frozen & hidden while player is outdoors")
+		# Live Fog Preset switching verification (potato -> balanced -> far -> clear -> potato)
+		var pipe := root.get_node_or_null("PsxRenderPipeline")
+		if pipe != null and pipe.has_method("set_graphics_preset"):
+			pipe.call("set_graphics_preset", "balanced", true)
+			_assert_true(we.environment.fog_enabled and we.environment.fog_depth_end >= 250.0, "Balanced fog preset must update WorldEnvironment live")
+			pipe.call("set_graphics_preset", "clear", true)
+			_assert_true(not we.environment.fog_enabled, "Clear preset must disable distance fog live")
+			pipe.call("set_graphics_preset", "potato", true)
+			_assert_true(we.environment.fog_enabled and we.environment.fog_depth_end <= 200.0, "Potato fog preset must restore tight fog live")
 
 	var floating_rocks := 0
 	for col_body: StaticBody3D in [rock_col_body, talus_col_body]:
@@ -362,6 +382,10 @@ func _run() -> void:
 		_assert_true(player.global_position.y < -100.0, "AbbeyCatacombsEntryPortal must teleport player cleanly underground into Catacombs (got y=%.2f)" % player.global_position.y)
 		_assert_true(atmo.contains_point(player.global_position) and atmo.is_player_inside, "DungeonAtmosphereZone must detect player inside offset underground Catacombs")
 		_assert_true(player.get("_is_dead") != true, "Exploring underground Catacombs must NEVER trigger ocean instant-death!")
+		if opt != null:
+			_assert_true(opt.get_active_zone() == "catacombs", "Entering Catacombs must switch WorldStreamOptimizer zone to catacombs")
+			var tc_root := world.find_child("TerrainChunks", true, false) as Node3D
+			_assert_true(tc_root != null and not tc_root.visible and tc_root.process_mode == Node.PROCESS_MODE_DISABLED, "Overworld TerrainChunks must freeze & hide while inside Catacombs")
 
 	# Verify post-boss shortcut stays locked until Shard Golem falls, then unlocks + grants golem_heart!
 	if shortcut_portal != null:

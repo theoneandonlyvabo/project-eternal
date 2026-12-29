@@ -50,6 +50,7 @@ var _spawn_pos: Vector3 = Vector3.ZERO
 var _spawn_yaw: float = 0.0
 
 var _body_col: CollisionShape3D = null
+var _sleep_frozen: bool = false
 var _visual: Node3D = null
 var _anim_player: AnimationPlayer = null
 var _bubble: Label3D = null
@@ -179,6 +180,26 @@ func is_engaged_with_player() -> bool:
 
 func get_total_weight() -> float:
 	return body_weight
+
+
+func is_sleep_frozen() -> bool:
+	return _sleep_frozen
+
+
+func set_sleep_frozen(frozen: bool) -> void:
+	if _sleep_frozen == frozen:
+		return
+	_sleep_frozen = frozen
+	process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	if _visual != null and is_instance_valid(_visual):
+		_visual.visible = not frozen
+	if frozen and _hp_bar_pivot != null and is_instance_valid(_hp_bar_pivot):
+		_hp_bar_pivot.visible = false
+	if _body_col != null and is_instance_valid(_body_col):
+		_body_col.disabled = frozen or _is_dead
+	var bsh := get_node_or_null(PsxBlobShadow.NODE_NAME) as PsxBlobShadow
+	if bsh != null:
+		bsh.set_shadow_culled(frozen)
 
 
 func get_hurtbox_radius() -> float:

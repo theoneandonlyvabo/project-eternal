@@ -40,7 +40,7 @@ ambient_light_color = Color(0.44, 0.49, 0.41, 1)
 ambient_light_energy = 0.92
 tonemap_mode = 0
 glow_enabled = false
-fog_enabled = false
+fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.68, 0.71, 0.58, 1)
 fog_light_energy = 1.0
@@ -48,9 +48,9 @@ fog_sun_scatter = 0.0
 fog_density = 1.0
 fog_aerial_perspective = 0.0
 fog_sky_affect = 0.35
-fog_depth_curve = 0.82
-fog_depth_begin = 95.0
-fog_depth_end = 740.0
+fog_depth_curve = 0.90
+fog_depth_begin = 55.0
+fog_depth_end = 185.0
 
 [node name="Wakeshore" type="Node3D"]
 script = ExtResource("1_wakeshore_script")

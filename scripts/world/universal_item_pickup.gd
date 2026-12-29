@@ -368,6 +368,15 @@ func interact(actor: Node3D) -> void:
 	picked_up.emit(eff_id, eff_name, actor)
 
 
+func set_stream_culled(culled: bool) -> void:
+	if is_collected:
+		return
+	if _visual_root != null and is_instance_valid(_visual_root):
+		_visual_root.visible = not culled
+	if _beacon_mesh != null and is_instance_valid(_beacon_mesh):
+		_beacon_mesh.visible = (not culled) and show_glint_beacon
+
+
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint() or is_collected:
 		return

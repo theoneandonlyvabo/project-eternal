@@ -64,6 +64,7 @@ var _riposte_open_ticks: int = 0
 var _riposte_from_parry: bool = false
 var _riposte_orb: MeshInstance3D = null
 var _is_dead: bool = false
+var _sleep_frozen: bool = false
 var _encounter_active: bool = false
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _spawn_yaw: float = 0.0
@@ -123,6 +124,26 @@ func _ready() -> void:
 
 func is_riposte_vulnerable() -> bool:
 	return not _is_dead and _state == "riposte_open" and _riposte_open_ticks > 0 and _riposte_from_parry
+
+
+func is_sleep_frozen() -> bool:
+	return _sleep_frozen
+
+
+func set_sleep_frozen(frozen: bool) -> void:
+	if _sleep_frozen == frozen:
+		return
+	_sleep_frozen = frozen
+	process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	if _visual != null and is_instance_valid(_visual):
+		_visual.visible = not frozen
+	if frozen:
+		_hide_all_telegraphs()
+	if _body_col != null and is_instance_valid(_body_col):
+		_body_col.disabled = frozen or _is_dead
+	var bsh := get_node_or_null(PsxBlobShadow.NODE_NAME) as PsxBlobShadow
+	if bsh != null:
+		bsh.set_shadow_culled(frozen)
 
 
 func get_riposte_range() -> float:

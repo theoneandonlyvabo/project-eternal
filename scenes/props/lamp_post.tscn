@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/modular/atmosphere/psx_light_shaft.tscn" id="1_shaft"]
 [ext_resource type="Texture2D" path="res://assets/textures/psx/metal_rust/dark_riveted_iron.png" id="2_iron_tex"]
@@ -22,57 +22,94 @@ albedo_color = Color(1, 0.84, 0.46, 1)
 radius = 0.18
 height = 3.6
 
+[sub_resource type="CylinderMesh" id="CylinderMesh_base"]
+material = SubResource("StandardMaterial3D_iron")
+top_radius = 0.24
+bottom_radius = 0.24
+height = 0.4
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+material = SubResource("StandardMaterial3D_iron")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 3.3
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+material = SubResource("StandardMaterial3D_iron")
+size = Vector3(0.75, 0.08, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_brace"]
+material = SubResource("StandardMaterial3D_iron")
+size = Vector3(0.45, 0.06, 0.06)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cap"]
+material = SubResource("StandardMaterial3D_iron")
+top_radius = 0.01
+bottom_radius = 0.22
+height = 0.16
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_glass"]
+material = SubResource("StandardMaterial3D_lantern_glow")
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.34
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_bottom"]
+material = SubResource("StandardMaterial3D_iron")
+top_radius = 0.16
+bottom_radius = 0.16
+height = 0.08
+radial_segments = 6
+rings = 1
+
 [node name="LampPost" type="StaticBody3D"]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 shape = SubResource("CylinderShape3D_post")
 
-[node name="Base" type="CSGCylinder3D" parent="."]
+[node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
-radius = 0.24
-height = 0.4
-sides = 6
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_base")
 
-[node name="Post" type="CSGCylinder3D" parent="."]
+[node name="Post" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0)
-radius = 0.08
-height = 3.3
-sides = 6
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_post")
 
-[node name="Arm" type="CSGBox3D" parent="."]
+[node name="Arm" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 3.42, 0)
-size = Vector3(0.75, 0.08, 0.08)
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_arm")
 
-[node name="Brace" type="CSGBox3D" parent="."]
+[node name="Brace" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0, 1, 0.2, 3.22, 0)
-size = Vector3(0.45, 0.06, 0.06)
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_brace")
 
-[node name="LanternCap" type="CSGCylinder3D" parent="."]
+[node name="LanternCap" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.28, 0)
-radius = 0.22
-height = 0.16
-sides = 6
-cone = true
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_cap")
 
-[node name="LanternGlass" type="CSGCylinder3D" parent="."]
+[node name="LanternGlass" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.04, 0)
-radius = 0.14
-height = 0.34
-sides = 6
-material = SubResource("StandardMaterial3D_lantern_glow")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_glass")
 
-[node name="LanternBottom" type="CSGCylinder3D" parent="."]
+[node name="LanternBottom" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 2.84, 0)
-radius = 0.16
-height = 0.08
-sides = 6
-material = SubResource("StandardMaterial3D_iron")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_bottom")
 
 [node name="OmniLight3D" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.0, 0)

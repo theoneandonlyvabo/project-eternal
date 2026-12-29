@@ -38,12 +38,17 @@ void vertex() {
 }
 
 vec3 sample_triplanar_nearest(vec3 wpos, vec3 wnrm) {
-	vec3 blend = pow(abs(wnrm), vec3(8.0));
-	blend /= max(blend.x + blend.y + blend.z, 0.0001);
-	vec3 cx = texture(albedo_texture, wpos.zy * uv_scale.zy).rgb;
-	vec3 cy = texture(albedo_texture, wpos.xz * uv_scale.xz).rgb;
-	vec3 cz = texture(albedo_texture, wpos.xy * uv_scale.xy).rgb;
-	return cx * blend.x + cy * blend.y + cz * blend.z;
+	// Fast 1-tap PS1 dominant-axis projection (3x fewer texture reads than 3-tap triplanar + crisper PS1 edges!)
+	vec3 an = abs(wnrm);
+	vec2 uv_p;
+	if (an.y >= an.x && an.y >= an.z) {
+		uv_p = wpos.xz * uv_scale.xz;
+	} else if (an.x >= an.z) {
+		uv_p = wpos.zy * uv_scale.zy;
+	} else {
+		uv_p = wpos.xy * uv_scale.xy;
+	}
+	return texture(albedo_texture, uv_p).rgb;
 }
 
 void fragment() {

@@ -8,6 +8,9 @@ class_name ModularNatureKit
 #   - Understory & Sightlines: Bushes, Ferns, Angular Coastal Boulders, Standing Rock Crowns, Sea Spires, Shallow Rivers
 
 static var _cached_billboard_tex: ImageTexture = null
+static var _doom_billboard_shader: Shader = null
+static var _doom_sprite_tex_cache: Dictionary = {}
+static var _doom_mesh_cache: Dictionary = {}
 
 
 # ---------------------------------------------------------------------------
@@ -141,74 +144,257 @@ static func build_tree_lod1_mesh() -> ArrayMesh:
 
 
 static func build_tree_lod2_billboard_mesh() -> ArrayMesh:
-	# Coding Quests 12:12 trick: distant trees (420m+) swap to 2 crossed 2D flat tree silhouette quads
-	# (ONLY 4 triangles per tree!) sharing ONE single procedural PSX tree cutout texture!
-	if _cached_billboard_tex == null:
-		_cached_billboard_tex = _generate_tree_billboard_texture()
+	return build_doom_billboard_mesh("oak", 2.75, 8.6, -0.20)
 
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.45
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = Color.WHITE
-	mat.albedo_texture = _cached_billboard_tex
-	mat.roughness = 1.0
+
+static func build_doom_billboard_mesh(sprite_kind: String, half_width: float, height: float, y_offset: float = -0.15) -> ArrayMesh:
+	# Authentic DOOM-style Y-axis cylindrical 2D foliage billboard (ONLY 2 triangles per instance!).
+	# Species-accurate PSX Nearest pixel cutout sprites so distant pines, oaks, dead trees, bushes,
+	# and ferns read unmistakably as classic 2D sprites before vanishing into depth fog.
+	var cache_key := "%s_%.2f_%.2f_%.2f" % [sprite_kind, half_width, height, y_offset]
+	if _doom_mesh_cache.has(cache_key):
+		return _doom_mesh_cache[cache_key] as ArrayMesh
+
+	if _doom_billboard_shader == null:
+		_doom_billboard_shader = load("res://assets/shaders/psx_doom_billboard.gdshader") as Shader
+
+	var tex := _get_doom_sprite_texture(sprite_kind)
+	var mat: Material
+	if _doom_billboard_shader != null:
+		var sm := ShaderMaterial.new()
+		sm.shader = _doom_billboard_shader
+		sm.set_shader_parameter("sprite_texture", tex)
+		sm.set_shader_parameter("alpha_scissor", 0.45)
+		sm.set_shader_parameter("tint_color", Color.WHITE)
+		mat = sm
+	else:
+		var fb := StandardMaterial3D.new()
+		fb.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		fb.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		fb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		fb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		fb.alpha_scissor_threshold = 0.45
+		fb.cull_mode = BaseMaterial3D.CULL_DISABLED
+		fb.vertex_color_use_as_albedo = true
+		fb.albedo_texture = tex
+		fb.roughness = 1.0
+		mat = fb
 
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hw := 2.75
-	var h := 8.6
-	# Quad A along X
-	st.set_normal(Vector3(0.0, 0.4, 0.916))
-	st.set_uv(Vector2(0, 1)); st.add_vertex(Vector3(-hw, -0.2, 0.0))
-	st.set_uv(Vector2(1, 1)); st.add_vertex(Vector3(hw, -0.2, 0.0))
-	st.set_uv(Vector2(1, 0)); st.add_vertex(Vector3(hw, h, 0.0))
-	st.set_uv(Vector2(0, 1)); st.add_vertex(Vector3(-hw, -0.2, 0.0))
-	st.set_uv(Vector2(1, 0)); st.add_vertex(Vector3(hw, h, 0.0))
-	st.set_uv(Vector2(0, 0)); st.add_vertex(Vector3(-hw, h, 0.0))
-	# Quad B along Z (crossed 90 deg so readable from any angle, including top-down!)
-	st.set_normal(Vector3(0.916, 0.4, 0.0))
-	st.set_uv(Vector2(0, 1)); st.add_vertex(Vector3(0.0, -0.2, -hw))
-	st.set_uv(Vector2(1, 1)); st.add_vertex(Vector3(0.0, -0.2, hw))
-	st.set_uv(Vector2(1, 0)); st.add_vertex(Vector3(0.0, h, hw))
-	st.set_uv(Vector2(0, 1)); st.add_vertex(Vector3(0.0, -0.2, -hw))
-	st.set_uv(Vector2(1, 0)); st.add_vertex(Vector3(0.0, h, hw))
-	st.set_uv(Vector2(0, 0)); st.add_vertex(Vector3(0.0, h, -hw))
+	var nrm := Vector3(0.0, 0.36, 0.933)
+	st.set_normal(nrm)
+	st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(Vector3(-half_width, y_offset, 0.0))
+	st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(Vector3(half_width, y_offset, 0.0))
+	st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(Vector3(half_width, height, 0.0))
+	st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(Vector3(-half_width, y_offset, 0.0))
+	st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(Vector3(half_width, height, 0.0))
+	st.set_uv(Vector2(0.0, 0.0)); st.add_vertex(Vector3(-half_width, height, 0.0))
 
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
+	_doom_mesh_cache[cache_key] = mesh
 	return mesh
 
 
+static func _get_doom_sprite_texture(sprite_kind: String) -> ImageTexture:
+	if _doom_sprite_tex_cache.has(sprite_kind):
+		return _doom_sprite_tex_cache[sprite_kind] as ImageTexture
+	var tex: ImageTexture
+	match sprite_kind:
+		"pine":
+			tex = _generate_pine_billboard_texture()
+		"dead":
+			tex = _generate_dead_tree_billboard_texture()
+		"bush":
+			tex = _generate_bush_billboard_texture()
+		"fern":
+			tex = _generate_fern_billboard_texture()
+		_:
+			tex = _generate_tree_billboard_texture()
+	_doom_sprite_tex_cache[sprite_kind] = tex
+	return tex
+
+
 static func _generate_tree_billboard_texture() -> ImageTexture:
+	# Broadleaf Oak / Birch 2D PSX cutout sprite (32x48 Nearest, crisp multi-lobe crown + dark gnarled trunk)
 	var w := 32
 	var h := 48
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4049
+	var lobes := [
+		Vector3(0.0, 0.24, 0.54),
+		Vector3(-0.36, 0.44, 0.46),
+		Vector3(0.38, 0.46, 0.44),
+		Vector3(-0.18, 0.58, 0.42),
+		Vector3(0.22, 0.59, 0.40),
+		Vector3(0.02, 0.40, 0.56),
+	]
 	for y in range(h):
-		var yn := float(y) / float(h - 1) # 0 = top, 1 = bottom
+		var yn := float(y) / float(h - 1)
 		for x in range(w):
 			var xn := (float(x) / float(w - 1)) * 2.0 - 1.0
-			# Trunk along bottom 28%
-			if yn > 0.72 and absf(xn) < 0.12:
-				var shade := 0.48 + (0.12 - absf(xn)) * 1.4
-				img.set_pixel(x, y, Color(shade * 0.62, shade * 0.50, shade * 0.38, 1.0))
+			# Check canopy lobes first (so canopy overlaps upper trunk cleanly)
+			var in_canopy := false
+			var shade := 0.0
+			for lb: Vector3 in lobes:
+				var dx := (xn - lb.x) / lb.z
+				var dy := ((yn - lb.y) * 1.48) / lb.z
+				var d := sqrt(dx * dx + dy * dy) + rng.randf_range(-0.12, 0.12)
+				if d < 1.0:
+					in_canopy = true
+					var local_l := clampf(1.04 - dy * 0.26 - dx * 0.14 - (yn - 0.18) * 0.36, 0.42, 1.15)
+					shade = maxf(shade, local_l)
+			if in_canopy:
+				var q: float = floorf(shade * 7.0) / 7.0
+				img.set_pixel(x, y, Color(q, q, q, 1.0))
 				continue
-			# Layered asymmetric organic tree silhouette for top 80%
-			if yn >= 0.06 and yn <= 0.80:
-				var t := (yn - 0.06) / 0.74
-				var base_r := sin(pow(t, 0.78) * PI) * 0.86 + 0.08 * sin(t * 17.0)
-				var jitter := rng.randf_range(-0.12, 0.12)
-				if absf(xn) < base_r + jitter:
-					# Lit top-left, shaded underside (matches Coding Quests sky-bounce foliage depth!)
-					var lit := clampf(1.06 - t * 0.38 - xn * 0.18 + rng.randf_range(-0.08, 0.08), 0.45, 1.15)
-					img.set_pixel(x, y, Color(lit, lit, lit, 1.0))
+			# Flared sturdy dark trunk along lower 36%
+			if yn > 0.62:
+				var t_bot := clampf((yn - 0.62) / 0.38, 0.0, 1.0)
+				var half_t := lerpf(0.11, 0.22, t_bot * t_bot)
+				if absf(xn) <= half_t:
+					var tsh := clampf(0.42 + (half_t - absf(xn)) * 1.6 - t_bot * 0.10, 0.26, 0.66)
+					img.set_pixel(x, y, Color(tsh * 0.78, tsh * 0.64, tsh * 0.50, 0.72))
+	return ImageTexture.create_from_image(img)
+
+
+static func _generate_pine_billboard_texture() -> ImageTexture:
+	# Multi-tiered Conical Coastal Pine 2D PSX sprite (32x48 Nearest, 4 serrated evergreen tiers + trunk)
+	var w := 32
+	var h := 48
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4117
+	for y in range(h):
+		var yn := float(y) / float(h - 1)
+		for x in range(w):
+			var xn := (float(x) / float(w - 1)) * 2.0 - 1.0
+			if yn >= 0.04 and yn <= 0.82:
+				var t := (yn - 0.04) / 0.78
+				# 4 crisp sawtooth bough tiers widening toward bottom
+				var tier_phase := fposmod(t * 4.0, 1.0)
+				var base_cone := lerpf(0.08, 0.86, pow(t, 0.92))
+				var tier_flare := lerpf(0.54, 1.08, tier_phase)
+				var r := base_cone * tier_flare + rng.randf_range(-0.07, 0.07)
+				if absf(xn) <= r:
+					var lit := clampf(1.06 - tier_phase * 0.30 - t * 0.22 - xn * 0.16 + rng.randf_range(-0.06, 0.06), 0.38, 1.12)
+					var q: float = floorf(lit * 7.0) / 7.0
+					img.set_pixel(x, y, Color(q, q, q, 1.0))
+					continue
+			if yn > 0.76 and absf(xn) <= lerpf(0.11, 0.17, (yn - 0.76) / 0.24):
+				var sh := 0.44 - absf(xn) * 0.9
+				img.set_pixel(x, y, Color(sh * 0.80, sh * 0.64, sh * 0.48, 0.72))
+	return ImageTexture.create_from_image(img)
+
+
+static func _generate_dead_tree_billboard_texture() -> ImageTexture:
+	# Storm-blasted leafless skeletal tree 2D PSX sprite (32x48 Nearest)
+	var w := 32
+	var h := 48
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var segs := [
+		[Vector2(16, 47), Vector2(15, 28), 2.3, 1.4],
+		[Vector2(15, 28), Vector2(17, 10), 1.4, 0.6],
+		[Vector2(15, 30), Vector2(6, 18),  1.2, 0.5],
+		[Vector2(9, 22),  Vector2(4, 12),  0.8, 0.4],
+		[Vector2(16, 26), Vector2(26, 16), 1.2, 0.5],
+		[Vector2(22, 20), Vector2(27, 9),  0.8, 0.4],
+		[Vector2(16, 18), Vector2(9, 6),   0.9, 0.4],
+		[Vector2(17, 14), Vector2(23, 5),  0.8, 0.4],
+	]
+	for y in range(h):
+		for x in range(w):
+			var p := Vector2(float(x) + 0.5, float(y) + 0.5)
+			var hit := false
+			var shade := 0.55
+			for s in segs:
+				var a: Vector2 = s[0]; var b: Vector2 = s[1]
+				var ra: float = float(s[2]); var rb: float = float(s[3])
+				var ab := b - a
+				var t := clampf((p - a).dot(ab) / maxf(0.001, ab.length_squared()), 0.0, 1.0)
+				var d := p.distance_to(a + ab * t)
+				var r := lerpf(ra, rb, t)
+				if d <= r:
+					hit = true
+					shade = maxf(shade, clampf(0.95 - (d / maxf(0.1, r)) * 0.35 - (float(y) / float(h)) * 0.25, 0.42, 1.0))
+			if hit:
+				var q: float = floorf(shade * 6.0) / 6.0
+				img.set_pixel(x, y, Color(q, q * 0.92, q * 0.84, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+static func _generate_bush_billboard_texture() -> ImageTexture:
+	# Chunky irregular multi-lobe low-poly bush 2D PSX sprite (32x24 Nearest)
+	var w := 32
+	var h := 24
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4231
+	var lobes := [
+		Vector3(0.0, 0.46, 0.56),
+		Vector3(-0.44, 0.62, 0.46),
+		Vector3(0.46, 0.60, 0.46),
+		Vector3(-0.20, 0.34, 0.42),
+		Vector3(0.24, 0.36, 0.40),
+	]
+	for y in range(h):
+		var yn := float(y) / float(h - 1)
+		for x in range(w):
+			var xn := (float(x) / float(w - 1)) * 2.0 - 1.0
+			var hit := false
+			var shade := 0.0
+			for lb: Vector3 in lobes:
+				var dx := (xn - lb.x) / lb.z
+				var dy := ((yn - lb.y) * 1.25) / lb.z
+				var d := sqrt(dx * dx + dy * dy) + rng.randf_range(-0.14, 0.14)
+				if d < 1.0 and yn < 0.96:
+					hit = true
+					var lit := clampf(1.08 - yn * 0.48 - xn * 0.14, 0.40, 1.12)
+					shade = maxf(shade, lit)
+			if hit:
+				var q: float = floorf(shade * 6.0) / 6.0
+				img.set_pixel(x, y, Color(q, q, q, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+static func _generate_fern_billboard_texture() -> ImageTexture:
+	# Radiating arching woodland fern 2D PSX sprite (32x20 Nearest)
+	var w := 32
+	var h := 20
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fronds := [
+		[Vector2(16, 19), Vector2(4, 11),  2.4],
+		[Vector2(16, 19), Vector2(9, 4),   2.3],
+		[Vector2(16, 19), Vector2(16, 2),  2.3],
+		[Vector2(16, 19), Vector2(23, 4),  2.3],
+		[Vector2(16, 19), Vector2(28, 11), 2.4],
+	]
+	for y in range(h):
+		for x in range(w):
+			var p := Vector2(float(x) + 0.5, float(y) + 0.5)
+			var hit := false
+			var shade := 0.0
+			for fr in fronds:
+				var a: Vector2 = fr[0]; var b: Vector2 = fr[1]; var bw: float = float(fr[2])
+				var ab := b - a
+				var t := clampf((p - a).dot(ab) / maxf(0.001, ab.length_squared()), 0.0, 1.0)
+				# Arch slightly upward mid-frond and taper to pointed tip
+				var arch := Vector2(0.0, -sin(t * PI) * 2.2)
+				var spine := a + ab * t + arch
+				var half_w := bw * sin(pow(t, 0.72) * PI) * (0.75 + 0.25 * sin(t * 18.0))
+				if p.distance_to(spine) <= maxf(0.65, half_w):
+					hit = true
+					shade = maxf(shade, clampf(0.62 + t * 0.46, 0.48, 1.12))
+			if hit:
+				var q: float = floorf(shade * 6.0) / 6.0
+				img.set_pixel(x, y, Color(q, q, q, 1.0))
 	return ImageTexture.create_from_image(img)
 
 
@@ -852,6 +1038,7 @@ static func create_multimesh_layer(
 	mmi.name = node_name
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.extra_cull_margin = 2.0
 	if vis_end > 0.0:
 		mmi.visibility_range_begin = vis_begin
 		mmi.visibility_range_end = vis_end

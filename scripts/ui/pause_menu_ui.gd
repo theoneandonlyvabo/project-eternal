@@ -177,6 +177,7 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		_subtitle_label.text = "SETTINGS"
 		var sens := _get_cam_sens()
 		var inv_y := _get_invert_y()
+		var fog_lbl := _get_graphics_preset_label()
 		var psx_on := _get_psx_enabled()
 		var psx_lbl := _get_psx_preset_label()
 		var dbg_on := HitboxDebug.is_debug_mode()
@@ -189,18 +190,22 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 			_toggle_invert_y()
 			_rebuild_view(1)
 		)
+		_add_action_button("Fog & Render:  %s" % fog_lbl, MedievalUIStyle.COL_JADE_TEXT, func():
+			_cycle_graphics_preset(1)
+			_rebuild_view(2)
+		)
 		_add_action_button("PSX Shader (F6):  %s" % ("On" if psx_on else "Off"), MedievalUIStyle.COL_GOLD_TITLE, func():
 			_toggle_psx_shader()
-			_rebuild_view(2)
+			_rebuild_view(3)
 		)
 		_add_action_button("PSX Preset:  %s" % MedievalUIStyle.format_title_case(psx_lbl), MedievalUIStyle.COL_PARCHMENT, func():
 			_cycle_psx_preset()
-			_rebuild_view(3)
+			_rebuild_view(4)
 		)
 		_add_action_button("Debug Mode (`):  %s" % ("On" if dbg_on else "Off"), MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			HitboxDebug.toggle_debug_mode()
 			settings_changed.emit()
-			_rebuild_view(4)
+			_rebuild_view(5)
 		)
 		_add_action_button("Back", MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			_view = "main"
@@ -295,6 +300,20 @@ func _cycle_psx_preset() -> void:
 	settings_changed.emit()
 
 
+func _get_graphics_preset_label() -> String:
+	var pipe := get_node_or_null("/root/PsxRenderPipeline")
+	if pipe != null and pipe.has_method("get_graphics_preset_label"):
+		return str(pipe.get_graphics_preset_label())
+	return "Low · Close Fog"
+
+
+func _cycle_graphics_preset(step: int = 1) -> void:
+	var pipe := get_node_or_null("/root/PsxRenderPipeline")
+	if pipe != null and pipe.has_method("cycle_graphics_preset"):
+		pipe.cycle_graphics_preset(step)
+	settings_changed.emit()
+
+
 func _physics_process(_delta: float) -> void:
 	if is_open and _open_guard_ticks > 0:
 		_open_guard_ticks -= 1
@@ -322,6 +341,17 @@ func _input(event: InputEvent) -> void:
 			elif event.is_action_pressed("ui_right"):
 				_step_camera_sensitivity(0.2)
 				_rebuild_view(0)
+				get_viewport().set_input_as_handled()
+				return
+		elif _buttons.size() > 2 and focused == _buttons[2]:
+			if event.is_action_pressed("ui_left"):
+				_cycle_graphics_preset(-1)
+				_rebuild_view(2)
+				get_viewport().set_input_as_handled()
+				return
+			elif event.is_action_pressed("ui_right"):
+				_cycle_graphics_preset(1)
+				_rebuild_view(2)
 				get_viewport().set_input_as_handled()
 				return
 	if event is InputEventJoypadButton and event.pressed:

@@ -161,8 +161,9 @@ parent.add_child(lad)
 | `PsxLightShaft` | `res://scenes/modular/atmosphere/psx_light_shaft.tscn` | Fake 3D PS1 volumetric god-ray cone/frustum + 30 TPS dust motes (`shaft_shape`: `"cone"`/`"frustum"`, `light_color`, `beam_alpha`, `length`, `top_size`, `bottom_size`, `spawn_dust_motes`). |
 | `PsxMistCard` | `res://scenes/modular/atmosphere/psx_mist_card.tscn` | Layered drifting low-lying twilight mist planes (`mist_color`, `mist_alpha`, `card_size`, `layer_count`, `drift_speed`, `additive_glow`). |
 | `PsxGrassPatch` | `res://scenes/modular/nature/psx_grass_patch.tscn` | Static local swaying 1-triangle tall meadow grass patch (`patch_size`, `blade_count`, `min/max_height`, `clear_center_radius`). Use for small courtyards/arenas. |
-| `DynamicGrassBubble` | `res://scripts/modular/dynamic_grass_bubble.gd` | Open-world player-centered moving grass rug (`68m` inner + `104m` outer, 2 draw calls total). Call `configure(height_fn, slope_fn, valid_fn, target_node, initial_center)`. |
-| `ChunkedForestLOD` | `res://scripts/modular/chunked_forest_lod.gd` | Rule-based 3-tier LOD forest (`LOD0` full 3D → `LOD1` simple 3D → `LOD2` 2D billboards + 64-slot player-centered trunk collider pool). |
+| `DynamicGrassBubble` | `res://scripts/modular/dynamic_grass_bubble.gd` | Open-world player-centered moving grass rug (auto-scales via `PsxRenderPipeline` Fog & Render presets from `22m/52m` Low up to `34m/104m` Clear, 2 draw calls total). Call `configure(height_fn, slope_fn, valid_fn, target_node, initial_center)`. |
+| `ChunkedForestLOD` | `res://scripts/modular/chunked_forest_lod.gd` | Rule-based `14×10` chunked forest (`LOD0` full 3D near player → species-accurate **DOOM-style Y-billboard 2D sprites** [`Pine`, `Broadleaf/Birch`, `Dead`, 2 tris/tree] + hard radius chunk culling + 64-slot trunk collider pool). |
+| `WorldStreamOptimizer` | `res://scripts/world/world_stream_optimizer.gd` | Open-world radius culling, live Fog/Render preset sync, Overworld ↔ Subterranean sub-zone isolation, static collider cell bubble, and hysteresis entity sleep/freeze manager (`EnemyBase`, `NPCBase`, `ShardGolemBoss`, pickups, lights). |
 
 ---
 

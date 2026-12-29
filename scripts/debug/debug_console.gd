@@ -777,7 +777,7 @@ func execute_command(raw_line: String) -> String:
 
 	match cmd:
 		"help", "?":
-			result = "Commands: help | clear | hitbox [on|off] | fps [cap] | timescale <val> | dmg [n] | heal | stats | resetclock | psx"
+			result = "Commands: help | clear | hitbox [on|off] | fps [cap] | timescale <val> | dmg [n] | heal | stats | resetclock | psx | fog [potato|balanced|far|clear|cycle]"
 		"clear", "cls":
 			clear_log()
 			return "cleared"
@@ -851,6 +851,20 @@ func execute_command(raw_line: String) -> String:
 				elif pipe.has_method("toggle_psx_pass"):
 					pipe.call("toggle_psx_pass")
 				result = "PSX Shader -> %s" % str(pipe.call("get_preset_label"))
+			else:
+				result = "PsxRenderPipeline unavailable"
+		"fog", "gfx", "graphics":
+			var pipe := get_node_or_null("/root/PsxRenderPipeline")
+			if pipe != null and pipe.has_method("cycle_graphics_preset"):
+				var arg := parts[1].to_lower() if parts.size() > 1 else "cycle"
+				if arg == "cycle":
+					pipe.call("cycle_graphics_preset", 1)
+				elif pipe.has_method("set_graphics_preset"):
+					var ok := bool(pipe.call("set_graphics_preset", arg, true))
+					if not ok:
+						result = "Unknown fog preset '%s' (use: potato | balanced | far | clear | cycle)" % arg
+				if result.is_empty():
+					result = "Fog / Render Preset -> %s" % str(pipe.call("get_graphics_preset_label"))
 			else:
 				result = "PsxRenderPipeline unavailable"
 		"stats":

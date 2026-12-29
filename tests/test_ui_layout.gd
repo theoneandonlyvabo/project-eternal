@@ -398,6 +398,13 @@ func _test_pause_menu_ui_layout_and_focus() -> void:
 		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "PauseMenuUI(settings)", sz)
 		if vp.gui_get_focus_owner() == null:
 			_fail("PauseMenuUI lost focus on SETTINGS view at %s" % [sz])
+		var found_fog_btn := false
+		for b_v in ui.get("_buttons"):
+			if b_v is Button and (b_v as Button).text.begins_with("Fog & Render:"):
+				found_fog_btn = true
+				break
+		if not found_fog_btn:
+			_fail("PauseMenuUI Settings must include 'Fog & Render:' graphics preset button at %s" % [sz])
 
 		vp.queue_free()
 		await process_frame

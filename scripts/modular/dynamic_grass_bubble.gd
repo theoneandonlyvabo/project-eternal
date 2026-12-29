@@ -9,16 +9,19 @@ class_name DynamicGrassBubble
 #     distant painted green ground (exploiting shallow grazing camera angle beyond ~100m!)
 #   - Only 2 GPU draw calls total (InnerGrassRug + OuterGrassRing) regardless of world size!
 
-@export var inner_radius: float = 34.0
-@export var inner_cell_step: float = 1.35
-@export var blades_per_inner_cell: int = 9
-@export var outer_radius: float = 104.0
-@export var outer_cell_step: float = 3.8
-@export var blades_per_outer_cell: int = 4
+@export var inner_radius: float = 22.0
+@export var inner_cell_step: float = 1.45
+@export var blades_per_inner_cell: int = 6
+@export var outer_radius: float = 52.0
+@export var outer_cell_step: float = 4.2
+@export var blades_per_outer_cell: int = 2
 @export var resnap_distance: float = 7.5
 @export var max_grass_altitude: float = 56.0
 @export var min_grass_altitude: float = 2.0
 @export var min_slope_y: float = 0.84
+
+const MAX_INNER_CAP: int = 26000
+const MAX_OUTER_CAP: int = 13500
 
 var _height_fn: Callable
 var _slope_fn: Callable
@@ -48,7 +51,7 @@ func _ensure_multimeshes() -> void:
 	blade_mesh.surface_set_material(0, PsxTexturePalette.make_grass_flake_material(0.14, 2.15))
 
 	var inner_cells := int(ceilf((inner_radius * 2.0) / inner_cell_step)) + 2
-	var inner_cap := inner_cells * inner_cells * blades_per_inner_cell
+	var inner_cap := maxi(MAX_INNER_CAP, inner_cells * inner_cells * blades_per_inner_cell)
 	var inner_mm := MultiMesh.new()
 	inner_mm.transform_format = MultiMesh.TRANSFORM_3D
 	inner_mm.use_colors = true
@@ -62,7 +65,7 @@ func _ensure_multimeshes() -> void:
 	add_child(_inner_mmi)
 
 	var outer_cells := int(ceilf((outer_radius * 2.0) / outer_cell_step)) + 2
-	var outer_cap := outer_cells * outer_cells * blades_per_outer_cell
+	var outer_cap := maxi(MAX_OUTER_CAP, outer_cells * outer_cells * blades_per_outer_cell)
 	var outer_mm := MultiMesh.new()
 	outer_mm.transform_format = MultiMesh.TRANSFORM_3D
 	outer_mm.use_colors = true
@@ -74,6 +77,20 @@ func _ensure_multimeshes() -> void:
 	_outer_mmi.multimesh = outer_mm
 	_outer_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_outer_mmi)
+
+
+func apply_graphics_preset(preset: Dictionary) -> void:
+	inner_radius = float(preset.get("grass_inner_radius", 22.0))
+	inner_cell_step = float(preset.get("grass_inner_step", 1.45))
+	blades_per_inner_cell = int(preset.get("grass_inner_blades", 6))
+	outer_radius = float(preset.get("grass_outer_radius", 52.0))
+	outer_cell_step = float(preset.get("grass_outer_step", 4.2))
+	blades_per_outer_cell = int(preset.get("grass_outer_blades", 2))
+	if _configured and _inner_mmi != null and is_instance_valid(_inner_mmi):
+		var c := _last_center
+		if _target_node != null and is_instance_valid(_target_node):
+			c = Vector2(_target_node.global_position.x, _target_node.global_position.z)
+		_rebuild_around(c)
 
 
 func _physics_process(_delta: float) -> void:

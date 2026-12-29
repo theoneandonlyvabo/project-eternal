@@ -45,7 +45,7 @@ extends Node3D
 		show_world_pois = v
 		if is_inside_tree():
 			_rebuild_world()
-@export var show_fog_and_mist: bool = false:
+@export var show_fog_and_mist: bool = true:
 	set(v):
 		if show_fog_and_mist == v:
 			return
@@ -74,6 +74,8 @@ const HEIGHT_MIN_Y: float = -22.0
 const HEIGHT_MAX_Y: float = 118.0
 const SEA_LEVEL_Y: float = 0.0
 const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
+const NATURE_COLS_X: int = 12
+const NATURE_COLS_Z: int = 8
 const CATACOMBS_OFFSET: Vector3 = Vector3(0.0, -160.0, 0.0)
 const CELLAR_OFFSET: Vector3 = Vector3(60.0, -160.0, 0.0)
 
@@ -138,13 +140,20 @@ var _grid_vx: int = 0
 var _grid_vz: int = 0
 var _grid_heights: PackedFloat32Array = PackedFloat32Array()
 
-# Runtime Player-Centered Collision Bubble & Moving Grass Bubble state
+# Runtime Player-Centered Collision Bubble, Moving Grass Bubble & Spatial Stream Optimizer
 var _terrain_chunk_colliders: Array[Dictionary] = [] # {col: CollisionShape3D, center: Vector2}
+var _terrain_chunk_meshes: Array[Dictionary] = []    # {mesh: MeshInstance3D, center: Vector2, half_x: float, half_z: float}
 var _last_terrain_bubble_pos: Vector2 = Vector2(999999.0, 999999.0)
 var _grass_bubble: DynamicGrassBubble = null
 var _forest_lod: ChunkedForestLOD = null
+var _stream_opt: WorldStreamOptimizer = null
+var _nature_chunks_root: Node3D = null
+var _nature_chunk_grid: Dictionary = {} # Vector2i -> {node, center, half_x, half_z, groups}
+var _collider_cell_buckets: Dictionary = {} # Vector2i -> Array[CollisionShape3D]
+var _nature_layer_totals: Dictionary = {} # layer_name -> int
 var _dynamic_clear_zones: Array[Dictionary] = []
 var _world_beats: Array[Dictionary] = []
+var _poi_plan_cache: Dictionary = {}
 
 # Wired God's Tears gameplay entity references (active when landscape_only = false)
 var _keeper_npc: Node3D = null
@@ -329,8 +338,11 @@ func _setup_player_spawn() -> void:
 	player.set("_respawn_pos", spawn_pos)
 	player.set("_respawn_yaw", vis_yaw)
 
-	# Refresh player-centered terrain collision bubble immediately around spawn!
+	# Refresh player-centered terrain collision bubble & spatial stream optimizer immediately around spawn!
 	_update_terrain_collision_bubble(Vector2(spawn_pos.x, spawn_pos.z))
+	if _stream_opt != null and is_instance_valid(_stream_opt):
+		_stream_opt.set_active_zone("overworld")
+		_stream_opt.finalize_and_apply()
 
 	if "inventory" in player and player.inventory != null and player.inventory.has_method("apply_wakeshore_cold_open_loadout"):
 		player.inventory.apply_wakeshore_cold_open_loadout()
@@ -376,6 +388,9 @@ func _on_player_respawned() -> void:
 		_catacombs_fog_gate.on_player_respawned()
 	if player != null and not in_catacombs and not in_cellar:
 		_update_terrain_collision_bubble(Vector2(player.global_position.x, player.global_position.z))
+	if _stream_opt != null and is_instance_valid(_stream_opt):
+		var z_id := "catacombs" if in_catacombs else ("cellar" if in_cellar else "overworld")
+		_stream_opt.set_active_zone(z_id)
 	if _area_overlay != null:
 		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else ("OLD SHEPHERD'S CELLAR" if in_cellar else "WAKESHORE")
 		_area_overlay.show_area_arrival(area_lbl, true, "", "")
@@ -498,12 +513,17 @@ func _update_distant_storm_lightning(delta: float) -> void:
 			var el := _storm_rng.randf_range(0.22, 0.48)
 			var ldir := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)).normalized()
 			sky_mat.set_shader_parameter("lightning_dir", ldir)
-			# Snap camera-facing PSX horizon lightning bolt plane to the active strike direction (Legend 64 trick!)
+			# Snap camera-facing PSX horizon lightning bolt plane inside active camera.far!
 			if _lightning_bolt_plane != null and is_instance_valid(_lightning_bolt_plane):
-				var dist_r := _storm_rng.randf_range(680.0, 840.0)
-				_lightning_bolt_plane.position = Vector3(sin(az) * dist_r, 152.0, -cos(az) * dist_r)
+				var base_p := Vector3.ZERO
+				var pnode := get_node_or_null("Player") as Node3D
+				if pnode != null:
+					base_p = pnode.global_position
+				var dist_r := _stream_opt.get_active_lightning_distance() if (_stream_opt != null and is_instance_valid(_stream_opt)) else _storm_rng.randf_range(680.0, 840.0)
+				var bolt_sc := clampf(dist_r / 700.0, 0.30, 1.15)
+				_lightning_bolt_plane.position = Vector3(base_p.x + sin(az) * dist_r, base_p.y + 115.0 * bolt_sc, base_p.z - cos(az) * dist_r)
 				var flip_x := -1.0 if _storm_rng.randf() < 0.5 else 1.0
-				_lightning_bolt_plane.scale = Vector3(flip_x * _storm_rng.randf_range(0.85, 1.35), _storm_rng.randf_range(0.90, 1.25), 1.0)
+				_lightning_bolt_plane.scale = Vector3(flip_x * bolt_sc * _storm_rng.randf_range(0.85, 1.35), bolt_sc * _storm_rng.randf_range(0.90, 1.25), 1.0)
 		return
 	_flash_elapsed += delta
 	var t := _flash_elapsed / _flash_duration
@@ -530,11 +550,18 @@ func _update_distant_storm_lightning(delta: float) -> void:
 func _rebuild_world() -> void:
 	_ensure_terrain_data_loaded()
 	_terrain_chunk_colliders.clear()
+	_terrain_chunk_meshes.clear()
 	_last_terrain_bubble_pos = Vector2(999999.0, 999999.0)
 	_grass_bubble = null
 	_forest_lod = null
+	_stream_opt = null
+	_nature_chunks_root = null
+	_nature_chunk_grid.clear()
+	_collider_cell_buckets.clear()
+	_nature_layer_totals.clear()
 	_dynamic_clear_zones.clear()
 	_world_beats.clear()
+	_poi_plan_cache.clear()
 	_lightning_bolt_plane = null
 	_lightning_bolt_mat = null
 	_keeper_npc = null
@@ -561,7 +588,15 @@ func _rebuild_world() -> void:
 
 	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if we and we.environment:
-		we.environment.fog_enabled = show_fog_and_mist
+		var pipe := get_node_or_null("/root/PsxRenderPipeline")
+		if pipe != null and pipe.has_method("get_graphics_preset"):
+			var gp: Dictionary = pipe.call("get_graphics_preset")
+			we.environment.fog_enabled = bool(gp.get("fog_enabled", show_fog_and_mist))
+			we.environment.fog_depth_begin = float(gp.get("fog_begin", 55.0))
+			we.environment.fog_depth_end = float(gp.get("fog_end", 185.0))
+			we.environment.fog_depth_curve = float(gp.get("fog_curve", 0.90))
+		else:
+			we.environment.fog_enabled = show_fog_and_mist
 
 	var container := Node3D.new()
 	container.name = GENERATED_CONTAINER_NAME
@@ -577,6 +612,7 @@ func _rebuild_world() -> void:
 	var poi_plan: Dictionary = {}
 	if show_world_pois:
 		poi_plan = WakeshorePoiBuilder.compute_world_plan(self, world_seed)
+		_poi_plan_cache = poi_plan
 		_dynamic_clear_zones = poi_plan.get("clear_zones", [])
 		_world_beats = poi_plan.get("beats", [])
 	_build_natural_sightlines_and_forest(container, rng)
@@ -584,10 +620,20 @@ func _rebuild_world() -> void:
 		WakeshorePoiBuilder.build_world_pois(container, self, poi_plan)
 	if not landscape_only:
 		_build_gameplay_entities_layer(container)
+	if not Engine.is_editor_hint():
+		_build_stream_optimizer(container)
 
 
 func get_world_beats() -> Array[Dictionary]:
 	return _world_beats
+
+
+func get_nature_layer_instance_count(layer_name: String) -> int:
+	return int(_nature_layer_totals.get(layer_name, 0))
+
+
+func get_stream_optimizer() -> WorldStreamOptimizer:
+	return _stream_opt
 
 
 # ---------------------------------------------------------------------------
@@ -911,11 +957,19 @@ func _build_terrain_chunk(
 		WORLD_MIN_X + (float(x_start + x_end) * 0.5) * cell_size,
 		WORLD_MIN_Z + (float(z_start + z_end) * 0.5) * cell_size
 	)
+	var half_x := float(cols_x) * cell_size * 0.5
+	var half_z := float(cols_z) * cell_size * 0.5
 	_terrain_chunk_colliders.append({
 		"col": col_shape,
 		"center": chunk_center,
-		"half_x": float(cols_x) * cell_size * 0.5,
-		"half_z": float(cols_z) * cell_size * 0.5,
+		"half_x": half_x,
+		"half_z": half_z,
+	})
+	_terrain_chunk_meshes.append({
+		"mesh": mi,
+		"center": chunk_center,
+		"half_x": half_x,
+		"half_z": half_z,
 	})
 
 
@@ -988,8 +1042,8 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3800.0, 3800.0)
-	plane.subdivide_width = 18
-	plane.subdivide_depth = 18
+	plane.subdivide_width = 10
+	plane.subdivide_depth = 10
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "SeaSurface"
 	water_mi.mesh = plane
@@ -1195,12 +1249,12 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 
 	var player := get_node_or_null("Player") as Node3D
 
-	# A. Rule-Based Multi-Species Chunked Forest with 3-Tier LODs (Pine, Oak, Birch -> Simple 3D -> 2D Billboard!)
+	# A. Rule-Based Multi-Species Chunked Forest with 2-Tier 3D -> DOOM 2D Y-Billboard LODs!
 	var forest := ChunkedForestLOD.new()
 	forest.name = "ChunkedForestLOD"
 	forest.grid_cell_size = forest_grid_spacing
-	forest.chunk_cols_x = chunk_cols_x
-	forest.chunk_cols_z = chunk_cols_z
+	forest.chunk_cols_x = 14
+	forest.chunk_cols_z = 10
 	nature.add_child(forest)
 	forest.build_forest(
 		WORLD_MIN_X + 34.0, WORLD_MAX_X - 34.0,
@@ -1215,6 +1269,11 @@ func _build_natural_sightlines_and_forest(parent: Node3D, rng: RandomNumberGener
 		Callable(self, "_is_in_clear_zone_cb")
 	)
 	_forest_lod = forest
+
+	# Spatial 12x8 chunk container for all understory, DOOM 2D bushes/ferns, flora, decay, rocks & cliffs!
+	_nature_chunks_root = Node3D.new()
+	_nature_chunks_root.name = "NatureChunks"
+	nature.add_child(_nature_chunks_root)
 
 	# B. Natural Horizon Sightline Pulls ("Somewhere to Go" — Giant Lone Trees & Crowns of Rocks!)
 	var sightlines := Node3D.new()
@@ -1318,6 +1377,95 @@ func _sample_grounded_rock_spot(x: float, z: float, foot_radius: float, max_drop
 	return {"ok": true, "y_min": y_min, "y_max": y_max, "y_center": yc}
 
 
+func _nature_cell_key(x: float, z: float) -> Vector2i:
+	var u := clampf((x - WORLD_MIN_X) / (WORLD_MAX_X - WORLD_MIN_X), 0.0, 0.9999)
+	var v := clampf((z - WORLD_MIN_Z) / (WORLD_MAX_Z - WORLD_MIN_Z), 0.0, 0.9999)
+	return Vector2i(int(u * float(NATURE_COLS_X)), int(v * float(NATURE_COLS_Z)))
+
+
+func _get_or_create_nature_chunk(cell: Vector2i) -> Dictionary:
+	if _nature_chunk_grid.has(cell):
+		return _nature_chunk_grid[cell] as Dictionary
+	var cw := (WORLD_MAX_X - WORLD_MIN_X) / float(NATURE_COLS_X)
+	var cd := (WORLD_MAX_Z - WORLD_MIN_Z) / float(NATURE_COLS_Z)
+	var c_node := Node3D.new()
+	c_node.name = "NatureChunk_%d_%d" % [cell.x, cell.y]
+	if _nature_chunks_root != null:
+		_nature_chunks_root.add_child(c_node)
+	var sub_nodes: Dictionary = {}
+	for gkey: String in ["bush_3d", "bush_2d", "fern_3d", "fern_2d", "small_flora", "timber", "rocks"]:
+		var gn := Node3D.new()
+		gn.name = "Grp_" + gkey
+		c_node.add_child(gn)
+		sub_nodes[gkey] = gn
+	var rec := {
+		"node": c_node,
+		"sub_nodes": sub_nodes,
+		"center": Vector2(WORLD_MIN_X + (float(cell.x) + 0.5) * cw, WORLD_MIN_Z + (float(cell.y) + 0.5) * cd),
+		"half_x": cw * 0.5 + 6.0,
+		"half_z": cd * 0.5 + 6.0,
+		"groups": {
+			"bush_3d": [] as Array[MultiMeshInstance3D],
+			"bush_2d": [] as Array[MultiMeshInstance3D],
+			"fern_3d": [] as Array[MultiMeshInstance3D],
+			"fern_2d": [] as Array[MultiMeshInstance3D],
+			"small_flora": [] as Array[MultiMeshInstance3D],
+			"timber": [] as Array[MultiMeshInstance3D],
+			"rocks": [] as Array[MultiMeshInstance3D],
+		},
+	}
+	_nature_chunk_grid[cell] = rec
+	return rec
+
+
+func _commit_chunked_multimesh(
+	mesh: Mesh,
+	xforms: Array[Transform3D],
+	colors: Array[Color],
+	layer_name: String,
+	lod_group: String,
+	vis_begin: float,
+	vis_end: float
+) -> void:
+	_nature_layer_totals[layer_name] = int(_nature_layer_totals.get(layer_name, 0)) + xforms.size()
+	if xforms.is_empty():
+		return
+	var use_cols := (colors.size() == xforms.size())
+	var cell_xf: Dictionary = {}
+	var cell_col: Dictionary = {}
+	for i in range(xforms.size()):
+		var xf := xforms[i]
+		var ck := _nature_cell_key(xf.origin.x, xf.origin.z)
+		if not cell_xf.has(ck):
+			cell_xf[ck] = [] as Array[Transform3D]
+			if use_cols:
+				cell_col[ck] = [] as Array[Color]
+		(cell_xf[ck] as Array[Transform3D]).append(xf)
+		if use_cols:
+			(cell_col[ck] as Array[Color]).append(colors[i])
+
+	for ck: Vector2i in cell_xf.keys():
+		var rec := _get_or_create_nature_chunk(ck)
+		var sub_nodes: Dictionary = rec["sub_nodes"]
+		var target_parent: Node3D = sub_nodes.get(lod_group, rec["node"]) as Node3D
+		var sub_xf: Array[Transform3D] = cell_xf[ck]
+		var sub_col: Array[Color] = cell_col[ck] if use_cols else ([] as Array[Color])
+		var mmi := ModularNatureKit.create_multimesh_layer(target_parent, mesh, sub_xf, sub_col, layer_name, vis_begin, vis_end)
+		if mmi != null:
+			var groups: Dictionary = rec["groups"]
+			if groups.has(lod_group):
+				(groups[lod_group] as Array[MultiMeshInstance3D]).append(mmi)
+
+
+func _register_static_collider_shape(cs: CollisionShape3D, world_xz: Vector2) -> void:
+	if cs == null:
+		return
+	var ck := _nature_cell_key(world_xz.x, world_xz.y)
+	if not _collider_cell_buckets.has(ck):
+		_collider_cell_buckets[ck] = [] as Array[CollisionShape3D]
+	(_collider_cell_buckets[ck] as Array[CollisionShape3D]).append(cs)
+
+
 func _add_rock_convex_collider(body: StaticBody3D, shape: Shape3D, xf: Transform3D) -> void:
 	if body == null or shape == null:
 		return
@@ -1325,6 +1473,7 @@ func _add_rock_convex_collider(body: StaticBody3D, shape: Shape3D, xf: Transform
 	cs.shape = shape
 	cs.transform = xf
 	body.add_child(cs)
+	_register_static_collider_shape(cs, Vector2(xf.origin.x, xf.origin.z))
 
 
 func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1336,6 +1485,8 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 	var flower_bush_xf: Array[Transform3D] = []
 	var dead_shrub_xf: Array[Transform3D] = []
 	var bramble_xf: Array[Transform3D] = []
+	var doom_bush_xf: Array[Transform3D] = []
+	var doom_bush_col: Array[Color] = []
 
 	var placed := 0
 	var attempts := 0
@@ -1355,47 +1506,54 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 		var ny := get_faceted_terrain_slope_y(x, z)
 		if ny < 0.84:
 			continue
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sc * rng.randf_range(0.86, 1.08), sc)), Vector3(x, y_min - 0.10, z))
+		var sy_b := sc * rng.randf_range(0.86, 1.08)
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3(sc, sy_b, sc)), Vector3(x, y_min - 0.10, z))
 		var bcol := Color(0.62, 0.80, 0.54) if rng.randf() < 0.52 else (Color(0.98, 1.04, 0.52) if rng.randf() < 0.72 else Color(1.36, 1.08, 0.44))
+		var bb_tint := Color(bcol.r * 0.58, bcol.g * 0.62, bcol.b * 0.54)
 		var roll := rng.randf()
 		if y_min > 34.0 or ny < 0.88:
 			if roll < 0.48:
 				dead_shrub_xf.append(xf)
+				bb_tint = Color(0.46, 0.38, 0.30)
 			else:
 				bramble_xf.append(xf)
+				bb_tint = Color(0.38, 0.46, 0.30)
 		elif roll < 0.36:
 			bush_clump_xf.append(xf); bush_clump_col.append(bcol)
 		elif roll < 0.58:
 			bush_round_xf.append(xf); bush_round_col.append(bcol)
 		elif roll < 0.70:
 			bramble_xf.append(xf)
+			bb_tint = Color(0.38, 0.46, 0.30)
 		elif roll < 0.79:
 			flower_bush_xf.append(xf)
+			bb_tint = Color(0.56, 0.64, 0.44)
 		elif roll < 0.88:
 			berry_red_xf.append(xf)
+			bb_tint = Color(0.46, 0.54, 0.34)
 		elif roll < 0.95:
 			berry_blue_xf.append(xf)
+			bb_tint = Color(0.38, 0.50, 0.40)
 		else:
 			dead_shrub_xf.append(xf)
+			bb_tint = Color(0.46, 0.38, 0.30)
+		doom_bush_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sy_b, sc)), Vector3(x, y_min - 0.06, z)))
+		doom_bush_col.append(bb_tint)
 		placed += 1
 
-	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("bush_clump_triple", "foliage"), bush_clump_xf, bush_clump_col, "OvergrownBushes", 0.0, 420.0)
-	if not bush_round_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("bush_round_large", "foliage"), bush_round_xf, bush_round_col, "RoundBushes", 0.0, 360.0)
-	if not berry_red_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_berry_red_med"), berry_red_xf, [], "WildBerryBushes_Red", 0.0, 240.0)
-	if not berry_blue_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_berry_blue_med"), berry_blue_xf, [], "WildBerryBushes_Blue", 0.0, 240.0)
-	if not flower_bush_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bush_flower_med"), flower_bush_xf, [], "FloweringBushes", 0.0, 240.0)
-	if not dead_shrub_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("shrub_dead_large"), dead_shrub_xf, [], "DeadShrubs", 0.0, 260.0)
-	if not bramble_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh("bramble_leafy_01"), bramble_xf, [], "WoodlandBrambles", 0.0, 220.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_multimesh_mesh("bush_clump_triple", "foliage"), bush_clump_xf, bush_clump_col, "OvergrownBushes", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_multimesh_mesh("bush_round_large", "foliage"), bush_round_xf, bush_round_col, "RoundBushes", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_mesh("bush_berry_red_med"), berry_red_xf, [], "WildBerryBushes_Red", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_mesh("bush_berry_blue_med"), berry_blue_xf, [], "WildBerryBushes_Blue", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_mesh("bush_flower_med"), flower_bush_xf, [], "FloweringBushes", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_mesh("shrub_dead_large"), dead_shrub_xf, [], "DeadShrubs", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_mesh("bramble_leafy_01"), bramble_xf, [], "WoodlandBrambles", "bush_3d", 0.0, 32.0)
+	_commit_chunked_multimesh(ModularNatureKit.build_doom_billboard_mesh("bush", 1.05, 1.38, -0.08), doom_bush_xf, doom_bush_col, "LOD2_DoomBushes", "bush_2d", 29.0, 122.0)
 
-	# 2. Notched Forest Ferns & Shaded Ground Rosettes (multi-point grounded on 8m faceted mesh!)
+	# 2. Notched Forest Ferns & Shaded Ground Rosettes -> DOOM 2D Y-Billboard beyond near radius!
 	var fern_xforms: Array[Transform3D] = []; var fern_colors: Array[Color] = []
 	var rosette_xforms: Array[Transform3D] = []; var rosette_colors: Array[Color] = []
+	var doom_fern_xf: Array[Transform3D] = []; var doom_fern_col: Array[Color] = []
 	placed = 0
 	attempts = 0
 	while placed < fern_count and attempts < fern_count * 10:
@@ -1418,10 +1576,12 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 			fern_xforms.append(xf); fern_colors.append(fcol)
 		else:
 			rosette_xforms.append(xf); rosette_colors.append(fcol)
+		doom_fern_xf.append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), Vector3(x, y_min - 0.03, z)))
+		doom_fern_col.append(Color(fcol.r * 0.52, fcol.g * 0.58, fcol.b * 0.48))
 		placed += 1
-	ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("fern_large", "foliage"), fern_xforms, fern_colors, "ForestFerns", 0.0, 220.0)
-	if not rosette_xforms.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_multimesh_mesh("rosette_large", "foliage"), rosette_xforms, rosette_colors, "WoodlandRosettes", 0.0, 175.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_multimesh_mesh("fern_large", "foliage"), fern_xforms, fern_colors, "ForestFerns", "fern_3d", 0.0, 22.0)
+	_commit_chunked_multimesh(PsxNatureLibrary.build_multimesh_mesh("rosette_large", "foliage"), rosette_xforms, rosette_colors, "WoodlandRosettes", "fern_3d", 0.0, 22.0)
+	_commit_chunked_multimesh(ModularNatureKit.build_doom_billboard_mesh("fern", 0.95, 0.90, -0.04), doom_fern_xf, doom_fern_col, "LOD2_DoomFerns", "fern_2d", 20.0, 74.0)
 
 	# 3. Geological Bedrock Megaliths (5m-11m!) + Clustered Field & Mossy Boulders (NOT uniform small toppings!)
 	#    STRICT RULE: World-space triplanar bedrock/moss (zero UV seams/stretch) + broad flat-beveled shapes
@@ -1572,19 +1732,13 @@ func _build_understory_and_rocks(nature: Node3D, rng: RandomNumberGenerator) -> 
 					rock_plain_b_xf.append(xf); rock_plain_b_col.append(rcol); _add_rock_convex_collider(rock_body, sh_rock_b, xf)
 		placed += 1
 
-	if not mega_plain_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_megalith_plain, mega_plain_xf, mega_plain_col, "MassiveMegalithBoulders", 0.0, 1250.0)
-	if not mega_moss_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_megalith_moss, mega_moss_xf, [], "MassiveMossyOutcrops", 0.0, 1050.0)
-	ModularNatureKit.create_multimesh_layer(nature, m_rock_a, rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", 0.0, 720.0)
-	if not rock_plain_b_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_rock_b, rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", 0.0, 720.0)
-	if not rock_moss_a_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_moss_a, rock_moss_a_xf, [], "MossyBoulders_Round", 0.0, 520.0)
-	if not rock_moss_b_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_moss_b, rock_moss_b_xf, [], "MossyBoulders_Peaked", 0.0, 520.0)
-	if not rock_moss_cl_xf.is_empty():
-		ModularNatureKit.create_multimesh_layer(nature, m_moss_cl, rock_moss_cl_xf, [], "MossyRockClusters", 0.0, 420.0)
+	_commit_chunked_multimesh(m_megalith_plain, mega_plain_xf, mega_plain_col, "MassiveMegalithBoulders", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_megalith_moss, mega_moss_xf, [], "MassiveMossyOutcrops", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_rock_a, rock_plain_a_xf, rock_plain_a_col, "RocksAndOutcrops", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_rock_b, rock_plain_b_xf, rock_plain_b_col, "RocksAndOutcrops_Peaked", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_moss_a, rock_moss_a_xf, [], "MossyBoulders_Round", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_moss_b, rock_moss_b_xf, [], "MossyBoulders_Peaked", "rocks", 0.0, 192.0)
+	_commit_chunked_multimesh(m_moss_cl, rock_moss_cl_xf, [], "MossyRockClusters", "rocks", 0.0, 192.0)
 
 
 func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1655,6 +1809,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			col.shape = cyl
 			col.position = Vector3(x, y_min + 0.48 * sc, z)
 			timber_body.add_child(col)
+			_register_static_collider_shape(col, Vector2(x, z))
 		else:
 			# Slope-aligned solid fallen log (branched or plain)
 			var rot := _align_basis_to_normal(n, yaw)
@@ -1669,6 +1824,7 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 			col.shape = box
 			col.transform = Transform3D(rot, Vector3(x, y_min + 0.30 * sc, z))
 			timber_body.add_child(col)
+			_register_static_collider_shape(col, Vector2(x, z))
 
 		# Spawn organic mushroom colony right beside fallen timber (multi-point grounded!)
 		if rng.randf() < 0.58:
@@ -1847,39 +2003,39 @@ func _build_woodland_decay_and_flora(nature: Node3D, rng: RandomNumberGenerator)
 				mush_amanita_xf.append(xf)
 		placed += 1
 
-	# Commit batched MultiMeshes with strict PSX distance culling for 30 FPS performance!
+	# Commit spatially chunked MultiMeshes (12x8 grid) so distant flora & decay cull 100% per chunk!
 	var layers := [
-		["stump_large_01",                stump_cut_xf,    "ForestStumps_Cut",          260.0],
-		["stump_large_02",                stump_root_xf,   "ForestStumps_Rooted",       240.0],
-		["stump_large_tall",              stump_snag_xf,   "ForestStumps_Snags",        280.0],
-		["log_large_branched",            log_branch_xf,   "FallenLogs_Branched",       260.0],
-		["log_large_plain",               log_plain_xf,    "FallenLogs_Plain",          260.0],
-		["branch_large_leafy",            branch_leafy_xf, "FallenBranches_Leafy",      135.0],
-		["branch_large_bare",             branch_bare_xf,  "FallenBranches_Bare",       135.0],
-		["flower_clump_white",            fc_white_xf,     "MeadowFlowerClumps_White",  115.0],
-		["flower_clump_yellow",           fc_yellow_xf,    "MeadowFlowerClumps_Yellow", 115.0],
-		["flower_clump_blue",             fc_blue_xf,      "MeadowFlowerClumps_Blue",   115.0],
-		["flower_clump_violet",           fc_violet_xf,    "MeadowFlowerClumps_Violet", 115.0],
-		["flower_spire_yellow",           fs_yellow_xf,    "MeadowFoxglove_Yellow",     125.0],
-		["flower_spire_violet",           fs_violet_xf,    "MeadowFoxglove_Violet",     125.0],
-		["flower_spire_blue",             fs_blue_xf,      "MeadowFoxglove_Blue",       125.0],
-		["flower_spire_white",            fs_white_xf,     "MeadowFoxglove_White",      125.0],
-		["grass_tuft_tall_01",            tuft_tall_xf,    "AccentGrassTufts_Tall",     110.0],
-		["grass_tuft_wide_01",            tuft_wide_xf,    "AccentGrassTufts_Wide",     105.0],
-		["grass_patch_tall_01",           grass_strip_xf,  "AccentGrassStrips",         105.0],
-		["mushroom_round_cluster_brown",  mush_brown_xf,   "WoodlandMushrooms_Brown",    88.0],
-		["mushroom_flat_cluster_yellow",  mush_ochre_xf,   "WoodlandMushrooms_Ochre",    88.0],
-		["mushroom_cone_cluster_brown",   mush_cone_xf,    "WoodlandMushrooms_Cone",     88.0],
-		["mushroom_small_cluster_white",  mush_white_xf,   "WoodlandMushrooms_White",    88.0],
-		["mushroom_amanita_cluster",      mush_amanita_xf, "WoodlandMushrooms_Amanita",  88.0],
-		["rock_cluster_small",            pebble_plain_xf, "GroundPebbles_Plain",        95.0],
-		["rock_moss_cluster_small",       pebble_moss_xf,  "GroundPebbles_Mossy",        95.0],
+		["stump_large_01",                stump_cut_xf,    "ForestStumps_Cut",          "timber",      125.0],
+		["stump_large_02",                stump_root_xf,   "ForestStumps_Rooted",       "timber",      125.0],
+		["stump_large_tall",              stump_snag_xf,   "ForestStumps_Snags",        "timber",      125.0],
+		["log_large_branched",            log_branch_xf,   "FallenLogs_Branched",       "timber",      125.0],
+		["log_large_plain",               log_plain_xf,    "FallenLogs_Plain",          "timber",      125.0],
+		["branch_large_leafy",            branch_leafy_xf, "FallenBranches_Leafy",      "small_flora",  46.0],
+		["branch_large_bare",             branch_bare_xf,  "FallenBranches_Bare",       "small_flora",  46.0],
+		["flower_clump_white",            fc_white_xf,     "MeadowFlowerClumps_White",  "small_flora",  46.0],
+		["flower_clump_yellow",           fc_yellow_xf,    "MeadowFlowerClumps_Yellow", "small_flora",  46.0],
+		["flower_clump_blue",             fc_blue_xf,      "MeadowFlowerClumps_Blue",   "small_flora",  46.0],
+		["flower_clump_violet",           fc_violet_xf,    "MeadowFlowerClumps_Violet", "small_flora",  46.0],
+		["flower_spire_yellow",           fs_yellow_xf,    "MeadowFoxglove_Yellow",     "small_flora",  46.0],
+		["flower_spire_violet",           fs_violet_xf,    "MeadowFoxglove_Violet",     "small_flora",  46.0],
+		["flower_spire_blue",             fs_blue_xf,      "MeadowFoxglove_Blue",       "small_flora",  46.0],
+		["flower_spire_white",            fs_white_xf,     "MeadowFoxglove_White",      "small_flora",  46.0],
+		["grass_tuft_tall_01",            tuft_tall_xf,    "AccentGrassTufts_Tall",     "small_flora",  46.0],
+		["grass_tuft_wide_01",            tuft_wide_xf,    "AccentGrassTufts_Wide",     "small_flora",  46.0],
+		["grass_patch_tall_01",           grass_strip_xf,  "AccentGrassStrips",         "small_flora",  46.0],
+		["mushroom_round_cluster_brown",  mush_brown_xf,   "WoodlandMushrooms_Brown",   "small_flora",  46.0],
+		["mushroom_flat_cluster_yellow",  mush_ochre_xf,   "WoodlandMushrooms_Ochre",   "small_flora",  46.0],
+		["mushroom_cone_cluster_brown",   mush_cone_xf,    "WoodlandMushrooms_Cone",    "small_flora",  46.0],
+		["mushroom_small_cluster_white",  mush_white_xf,   "WoodlandMushrooms_White",   "small_flora",  46.0],
+		["mushroom_amanita_cluster",      mush_amanita_xf, "WoodlandMushrooms_Amanita", "small_flora",  46.0],
+		["rock_cluster_small",            pebble_plain_xf, "GroundPebbles_Plain",       "small_flora",  46.0],
+		["rock_moss_cluster_small",       pebble_moss_xf,  "GroundPebbles_Mossy",       "small_flora",  46.0],
 	]
 	for l in layers:
 		var xfs: Array[Transform3D] = l[1]
 		if xfs.is_empty():
 			continue
-		ModularNatureKit.create_multimesh_layer(nature, PsxNatureLibrary.build_mesh(str(l[0])), xfs, [], str(l[2]), 0.0, float(l[3]))
+		_commit_chunked_multimesh(PsxNatureLibrary.build_mesh(str(l[0])), xfs, [], str(l[2]), str(l[3]), 0.0, float(l[4]))
 
 
 func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) -> void:
@@ -1964,14 +2120,14 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 						buttress_colors.append(Color(fsh * 0.90, fsh + moss_hint, fsh * 0.99))
 		gx += step_b
 
-	ModularNatureKit.create_multimesh_layer(
-		parent,
+	_commit_chunked_multimesh(
 		m_buttress,
 		buttress_xforms,
 		buttress_colors,
 		"CliffFaceButtresses",
+		"rocks",
 		0.0,
-		1180.0
+		192.0
 	)
 
 	# 2. Cliff-Base Talus & Rocky Shoreline Fallen Scree Clusters
@@ -2040,14 +2196,14 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 				talus_colors.append(Color(sh * 0.90, sh * 0.99, sh * 0.98))
 		gx += step_t
 
-	ModularNatureKit.create_multimesh_layer(
-		parent,
+	_commit_chunked_multimesh(
 		m_talus,
 		talus_xforms,
 		talus_colors,
 		"CliffBaseTalus",
+		"rocks",
 		0.0,
-		780.0
+		192.0
 	)
 
 
@@ -2070,9 +2226,12 @@ func _find_poi_node(prefix: String) -> Node3D:
 func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	if Engine.is_editor_hint():
 		return
+	var ent_root := Node3D.new()
+	ent_root.name = "WakeshoreEntities"
+	parent.add_child(ent_root)
 	var ent := Node3D.new()
-	ent.name = "WakeshoreEntities"
-	parent.add_child(ent)
+	ent.name = "OverworldEntities"
+	ent_root.add_child(ent)
 	_church_ambush_parent = ent
 
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
@@ -2189,7 +2348,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 			ancient_pk.picked_up.connect(_on_ancient_sword_picked_up)
 
 	# D. Old Shepherd's Hidden Underground Cellar Basement (Secret Easter Egg -> Wither Lantern!)
-	_build_keeper_underground_cellar(ent)
+	_build_keeper_underground_cellar(ent, ent_root)
 
 	# 4. READABLE OVERWORLD LORE NOTES (3 overworld + 1 in Catacombs Room 1 = 4 canon lore notes!)
 	_spawn_lore_note(
@@ -2265,7 +2424,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		_spawn_clutter_world_pickup(ent, cl["name"], cl["id"], cl["lbl"], "wakeshore_" + String(cl["name"]).to_lower(), cl["p"], int(cl["shards"]), int(cl["coins"]))
 
 	# 6. SUBTERRANEAN CATACOMBS & SHARD GOLEM DUNGEON (Non-Euclidean Underground Mount at Y = -160m!)
-	_build_subterranean_catacombs(ent)
+	_build_subterranean_catacombs(ent, ent_root)
 
 	# 7. PERSISTENT REACTIVE WORLD STATE OBJECTS (WorldStateBank backed!)
 	# A. Great Bridge Emerald Seal at MainlandGreatBridge_B (requires Shard Golem Heart!)
@@ -2366,13 +2525,13 @@ func _build_catacomb_materials() -> Dictionary:
 	}
 
 
-func _build_subterranean_catacombs(ent: Node3D) -> void:
+func _build_subterranean_catacombs(ent: Node3D, subzone_parent: Node3D) -> void:
 	# Mount the 5-room Wakeshore Catacombs & Shard Golem Dome cleanly underground at CATACOMBS_OFFSET
 	# so it has zero terrain/ocean intersection and pairs seamlessly with Hilltop Abbey via fade portals.
 	var host := Node3D.new()
 	host.name = "WakeshoreCatacombsHost"
 	host.position = CATACOMBS_OFFSET
-	ent.add_child(host)
+	subzone_parent.add_child(host)
 
 	var barrow_rng := RandomNumberGenerator.new()
 	barrow_rng.seed = world_seed + 409
@@ -2435,6 +2594,8 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 	entry_portal.interact_range = 3.4
 	entry_portal.marker_color = Color(0.32, 0.96, 0.64, 0.74)
 	entry_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.set_active_zone("catacombs")
 		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
 			_catacombs_atmo.set_player_inside_immediate(true)
 	)
@@ -2443,7 +2604,7 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 	# 2. Interior Entry Stairs Top -> Return to Hilltop Abbey Portal
 	var return_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
 	return_portal.name = "CatacombsReturnPortal"
-	return_portal.position = CATACOMBS_OFFSET + Vector3(-103.2, 27.0, 96.0)
+	return_portal.position = Vector3(-103.2, 27.0, 96.0)
 	return_portal.portal_label = "Hilltop Abbey"
 	return_portal.prompt_verb = "Ascend to"
 	return_portal.destination_pos = abbey_return_pos
@@ -2456,15 +2617,17 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
 			_catacombs_atmo.set_player_inside_immediate(false)
 		_update_terrain_collision_bubble(Vector2(abbey_return_pos.x, abbey_return_pos.z))
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.set_active_zone("overworld")
 	)
-	ent.add_child(return_portal)
+	host.add_child(return_portal)
 
 	# 3. Post-Boss Rear One-Way Shortcut Tunnel Exit -> Highland Trail north of Village D!
 	var shortcut_dest_xz := Vector2(212.0, -96.0)
 	var shortcut_dest := Vector3(shortcut_dest_xz.x, get_faceted_terrain_height(shortcut_dest_xz.x, shortcut_dest_xz.y) + 0.35, shortcut_dest_xz.y)
 	var shortcut_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
 	shortcut_portal.name = "CatacombsShortcutExitPortal"
-	shortcut_portal.position = CATACOMBS_OFFSET + Vector3(-80.0, 12.0, 24.0)
+	shortcut_portal.position = Vector3(-80.0, 12.0, 24.0)
 	shortcut_portal.portal_label = "Highland Shortcut Trail"
 	shortcut_portal.prompt_verb = "Emerge onto"
 	shortcut_portal.required_world_event = "wakeshore_shard_golem_defeated"
@@ -2479,8 +2642,10 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
 			_catacombs_atmo.set_player_inside_immediate(false)
 		_update_terrain_collision_bubble(shortcut_dest_xz)
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.set_active_zone("overworld")
 	)
-	ent.add_child(shortcut_portal)
+	host.add_child(shortcut_portal)
 
 	# Restore already-opened post-boss shortcut if Shard Golem was previously defeated
 	if WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated"):
@@ -2492,7 +2657,7 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 		cat_note.note_read.connect(_on_lore_note_read)
 
 
-func _build_keeper_underground_cellar(ent: Node3D) -> void:
+func _build_keeper_underground_cellar(ent: Node3D, subzone_parent: Node3D) -> void:
 	# Canon Secret Easter Egg (docs/Regions/Wakeshore.md):
 	# Hidden wooden trapdoor hatch inside The Island Keeper's lone "lived_in" cottage in Village D
 	# leading down into a compact subterranean stone cellar holding the secret Wither Lantern grimoire!
@@ -2525,6 +2690,8 @@ func _build_keeper_underground_cellar(ent: Node3D) -> void:
 	entry_portal.interact_range = 2.3
 	entry_portal.show_shimmer_marker = false
 	entry_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.set_active_zone("cellar")
 		if _cellar_atmo != null and is_instance_valid(_cellar_atmo):
 			_cellar_atmo.set_player_inside_immediate(true)
 	)
@@ -2554,7 +2721,7 @@ func _build_keeper_underground_cellar(ent: Node3D) -> void:
 	var host := Node3D.new()
 	host.name = "WakeshoreKeeperCellarHost"
 	host.position = CELLAR_OFFSET
-	ent.add_child(host)
+	subzone_parent.add_child(host)
 
 	var atmo := DungeonAtmosphereZone.new()
 	atmo.name = "KeeperCellarAtmosphere"
@@ -2666,6 +2833,8 @@ func _build_keeper_underground_cellar(ent: Node3D) -> void:
 		if _cellar_atmo != null and is_instance_valid(_cellar_atmo):
 			_cellar_atmo.set_player_inside_immediate(false)
 		_update_terrain_collision_bubble(Vector2(return_world.x, return_world.z))
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.set_active_zone("overworld")
 	)
 	host.add_child(exit_portal)
 
@@ -2745,7 +2914,9 @@ func _on_bridge_seal_unsealed(actor: Node3D) -> void:
 	WorldStateBankRef.set_world_event("wakeshore_keeper_vanished", 1)
 	_notify_wakeshore_quest_event("wakeshore_bridge_unsealed")
 	_bridge_storm_active = true
-	var ent := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities") as Node3D
+	var ent := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities/OverworldEntities") as Node3D
+	if ent == null:
+		ent = get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities") as Node3D
 	_apply_keeper_vanish_state(ent)
 
 	# Roaring Wither Storm fog & wind surge sweeps across MainlandGreatBridge_B!
@@ -2765,7 +2936,9 @@ func _on_bridge_seal_unsealed(actor: Node3D) -> void:
 
 func _apply_keeper_vanish_state(ent: Node3D) -> void:
 	if _keeper_npc != null and is_instance_valid(_keeper_npc):
+		_keeper_npc.set_meta("permanently_vanished", true)
 		_keeper_npc.visible = false
+		_keeper_npc.process_mode = Node.PROCESS_MODE_DISABLED
 		_keeper_npc.set_physics_process(false)
 		_keeper_npc.set_process(false)
 		if _keeper_npc.is_in_group("interactable"):
@@ -2933,6 +3106,8 @@ func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: No
 		amb.set("use_territory_aggro", true)
 		amb.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
 		_church_ambush_parent.add_child(amb)
+		if _stream_opt != null and is_instance_valid(_stream_opt):
+			_stream_opt.register_entity(amb, "enemy")
 	if actor and actor.has_signal("banner_requested"):
 		actor.banner_requested.emit("THE RUIN GROWS ICE COLD  ·  THE WATCHING WRAITH AWAKENS!", Color(0.56, 0.98, 0.80), 120)
 
@@ -3073,3 +3248,118 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 	}
+
+
+# ---------------------------------------------------------------------------
+# 6. SPATIAL RADIUS CULLING, DOOM 2D FOLIAGE LOD & ENTITY SLEEP/FREEZE WIRING
+# ---------------------------------------------------------------------------
+
+func _build_stream_optimizer(container: Node3D) -> void:
+	var opt := WorldStreamOptimizer.new()
+	opt.name = "WorldStreamOptimizer"
+	container.add_child(opt)
+	_stream_opt = opt
+
+	var player := get_node_or_null("Player") as Node3D
+	opt.setup(self, player, _world_env)
+
+	# 1. Register Overworld vs Subterranean Sub-Zone roots (0 overworld draw calls / ticks indoors!)
+	for ow_name: String in ["TerrainChunks", "OceanAndShallowRivers", "ReusableIslandBridges", "ReusableNatureLayers", "WakeshorePOIsAndProps"]:
+		var ow := container.get_node_or_null(ow_name) as Node3D
+		if ow != null:
+			opt.register_overworld_root(ow)
+	var ent_root := container.get_node_or_null("WakeshoreEntities") as Node3D
+	if ent_root != null:
+		var ow_ent := ent_root.get_node_or_null("OverworldEntities") as Node3D
+		if ow_ent != null:
+			opt.register_overworld_root(ow_ent)
+		var cat_host := ent_root.get_node_or_null("WakeshoreCatacombsHost") as Node3D
+		if cat_host != null:
+			opt.register_subzone("catacombs", cat_host)
+		var cel_host := ent_root.get_node_or_null("WakeshoreKeeperCellarHost") as Node3D
+		if cel_host != null:
+			opt.register_subzone("cellar", cel_host)
+
+	# 2. Register Forest LOD, Grass Bubble & Terrain Chunks
+	opt.set_forest_and_grass(_forest_lod, _grass_bubble, _lightning_bolt_plane)
+	for tc: Dictionary in _terrain_chunk_meshes:
+		opt.register_terrain_chunk(tc["mesh"] as MeshInstance3D, tc["center"] as Vector2, float(tc["half_x"]), float(tc["half_z"]))
+
+	# 3. Register 12x8 Chunked Nature Scatter (including DOOM 2D Bushes & Ferns!)
+	for ck: Vector2i in _nature_chunk_grid.keys():
+		var rec: Dictionary = _nature_chunk_grid[ck]
+		opt.register_nature_chunk(rec["node"] as Node3D, rec["center"] as Vector2, float(rec["half_x"]), float(rec["half_z"]), rec["groups"] as Dictionary, rec["sub_nodes"] as Dictionary)
+
+	# 4. Register 12x8 Static Rock/Talus/Buttress/Timber Collider Bubble Cells
+	var cw := (WORLD_MAX_X - WORLD_MIN_X) / float(NATURE_COLS_X)
+	var cd := (WORLD_MAX_Z - WORLD_MIN_Z) / float(NATURE_COLS_Z)
+	var col_cells: Array[Dictionary] = []
+	for ck: Vector2i in _collider_cell_buckets.keys():
+		col_cells.append({
+			"center": Vector2(WORLD_MIN_X + (float(ck.x) + 0.5) * cw, WORLD_MIN_Z + (float(ck.y) + 0.5) * cd),
+			"half_x": cw * 0.5 + 8.0,
+			"half_z": cd * 0.5 + 8.0,
+			"shapes": _collider_cell_buckets[ck],
+			"enabled": true,
+		})
+	opt.register_collider_cells(col_cells)
+
+	# 5. Register Bridges & Natural Horizon Sightlines
+	var bridges := container.get_node_or_null("ReusableIslandBridges") as Node3D
+	if bridges != null:
+		for br in bridges.get_children():
+			if br is Node3D:
+				var bn := br as Node3D
+				var bc := _compute_group_center_xz(bn)
+				opt.register_poi_group(bn, bc, 72.0, "building")
+	var sightlines := container.get_node_or_null("ReusableNatureLayers/NaturalHorizonSightlines") as Node3D
+	if sightlines != null:
+		for sl in sightlines.get_children():
+			if sl is Node3D:
+				var sn := sl as Node3D
+				opt.register_poi_group(sn, Vector2(sn.position.x, sn.position.z), 36.0, "building")
+
+	# 6. Register All 16 POIs + Roadside & Wilderness Micro-Vignettes
+	var poi_root := container.get_node_or_null("WakeshorePOIsAndProps") as Node3D
+	if poi_root != null:
+		for ch in poi_root.get_children():
+			if not (ch is Node3D):
+				continue
+			var n3 := ch as Node3D
+			if n3.name == "RoadsideVignettes" or n3.name == "WildernessDiscoveries":
+				for vch in n3.get_children():
+					if vch is Node3D:
+						var vn := vch as Node3D
+						opt.register_poi_group(vn, _compute_group_center_xz(vn), 14.0, "prop")
+			else:
+				opt.register_poi_group(n3, _compute_group_center_xz(n3), 36.0, "building")
+
+	# 7. Register Overworld Entities (Enemies + NPCs) & Interactables for Sleep / Freeze!
+	if ent_root != null:
+		var ow_ent := ent_root.get_node_or_null("OverworldEntities") as Node3D
+		if ow_ent != null:
+			for ch in ow_ent.get_children():
+				if not (ch is Node3D):
+					continue
+				var c3 := ch as Node3D
+				if c3.is_in_group("enemies") or c3 is EnemyBase:
+					opt.register_entity(c3, "enemy")
+				elif c3.is_in_group("npcs") or c3 is NPCBase:
+					opt.register_entity(c3, "npc")
+				elif c3 is UniversalItemPickup or c3 is LoreNotePickup or c3 is WorldStateObject or c3.is_in_group("interactable"):
+					opt.register_overworld_interactable(c3)
+
+	opt.finalize_and_apply()
+
+
+static func _compute_group_center_xz(group_node: Node3D) -> Vector2:
+	var sum := Vector2.ZERO
+	var cnt := 0
+	for ch in group_node.get_children():
+		if ch is Node3D:
+			var p := (ch as Node3D).position
+			sum += Vector2(p.x, p.z)
+			cnt += 1
+	if cnt > 0:
+		return sum / float(cnt)
+	return Vector2(group_node.position.x, group_node.position.z)

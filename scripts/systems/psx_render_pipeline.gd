@@ -16,6 +16,7 @@ extends CanvasLayer
 #      so every PSX shader (world shapes, terrain splat, grass, surface) updates live per preset.
 
 signal preset_changed(preset_id: String, preset_label: String)
+signal graphics_preset_changed(preset_id: String, preset: Dictionary)
 
 const PSX_POST_SHADER_PATH := "res://assets/shaders/psx_post_process.gdshader"
 const PSX_WORLD_SHAPE_SHADER_PATH := "res://assets/shaders/psx_world_shape.gdshader"
@@ -78,10 +79,145 @@ const PRESETS: Array[Dictionary] = [
 
 const DEFAULT_PRESET_INDEX := 3 # Native (PSX screen shader & vertex snap OFF by default; toggleable via F6 / Pause Menu!)
 
+# Graphics / Fog & Render-Radius Presets (Pause Menu -> Settings -> Fog & View Distance)
+# Every preset pairs PS1 depth fog with DOOM-style Y-billboard 2D foliage placed in the sweet spot
+# (close enough to cut GPU load drastically, far enough from the fog wall to read clearly as 2D sprites
+# before smoothly disappearing into the mist).
+const GRAPHICS_PRESETS: Array[Dictionary] = [
+	{
+		"id": "potato",
+		"label": "Low · Close Fog",
+		"fog_enabled": true,
+		"fog_begin": 55.0,
+		"fog_end": 185.0,
+		"fog_curve": 0.90,
+		"camera_far": 212.0,
+		"render_radius": 195.0,
+		"building_radius": 195.0,
+		"prop_radius": 105.0,
+		"tree_3d_end": 48.0,
+		"tree_2d_end": 192.0,
+		"bush_3d_end": 32.0,
+		"bush_2d_end": 122.0,
+		"fern_3d_end": 22.0,
+		"fern_2d_end": 74.0,
+		"small_flora_end": 46.0,
+		"rock_end": 192.0,
+		"grass_inner_radius": 22.0,
+		"grass_inner_step": 1.45,
+		"grass_inner_blades": 6,
+		"grass_outer_radius": 52.0,
+		"grass_outer_step": 4.2,
+		"grass_outer_blades": 2,
+		"entity_wake_radius": 85.0,
+		"entity_sleep_radius": 102.0,
+		"light_radius": 52.0,
+		"collider_radius": 115.0,
+		"sky_quality": 0,
+	},
+	{
+		"id": "balanced",
+		"label": "Medium · Fog",
+		"fog_enabled": true,
+		"fog_begin": 90.0,
+		"fog_end": 280.0,
+		"fog_curve": 0.88,
+		"camera_far": 315.0,
+		"render_radius": 295.0,
+		"building_radius": 295.0,
+		"prop_radius": 145.0,
+		"tree_3d_end": 70.0,
+		"tree_2d_end": 292.0,
+		"bush_3d_end": 46.0,
+		"bush_2d_end": 170.0,
+		"fern_3d_end": 30.0,
+		"fern_2d_end": 102.0,
+		"small_flora_end": 66.0,
+		"rock_end": 292.0,
+		"grass_inner_radius": 27.0,
+		"grass_inner_step": 1.40,
+		"grass_inner_blades": 7,
+		"grass_outer_radius": 70.0,
+		"grass_outer_step": 4.0,
+		"grass_outer_blades": 3,
+		"entity_wake_radius": 115.0,
+		"entity_sleep_radius": 132.0,
+		"light_radius": 72.0,
+		"collider_radius": 140.0,
+		"sky_quality": 1,
+	},
+	{
+		"id": "far",
+		"label": "High · Far Fog",
+		"fog_enabled": true,
+		"fog_begin": 165.0,
+		"fog_end": 480.0,
+		"fog_curve": 0.84,
+		"camera_far": 540.0,
+		"render_radius": 500.0,
+		"building_radius": 500.0,
+		"prop_radius": 210.0,
+		"tree_3d_end": 105.0,
+		"tree_2d_end": 495.0,
+		"bush_3d_end": 64.0,
+		"bush_2d_end": 245.0,
+		"fern_3d_end": 40.0,
+		"fern_2d_end": 138.0,
+		"small_flora_end": 94.0,
+		"rock_end": 495.0,
+		"grass_inner_radius": 32.0,
+		"grass_inner_step": 1.38,
+		"grass_inner_blades": 8,
+		"grass_outer_radius": 90.0,
+		"grass_outer_step": 3.8,
+		"grass_outer_blades": 3,
+		"entity_wake_radius": 150.0,
+		"entity_sleep_radius": 170.0,
+		"light_radius": 95.0,
+		"collider_radius": 175.0,
+		"sky_quality": 2,
+	},
+	{
+		"id": "clear",
+		"label": "Off · Clear Vista",
+		"fog_enabled": false,
+		"fog_begin": 220.0,
+		"fog_end": 820.0,
+		"fog_curve": 0.82,
+		"camera_far": 980.0,
+		"render_radius": 920.0,
+		"building_radius": 920.0,
+		"prop_radius": 280.0,
+		"tree_3d_end": 135.0,
+		"tree_2d_end": 920.0,
+		"bush_3d_end": 80.0,
+		"bush_2d_end": 340.0,
+		"fern_3d_end": 50.0,
+		"fern_2d_end": 180.0,
+		"small_flora_end": 120.0,
+		"rock_end": 920.0,
+		"grass_inner_radius": 34.0,
+		"grass_inner_step": 1.35,
+		"grass_inner_blades": 9,
+		"grass_outer_radius": 104.0,
+		"grass_outer_step": 3.8,
+		"grass_outer_blades": 4,
+		"entity_wake_radius": 175.0,
+		"entity_sleep_radius": 195.0,
+		"light_radius": 125.0,
+		"collider_radius": 210.0,
+		"sky_quality": 2,
+	},
+]
+
+const DEFAULT_GRAPHICS_PRESET_INDEX := 0 # Default: Low · Close Fog (tuned for low-spec / potato laptops!)
+
 var _overlay: ColorRect = null
 var _mat: ShaderMaterial = null
 var _world_shape_shader: Shader = null
+var _edge_shader_cache: Dictionary = {}
 var _preset_index: int = DEFAULT_PRESET_INDEX
+var _graphics_preset_index: int = DEFAULT_GRAPHICS_PRESET_INDEX
 var _last_enabled_preset_index: int = 0
 var _converted_nodes: int = 0
 
@@ -111,6 +247,9 @@ func _enforce_crisp_viewport_aa() -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node == null or not is_instance_valid(node):
+		return
+	# Fast type filter avoids queuing 10,000+ useless deferred calls for colliders/UI/Node3Ds during scene load!
+	if not (node is MeshInstance3D or node is Light3D or node is WorldEnvironment or node is CSGPrimitive3D):
 		return
 	# Defer 1 frame so procedural scripts (@tool / _ready) finish assigning materials first!
 	_enforce_node_deferred.call_deferred(node)
@@ -187,6 +326,9 @@ func _enforce_psx_environment(env: Environment) -> void:
 	# Strip modern aerial perspective & sun scatter from fog so fog stays crisp PS1 depth-cueing
 	env.fog_sun_scatter = 0.0
 	env.fog_aerial_perspective = 0.0
+	if env.sky != null and env.sky.sky_material is ShaderMaterial:
+		var sm := env.sky.sky_material as ShaderMaterial
+		sm.set_shader_parameter("sky_quality", int(GRAPHICS_PRESETS[_graphics_preset_index].get("sky_quality", 0)))
 
 
 func _enforce_psx_material(mat: StandardMaterial3D) -> void:
@@ -243,6 +385,26 @@ func _can_convert_to_edge_shader(mat: StandardMaterial3D) -> bool:
 
 
 func _make_edge_shadow_material(src: StandardMaterial3D, mi: MeshInstance3D) -> ShaderMaterial:
+	var aabb := mi.mesh.get_aabb()
+	var gs := mi.global_basis.get_scale().abs() if mi.is_inside_tree() else mi.scale.abs()
+	var ms := Vector3(maxf(gs.x, 0.01), maxf(gs.y, 0.01), maxf(gs.z, 0.01))
+	var tex_id: int = src.albedo_texture.get_instance_id() if src.albedo_texture != null else 0
+	var q_pos := Vector3(snappedf(aabb.position.x, 0.05), snappedf(aabb.position.y, 0.05), snappedf(aabb.position.z, 0.05))
+	var q_sz := Vector3(snappedf(aabb.size.x, 0.05), snappedf(aabb.size.y, 0.05), snappedf(aabb.size.z, 0.05))
+	var q_ms := Vector3(snappedf(ms.x, 0.05), snappedf(ms.y, 0.05), snappedf(ms.z, 0.05))
+	var col := src.albedo_color
+	var key := "%d|%d_%d_%d|%d|%d_%d|%d_%d_%d|%d_%d_%d|%d_%d_%d" % [
+		tex_id,
+		int(roundf(col.r * 50.0)), int(roundf(col.g * 50.0)), int(roundf(col.b * 50.0)),
+		1 if src.uv1_triplanar else 0,
+		int(roundf(src.uv1_scale.x * 20.0)), int(roundf(src.uv1_scale.y * 20.0)),
+		int(roundf(q_pos.x * 20.0)), int(roundf(q_pos.y * 20.0)), int(roundf(q_pos.z * 20.0)),
+		int(roundf(q_sz.x * 20.0)), int(roundf(q_sz.y * 20.0)), int(roundf(q_sz.z * 20.0)),
+		int(roundf(q_ms.x * 20.0)), int(roundf(q_ms.y * 20.0)), int(roundf(q_ms.z * 20.0)),
+	]
+	if _edge_shader_cache.has(key):
+		return _edge_shader_cache[key] as ShaderMaterial
+
 	var sm := ShaderMaterial.new()
 	sm.shader = _world_shape_shader
 	sm.set_shader_parameter("albedo_color", src.albedo_color)
@@ -253,13 +415,12 @@ func _make_edge_shadow_material(src: StandardMaterial3D, mi: MeshInstance3D) -> 
 		sm.set_shader_parameter("uv_scale", src.uv1_scale)
 	else:
 		sm.set_shader_parameter("use_texture", false)
-	var aabb := mi.mesh.get_aabb()
-	sm.set_shader_parameter("aabb_min", aabb.position)
-	sm.set_shader_parameter("aabb_size", aabb.size)
-	var gs := mi.global_basis.get_scale().abs() if mi.is_inside_tree() else mi.scale.abs()
-	sm.set_shader_parameter("mesh_scale", Vector3(maxf(gs.x, 0.01), maxf(gs.y, 0.01), maxf(gs.z, 0.01)))
+	sm.set_shader_parameter("aabb_min", q_pos)
+	sm.set_shader_parameter("aabb_size", q_sz)
+	sm.set_shader_parameter("mesh_scale", q_ms)
 	sm.set_shader_parameter("edge_shadow_strength", EDGE_SHADOW_STRENGTH)
 	sm.set_shader_parameter("edge_shadow_width", EDGE_SHADOW_WIDTH)
+	_edge_shader_cache[key] = sm
 	return sm
 
 
@@ -376,3 +537,53 @@ func get_shader_param(param_name: String) -> Variant:
 	if _mat == null:
 		return null
 	return _mat.get_shader_parameter(param_name)
+
+
+# ---------------------------------------------------------------------------
+# GRAPHICS / FOG & RENDER-RADIUS PRESETS (Live-Swappable via Pause Menu)
+# ---------------------------------------------------------------------------
+
+func get_graphics_preset() -> Dictionary:
+	return GRAPHICS_PRESETS[_graphics_preset_index]
+
+
+func get_graphics_preset_id() -> String:
+	return str(GRAPHICS_PRESETS[_graphics_preset_index]["id"])
+
+
+func get_graphics_preset_label() -> String:
+	return str(GRAPHICS_PRESETS[_graphics_preset_index]["label"])
+
+
+func cycle_graphics_preset(step: int = 1) -> String:
+	var next_idx := wrapi(_graphics_preset_index + step, 0, GRAPHICS_PRESETS.size())
+	apply_graphics_preset_index(next_idx, true)
+	return get_graphics_preset_id()
+
+
+func set_graphics_preset(preset_id: String, emit_signal_flag: bool = true) -> bool:
+	for i in range(GRAPHICS_PRESETS.size()):
+		if str(GRAPHICS_PRESETS[i]["id"]) == preset_id:
+			apply_graphics_preset_index(i, emit_signal_flag)
+			return true
+	return false
+
+
+func apply_graphics_preset_index(idx: int, emit_signal_flag: bool = true) -> void:
+	_graphics_preset_index = clampi(idx, 0, GRAPHICS_PRESETS.size() - 1)
+	var p: Dictionary = GRAPHICS_PRESETS[_graphics_preset_index]
+	# Immediately update sky_quality on current scene's WorldEnvironment if present
+	var tree := get_tree()
+	if tree != null and tree.current_scene != null:
+		var we := tree.current_scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
+		if we != null and we.environment != null and we.environment.sky != null and we.environment.sky.sky_material is ShaderMaterial:
+			(we.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("sky_quality", int(p.get("sky_quality", 0)))
+	if emit_signal_flag:
+		HitboxDebug.log("GFX", "Fog / Render preset -> %s (fog %.0f..%.0fm, far %.0fm)" % [
+			str(p["label"]), float(p["fog_begin"]), float(p["fog_end"]), float(p["camera_far"])
+		])
+		graphics_preset_changed.emit(str(p["id"]), p)
+
+
+func get_edge_shader_cache_size() -> int:
+	return _edge_shader_cache.size()

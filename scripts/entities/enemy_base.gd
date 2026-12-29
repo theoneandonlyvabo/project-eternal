@@ -96,6 +96,7 @@ var _wraith_is_ranged_attack: bool = false
 var _hound_pounce_cd: int = 0
 var _hound_is_pounce: bool = false
 var _is_dormant: bool = false
+var _sleep_frozen: bool = false
 var _stumble_cd: int = 0
 var _damage_type_mults: Dictionary = {}
 var _last_damage_mult: float = 1.0
@@ -249,7 +250,36 @@ func trigger_stumble(duration_ticks: int = 42) -> void:
 	_play_anim(st_clip, 0.08, 0.65, true)
 
 
+func is_sleep_frozen() -> bool:
+	return _sleep_frozen
+
+
+func set_sleep_frozen(frozen: bool) -> void:
+	if _sleep_frozen == frozen:
+		return
+	_sleep_frozen = frozen
+	process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	if _visual != null and is_instance_valid(_visual):
+		_visual.visible = not frozen
+	if frozen:
+		if _hp_bar_pivot != null and is_instance_valid(_hp_bar_pivot):
+			_hp_bar_pivot.visible = false
+		if _telegraph_orb != null and is_instance_valid(_telegraph_orb):
+			_telegraph_orb.visible = false
+		if _vision_cone_vis != null and is_instance_valid(_vision_cone_vis):
+			_vision_cone_vis.visible = false
+	if _body_col != null and is_instance_valid(_body_col):
+		_body_col.disabled = frozen or _is_dead
+	var bsh := get_node_or_null(PsxBlobShadow.NODE_NAME) as PsxBlobShadow
+	if bsh != null:
+		bsh.set_shadow_culled(frozen)
+	if not frozen and (_player_ref == null or not is_instance_valid(_player_ref)) and is_inside_tree():
+		_player_ref = get_tree().root.find_child("Player", true, false) as Node3D
+
+
 func wake_from_dormant(alert_now: bool = true) -> void:
+	if _sleep_frozen:
+		set_sleep_frozen(false)
 	if not _is_dormant:
 		return
 	_is_dormant = false
@@ -551,7 +581,11 @@ func _has_line_of_sight_to_player() -> bool:
 
 
 func _can_see_player() -> bool:
-	if _is_dead or not has_vision_cone or _player_ref == null or not is_instance_valid(_player_ref):
+	if _is_dead or not has_vision_cone:
+		return false
+	if (_player_ref == null or not is_instance_valid(_player_ref)) and is_inside_tree():
+		_player_ref = get_tree().root.find_child("Player", true, false) as Node3D
+	if _player_ref == null or not is_instance_valid(_player_ref):
 		return false
 	if "_is_dead" in _player_ref and bool(_player_ref.get("_is_dead")):
 		return false

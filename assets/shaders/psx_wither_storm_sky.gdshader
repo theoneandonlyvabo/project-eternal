@@ -31,6 +31,7 @@ group_uniforms lightning;
 uniform float lightning_strength : hint_range(0.0, 2.0) = 0.0;
 uniform vec3 lightning_dir = vec3(0.45, 0.38, -0.80);
 uniform vec3 lightning_color : source_color = vec3(0.620, 0.890, 1.000);
+uniform int sky_quality = 0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
@@ -47,6 +48,25 @@ float noise2d(vec2 p) {
 	float c = hash21(i + vec2(0.0, 1.0));
 	float d = hash21(i + vec2(1.0, 1.0));
 	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm2(vec2 p) {
+	float val = 0.56 * noise2d(p);
+	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+	val += 0.28 * noise2d(rot * p * 2.06 + vec2(11.3, 7.1));
+	return val * 1.18;
+}
+
+float fbm3(vec2 p) {
+	float val = 0.0;
+	float amp = 0.54;
+	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
+	for (int i = 0; i < 3; i++) {
+		val += amp * noise2d(p);
+		p = rot * p * 2.05 + vec2(11.3, 7.1);
+		amp *= 0.50;
+	}
+	return val;
 }
 
 float fbm4(vec2 p) {
@@ -71,6 +91,20 @@ float fbm5(vec2 p) {
 		amp *= 0.50;
 	}
 	return val;
+}
+
+float sample_storm_density_fast(vec2 uv, float t, bool med) {
+	vec2 wind_a = vec2(t * cloud_speed, -t * cloud_speed * 0.55);
+	vec2 wind_b = vec2(-t * cloud_speed * 0.65, -t * cloud_speed * 0.35);
+	vec2 q = vec2(
+		noise2d(uv * 0.68 + wind_a),
+		noise2d(uv * 0.68 + vec2(4.2, 1.9) + wind_b)
+	);
+	float n1 = med ? fbm3(uv * 1.15 + q * 1.25 + wind_a * 1.2) : fbm2(uv * 1.15 + q * 1.25 + wind_a * 1.2);
+	float n2 = fbm2(uv * 2.10 - q * 0.75 + wind_b * 1.6 + vec2(9.1, 3.4));
+	float combined = n1 * 0.72 + n2 * 0.38;
+	float threshold = mix(0.68, 0.24, cloud_coverage);
+	return smoothstep(threshold, threshold + 0.44, combined);
 }
 
 float sample_storm_density(vec2 uv, float t) {
@@ -126,21 +160,30 @@ void sky() {
 
 		// 1. Deep cosmic indigo/cyan nebula & faint stars visible through upper cloud breaks
 		vec2 sky_uv = dir.xz / (max(dir.y, 0.05) + 0.55);
-		float neb_base = fbm4(sky_uv * 1.45 + vec2(2.3, -1.7));
-		float neb_core = fbm4(sky_uv * 2.8 - vec2(neb_base * 1.4, -neb_base * 0.9));
-		vec3 nebula = nebula_deep_color * smoothstep(0.32, 0.78, neb_base)
-			+ nebula_glow_color * smoothstep(0.56, 0.88, neb_core) * 0.85;
-		base_sky += nebula * nebula_intensity * smoothstep(0.08, 0.55, up);
+		if (sky_quality >= 2 && nebula_intensity > 0.01) {
+			float neb_base = fbm4(sky_uv * 1.45 + vec2(2.3, -1.7));
+			float neb_core = fbm4(sky_uv * 2.8 - vec2(neb_base * 1.4, -neb_base * 0.9));
+			vec3 nebula = nebula_deep_color * smoothstep(0.32, 0.78, neb_base)
+				+ nebula_glow_color * smoothstep(0.56, 0.88, neb_core) * 0.85;
+			base_sky += nebula * nebula_intensity * smoothstep(0.08, 0.55, up);
+		} else if (nebula_intensity > 0.01) {
+			// Fast single-tap PS1 twilight glow band (saves 8 noise octaves per pixel on integrated GPUs!)
+			float neb_fast = noise2d(sky_uv * 1.55 + vec2(2.3, -1.7));
+			vec3 nebula = mix(nebula_deep_color, nebula_glow_color, smoothstep(0.45, 0.85, neb_fast)) * smoothstep(0.28, 0.80, neb_fast);
+			base_sky += nebula * nebula_intensity * 0.72 * smoothstep(0.08, 0.55, up);
+		}
 
-		// Crisp pinprick stars in high gaps
-		vec2 star_grid = floor(sky_uv * 155.0);
-		vec2 star_f = fract(sky_uv * 155.0) - 0.5;
-		float star_rnd = hash21(star_grid);
-		if (star_rnd > 0.986) {
-			float dist = length(star_f);
-			float twinkle = 0.65 + 0.35 * sin(t30 * (1.8 + star_rnd * 4.0) + star_rnd * 62.0);
-			float star_dot = smoothstep(0.24, 0.02, dist) * twinkle;
-			base_sky += vec3(0.75, 0.88, 1.0) * star_dot * star_intensity * smoothstep(0.10, 0.48, up);
+		// Crisp pinprick stars in high gaps (skip completely when star_intensity == 0)
+		if (star_intensity > 0.01) {
+			vec2 star_grid = floor(sky_uv * 155.0);
+			vec2 star_f = fract(sky_uv * 155.0) - 0.5;
+			float star_rnd = hash21(star_grid);
+			if (star_rnd > 0.986) {
+				float dist = length(star_f);
+				float twinkle = 0.65 + 0.35 * sin(t30 * (1.8 + star_rnd * 4.0) + star_rnd * 62.0);
+				float star_dot = smoothstep(0.24, 0.02, dist) * twinkle;
+				base_sky += vec3(0.75, 0.88, 1.0) * star_dot * star_intensity * smoothstep(0.10, 0.48, up);
+			}
 		}
 
 		// 2. Veiled Moon disc & wide eerie scattering halo behind clouds
@@ -154,9 +197,18 @@ void sky() {
 			+ moon_color * moon_disc * moon_energy;
 
 		// 3. Turbulent brooding storm clouds with directional moon backlighting
-		float density = sample_storm_density(cloud_uv, t30);
+		float density;
+		float density_toward_moon;
 		vec2 to_moon_uv = normalize(moon_dir.xz + vec2(0.0001)) * 0.14;
-		float density_toward_moon = sample_storm_density(cloud_uv + to_moon_uv, t30);
+		if (sky_quality >= 2) {
+			density = sample_storm_density(cloud_uv, t30);
+			density_toward_moon = sample_storm_density(cloud_uv + to_moon_uv, t30);
+		} else {
+			density = sample_storm_density_fast(cloud_uv, t30, sky_quality == 1);
+			// Fast 1-tap directional backlight approximation (cuts cloud ALU by ~6x on Intel HD GPUs!)
+			float offset_n = noise2d((cloud_uv + to_moon_uv) * 1.35 + vec2(t30 * cloud_speed, -t30 * cloud_speed * 0.55));
+			density_toward_moon = clamp(density * 0.68 + offset_n * 0.42, 0.0, 1.0);
+		}
 
 		// Cloud edge translucency (thin edges catch eerie moonlight; thick cores stay oppressive charcoal)
 		float edge_translucency = clamp(1.0 - density_toward_moon * 0.85, 0.0, 1.0);
@@ -188,7 +240,7 @@ void sky() {
 			float branch_mask = step(abs(ang_x - branch_off), 0.0055) * step(0.10, up) * step(up, 0.34) * step(0.70, l_dot);
 			float bolt_glow = smoothstep(0.055, 0.0, bolt_dist) * step(0.01, up) * step(up, 0.60) * step(0.65, l_dot);
 
-			float crack_n = fbm4(cloud_uv * 3.8 + vec2(t30 * 0.3, -t30 * 0.2));
+			float crack_n = (sky_quality >= 2) ? fbm4(cloud_uv * 3.8 + vec2(t30 * 0.3, -t30 * 0.2)) : fbm2(cloud_uv * 3.8 + vec2(t30 * 0.3, -t30 * 0.2));
 			float vein = pow(clamp(1.0 - abs(crack_n * 2.0 - 1.0), 0.0, 1.0), 14.0);
 			float sheet_glow = pocket * (0.50 + 0.50 * (1.0 - thickness_shade * 0.55));
 			cloud_col += lightning_color * lightning_strength * (sheet_glow * 1.35 + vein * pow(l_dot, 10.0) * 2.6 + bolt_glow * 0.95);
