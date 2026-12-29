@@ -75,6 +75,7 @@ const HEIGHT_MAX_Y: float = 118.0
 const SEA_LEVEL_Y: float = 0.0
 const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
 const CATACOMBS_OFFSET: Vector3 = Vector3(0.0, -160.0, 0.0)
+const CELLAR_OFFSET: Vector3 = Vector3(60.0, -160.0, 0.0)
 
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
@@ -154,6 +155,7 @@ var _conjure_book_given: bool = false
 var _conjure_light_learned: bool = false
 var _conjure_light_practiced: bool = false
 var _catacombs_atmo: DungeonAtmosphereZone = null
+var _cellar_atmo: DungeonAtmosphereZone = null
 var _catacombs_fog_gate: DungeonBossFogGate = null
 var _catacombs_shortcut_gate: StaticBody3D = null
 var _catacombs_boss: Node3D = null
@@ -332,6 +334,9 @@ func _setup_player_spawn() -> void:
 
 	if "inventory" in player and player.inventory != null and player.inventory.has_method("apply_wakeshore_cold_open_loadout"):
 		player.inventory.apply_wakeshore_cold_open_loadout()
+	if not landscape_only and "quests" in player and player.quests != null and player.quests.has_method("load_wakeshore_chapter1_quests"):
+		player.quests.load_wakeshore_chapter1_quests()
+		_sync_wakeshore_quests_from_world_bank(player)
 	if "player_hud" in player and player.player_hud != null and player.player_hud.has_method("set_zone_name"):
 		player.player_hud.set_zone_name("WAKESHORE")
 	if player.has_signal("player_respawned") and not player.player_respawned.is_connected(_on_player_respawned):
@@ -360,15 +365,19 @@ func _setup_player_spawn() -> void:
 func _on_player_respawned() -> void:
 	var player := get_node_or_null("Player") as Node3D
 	var in_catacombs := false
+	var in_cellar := false
 	if player != null and _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
 		in_catacombs = _catacombs_atmo.contains_point(player.global_position)
 		_catacombs_atmo.set_player_inside_immediate(in_catacombs)
+	if player != null and _cellar_atmo != null and is_instance_valid(_cellar_atmo):
+		in_cellar = _cellar_atmo.contains_point(player.global_position)
+		_cellar_atmo.set_player_inside_immediate(in_cellar)
 	if _catacombs_fog_gate != null and is_instance_valid(_catacombs_fog_gate):
 		_catacombs_fog_gate.on_player_respawned()
-	if player != null and not in_catacombs:
+	if player != null and not in_catacombs and not in_cellar:
 		_update_terrain_collision_bubble(Vector2(player.global_position.x, player.global_position.z))
 	if _area_overlay != null:
-		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else "WAKESHORE"
+		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else ("OLD SHEPHERD'S CELLAR" if in_cellar else "WAKESHORE")
 		_area_overlay.show_area_arrival(area_lbl, true, "", "")
 
 
@@ -444,11 +453,33 @@ func _check_chapter_complete_storm_handover(player: Node3D) -> void:
 	if player.global_position.y >= -10.0 and player.global_position.z <= -435.0 and absf(player.global_position.x - 196.0) <= 22.0:
 		_chapter_complete_triggered = true
 		WorldStateBankRef.set_world_event("wakeshore_chapter1_complete", 1)
+		_notify_wakeshore_quest_event("wakeshore_chapter1_complete")
 		if _area_overlay != null:
 			_area_overlay.start_chapter_complete(
 				"CHAPTER I COMPLETE",
 				"The Wither Storm swallows the Great Bridge — ahead lies Hearthshore."
 			)
+
+
+func _notify_wakeshore_quest_event(event_id: String) -> void:
+	var player := get_node_or_null("Player")
+	if player != null and "quests" in player and player.quests != null and player.quests.has_method("on_world_event"):
+		player.quests.on_world_event(event_id)
+
+
+func _sync_wakeshore_quests_from_world_bank(player: Node) -> void:
+	if player == null or not ("quests" in player) or player.quests == null:
+		return
+	for ev: String in [
+		"wakeshore_keeper_met",
+		"wakeshore_conjure_practiced",
+		"wakeshore_shard_golem_defeated",
+		"wakeshore_bridge_unsealed",
+		"wakeshore_chapter1_complete",
+		"wakeshore_ancient_sword_claimed",
+	]:
+		if WorldStateBankRef.has_world_event(ev):
+			player.quests.on_world_event(ev)
 
 
 func _update_distant_storm_lightning(delta: float) -> void:
@@ -514,6 +545,7 @@ func _rebuild_world() -> void:
 	_conjure_light_learned = false
 	_conjure_light_practiced = WorldStateBankRef.has_world_event("wakeshore_conjure_practiced")
 	_catacombs_atmo = null
+	_cellar_atmo = null
 	_catacombs_fog_gate = null
 	_catacombs_shortcut_gate = null
 	_catacombs_boss = null
@@ -2075,6 +2107,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		{"name": "VillageEHound",       "p": LANDMARKS["village_e_se_beach"] + Vector2(-10.0, -4.0), "yaw": -0.8, "hp": 60.0, "dmg": 10.0, "stumble": 0.24, "ext": Vector3(28.0, 12.0, 28.0)},
 		{"name": "VillageAHound",       "p": LANDMARKS["village_a_sw"] + Vector2(12.0, -8.0), "yaw": 0.4, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(28.0, 12.0, 28.0)},
 		{"name": "VillageBHound",       "p": LANDMARKS["village_b_nw_bay"] + Vector2(8.0, 6.0), "yaw": 1.6, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(28.0, 12.0, 28.0)},
+		{"name": "LookoutAHound",       "p": LANDMARKS["lookout_a_nw_islet"] + Vector2(-1.5, -2.5), "yaw": 0.9, "hp": 66.0, "dmg": 11.0, "stumble": 0.22, "ext": Vector3(18.0, 10.0, 18.0)},
+		{"name": "MineBHound",          "p": LANDMARKS["mine_b_north_pen"] + Vector2(-4.0, 6.0), "yaw": -1.4, "hp": 68.0, "dmg": 11.0, "stumble": 0.20, "ext": Vector3(24.0, 12.0, 24.0)},
 		{"name": "MineDHound",          "p": LANDMARKS["mine_d"] + Vector2(-6.0, 8.0), "yaw": 1.1, "hp": 68.0, "dmg": 11.0, "stumble": 0.20, "ext": Vector3(24.0, 12.0, 24.0)},
 	]
 	for hs: Dictionary in hound_specs:
@@ -2092,10 +2126,11 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		ent.add_child(h)
 		_entity_chunk_anchors.append(p2)
 
-	# Fort, North Peninsula, Abbey Approach & Quarry Territory Wraiths
+	# Fort, North Peninsula, Lookout C, Abbey Approach & Quarry Territory Wraiths
 	var wraith_specs := [
 		{"name": "FortWraith_1",        "p": LANDMARKS["fort_ne_coast"] + Vector2(-4.0, 4.0), "yaw": -1.2, "hp": 85.0, "dmg": 14.0},
 		{"name": "NorthPenWraith_1",    "p": LANDMARKS["village_c_north_pen"] + Vector2(10.0, 4.0), "yaw": 2.4, "hp": 85.0, "dmg": 14.0},
+		{"name": "LookoutCWraith",      "p": LANDMARKS["lookout_c_east_cape"] + Vector2(-5.5, 2.5), "yaw": -1.7, "hp": 88.0, "dmg": 14.0},
 		{"name": "AbbeyApproachWraith", "p": abbey_c + Vector2(0.0, 18.0), "yaw": 0.0, "hp": 90.0, "dmg": 15.0},
 		{"name": "MineAWraith",         "p": LANDMARKS["mine_a"] + Vector2(4.0, 8.0), "yaw": -0.5, "hp": 85.0, "dmg": 14.0},
 	]
@@ -2153,8 +2188,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		if ancient_pk.has_signal("picked_up"):
 			ancient_pk.picked_up.connect(_on_ancient_sword_picked_up)
 
-	# D. Wither Lantern Grimoire (Secret Easter Egg) — tucked in the dark cellar nook behind the Old Man's cottage!
-	_spawn_universal_pickup(ent, "WakeshoreWitherLanternGrimoire", "spellbook_wither_lantern", "wakeshore_wither_lantern", hub + Vector2(-24.2, -5.5), true, "wither_lantern", 45)
+	# D. Old Shepherd's Hidden Underground Cellar Basement (Secret Easter Egg -> Wither Lantern!)
+	_build_keeper_underground_cellar(ent)
 
 	# 4. READABLE OVERWORLD LORE NOTES (3 overworld + 1 in Catacombs Room 1 = 4 canon lore notes!)
 	_spawn_lore_note(
@@ -2182,9 +2217,52 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		LANDMARKS["fort_ne_coast"] + Vector2(-4.8, -0.5)
 	)
 
-	# 5. EXPLORATION TREASURE CHESTS (rewarding off-path POIs: NE Fort & Lookout A NW Islet!)
-	_spawn_treasure_chest(ent, "FortGarrisonChest", LANDMARKS["fort_ne_coast"] + Vector2(7.5, -5.0), -0.4, "Iron Relic", "iron_relic", 55, 35)
-	_spawn_treasure_chest(ent, "LookoutASupplyChest", LANDMARKS["lookout_a_nw_islet"] + Vector2(-4.8, -6.2), 0.7, "Wyrm Talisman", "wyrm_talisman", 65, 45)
+	# 5. EXPLORATION TREASURE CHESTS & SCATTERED RPG CLUTTER ACROSS ALL 16 POIs (Zero Empty POIs!)
+	_spawn_treasure_chest(ent, "FortGarrisonChest",    LANDMARKS["fort_ne_coast"] + Vector2(7.5, -5.0), -0.4, "Iron Relic", "iron_relic", 55, 35)
+	_spawn_treasure_chest(ent, "LookoutASupplyChest",  LANDMARKS["lookout_a_nw_islet"] + Vector2(-4.8, -6.2), 0.7, "Wyrm Talisman", "wyrm_talisman", 65, 45)
+	_spawn_treasure_chest(ent, "LookoutCSupplyChest",  LANDMARKS["lookout_c_east_cape"] + Vector2(-2.2, -4.0), -1.1, "Lucid Shard", "lucid_shard", 60, 45)
+	_spawn_treasure_chest(ent, "VillageAChest",        LANDMARKS["village_a_sw"] + Vector2(-3.2, 4.2), 0.5, "Crimson Vial", "crimson_vial", 35, 30)
+	_spawn_treasure_chest(ent, "VillageBChest",        LANDMARKS["village_b_nw_bay"] + Vector2(-4.5, 5.2), 1.2, "Arcane Draught", "arcane_draught", 40, 35)
+	_spawn_treasure_chest(ent, "MineAQuarryChest",     LANDMARKS["mine_a"] + Vector2(-4.2, 5.0), 0.3, "Arcane Draught", "arcane_draught", 50, 30)
+	_spawn_treasure_chest(ent, "MineBQuarryChest",     LANDMARKS["mine_b_north_pen"] + Vector2(4.5, 4.0), -0.8, "Lucid Shard", "lucid_shard", 55, 35)
+	_spawn_treasure_chest(ent, "MineDQuarryChest",     LANDMARKS["mine_d"] + Vector2(4.2, -4.2), -1.5, "Crimson Vial", "crimson_vial", 45, 25)
+
+	# Sea Cave Smuggler Landing Chest & Smuggler Wraith anchored to dry cove landing POI!
+	var sea_cave_poi := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshorePOIsAndProps/POI_SeaCave_SmugglerLanding") as Node3D
+	if sea_cave_poi != null and sea_cave_poi.get_child_count() > 0:
+		var anchor_child := sea_cave_poi.get_child(0) as Node3D
+		if anchor_child != null:
+			var sc_xz := Vector2(anchor_child.global_position.x, anchor_child.global_position.z)
+			_spawn_treasure_chest(ent, "SeaCaveSmugglerChest", sc_xz + Vector2(2.2, 2.2), 0.6, "Lucid Shard", "lucid_shard", 70, 60)
+			var scw := WRAITH_ENEMY_SCENE.instantiate()
+			scw.name = "SeaCaveWraith"
+			scw.position = Vector3(sc_xz.x - 2.4, get_faceted_terrain_height(sc_xz.x - 2.4, sc_xz.y - 1.5) + 0.12, sc_xz.y - 1.5)
+			scw.set("initial_facing_yaw", 0.5)
+			scw.set("max_hp", 88.0)
+			scw.set("attack_damage", 14.0)
+			scw.set("use_territory_aggro", true)
+			scw.set("territory_half_extents", Vector3(22.0, 12.0, 22.0))
+			ent.add_child(scw)
+			_entity_chunk_anchors.append(sc_xz)
+			_spawn_clutter_world_pickup(ent, "Clutter_SeaCave_Coins", "tarnished_coin_pouch", "Old Coin Pouch", "wakeshore_clutter_seacave_coins", sc_xz + Vector2(-1.4, 2.0), 0, 25)
+
+	# Scattered Grounded RPG Clutter (coins, skulls, bones, leather, iron scrap, vials) across Villages, Mines & Lookouts!
+	for cl: Dictionary in [
+		{"name": "Clutter_VillageE_Coins",  "id": "tarnished_coin_pouch", "lbl": "Tarnished Coin Pouch", "p": LANDMARKS["village_e_se_beach"] + Vector2(5.2, -0.8), "shards": 0, "coins": 18},
+		{"name": "Clutter_VillageE_Leather","id": "wither_leather",       "lbl": "Withered Leather",     "p": LANDMARKS["village_e_se_beach"] + Vector2(-5.2, -3.5), "shards": 10, "coins": 0},
+		{"name": "Clutter_VillageA_Skull",  "id": "weathered_skull",      "lbl": "Weathered Skull",      "p": LANDMARKS["village_a_sw"] + Vector2(2.0, -3.0), "shards": 12, "coins": 0},
+		{"name": "Clutter_VillageA_Bone",   "id": "bone_shard",           "lbl": "Bone Shard",           "p": LANDMARKS["village_a_sw"] + Vector2(-2.2, 6.8), "shards": 10, "coins": 0},
+		{"name": "Clutter_VillageB_Scrap",  "id": "rusted_iron_scrap",    "lbl": "Rusted Iron Scrap",    "p": LANDMARKS["village_b_nw_bay"] + Vector2(5.8, -1.8), "shards": 14, "coins": 0},
+		{"name": "Clutter_VillageC_Shard",  "id": "lucid_shard",          "lbl": "Lucid Shard",          "p": LANDMARKS["village_c_north_pen"] + Vector2(-4.5, 4.8), "shards": 25, "coins": 12},
+		{"name": "Clutter_VillageC_Skull",  "id": "weathered_skull",      "lbl": "Weathered Skull",      "p": LANDMARKS["village_c_north_pen"] + Vector2(3.4, -3.2), "shards": 12, "coins": 0},
+		{"name": "Clutter_Fort_Scrap",      "id": "rusted_iron_scrap",    "lbl": "Garrison Iron Scrap",  "p": LANDMARKS["fort_ne_coast"] + Vector2(-7.5, -2.0), "shards": 15, "coins": 10},
+		{"name": "Clutter_LookoutA_Bone",   "id": "bone_shard",           "lbl": "Weathered Bone Shard", "p": LANDMARKS["lookout_a_nw_islet"] + Vector2(-2.4, 2.2), "shards": 12, "coins": 0},
+		{"name": "Clutter_LookoutC_Coins",  "id": "tarnished_coin_pouch", "lbl": "Scout's Coin Pouch",   "p": LANDMARKS["lookout_c_east_cape"] + Vector2(-4.5, -1.5), "shards": 0, "coins": 22},
+		{"name": "Clutter_MineA_Scrap",     "id": "rusted_iron_scrap",    "lbl": "Quarry Iron Scrap",    "p": LANDMARKS["mine_a"] + Vector2(-1.5, 5.2), "shards": 15, "coins": 0},
+		{"name": "Clutter_MineB_Skull",     "id": "weathered_skull",      "lbl": "Miner's Skull",        "p": LANDMARKS["mine_b_north_pen"] + Vector2(-2.5, 3.2), "shards": 14, "coins": 0},
+		{"name": "Clutter_MineD_Scrap",     "id": "rusted_iron_scrap",    "lbl": "Quarry Iron Scrap",    "p": LANDMARKS["mine_d"] + Vector2(-2.2, 5.2), "shards": 14, "coins": 0},
+	]:
+		_spawn_clutter_world_pickup(ent, cl["name"], cl["id"], cl["lbl"], "wakeshore_" + String(cl["name"]).to_lower(), cl["p"], int(cl["shards"]), int(cl["coins"]))
 
 	# 6. SUBTERRANEAN CATACOMBS & SHARD GOLEM DUNGEON (Non-Euclidean Underground Mount at Y = -160m!)
 	_build_subterranean_catacombs(ent)
@@ -2408,6 +2486,233 @@ func _build_subterranean_catacombs(ent: Node3D) -> void:
 	if WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated"):
 		_open_catacombs_boss_shortcut()
 
+	# Wire Catacombs Room 1's LoreNote_CatacombDigLedger into Wakeshore quest progression!
+	var cat_note := host.find_child("LoreNote_CatacombDigLedger", true, false) as LoreNotePickup
+	if cat_note != null and cat_note.has_signal("note_read"):
+		cat_note.note_read.connect(_on_lore_note_read)
+
+
+func _build_keeper_underground_cellar(ent: Node3D) -> void:
+	# Canon Secret Easter Egg (docs/Regions/Wakeshore.md):
+	# Hidden wooden trapdoor hatch inside The Island Keeper's lone "lived_in" cottage in Village D
+	# leading down into a compact subterranean stone cellar holding the secret Wither Lantern grimoire!
+	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
+	var keeper_house: PsxHouseProp = null
+	var vd_poi := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshorePOIsAndProps/POI_VillageD_CentralHub")
+	if vd_poi != null:
+		for ch in vd_poi.get_children():
+			if ch is PsxHouseProp and (ch as PsxHouseProp).occupancy_state == "lived_in":
+				keeper_house = ch as PsxHouseProp
+				break
+
+	var hatch_world := Vector3(hub.x - 19.0, get_faceted_terrain_height(hub.x - 19.0, hub.y - 2.0) + 0.36, hub.y - 2.0)
+	var return_world := Vector3(hub.x - 17.5, get_faceted_terrain_height(hub.x - 17.5, hub.y - 2.0) + 0.44, hub.y - 2.0)
+	if keeper_house != null:
+		# Clear rear floorboard corner behind table inside house_stone_hearth_cottage
+		hatch_world = keeper_house.to_global(Vector3(-0.35, 0.36, -2.18))
+		return_world = keeper_house.to_global(Vector3(-0.35, 0.44, -1.35))
+
+	# 1. Hidden Cellar Trapdoor Hatch & Entry Portal inside Old Shepherd's Cottage
+	var entry_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
+	entry_portal.name = "KeeperCellarEntryPortal"
+	entry_portal.position = hatch_world
+	entry_portal.portal_label = "Hidden Underground Cellar"
+	entry_portal.prompt_verb = "Descend into"
+	entry_portal.destination_pos = CELLAR_OFFSET + Vector3(0.0, 2.25, 3.6)
+	entry_portal.destination_yaw_rad = 0.0 # Facing North (-Z) down wooden cellar stairs into stone vault
+	entry_portal.destination_area_name = "OLD SHEPHERD'S CELLAR"
+	entry_portal.destination_subtitle = "HIDDEN BASEMENT"
+	entry_portal.interact_range = 2.3
+	entry_portal.show_shimmer_marker = false
+	entry_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _cellar_atmo != null and is_instance_valid(_cellar_atmo):
+			_cellar_atmo.set_player_inside_immediate(true)
+	)
+	ent.add_child(entry_portal)
+
+	# Low-poly wooden floor trapdoor with iron pull-ring resting flush on cottage floorboards
+	var wood_mat := PsxTexturePalette.make_psx_material(Color(0.56, 0.46, 0.36), "psx_dark_planks", 0.65)
+	var iron_mat := PsxTexturePalette.make_psx_material(Color(0.42, 0.46, 0.48), "psx_riveted_iron", 0.70)
+	var lid := MeshInstance3D.new()
+	var lid_bm := BoxMesh.new()
+	lid_bm.size = Vector3(1.18, 0.06, 1.18)
+	lid.mesh = lid_bm
+	lid.material_override = wood_mat
+	lid.position = Vector3(0.0, 0.03, 0.0)
+	lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	entry_portal.add_child(lid)
+	var ring := MeshInstance3D.new()
+	var ring_bm := BoxMesh.new()
+	ring_bm.size = Vector3(0.24, 0.05, 0.24)
+	ring.mesh = ring_bm
+	ring.material_override = iron_mat
+	ring.position = Vector3(0.0, 0.08, 0.34)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	entry_portal.add_child(ring)
+
+	# 2. Subterranean Cellar Room Host at CELLAR_OFFSET = (60, -160, 0)
+	var host := Node3D.new()
+	host.name = "WakeshoreKeeperCellarHost"
+	host.position = CELLAR_OFFSET
+	ent.add_child(host)
+
+	var atmo := DungeonAtmosphereZone.new()
+	atmo.name = "KeeperCellarAtmosphere"
+	atmo.indoor_zone_name = "OLD SHEPHERD'S CELLAR"
+	atmo.outdoor_zone_name = "WAKESHORE"
+	atmo.indoor_ambient_color = Color(0.10, 0.14, 0.12, 1.0)
+	atmo.indoor_ambient_energy = 0.10
+	atmo.indoor_fog_color = Color(0.07, 0.11, 0.09, 1.0)
+	atmo.indoor_fog_begin = 2.0
+	atmo.indoor_fog_end = 26.0
+	atmo.indoor_fog_curve = 0.72
+	atmo.indoor_sun_energy = 0.02
+	atmo.add_volume_box(Vector3(-6.0, -1.0, -6.5), Vector3(6.0, 6.0, 6.5))
+	host.add_child(atmo)
+	_cellar_atmo = atmo
+
+	var floor_mat := PsxTexturePalette.make_psx_material(Color(0.56, 0.60, 0.56), "psx_mossy_cobble", 0.48)
+	var wall_mat := PsxTexturePalette.make_psx_material(Color(0.50, 0.54, 0.52), "psx_slate_bricks", 0.44)
+	var stair_mat := PsxTexturePalette.make_psx_stair_material(Color(0.68, 0.62, 0.52), "psx_stair_stone")
+	var crate_mat := PsxTexturePalette.make_psx_prop_material(Color(0.84, 0.76, 0.64), "crate_medieval")
+	var barrel_mat := PsxTexturePalette.make_psx_prop_material(Color(0.80, 0.74, 0.66), "barrel_medieval")
+
+	# Enclosed walkable stone cellar (8m x 10m x 4.2m)
+	_cellar_static_box(host, Vector3(0.0, -0.35, 0.0), Vector3(8.8, 0.70, 10.8), floor_mat)
+	_cellar_static_box(host, Vector3(0.0, 4.35, 0.0), Vector3(8.8, 0.70, 10.8), wall_mat)
+	_cellar_static_box(host, Vector3(0.0, 2.0, -5.2), Vector3(8.8, 4.6, 0.70), wall_mat)
+	_cellar_static_box(host, Vector3(0.0, 2.0,  5.2), Vector3(8.8, 4.6, 0.70), wall_mat)
+	_cellar_static_box(host, Vector3(-4.2, 2.0, 0.0), Vector3(0.70, 4.6, 10.8), wall_mat)
+	_cellar_static_box(host, Vector3( 4.2, 2.0, 0.0), Vector3(0.70, 4.6, 10.8), wall_mat)
+	# Overhead timber cellar joists
+	for jz: float in [-3.4, -1.2, 1.0, 3.2]:
+		var beam := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(7.8, 0.32, 0.32)
+		beam.mesh = bm
+		beam.material_override = wood_mat
+		beam.position = Vector3(0.0, 3.85, jz)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		host.add_child(beam)
+
+	# Upper South Entry Landing (Y = 2.2m) + Smooth Sloped Stairs down to Floor (Y = 0.0m, Sloped-Stair Rule!)
+	_cellar_static_box(host, Vector3(0.0, 1.1, 4.05), Vector3(3.2, 2.2, 1.7), wood_mat)
+	ModularStairs.build_sloped_stair_between(
+		host,
+		Vector3(0.0, 0.0, 0.9),
+		Vector3(0.0, 2.2, 3.2),
+		2.6,
+		9,
+		stair_mat,
+		wall_mat,
+		0.45,
+		6.0,
+		1.0,
+		"CellarSlopeStairs"
+	)
+
+	# Cellar storage clutter (barrels, crates) & North Stone Shrine Table holding Wither Lantern!
+	_cellar_static_box(host, Vector3(-2.9, 0.45, -2.6), Vector3(0.9, 0.9, 0.9), crate_mat)
+	_cellar_static_box(host, Vector3(-2.8, 0.45, -1.4), Vector3(0.8, 0.9, 0.8), barrel_mat)
+	_cellar_static_box(host, Vector3( 2.9, 0.45, -2.4), Vector3(0.9, 0.9, 0.9), crate_mat)
+	_cellar_static_box(host, Vector3( 0.0, 0.42, -3.5), Vector3(2.2, 0.84, 1.1), wall_mat) # Stone altar table
+
+	# Eerie emerald basement lantern light over the hidden Wither Lantern grimoire
+	var c_light := OmniLight3D.new()
+	c_light.position = Vector3(0.0, 1.85, -3.3)
+	c_light.light_color = Color(0.36, 0.96, 0.64)
+	c_light.light_energy = 1.65
+	c_light.omni_range = 9.5
+	c_light.shadow_enabled = false
+	host.add_child(c_light)
+	atmo.register_flicker_light(c_light, 0.7)
+
+	# Secret Wither Lantern Grimoire resting atop the stone cellar table!
+	_spawn_universal_pickup_3d(
+		host,
+		"WakeshoreWitherLanternGrimoire",
+		"spellbook_wither_lantern",
+		"wakeshore_wither_lantern",
+		Vector3(-0.35, 0.86, -3.5),
+		true,
+		"wither_lantern",
+		45
+	)
+
+	# Secret handwritten confession note beside the grimoire
+	var cellar_note := LoreNotePickup.new()
+	cellar_note.name = "LoreNote_KeeperCellarJournal"
+	cellar_note.note_id = "wakeshore_keeper_cellar_note"
+	cellar_note.note_title = "Hidden Cellar Confession"
+	cellar_note.note_body = "I locked this emerald lantern beneath the boards the night Wakeshore emptied. The shards gave my neighbors visions of the Wither Storm and hollowed them out from within—yet if a living soul steps off the southern islet, let its decay flame burn back the dark."
+	cellar_note.position = Vector3(0.55, 0.86, -3.5)
+	cellar_note.build_visuals()
+	cellar_note.note_read.connect(_on_lore_note_read)
+	host.add_child(cellar_note)
+
+	# Return Portal on top of cellar stairs ascending back into the Old Shepherd's Cottage!
+	var exit_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
+	exit_portal.name = "KeeperCellarExitPortal"
+	exit_portal.position = Vector3(0.0, 2.2, 4.35)
+	exit_portal.portal_label = "Old Shepherd's Cottage"
+	exit_portal.prompt_verb = "Ascend to"
+	exit_portal.destination_pos = return_world
+	exit_portal.destination_yaw_rad = PI * 0.5
+	exit_portal.destination_area_name = "WAKESHORE"
+	exit_portal.destination_subtitle = "OLD SHEPHERD'S COTTAGE"
+	exit_portal.interact_range = 2.8
+	exit_portal.marker_color = Color(0.95, 0.84, 0.44, 0.70)
+	exit_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _cellar_atmo != null and is_instance_valid(_cellar_atmo):
+			_cellar_atmo.set_player_inside_immediate(false)
+		_update_terrain_collision_bubble(Vector2(return_world.x, return_world.z))
+	)
+	host.add_child(exit_portal)
+
+
+func _cellar_static_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	parent.add_child(sb)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sb.add_child(mi)
+	var col := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = sz
+	col.shape = bs
+	sb.add_child(col)
+
+
+func _spawn_clutter_world_pickup(
+	parent: Node3D,
+	node_name: String,
+	item_id: String,
+	label: String,
+	state_key: String,
+	pos_xz: Vector2,
+	shards: int = 0,
+	coins: int = 0
+) -> Node3D:
+	var pk: Node3D = UNIV_PICKUP_SCENE.instantiate()
+	pk.name = node_name
+	pk.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	pk.set("item_preset", "custom")
+	pk.set("custom_item_id", item_id)
+	pk.set("display_name_override", label)
+	pk.set("state_key", state_key)
+	pk.set("grounded_rest", true)
+	if shards > 0:
+		pk.set("grant_withershards", shards)
+	if coins > 0:
+		pk.set("grant_coins", coins)
+	parent.add_child(pk)
+	return pk
+
 
 func _open_catacombs_boss_shortcut() -> void:
 	if _catacombs_shortcut_gate != null and is_instance_valid(_catacombs_shortcut_gate):
@@ -2421,6 +2726,7 @@ func _open_catacombs_boss_shortcut() -> void:
 
 func _on_shard_golem_defeated(_boss: Node3D) -> void:
 	WorldStateBankRef.set_world_event("wakeshore_shard_golem_defeated", 1)
+	_notify_wakeshore_quest_event("wakeshore_shard_golem_defeated")
 	_open_catacombs_boss_shortcut()
 	var player := get_node_or_null("Player")
 	if player != null and "inventory" in player and player.inventory != null:
@@ -2437,6 +2743,7 @@ func _on_shard_golem_defeated(_boss: Node3D) -> void:
 
 func _on_bridge_seal_unsealed(actor: Node3D) -> void:
 	WorldStateBankRef.set_world_event("wakeshore_keeper_vanished", 1)
+	_notify_wakeshore_quest_event("wakeshore_bridge_unsealed")
 	_bridge_storm_active = true
 	var ent := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities") as Node3D
 	_apply_keeper_vanish_state(ent)
@@ -2537,8 +2844,15 @@ func _spawn_lore_note(
 	note.note_body = body_text
 	note.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y) + 0.04, pos_xz.y)
 	note.build_visuals()
+	note.note_read.connect(_on_lore_note_read)
 	parent.add_child(note)
 	return note
+
+
+func _on_lore_note_read(note_id: String, _actor: Node3D) -> void:
+	var player := get_node_or_null("Player")
+	if player != null and "quests" in player and player.quests != null and player.quests.has_method("on_lore_note_read"):
+		player.quests.on_lore_note_read(note_id)
 
 
 func _spawn_treasure_chest(
@@ -2602,6 +2916,8 @@ func _spawn_universal_pickup_3d(
 
 
 func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: Node3D) -> void:
+	WorldStateBankRef.set_world_event("wakeshore_ancient_sword_claimed", 1)
+	_notify_wakeshore_quest_event("wakeshore_ancient_sword_claimed")
 	if _church_ambush_triggered:
 		return
 	_church_ambush_triggered = true
@@ -2650,6 +2966,7 @@ func _on_player_spell_cast(spell_id: String) -> void:
 	if _conjure_book_given:
 		_conjure_light_practiced = true
 		WorldStateBankRef.set_world_event("wakeshore_conjure_practiced", 1)
+		_notify_wakeshore_quest_event("wakeshore_conjure_practiced")
 		_refresh_keeper_dialogue()
 
 

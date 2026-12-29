@@ -8,6 +8,7 @@ signal quest_completed(quest_id: String, title: String, reward_summary: String)
 
 var quests: Array[Dictionary] = []
 var tracked_quest_id: String = ""
+var _read_note_ids: Dictionary = {}
 
 var _player: Node = null
 var _factions: FactionSystem = null
@@ -67,6 +68,93 @@ func _init_default_quests() -> void:
 		},
 	]
 	tracked_quest_id = "proving_grounds"
+
+
+func load_wakeshore_chapter1_quests() -> void:
+	# Replaces Sandbox Gym placeholder quests with diegetic Chapter 1 Wakeshore progression
+	# while preserving out-of-order / sequence-break resilience (WorldStateBank-compatible).
+	_read_note_ids.clear()
+	quests = [
+		{
+			"id": "wakeshore_main",
+			"title": "Beyond the Withered Isle",
+			"faction_id": "hearthshore",
+			"favor_reward": 35,
+			"shards_reward": 180,
+			"coins_reward": 80,
+			"completed": false,
+			"desc": "Cross Wakeshore's broken trails, speak with the lone shepherd in Village D, descend beneath the Hilltop Abbey for the Shard Golem Heart, and shatter the seal upon the Great Bridge.",
+			"objectives": [
+				{"id": "meet_keeper", "label": "Seek the lone survivor in Village D", "current": 0, "target": 1},
+				{"id": "practice_light", "label": "Learn and cast Conjure Light", "current": 0, "target": 1},
+				{"id": "slay_shard_golem", "label": "Claim the Shard Golem Heart beneath Hilltop Abbey", "current": 0, "target": 1},
+				{"id": "unseal_bridge", "label": "Unseal the Great Bridge at Lookout B", "current": 0, "target": 1},
+				{"id": "brave_storm", "label": "Cross the Great Bridge into the Wither Storm", "current": 0, "target": 1},
+			],
+		},
+		{
+			"id": "wakeshore_chapel",
+			"title": "The Sunken Chapel",
+			"faction_id": "greymore",
+			"favor_reward": 20,
+			"shards_reward": 95,
+			"coins_reward": 45,
+			"completed": false,
+			"desc": "Venture off the main trail to the southern Gothic Chapel ruin and claim the ancient blade resting upon its altar.",
+			"objectives": [
+				{"id": "claim_ancient_sword", "label": "Recover the Ancient Steel Sword", "current": 0, "target": 1},
+			],
+		},
+		{
+			"id": "wakeshore_chronicles",
+			"title": "Echoes of Wakeshore",
+			"faction_id": "wyrmreach",
+			"favor_reward": 25,
+			"shards_reward": 110,
+			"coins_reward": 50,
+			"completed": false,
+			"desc": "Piece together how Wakeshore's villagers fell to prophetic Withershard visions by reading abandoned notices and ledgers across the island.",
+			"objectives": [
+				{"id": "read_notes", "label": "Read abandoned island ledgers", "current": 0, "target": 4},
+			],
+		},
+	]
+	tracked_quest_id = "wakeshore_main"
+	quests_changed.emit()
+
+
+func on_world_event(event_id: String) -> void:
+	match event_id:
+		"wakeshore_keeper_met":
+			_increment_objective("wakeshore_main", "meet_keeper", 1)
+		"wakeshore_conjure_practiced":
+			_increment_objective("wakeshore_main", "meet_keeper", 1)
+			_increment_objective("wakeshore_main", "practice_light", 1)
+		"wakeshore_shard_golem_defeated":
+			# Sequence-break resilience: defeating Shard Golem without visiting Old Man still advances cleanly!
+			_increment_objective("wakeshore_main", "meet_keeper", 1)
+			_increment_objective("wakeshore_main", "practice_light", 1)
+			_increment_objective("wakeshore_main", "slay_shard_golem", 1)
+		"wakeshore_bridge_unsealed":
+			_increment_objective("wakeshore_main", "meet_keeper", 1)
+			_increment_objective("wakeshore_main", "practice_light", 1)
+			_increment_objective("wakeshore_main", "slay_shard_golem", 1)
+			_increment_objective("wakeshore_main", "unseal_bridge", 1)
+		"wakeshore_chapter1_complete":
+			_increment_objective("wakeshore_main", "meet_keeper", 1)
+			_increment_objective("wakeshore_main", "practice_light", 1)
+			_increment_objective("wakeshore_main", "slay_shard_golem", 1)
+			_increment_objective("wakeshore_main", "unseal_bridge", 1)
+			_increment_objective("wakeshore_main", "brave_storm", 1)
+		"wakeshore_ancient_sword_claimed":
+			_increment_objective("wakeshore_chapel", "claim_ancient_sword", 1)
+
+
+func on_lore_note_read(note_id: String) -> void:
+	if note_id.is_empty() or _read_note_ids.has(note_id):
+		return
+	_read_note_ids[note_id] = true
+	_increment_objective("wakeshore_chronicles", "read_notes", 1)
 
 
 func get_quest(quest_id: String) -> Dictionary:
@@ -136,11 +224,15 @@ func on_enemy_defeated(enemy: Node) -> void:
 func on_boss_defeated(_boss: Node) -> void:
 	_increment_objective("shattered_colossus", "slay_golem", 1)
 	_increment_objective("proving_grounds", "kill_foes", 1)
+	on_world_event("wakeshore_shard_golem_defeated")
 
 
 func on_npc_talked(npc_name: String) -> void:
-	if "claude" in npc_name.to_lower():
+	var low := npc_name.to_lower()
+	if "claude" in low:
 		_increment_objective("communion_of_ash", "talk_claude", 1)
+	if "old man" in low or "keeper" in low or "shepherd" in low:
+		_increment_objective("wakeshore_main", "meet_keeper", 1)
 
 
 func on_shrine_rested() -> void:

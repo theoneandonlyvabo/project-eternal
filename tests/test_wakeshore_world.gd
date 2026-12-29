@@ -255,7 +255,13 @@ func _run() -> void:
 			if rc:
 				rc.visible = false
 
-	# 7. ZONE B — The Island Keeper, 4 Lore Notes, Territory Mobs & Hidden Gothic Chapel Ambush
+	# 7. ZONE B — The Island Keeper, Wakeshore Quests, Hidden Underground Cellar, Lore Notes & Chapel Ambush
+	var qsys: QuestSystem = player.get("quests") as QuestSystem
+	_assert_true(qsys != null and qsys.tracked_quest_id == "wakeshore_main", "Wakeshore must replace Sandbox Gym Proving Grounds quest with wakeshore_main")
+	if qsys != null:
+		var hud_q: Dictionary = qsys.get_hud_tracker_data()
+		_assert_true(str(hud_q.get("title", "")) == "Beyond the Withered Isle", "HUD quest tracker must show Beyond the Withered Isle (got '%s')" % str(hud_q.get("title", "")))
+
 	var keeper := world.find_child("TheIslandKeeper", true, false) as Node3D
 	_assert_true(keeper != null and keeper.visible, "TheIslandKeeper must exist and be visible outside his cottage in Village D")
 	if keeper != null:
@@ -269,10 +275,47 @@ func _run() -> void:
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_book_given"), "Giving Conjure Light book must persist wakeshore_conjure_book_given")
 	var inv: InventorySystem = player.get("inventory")
 	_assert_true(inv != null and inv.get_item_count("tome_conjure_light") == 1, "Old Man hand-off must add tome_conjure_light to inventory")
+	world.call("_on_player_spell_cast", "conjure_light")
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_practiced"), "Casting Conjure Light must persist wakeshore_conjure_practiced")
 
-	# Verify 4 readable lore notes (3 overworld + 1 in Catacombs Room 1)
-	for note_name: String in ["LoreNote_VillageE_Evacuation", "LoreNote_VillageD_ShepherdWarning", "LoreNote_Fort_WatchLog", "LoreNote_CatacombDigLedger"]:
+	# Secret Underground Cellar Basement beneath Old Shepherd's Cottage -> Wither Lantern Easter Egg!
+	var cellar_entry := world.find_child("KeeperCellarEntryPortal", true, false) as AreaTransitionPortalRef
+	var cellar_exit := world.find_child("KeeperCellarExitPortal", true, false) as AreaTransitionPortalRef
+	var cellar_atmo := world.find_child("KeeperCellarAtmosphere", true, false) as DungeonAtmosphereZone
+	var lantern_pk := world.find_child("WakeshoreWitherLanternGrimoire", true, false) as UniversalItemPickup
+	_assert_true(cellar_entry != null and cellar_exit != null and cellar_atmo != null, "Old Shepherd's hidden underground cellar portals & atmosphere must exist")
+	_assert_true(lantern_pk != null, "Secret WakeshoreWitherLanternGrimoire must rest inside Old Shepherd's hidden cellar")
+	if cellar_entry != null and cellar_exit != null and cellar_atmo != null and lantern_pk != null:
+		cellar_entry.interact(player)
+		await physics_frame
+		await physics_frame
+		_assert_true(player.global_position.y < -100.0 and cellar_atmo.contains_point(player.global_position), "Descending into Old Shepherd's Cellar must place player cleanly inside underground cellar volume")
+		_assert_true(player.get("_is_dead") != true, "Exploring Old Shepherd's Cellar must NEVER trigger ocean instant-death")
+		lantern_pk.interact(player)
+		await physics_frame
+		_assert_true(inv != null and inv.has_spell("wither_lantern"), "Picking up WakeshoreWitherLanternGrimoire must teach wither_lantern spell")
+		cellar_exit.interact(player)
+		await physics_frame
+		_assert_true(player.global_position.y > 20.0 and not cellar_atmo.is_player_inside, "Ascending from Old Shepherd's Cellar must return player cleanly to cottage interior")
+
+	# Verify 5 readable lore notes (3 overworld + 1 Catacombs Room 1 + 1 Cellar confession) & quest progress!
+	for note_name: String in ["LoreNote_VillageE_Evacuation", "LoreNote_VillageD_ShepherdWarning", "LoreNote_Fort_WatchLog", "LoreNote_CatacombDigLedger", "LoreNote_KeeperCellarJournal"]:
 		_assert_true(world.find_child(note_name, true, false) is LoreNotePickup, "Missing readable LoreNotePickup: %s" % note_name)
+	var note_ve := world.find_child("LoreNote_VillageE_Evacuation", true, false) as LoreNotePickup
+	if note_ve != null and qsys != null:
+		note_ve.interact(player)
+		var q_chron: Dictionary = qsys.get_quest("wakeshore_chronicles")
+		_assert_true(int(q_chron.get("objectives", [{}])[0].get("current", 0)) >= 1, "Reading a Wakeshore lore note must progress Echoes of Wakeshore quest")
+
+	# Verify All 16 POIs have interactive chests/guardians (zero empty exploration POIs!)
+	for chest_name: String in [
+		"FortGarrisonChest", "LookoutASupplyChest", "LookoutCSupplyChest",
+		"VillageAChest", "VillageBChest", "MineAQuarryChest",
+		"MineBQuarryChest", "MineDQuarryChest", "SeaCaveSmugglerChest",
+	]:
+		_assert_true(world.find_child(chest_name, true, false) != null, "Missing POI exploration chest: %s" % chest_name)
+	for guard_name: String in ["LookoutAHound", "LookoutCWraith", "MineBHound", "SeaCaveWraith"]:
+		_assert_true(world.find_child(guard_name, true, false) != null, "Missing POI territory guardian: %s" % guard_name)
 
 	# Verify territory aggro, fodder stumble quirk & Dormant Chapel Wraith ambush!
 	var h1 := world.find_child("StormwakeHound_1", true, false)
@@ -375,6 +418,9 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_chapter1_complete"), "Crossing unsealed Great Bridge into storm must trigger CHAPTER I COMPLETE")
+	if qsys != null:
+		_assert_true(bool(qsys.get_quest("wakeshore_main").get("completed", false)), "Completing Chapter I bridge handover must complete wakeshore_main quest")
+		_assert_true(bool(qsys.get_quest("wakeshore_chapel").get("completed", false)), "Claiming Ancient Steel Sword must complete wakeshore_chapel quest")
 
 	if ladder:
 		player.global_position = ladder.global_position + Vector3(0.0, 0.1, -0.8)
