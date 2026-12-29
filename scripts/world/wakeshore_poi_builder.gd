@@ -489,8 +489,15 @@ static func _build_hilltop_abbey_summit(parent: Node3D, world: Node, c: Vector2)
 	var grp := _make_group(parent, "POI_HilltopAbbey_MineC")
 	# Monumental Twin-Spire Abbey Gatehouse facing South toward Village D (peak ~80m!)
 	_place_ruin(grp, world, "hilltop_abbey_gatehouse", c + Vector2(0.0, -7.5), 0.0, 1.0, 7.0)
-	# Soul Shrine #3 directly outside the Abbey Catacomb threshold
-	_place_shrine(grp, world, "SoulShrine_3_AbbeyThreshold", c + Vector2(-6.8, 5.2), 0.65)
+	# Strictly 3 canon Soul Shrines in playable Wakeshore: Shrine #3 sits inside the Catacombs
+	# right outside the Boss Fog Gate (`Shrine3_PreBossSanctum`); in landscape_only inspection mode
+	# keep the exterior Abbey threshold shrine marker, otherwise frame the Abbey doorway with a storm lamp!
+	if bool(world.get("landscape_only")):
+		_place_shrine(grp, world, "SoulShrine_3_AbbeyThreshold", c + Vector2(-6.8, 5.2), 0.65)
+	else:
+		_place_lamp(grp, world, c + Vector2(-4.4, 2.2), 0.25)
+		_place_lamp(grp, world, c + Vector2( 4.4, 2.2), -0.25)
+		_place_ruin(grp, world, "waystone_cairn", c + Vector2(-6.8, 5.2), 0.65, 1.0, 0.5)
 	# Stone Gateway Arch framing summit road approach (clean clearance from ruin corner!)
 	_place_ruin(grp, world, "stone_gateway_arch", c + Vector2(-1.5, 13.8), 0.15, 1.0, 2.6)
 	# Ruined Abbey Courtyard Pillars & Crumbling Wall

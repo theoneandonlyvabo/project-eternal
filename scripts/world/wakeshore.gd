@@ -17,7 +17,7 @@ extends Node3D
 #   4. The Light & The Air: low side-angled sun + sky-sphere ground-bounce ambient cheat + balanced horizon fog (740m)
 #   5. Natural Horizon Sightlines ("Somewhere to Go"): Giant Lone Hero Trees & Standing Rock Crowns on ridges
 
-@export var landscape_only: bool = true:
+@export var landscape_only: bool = false:
 	set(v):
 		if landscape_only == v:
 			return
@@ -74,12 +74,16 @@ const HEIGHT_MIN_Y: float = -22.0
 const HEIGHT_MAX_Y: float = 118.0
 const SEA_LEVEL_Y: float = 0.0
 const TERRAIN_COLLISION_BUBBLE_RADIUS: float = 285.0
+const CATACOMBS_OFFSET: Vector3 = Vector3(0.0, -160.0, 0.0)
 
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/entities/npcs/npc_story.tscn")
 const LADDER_SCENE: PackedScene = preload("res://scenes/modular/architecture/shortcut_drop_ladder.tscn")
 const UNIV_PICKUP_SCENE: PackedScene = preload("res://scenes/modular/interactables/universal_item_pickup.tscn")
+const TREASURE_CHEST_SCENE: PackedScene = preload("res://scenes/modular/interactables/treasure_chest.tscn")
+const PORTAL_SCENE: PackedScene = preload("res://scenes/modular/interactables/area_transition_portal.tscn")
+const AreaTransitionPortalRef := preload("res://scripts/world/area_transition_portal.gd")
 const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
 const WorldStateObjectRef := preload("res://scripts/world/world_state_object.gd")
 
@@ -149,6 +153,14 @@ var _church_ambush_triggered: bool = false
 var _conjure_book_given: bool = false
 var _conjure_light_learned: bool = false
 var _conjure_light_practiced: bool = false
+var _catacombs_atmo: DungeonAtmosphereZone = null
+var _catacombs_fog_gate: DungeonBossFogGate = null
+var _catacombs_shortcut_gate: StaticBody3D = null
+var _catacombs_boss: Node3D = null
+var _keeper_vanish_spawned: bool = false
+var _bridge_storm_active: bool = false
+var _chapter_complete_triggered: bool = false
+var _entity_chunk_anchors: Array[Vector2] = []
 
 
 # ---------------------------------------------------------------------------
@@ -289,18 +301,34 @@ func _setup_player_spawn() -> void:
 	var player := get_node_or_null("Player")
 	if player == null:
 		return
-	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
-	var spawn_y := get_faceted_terrain_height(hub.x, hub.y) + 0.35
-	player.global_position = Vector3(hub.x, spawn_y, hub.y)
+
+	# Canon Zone A Indoor Awakening inside the stone Awakening Altar Chamber on Lookout D (South Islet)
+	# looking straight North (-Z) through the doorway at the Driftwood Stick, Shrine #1, and South Rope Bridge!
+	var spawn_pos: Vector3
+	var cam_yaw_rad := 0.0
+	var chamber := _find_poi_node("awakening_altar_chamber")
+	if chamber != null:
+		spawn_pos = chamber.to_global(Vector3(0.0, 0.55 + 0.08, 1.75))
+		cam_yaw_rad = 0.0 # Facing North (-Z) straight out the chamber doorway!
+	else:
+		var islet: Vector2 = LANDMARKS["lookout_d_south_islet"]
+		spawn_pos = Vector3(islet.x - 1.5, get_faceted_terrain_height(islet.x - 1.5, islet.y + 7.75) + 0.65, islet.y + 7.75)
+		cam_yaw_rad = 0.0
+
+	player.global_position = spawn_pos
 	var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
 	if cam_yaw:
-		cam_yaw.rotation.y = deg_to_rad(65.0)
+		cam_yaw.rotation.y = cam_yaw_rad
 	var vis := player.get_node_or_null("Visual") as Node3D
+	var vis_yaw := atan2(-sin(cam_yaw_rad), -cos(cam_yaw_rad))
 	if vis:
-		vis.rotation.y = atan2(-sin(deg_to_rad(65.0)), -cos(deg_to_rad(65.0)))
+		vis.rotation.y = vis_yaw
+	# Sync initial Soul Shrine respawn fallback to the Awakening Chamber (until player rests at a Soul Shrine)
+	player.set("_respawn_pos", spawn_pos)
+	player.set("_respawn_yaw", vis_yaw)
 
 	# Refresh player-centered terrain collision bubble immediately around spawn!
-	_update_terrain_collision_bubble(hub)
+	_update_terrain_collision_bubble(Vector2(spawn_pos.x, spawn_pos.z))
 
 	if "inventory" in player and player.inventory != null and player.inventory.has_method("apply_wakeshore_cold_open_loadout"):
 		player.inventory.apply_wakeshore_cold_open_loadout()
@@ -315,12 +343,33 @@ func _setup_player_spawn() -> void:
 	if player.has_signal("spell_cast") and not player.spell_cast.is_connected(_on_player_spell_cast):
 		player.spell_cast.connect(_on_player_spell_cast)
 	if _area_overlay:
-		_area_overlay.show_area_arrival("WAKESHORE", true, "", "")
+		var narrator_whisper := ""
+		if not landscape_only:
+			narrator_whisper = "Awaken, remnant of the shattered hour. Beyond the rope bridge, the storm gathers over Wakeshore."
+		_area_overlay.show_area_arrival("WAKESHORE", true, "", narrator_whisper)
+		if not landscape_only:
+			var has_pad := Input.get_connected_joypads().size() > 0
+			var hint := (
+				"[LS] Move  ·  [Hold B] Sprint  ·  [B] Roll  ·  [L3] Crouch  ·  [RB] Attack"
+				if has_pad else
+				"[WASD] Move  ·  [Hold Shift] Sprint  ·  [Space] Roll  ·  [C] Crouch  ·  [LMB] Attack"
+			)
+			_area_overlay.show_onboarding_hint(hint, 180)
 
 
 func _on_player_respawned() -> void:
+	var player := get_node_or_null("Player") as Node3D
+	var in_catacombs := false
+	if player != null and _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
+		in_catacombs = _catacombs_atmo.contains_point(player.global_position)
+		_catacombs_atmo.set_player_inside_immediate(in_catacombs)
+	if _catacombs_fog_gate != null and is_instance_valid(_catacombs_fog_gate):
+		_catacombs_fog_gate.on_player_respawned()
+	if player != null and not in_catacombs:
+		_update_terrain_collision_bubble(Vector2(player.global_position.x, player.global_position.z))
 	if _area_overlay != null:
-		_area_overlay.show_area_arrival("WAKESHORE", true, "", "")
+		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else "WAKESHORE"
+		_area_overlay.show_area_arrival(area_lbl, true, "", "")
 
 
 func _physics_process(delta: float) -> void:
@@ -330,15 +379,17 @@ func _physics_process(delta: float) -> void:
 	_enforce_instant_death_ocean()
 	var player := get_node_or_null("Player") as Node3D
 	if player != null:
-		var p2 := Vector2(player.global_position.x, player.global_position.z)
-		if p2.distance_squared_to(_last_terrain_bubble_pos) >= 18.0 * 18.0:
-			_update_terrain_collision_bubble(p2)
+		if player.global_position.y >= -60.0:
+			var p2 := Vector2(player.global_position.x, player.global_position.z)
+			if p2.distance_squared_to(_last_terrain_bubble_pos) >= 18.0 * 18.0:
+				_update_terrain_collision_bubble(p2)
+		_check_chapter_complete_storm_handover(player)
 
 
 func _update_terrain_collision_bubble(center: Vector2) -> void:
-	# Coding Quests 12:30 trick: keep solid terrain physics collision active strictly inside the moving
-	# bubble around the player (and active gameplay entities when landscape_only=false), leaving distant
-	# chunks visual-only to slash physics broadphase overhead!
+	# Coding Quests 12:30 trick: keep solid terrain physics collision active inside the moving bubble
+	# around the player (plus chunks actively occupied by spawned overworld NPCs/enemies so none ever
+	# fall through disabled floors), leaving empty distant ocean/outer chunks visual-only!
 	_last_terrain_bubble_pos = center
 	var r2 := TERRAIN_COLLISION_BUBBLE_RADIUS * TERRAIN_COLLISION_BUBBLE_RADIUS
 	for entry in _terrain_chunk_colliders:
@@ -346,7 +397,14 @@ func _update_terrain_collision_bubble(center: Vector2) -> void:
 		if col == null or not is_instance_valid(col):
 			continue
 		var cpos: Vector2 = entry["center"]
-		var keep_active := (not landscape_only) or (cpos.distance_squared_to(center) <= r2)
+		var keep_active := (cpos.distance_squared_to(center) <= r2)
+		if not keep_active and not landscape_only and not _entity_chunk_anchors.is_empty():
+			var half_x: float = float(entry.get("half_x", 135.0)) + 24.0
+			var half_z: float = float(entry.get("half_z", 130.0)) + 24.0
+			for ep: Vector2 in _entity_chunk_anchors:
+				if absf(ep.x - cpos.x) <= half_x and absf(ep.y - cpos.y) <= half_z:
+					keep_active = true
+					break
 		col.disabled = not keep_active
 
 
@@ -366,10 +424,31 @@ func _enforce_instant_death_ocean() -> void:
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player == null:
 		return
+	# Never trigger ocean drowning while the player is exploring the subterranean Catacombs (Y ~ -148..-130)!
+	if player.global_position.y < -60.0:
+		return
+	if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo) and _catacombs_atmo.is_player_inside:
+		return
 	if player.global_position.y < SEA_LEVEL_Y - 0.65:
 		_ocean_death_cooldown = 90
 		if player.has_method("trigger_instant_death"):
 			player.trigger_instant_death()
+
+
+func _check_chapter_complete_storm_handover(player: Node3D) -> void:
+	if _chapter_complete_triggered or landscape_only:
+		return
+	if not WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"):
+		return
+	# Crossing halfway along MainlandGreatBridge_B (X ~ 196, Z: -376 -> -498) triggers Chapter I Complete!
+	if player.global_position.y >= -10.0 and player.global_position.z <= -435.0 and absf(player.global_position.x - 196.0) <= 22.0:
+		_chapter_complete_triggered = true
+		WorldStateBankRef.set_world_event("wakeshore_chapter1_complete", 1)
+		if _area_overlay != null:
+			_area_overlay.start_chapter_complete(
+				"CHAPTER I COMPLETE",
+				"The Wither Storm swallows the Great Bridge — ahead lies Hearthshore."
+			)
 
 
 func _update_distant_storm_lightning(delta: float) -> void:
@@ -383,7 +462,7 @@ func _update_distant_storm_lightning(delta: float) -> void:
 		if _next_flash_timer <= 0.0:
 			_flash_elapsed = 0.0
 			_flash_duration = _storm_rng.randf_range(0.38, 0.68)
-			_next_flash_timer = _storm_rng.randf_range(4.5, 10.5)
+			_next_flash_timer = _storm_rng.randf_range(1.2, 2.8) if _bridge_storm_active else _storm_rng.randf_range(4.5, 10.5)
 			var az := _storm_rng.randf_range(-2.6, 1.8)
 			var el := _storm_rng.randf_range(0.22, 0.48)
 			var ldir := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)).normalized()
@@ -433,7 +512,15 @@ func _rebuild_world() -> void:
 	_church_ambush_triggered = false
 	_conjure_book_given = WorldStateBankRef.has_world_event("wakeshore_conjure_book_given")
 	_conjure_light_learned = false
-	_conjure_light_practiced = false
+	_conjure_light_practiced = WorldStateBankRef.has_world_event("wakeshore_conjure_practiced")
+	_catacombs_atmo = null
+	_catacombs_fog_gate = null
+	_catacombs_shortcut_gate = null
+	_catacombs_boss = null
+	_keeper_vanish_spawned = false
+	_bridge_storm_active = WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed")
+	_chapter_complete_triggered = false
+	_entity_chunk_anchors.clear()
 
 	var existing := get_node_or_null(GENERATED_CONTAINER_NAME)
 	if existing:
@@ -792,7 +879,12 @@ func _build_terrain_chunk(
 		WORLD_MIN_X + (float(x_start + x_end) * 0.5) * cell_size,
 		WORLD_MIN_Z + (float(z_start + z_end) * 0.5) * cell_size
 	)
-	_terrain_chunk_colliders.append({"col": col_shape, "center": chunk_center})
+	_terrain_chunk_colliders.append({
+		"col": col_shape,
+		"center": chunk_center,
+		"half_x": float(cols_x) * cell_size * 0.5,
+		"half_z": float(cols_z) * cell_size * 0.5,
+	})
 
 
 func _sample_terrain_layers(pos: Vector3, normal: Vector3, concavity: float) -> Color:
@@ -1002,6 +1094,21 @@ static func get_organic_road_weight(x: float, z: float) -> float:
 func _is_valid_grass_spot(x: float, z: float) -> bool:
 	if get_land_weight(x, z) < 0.85 or get_river_weight(x, z) > 0.22:
 		return false
+	# Keep tall meadow grass strictly out of interior stone floors (Awakening Chamber, Ruined Chapel, Hilltop Abbey)
+	# and house interior footprints so grass never pokes through walkable interior floors!
+	if absf(x - 174.5) <= 4.1 and absf(z - 365.5) <= 4.4:
+		return false
+	if absf(x + 16.5) <= 6.8 and absf(z - 195.0) <= 5.2:
+		return false
+	if absf(x - 198.0) <= 8.6 and absf(z + 145.5) <= 7.2:
+		return false
+	var p := Vector2(x, z)
+	for dz: Dictionary in _dynamic_clear_zones:
+		var r: float = float(dz["radius"])
+		if r >= 7.5:
+			var hr := r * 0.52
+			if p.distance_squared_to(dz["pos"] as Vector2) < hr * hr:
+				return false
 	if not show_dirt_trails:
 		return true
 	# Organic asymmetric feathered grass encroachment along warped dirt footpaths (ZERO ruler edges!)
@@ -1913,10 +2020,20 @@ func _build_cliff_rock_formations(parent: Node3D, rng: RandomNumberGenerator) ->
 
 
 # ---------------------------------------------------------------------------
-# 5. GAMEPLAY ENTITIES & SCALABLE RPG SYSTEMS LAYER (God's Tears Core Integration)
-#    Disabled while `landscape_only = true`; flip to `false` to activate all NPCs,
-#    territory/dormant enemies, UniversalItemPickups, WorldStateObjects & ShortcutDropLadder!
+# 5. GAMEPLAY ENTITIES, NON-EUCLIDEAN CATACOMBS & CHAPTER 1 VERTICAL SLICE
+#    Active by default (`landscape_only = false`); toggle `landscape_only = true`
+#    in Inspector to strip NPCs, enemies, pickups, and dungeon for pure terrain review.
 # ---------------------------------------------------------------------------
+
+func _find_poi_node(prefix: String) -> Node3D:
+	var gen := get_node_or_null(GENERATED_CONTAINER_NAME)
+	if gen == null:
+		return null
+	var poi_root := gen.get_node_or_null("WakeshorePOIsAndProps")
+	if poi_root == null:
+		return null
+	return poi_root.find_child(prefix + "*", true, false) as Node3D
+
 
 func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	if Engine.is_editor_hint():
@@ -1927,77 +2044,84 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	_church_ambush_parent = ent
 
 	var hub: Vector2 = LANDMARKS["village_d_central_hub"]
+	var islet_d: Vector2 = LANDMARKS["lookout_d_south_islet"]
+	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
+	var abbey_c: Vector2 = LANDMARKS["mine_c"]
 
-	# 1. OLD MAN / THE ISLAND KEEPER — Physical In-Dialogue Choreography & Non-VO PS1 Grunts!
+	# 1. OLD MAN / THE ISLAND KEEPER — Positioned outside his lone "lived_in" cottage in Village D!
+	#    Physical in-dialogue choreography (holds & hands off spellbook_conjure_light) + PS1 voice grunts.
+	var keeper_xz := hub + Vector2(-8.2, 0.0) # (211.8, -66.0) right on his cottage front terrace beside his lantern
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
-	keeper.position = Vector3(220.0, get_faceted_terrain_height(220.0, -64.0) + 0.1, -64.0)
+	keeper.position = Vector3(keeper_xz.x, get_faceted_terrain_height(keeper_xz.x, keeper_xz.y) + 0.08, keeper_xz.y)
 	keeper.set("npc_name", "Old Man")
 	keeper.set("is_dedicated_npc", true)
 	keeper.set("npc_role", "story")
 	keeper.set("loot_pool_id", "npc_island_keeper")
 	keeper.set("tunic_color", Color(0.28, 0.34, 0.28))
-	keeper.set("initial_facing_yaw", deg_to_rad(15.0))
+	keeper.set("initial_facing_yaw", deg_to_rad(82.0)) # Facing East toward Village D crossroads & Shrine #2
 	keeper.set("enable_voice_grunts", true)
 	keeper.set("voice_pitch_hz", 114.0)
 	keeper.set("dialogue_tree", _build_keeper_dialogue_tree())
 	ent.add_child(keeper)
 	_keeper_npc = keeper
+	_entity_chunk_anchors.append(keeper_xz)
 
-	# 2. ENEMIES — Fodder Stumble Quirk, Zone Territory Aggro & Dormant Head-Snap Stalker!
-	# Open-world introductory patrol hound (visible vision cone + fodder stumble quirk!)
-	var h1 := WITHER_HOUND_SCENE.instantiate()
-	h1.name = "StormwakeHound_1"
-	h1.position = Vector3(hub.x + 18.0, get_faceted_terrain_height(hub.x + 18.0, hub.y) + 0.12, hub.y)
-	h1.set("initial_facing_yaw", 2.2)
-	h1.set("max_hp", 65.0)
-	h1.set("attack_damage", 10.0)
-	h1.set("can_stumble_fodder", true)
-	h1.set("stumble_chance", 0.22)
-	ent.add_child(h1)
-
-	# Village & plateau patrol hounds (zone-bound territory aggro + fodder stumble -> never chase to Old Man!)
-	for hs in [
-		{"name": "VillageAHound", "p": LANDMARKS["village_a_sw"] + Vector2(12.0, -8.0), "yaw": 0.4},
-		{"name": "VillageBHound", "p": LANDMARKS["village_b_nw_bay"] + Vector2(8.0, 6.0), "yaw": 1.6},
-		{"name": "VillageEHound", "p": LANDMARKS["village_e_se_beach"] + Vector2(-10.0, -4.0), "yaw": -0.8},
-	]:
+	# 2. OVERWORLD ENEMIES — Fodder Stumble Quirk, Zone Territory Aggro & Dormant Head-Snap Stalker!
+	#    Every overworld mob enforces territory aggro so none ever chase Eterna back into the Old Man's cottage.
+	var hound_specs := [
+		{"name": "AwakeningIsletHound", "p": Vector2(182.0, 214.0), "yaw": 0.1, "hp": 50.0, "dmg": 8.0, "stumble": 0.26, "ext": Vector3(24.0, 12.0, 24.0)},
+		{"name": "StormwakeHound_1",    "p": hub + Vector2(24.0, 8.0), "yaw": 2.2, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(24.0, 12.0, 24.0)},
+		{"name": "VillageEHound",       "p": LANDMARKS["village_e_se_beach"] + Vector2(-10.0, -4.0), "yaw": -0.8, "hp": 60.0, "dmg": 10.0, "stumble": 0.24, "ext": Vector3(28.0, 12.0, 28.0)},
+		{"name": "VillageAHound",       "p": LANDMARKS["village_a_sw"] + Vector2(12.0, -8.0), "yaw": 0.4, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(28.0, 12.0, 28.0)},
+		{"name": "VillageBHound",       "p": LANDMARKS["village_b_nw_bay"] + Vector2(8.0, 6.0), "yaw": 1.6, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(28.0, 12.0, 28.0)},
+		{"name": "MineDHound",          "p": LANDMARKS["mine_d"] + Vector2(-6.0, 8.0), "yaw": 1.1, "hp": 68.0, "dmg": 11.0, "stumble": 0.20, "ext": Vector3(24.0, 12.0, 24.0)},
+	]
+	for hs: Dictionary in hound_specs:
 		var p2: Vector2 = hs["p"]
 		var h := WITHER_HOUND_SCENE.instantiate()
 		h.name = hs["name"]
 		h.position = Vector3(p2.x, get_faceted_terrain_height(p2.x, p2.y) + 0.12, p2.y)
 		h.set("initial_facing_yaw", float(hs["yaw"]))
-		h.set("max_hp", 65.0)
-		h.set("attack_damage", 10.0)
+		h.set("max_hp", float(hs["hp"]))
+		h.set("attack_damage", float(hs["dmg"]))
 		h.set("can_stumble_fodder", true)
-		h.set("stumble_chance", 0.22)
+		h.set("stumble_chance", float(hs["stumble"]))
 		h.set("use_territory_aggro", true)
-		h.set("territory_half_extents", Vector3(28.0, 12.0, 28.0))
+		h.set("territory_half_extents", hs["ext"])
 		ent.add_child(h)
+		_entity_chunk_anchors.append(p2)
 
-	# Fort & North Peninsula Territory Wraiths
-	for ws in [
-		{"name": "FortWraith_1", "p": LANDMARKS["fort_ne_coast"] + Vector2(-8.0, 6.0), "yaw": -1.2},
-		{"name": "NorthPenWraith_1", "p": LANDMARKS["village_c_north_pen"] + Vector2(10.0, 4.0), "yaw": 2.4},
-	]:
+	# Fort, North Peninsula, Abbey Approach & Quarry Territory Wraiths
+	var wraith_specs := [
+		{"name": "FortWraith_1",        "p": LANDMARKS["fort_ne_coast"] + Vector2(-4.0, 4.0), "yaw": -1.2, "hp": 85.0, "dmg": 14.0},
+		{"name": "NorthPenWraith_1",    "p": LANDMARKS["village_c_north_pen"] + Vector2(10.0, 4.0), "yaw": 2.4, "hp": 85.0, "dmg": 14.0},
+		{"name": "AbbeyApproachWraith", "p": abbey_c + Vector2(0.0, 18.0), "yaw": 0.0, "hp": 90.0, "dmg": 15.0},
+		{"name": "MineAWraith",         "p": LANDMARKS["mine_a"] + Vector2(4.0, 8.0), "yaw": -0.5, "hp": 85.0, "dmg": 14.0},
+	]
+	for ws: Dictionary in wraith_specs:
 		var p2: Vector2 = ws["p"]
 		var w := WRAITH_ENEMY_SCENE.instantiate()
 		w.name = ws["name"]
 		w.position = Vector3(p2.x, get_faceted_terrain_height(p2.x, p2.y) + 0.12, p2.y)
 		w.set("initial_facing_yaw", float(ws["yaw"]))
-		w.set("max_hp", 85.0)
-		w.set("attack_damage", 14.0)
+		w.set("max_hp", float(ws["hp"]))
+		w.set("attack_damage", float(ws["dmg"]))
 		w.set("use_territory_aggro", true)
 		w.set("territory_half_extents", Vector3(30.0, 14.0, 30.0))
 		ent.add_child(w)
+		_entity_chunk_anchors.append(p2)
 
-	# Ruined Temple / Hidden Church DORMANT HEAD-SNAP STALKER WRAITH!
-	# Stands eerily motionless snapping its gaze to track Eterna until Ancient Steel Sword is lifted!
-	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
+	# Ruined Temple / Hidden Abandoned Gothic Chapel — DORMANT HEAD-SNAP STALKER WRAITH!
+	# Stands eerily motionless inside the chapel nave, snapping its gaze to track Eterna until Ancient Steel Sword is lifted!
+	var chapel := _find_poi_node("ruined_gothic_chapel")
 	var dw := WRAITH_ENEMY_SCENE.instantiate()
 	dw.name = "DormantChurchWraith"
-	dw.position = Vector3(rt.x + 8.0, get_faceted_terrain_height(rt.x + 8.0, rt.y + 4.0) + 0.12, rt.y + 4.0)
-	dw.set("initial_facing_yaw", 0.8)
+	if chapel != null:
+		dw.position = chapel.to_global(Vector3(2.5, 0.54, 1.5))
+	else:
+		dw.position = Vector3(rt.x + 8.0, get_faceted_terrain_height(rt.x + 8.0, rt.y + 4.0) + 0.12, rt.y + 4.0)
+	dw.set("initial_facing_yaw", -PI * 0.5)
 	dw.set("max_hp", 88.0)
 	dw.set("attack_damage", 15.0)
 	dw.set("dormant_statue_mode", true)
@@ -2005,18 +2129,67 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	dw.set("dormant_wake_radius", 4.5)
 	ent.add_child(dw)
 	_dormant_church_wraith = dw
+	_entity_chunk_anchors.append(Vector2(dw.position.x, dw.position.z))
 
-	# 3. UNIFIED @TOOL UNIVERSAL ITEM PICKUPS (all weapons/grimoires rest naturally flat on ground!)
-	_spawn_universal_pickup(ent, "WakeshoreStarterStick", "starter_stick", "wakeshore_starter_stick", LANDMARKS["village_a_sw"] + Vector2(4.0, -3.0), true)
-	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(-6.0, 6.0), true)
-	var ancient_pk := _spawn_universal_pickup(ent, "WakeshoreAncientSteelSword", "ancient_steel_sword", "wakeshore_ancient_steel_sword", rt, true)
-	if ancient_pk and ancient_pk.has_signal("picked_up"):
-		ancient_pk.picked_up.connect(_on_ancient_sword_picked_up)
-	_spawn_universal_pickup(ent, "WakeshoreWitherLanternGrimoire", "spellbook_wither_lantern", "wakeshore_wither_lantern", hub + Vector2(-24.0, -14.0), true, "wither_lantern", 45)
-	_spawn_universal_pickup(ent, "WakeshoreFireballGrimoire", "spellbook_fireball", "wakeshore_fireball", LANDMARKS["mine_c"], true, "fireball", 35)
-	_spawn_universal_pickup(ent, "WakeshoreSanctumKey", "sanctum_key", "wakeshore_sanctum_key", LANDMARKS["fort_ne_coast"], true)
+	# 3. GROUNDED UNIVERSAL ITEM PICKUPS (aligned cleanly with POIs!)
+	# A. Starter Stick — immediately outside Awakening Altar Chamber doorway on Lookout D (Zone A)!
+	var chamber := _find_poi_node("awakening_altar_chamber")
+	var stick_xz := islet_d + Vector2(-1.5, 3.2)
+	if chamber != null:
+		var stick_g := chamber.to_global(Vector3(0.0, 0.0, 6.2))
+		stick_xz = Vector2(stick_g.x, stick_g.z)
+	_spawn_universal_pickup(ent, "WakeshoreStarterStick", "starter_stick", "wakeshore_starter_stick", stick_xz, true)
 
-	# 4. PERSISTENT REACTIVE WORLD STATE OBJECTS (WorldStateBank backed!)
+	# B. Rusted Broadsword — resting flat along the main village route approaching Village D!
+	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(3.5, 13.5), true)
+
+	# C. Ancient Steel Sword — resting flat atop the cracked stone altar inside the hidden Gothic Chapel!
+	var ancient_pos := Vector3(rt.x, get_faceted_terrain_height(rt.x, rt.y), rt.y)
+	if chapel != null:
+		ancient_pos = chapel.to_global(Vector3(0.0, 0.48 + 1.14, -4.3))
+	var ancient_pk := _spawn_universal_pickup_3d(ent, "WakeshoreAncientSteelSword", "ancient_steel_sword", "wakeshore_ancient_steel_sword", ancient_pos, true)
+	if ancient_pk != null:
+		ancient_pk.set("interact_range", 2.9)
+		if ancient_pk.has_signal("picked_up"):
+			ancient_pk.picked_up.connect(_on_ancient_sword_picked_up)
+
+	# D. Wither Lantern Grimoire (Secret Easter Egg) — tucked in the dark cellar nook behind the Old Man's cottage!
+	_spawn_universal_pickup(ent, "WakeshoreWitherLanternGrimoire", "spellbook_wither_lantern", "wakeshore_wither_lantern", hub + Vector2(-24.2, -5.5), true, "wither_lantern", 45)
+
+	# 4. READABLE OVERWORLD LORE NOTES (3 overworld + 1 in Catacombs Room 1 = 4 canon lore notes!)
+	_spawn_lore_note(
+		ent,
+		"LoreNote_VillageE_Evacuation",
+		"wakeshore_note_village_e",
+		"Salt-Stained Evacuation Notice",
+		"Three boats left the southeast shore before the green squall closed the channel. Half the elders refused to board—swearing the shards showed a higher refuge beneath the Hilltop Abbey. We left our blades by the road and ran north.",
+		LANDMARKS["village_e_se_beach"] + Vector2(-1.5, 3.2)
+	)
+	_spawn_lore_note(
+		ent,
+		"LoreNote_VillageD_ShepherdWarning",
+		"wakeshore_note_village_d",
+		"Theron's Shepherd Broadside",
+		"Do not swallow the green sky-glass! Neither the mainland lords nor their gilded seals saved the outer isles. Trust iron, trust clean bread, and keep your lanterns lit if you climb toward Mine C.",
+		hub + Vector2(2.2, -8.8)
+	)
+	_spawn_lore_note(
+		ent,
+		"LoreNote_Fort_WatchLog",
+		"wakeshore_note_fort_log",
+		"Coastal Garrison Watch Log",
+		"Night 11: Outer beacon West-Two vanished under emerald lightning. The Great Bridge at Lookout B is chained shut by whatever wakes below the Abbey. Only the old shepherd in Village D still keeps a lamp burning.",
+		LANDMARKS["fort_ne_coast"] + Vector2(-4.8, -0.5)
+	)
+
+	# 5. EXPLORATION TREASURE CHESTS (rewarding off-path POIs: NE Fort & Lookout A NW Islet!)
+	_spawn_treasure_chest(ent, "FortGarrisonChest", LANDMARKS["fort_ne_coast"] + Vector2(7.5, -5.0), -0.4, "Iron Relic", "iron_relic", 55, 35)
+	_spawn_treasure_chest(ent, "LookoutASupplyChest", LANDMARKS["lookout_a_nw_islet"] + Vector2(-4.8, -6.2), 0.7, "Wyrm Talisman", "wyrm_talisman", 65, 45)
+
+	# 6. SUBTERRANEAN CATACOMBS & SHARD GOLEM DUNGEON (Non-Euclidean Underground Mount at Y = -160m!)
+	_build_subterranean_catacombs(ent)
+
+	# 7. PERSISTENT REACTIVE WORLD STATE OBJECTS (WorldStateBank backed!)
 	# A. Great Bridge Emerald Seal at MainlandGreatBridge_B (requires Shard Golem Heart!)
 	var bridge_seal: Node3D = WorldStateObjectRef.new()
 	bridge_seal.name = "MainlandBridgeSealObject"
@@ -2037,7 +2210,13 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	bridge_seal.add_child(chains)
 	var hide_paths: Array[NodePath] = [NodePath("MainlandEmeraldChains")]
 	bridge_seal.hide_nodes_on_activate = hide_paths
+	if bridge_seal.has_signal("activated"):
+		bridge_seal.activated.connect(_on_bridge_seal_unsealed)
 	ent.add_child(bridge_seal)
+
+	# Restore vanished Old Shepherd state cleanly if Great Bridge was already unsealed across reload
+	if WorldStateBankRef.has_world_event("wakeshore_keeper_vanished") or WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"):
+		_apply_keeper_vanish_state(ent)
 
 	# B. One-Way Highland Plateau Barricade Shortcut near Village D
 	var oneway_gate: Node3D = WorldStateObjectRef.new()
@@ -2060,7 +2239,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	oneway_gate.add_child(bar_mesh)
 	ent.add_child(oneway_gate)
 
-	# 5. RESIZABLE @TOOL KICK-DOWN SHORTCUT LADDER ON VERTICAL PLATEAU CLIFF LIP!
+	# 8. RESIZABLE @TOOL KICK-DOWN SHORTCUT LADDER ON VERTICAL PLATEAU CLIFF LIP!
 	# Top plateau at (160, 23.12, -40) drops 7.31m cleanly along +Z onto lower terrace (160, 15.81, -32)!
 	var ladder: Node3D = LADDER_SCENE.instantiate()
 	ladder.name = "PlateauCliffShortcutLadder"
@@ -2070,6 +2249,318 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	ladder.set("segment_count", 7)
 	ladder.set("segment_height", 1.05)
 	ent.add_child(ladder)
+
+
+func _build_catacomb_materials() -> Dictionary:
+	var ember := StandardMaterial3D.new()
+	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember.albedo_color = Color(1.0, 0.56, 0.18)
+
+	var shard_emerald := StandardMaterial3D.new()
+	shard_emerald.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shard_emerald.albedo_color = Color(0.32, 0.98, 0.62)
+
+	var shard_gold := StandardMaterial3D.new()
+	shard_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shard_gold.albedo_color = Color(0.96, 0.84, 0.38)
+
+	return {
+		"barrel": PsxTexturePalette.make_psx_prop_material(Color(0.84, 0.78, 0.70), "barrel_medieval"),
+		"cliff_rock": PsxTexturePalette.make_psx_material(Color(0.56, 0.62, 0.60), "psx_cliff_rock", 0.34),
+		"crate": PsxTexturePalette.make_psx_prop_material(Color(0.88, 0.80, 0.68), "crate_medieval"),
+		"dungeon_floor": PsxTexturePalette.make_psx_material(Color(0.62, 0.66, 0.62), "psx_mossy_cobble", 0.42),
+		"dungeon_wall": PsxTexturePalette.make_psx_material(Color(0.58, 0.63, 0.61), "psx_slate_bricks", 0.40),
+		"ember": ember,
+		"flagstone": PsxTexturePalette.make_psx_material(Color(0.68, 0.72, 0.64), "psx_mossy_flagstone", 0.42),
+		"gate_portcullis": PsxTexturePalette.make_psx_prop_material(Color(0.64, 0.68, 0.66), "gate_portcullis"),
+		"iron": PsxTexturePalette.make_psx_material(Color(0.52, 0.56, 0.58), "psx_riveted_iron", 0.55),
+		"iron_door": PsxTexturePalette.make_psx_prop_material(Color(0.66, 0.70, 0.68), "psx_iron_door"),
+		"plaster_weathered": PsxTexturePalette.make_psx_material(Color(0.76, 0.74, 0.64), "psx_damp_plaster", 0.45),
+		"shard_emerald": shard_emerald,
+		"shard_gold": shard_gold,
+		"stair_stone": PsxTexturePalette.make_psx_stair_material(Color(0.72, 0.75, 0.70), "psx_stair_stone"),
+		"stair_dungeon": PsxTexturePalette.make_psx_stair_material(Color(0.64, 0.68, 0.66), "psx_stair_stone_02"),
+		"stone_dark": PsxTexturePalette.make_psx_material(Color(0.46, 0.50, 0.50), "psx_cracked_ashlar", 0.38),
+		"stone_light": PsxTexturePalette.make_psx_material(Color(0.74, 0.76, 0.72), "psx_mossy_ashlar", 0.40),
+		"wood_dark": PsxTexturePalette.make_psx_material(Color(0.62, 0.54, 0.44), "psx_dark_planks", 0.50),
+		"wood_dungeon": PsxTexturePalette.make_psx_material(Color(0.70, 0.62, 0.50), "psx_dirty_wood", 0.48),
+		"wood_planks": PsxTexturePalette.make_psx_material(Color(0.78, 0.70, 0.56), "psx_old_planks", 0.52),
+	}
+
+
+func _build_subterranean_catacombs(ent: Node3D) -> void:
+	# Mount the 5-room Wakeshore Catacombs & Shard Golem Dome cleanly underground at CATACOMBS_OFFSET
+	# so it has zero terrain/ocean intersection and pairs seamlessly with Hilltop Abbey via fade portals.
+	var host := Node3D.new()
+	host.name = "WakeshoreCatacombsHost"
+	host.position = CATACOMBS_OFFSET
+	ent.add_child(host)
+
+	var barrow_rng := RandomNumberGenerator.new()
+	barrow_rng.seed = world_seed + 409
+	var barrow_refs := WakeshoreBarrowBuilder.build_catacombs(
+		host,
+		_build_catacomb_materials(),
+		barrow_rng,
+		Callable(self, "_on_shard_golem_defeated")
+	)
+	_catacombs_atmo = barrow_refs.get("atmosphere", null) as DungeonAtmosphereZone
+	_catacombs_fog_gate = barrow_refs.get("fog_gate", null) as DungeonBossFogGate
+	_catacombs_shortcut_gate = barrow_refs.get("shortcut_gate", null) as StaticBody3D
+	_catacombs_boss = barrow_refs.get("boss", null) as Node3D
+	if _catacombs_atmo != null:
+		# Extend dungeon volume to cover the North post-boss shortcut tunnel as well!
+		_catacombs_atmo.add_volume_box(Vector3(-90.0, 8.0, 20.0), Vector3(-70.0, 24.0, 36.0))
+
+	# Seal exterior skybox seams around Room 5 Boss Dome doorway openings & subterranean ceiling collar
+	var dome_node := host.find_child("Room5_ShardGolemBossDome", true, false) as Node3D
+	if dome_node != null:
+		var dark_rock := PsxTexturePalette.make_psx_material(Color(0.32, 0.36, 0.36), "psx_slate_bricks", 0.36)
+		for seam_spec: Array in [
+			[Vector3(-6.2, 6.8, -16.8), Vector3(6.8, 13.8, 2.2)], # North shortcut left flank seal
+			[Vector3( 6.2, 6.8, -16.8), Vector3(6.8, 13.8, 2.2)], # North shortcut right flank seal
+			[Vector3( 0.0, 10.6, -16.8), Vector3(7.2, 6.4, 2.2)], # North shortcut upper lintel
+			[Vector3(-16.8, 6.8, -6.2), Vector3(2.2, 13.8, 6.8)], # West boss doorway north flank seal
+			[Vector3(-16.8, 6.8,  6.2), Vector3(2.2, 13.8, 6.8)], # West boss doorway south flank seal
+			[Vector3(-16.8, 10.6, 0.0), Vector3(2.2, 6.4, 7.2)],  # West boss doorway upper lintel
+			[Vector3( 0.0, 3.6, -29.8), Vector3(7.6, 7.4, 1.2)],  # Far North shortcut tunnel back wall (behind portal)
+		]:
+			var sm := MeshInstance3D.new()
+			var sb := BoxMesh.new()
+			sb.size = seam_spec[1]
+			sm.mesh = sb
+			sm.material_override = dark_rock
+			sm.position = seam_spec[0]
+			sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			dome_node.add_child(sm)
+
+	# Resolve Hilltop Abbey Gatehouse doorway & exterior return terrace dynamically from placed POI
+	var abbey := _find_poi_node("hilltop_abbey_gatehouse")
+	var abbey_c: Vector2 = LANDMARKS["mine_c"]
+	var entry_portal_pos := Vector3(abbey_c.x, get_faceted_terrain_height(abbey_c.x, abbey_c.y - 2.0) + 1.4, abbey_c.y - 1.8)
+	var abbey_return_pos := Vector3(abbey_c.x, get_faceted_terrain_height(abbey_c.x, abbey_c.y + 3.0) + 0.35, abbey_c.y + 3.0)
+	if abbey != null:
+		entry_portal_pos = abbey.to_global(Vector3(0.0, 1.40, 5.75))
+		var ret_g := abbey.to_global(Vector3(0.0, 0.0, 10.4))
+		abbey_return_pos = Vector3(ret_g.x, get_faceted_terrain_height(ret_g.x, ret_g.z) + 0.35, ret_g.z)
+
+	# 1. Exterior Hilltop Abbey -> Catacombs Entry Portal
+	var entry_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
+	entry_portal.name = "AbbeyCatacombsEntryPortal"
+	entry_portal.position = entry_portal_pos
+	entry_portal.portal_label = "Wakeshore Catacombs"
+	entry_portal.prompt_verb = "Descend into"
+	entry_portal.destination_pos = CATACOMBS_OFFSET + Vector3(-105.5, 26.85, 96.0)
+	entry_portal.destination_yaw_rad = PI * 0.5 # Facing West (-X) down Entry Stairs into Room 1
+	entry_portal.destination_area_name = "WAKESHORE CATACOMBS"
+	entry_portal.destination_subtitle = "BENEATH THE HILLTOP ABBEY"
+	entry_portal.interact_range = 3.4
+	entry_portal.marker_color = Color(0.32, 0.96, 0.64, 0.74)
+	entry_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
+			_catacombs_atmo.set_player_inside_immediate(true)
+	)
+	ent.add_child(entry_portal)
+
+	# 2. Interior Entry Stairs Top -> Return to Hilltop Abbey Portal
+	var return_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
+	return_portal.name = "CatacombsReturnPortal"
+	return_portal.position = CATACOMBS_OFFSET + Vector3(-103.2, 27.0, 96.0)
+	return_portal.portal_label = "Hilltop Abbey"
+	return_portal.prompt_verb = "Ascend to"
+	return_portal.destination_pos = abbey_return_pos
+	return_portal.destination_yaw_rad = PI # Facing South (+Z) over Wakeshore vista
+	return_portal.destination_area_name = "WAKESHORE"
+	return_portal.destination_subtitle = "HILLTOP ABBEY"
+	return_portal.interact_range = 3.2
+	return_portal.marker_color = Color(0.94, 0.84, 0.44, 0.72)
+	return_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
+			_catacombs_atmo.set_player_inside_immediate(false)
+		_update_terrain_collision_bubble(Vector2(abbey_return_pos.x, abbey_return_pos.z))
+	)
+	ent.add_child(return_portal)
+
+	# 3. Post-Boss Rear One-Way Shortcut Tunnel Exit -> Highland Trail north of Village D!
+	var shortcut_dest_xz := Vector2(212.0, -96.0)
+	var shortcut_dest := Vector3(shortcut_dest_xz.x, get_faceted_terrain_height(shortcut_dest_xz.x, shortcut_dest_xz.y) + 0.35, shortcut_dest_xz.y)
+	var shortcut_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
+	shortcut_portal.name = "CatacombsShortcutExitPortal"
+	shortcut_portal.position = CATACOMBS_OFFSET + Vector3(-80.0, 12.0, 24.0)
+	shortcut_portal.portal_label = "Highland Shortcut Trail"
+	shortcut_portal.prompt_verb = "Emerge onto"
+	shortcut_portal.required_world_event = "wakeshore_shard_golem_defeated"
+	shortcut_portal.locked_hint = "SEALED  ·  DEFEAT THE SHARD GOLEM FIRST"
+	shortcut_portal.destination_pos = shortcut_dest
+	shortcut_portal.destination_yaw_rad = PI # Facing South toward Village D & Old Shepherd
+	shortcut_portal.destination_area_name = "WAKESHORE"
+	shortcut_portal.destination_subtitle = "HIGHLAND SHORTCUT TRAIL"
+	shortcut_portal.interact_range = 3.4
+	shortcut_portal.marker_color = Color(0.46, 0.98, 0.76, 0.78)
+	shortcut_portal.teleported.connect(func(_actor: Node3D) -> void:
+		if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo):
+			_catacombs_atmo.set_player_inside_immediate(false)
+		_update_terrain_collision_bubble(shortcut_dest_xz)
+	)
+	ent.add_child(shortcut_portal)
+
+	# Restore already-opened post-boss shortcut if Shard Golem was previously defeated
+	if WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated"):
+		_open_catacombs_boss_shortcut()
+
+
+func _open_catacombs_boss_shortcut() -> void:
+	if _catacombs_shortcut_gate != null and is_instance_valid(_catacombs_shortcut_gate):
+		if _catacombs_shortcut_gate.position.y < 6.0:
+			_catacombs_shortcut_gate.position.y += 5.4
+		for ch in _catacombs_shortcut_gate.find_children("*", "CollisionShape3D", true, false):
+			var col := ch as CollisionShape3D
+			if col != null:
+				col.set_deferred("disabled", true)
+
+
+func _on_shard_golem_defeated(_boss: Node3D) -> void:
+	WorldStateBankRef.set_world_event("wakeshore_shard_golem_defeated", 1)
+	_open_catacombs_boss_shortcut()
+	var player := get_node_or_null("Player")
+	if player != null and "inventory" in player and player.inventory != null:
+		if player.inventory.get_item_count("golem_heart") <= 0:
+			player.inventory.add_world_item("golem_heart", 1)
+		if player.has_signal("banner_requested"):
+			player.banner_requested.emit(
+				"SHARD GOLEM HEART CLAIMED  ·  NORTHERN SHORTCUT UNSEALED",
+				Color(0.42, 0.98, 0.68),
+				150
+			)
+	_refresh_keeper_dialogue()
+
+
+func _on_bridge_seal_unsealed(actor: Node3D) -> void:
+	WorldStateBankRef.set_world_event("wakeshore_keeper_vanished", 1)
+	_bridge_storm_active = true
+	var ent := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities") as Node3D
+	_apply_keeper_vanish_state(ent)
+
+	# Roaring Wither Storm fog & wind surge sweeps across MainlandGreatBridge_B!
+	if _world_env != null and _world_env.environment != null:
+		_world_env.environment.fog_enabled = true
+		_world_env.environment.fog_light_color = Color(0.20, 0.34, 0.28, 1.0)
+		_world_env.environment.fog_depth_begin = 12.0
+		_world_env.environment.fog_depth_end = 110.0
+
+	if actor != null and actor.has_signal("banner_requested"):
+		actor.banner_requested.emit(
+			"THE GREAT BRIDGE SEAL SHATTERS  ·  THE OLD MAN HAS VANISHED INTO THE STORM",
+			Color(0.44, 0.98, 0.70),
+			150
+		)
+
+
+func _apply_keeper_vanish_state(ent: Node3D) -> void:
+	if _keeper_npc != null and is_instance_valid(_keeper_npc):
+		_keeper_npc.visible = false
+		_keeper_npc.set_physics_process(false)
+		_keeper_npc.set_process(false)
+		if _keeper_npc.is_in_group("interactable"):
+			_keeper_npc.remove_from_group("interactable")
+		if _keeper_npc.is_in_group("npcs"):
+			_keeper_npc.remove_from_group("npcs")
+		for ch in _keeper_npc.find_children("*", "CollisionShape3D", true, false):
+			var col := ch as CollisionShape3D
+			if col != null:
+				col.set_deferred("disabled", true)
+
+	if _keeper_vanish_spawned or ent == null or not is_instance_valid(ent):
+		return
+	_keeper_vanish_spawned = true
+
+	# Spawn Old Shepherd's complete lootable gear (Crook + Full Shepherd Armor Set + Farewell Testament)
+	# right behind the Great Bridge threshold at Lookout B where he watched over Eterna's crossing!
+	var crook_pk := _spawn_universal_pickup(
+		ent,
+		"OldShepherdCrookPickup",
+		"shepherd_crook",
+		"wakeshore_shepherd_crook",
+		Vector2(194.8, -368.5),
+		true
+	)
+	if crook_pk != null:
+		crook_pk.set("display_name_override", "Old Shepherd's Crook")
+
+	var attire_pk := _spawn_universal_pickup(
+		ent,
+		"OldShepherdAttirePickup",
+		"custom",
+		"wakeshore_shepherd_attire",
+		Vector2(197.2, -368.5),
+		true
+	)
+	if attire_pk != null:
+		attire_pk.set("custom_item_id", "shepherd_cloak")
+		attire_pk.set("display_name_override", "Old Shepherd's Armor Set")
+		if attire_pk.has_signal("picked_up"):
+			attire_pk.picked_up.connect(func(_id: String, _nm: String, actor: Node3D) -> void:
+				if actor != null and "inventory" in actor and actor.inventory != null:
+					actor.inventory.add_gear("shepherd_hood", false)
+					actor.inventory.add_gear("shepherd_boots", false)
+					actor.inventory.add_world_item("keeper_remnant", 1)
+				if actor != null and actor.has_signal("banner_requested"):
+					actor.banner_requested.emit(
+						"CLAIMED OLD SHEPHERD'S FULL ATTIRE & KEEPER'S REMNANT",
+						Color(0.86, 0.94, 0.68),
+						130
+					)
+			)
+
+	_spawn_lore_note(
+		ent,
+		"LoreNote_KeeperTestament",
+		"wakeshore_keeper_testament",
+		"Old Shepherd's Testament",
+		"Do not grieve a memory, child. My bones went cold under the ash years before you woke—only the island's promise kept me standing. Cross the Great Bridge while the seal stays broken, and seek the Bell-Keeper waiting on Hearthshore.",
+		Vector2(196.0, -369.5)
+	)
+
+
+func _spawn_lore_note(
+	parent: Node3D,
+	node_name: String,
+	note_id: String,
+	title_text: String,
+	body_text: String,
+	pos_xz: Vector2
+) -> LoreNotePickup:
+	var note := LoreNotePickup.new()
+	note.name = node_name
+	note.note_id = note_id
+	note.note_title = title_text
+	note.note_body = body_text
+	note.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y) + 0.04, pos_xz.y)
+	note.build_visuals()
+	parent.add_child(note)
+	return note
+
+
+func _spawn_treasure_chest(
+	parent: Node3D,
+	node_name: String,
+	pos_xz: Vector2,
+	yaw: float,
+	loot_label: String,
+	loot_id: String,
+	bonus_shards: int,
+	bonus_coins: int
+) -> Node3D:
+	var ch: Node3D = TREASURE_CHEST_SCENE.instantiate()
+	ch.name = node_name
+	ch.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	ch.rotation.y = yaw
+	ch.set("loot_name", loot_label)
+	ch.set("loot_item_id", loot_id)
+	ch.set("bonus_withershards", bonus_shards)
+	ch.set("bonus_coins", bonus_coins)
+	parent.add_child(ch)
+	return ch
 
 
 func _spawn_universal_pickup(
@@ -2082,9 +2573,23 @@ func _spawn_universal_pickup(
 	spell_id: String = "",
 	shards: int = 0
 ) -> Node3D:
+	var pos_3d := Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	return _spawn_universal_pickup_3d(parent, node_name, preset, state_key, pos_3d, grounded, spell_id, shards)
+
+
+func _spawn_universal_pickup_3d(
+	parent: Node3D,
+	node_name: String,
+	preset: String,
+	state_key: String,
+	pos_3d: Vector3,
+	grounded: bool = true,
+	spell_id: String = "",
+	shards: int = 0
+) -> Node3D:
 	var pk: Node3D = UNIV_PICKUP_SCENE.instantiate()
 	pk.name = node_name
-	pk.position = Vector3(pos_xz.x, get_faceted_terrain_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	pk.position = pos_3d
 	pk.set("item_preset", preset)
 	pk.set("state_key", state_key)
 	pk.set("grounded_rest", grounded)
@@ -2106,7 +2611,7 @@ func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: No
 		var rt: Vector2 = LANDMARKS["ruined_temple_south"]
 		var amb := WRAITH_ENEMY_SCENE.instantiate()
 		amb.name = "ChurchAmbushWraith_2"
-		amb.position = Vector3(rt.x - 6.0, get_faceted_terrain_height(rt.x - 6.0, rt.y + 5.0) + 0.12, rt.y + 5.0)
+		amb.position = Vector3(rt.x + 8.5, get_faceted_terrain_height(rt.x + 8.5, rt.y + 2.0) + 0.12, rt.y + 2.0)
 		amb.set("max_hp", 88.0)
 		amb.set("attack_damage", 15.0)
 		amb.set("use_territory_aggro", true)
@@ -2154,21 +2659,41 @@ func _refresh_keeper_dialogue() -> void:
 
 
 func _build_keeper_dialogue_tree() -> Dictionary:
-	if _conjure_light_practiced:
+	if WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated"):
 		return {
 			"start": {
-				"text": "Hah—steady and bright! Follow the plateau passes south to the ruined temple and deep mines, claim the Shard Golem Heart, and shatter the seal on the northern Great Bridge at B.",
+				"text": "You actually felled it... the Shard Golem's heart still burns cold in your hand. Take it north to the Great Bridge at Lookout B and shatter the emerald chains.",
+				"npc_anim": "greet",
+				"voice_grunt": "surprised",
+				"choices": [
+					{"label": "I got it. What lies beyond the bridge?", "next": "testament"},
+					{"label": "I'll break the seal now.", "next": ""},
+				],
+			},
+			"testament": {
+				"text": "Then break the seal, child, and push straight through the storm. When the gale spits you onto Hearthshore, find the Bell-Keeper who remembers the first hour. My watch ends here.",
 				"npc_anim": "nod",
 				"voice_grunt": "yes",
 				"choices": [
-					{"label": "I will break the seal.", "next": ""},
+					{"label": "Farewell, Old Man.", "next": ""},
+				],
+			},
+		}
+	if _conjure_light_practiced:
+		return {
+			"start": {
+				"text": "Hah—steady and bright! Climb north to the Hilltop Abbey atop Mine C, descend into the pitch-dark Catacombs, claim the Shard Golem Heart, and shatter the seal on the Great Bridge at Lookout B.",
+				"npc_anim": "nod",
+				"voice_grunt": "yes",
+				"choices": [
+					{"label": "I will descend into the Catacombs.", "next": ""},
 				],
 			},
 		}
 	if _conjure_light_learned:
 		return {
 			"start": {
-				"text": "Good—you learned the prayer. Cast Conjure Light here before you climb down into the dark catacombs.",
+				"text": "Good—you learned the prayer. Cast Conjure Light here before you climb up to the Hilltop Abbey and descend into the dark catacombs.",
 				"npc_anim": "talk",
 				"voice_grunt": "hmph",
 				"choices": [
@@ -2200,7 +2725,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 		"island_lore": {
-			"text": "Wakeshore is one of the last outer islands the Wither Storm hasn't swallowed whole. My neighbors consumed fallen green shards, saw visions of a storm erasing the world, and dug catacombs beneath the cliffs without safeguards.",
+			"text": "Wakeshore is one of the last outer islands the Wither Storm hasn't swallowed whole. My neighbors consumed fallen green shards, saw visions of a storm erasing the world, and dug catacombs beneath the Hilltop Abbey without safeguards.",
 			"npc_anim": "talk",
 			"voice_grunt": "stern",
 			"choices": [
@@ -2209,7 +2734,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 		"bridge_seal": {
-			"text": "The northern Great Bridge at B is bound by emerald chains tied to the heart of the Shard Golem deep below. You will not last a minute in that pitch-black dark without light—take this old prayer book.",
+			"text": "The northern Great Bridge at Lookout B is bound by emerald chains tied to the heart of the Shard Golem deep beneath the Hilltop Abbey. You will not last a minute in that pitch-black dark without light—take this old prayer book.",
 			"npc_anim": "offer",
 			"hold_item": "spellbook_conjure_light",
 			"voice_grunt": "offer",
@@ -2219,7 +2744,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 		"hand_over_book": {
-			"text": "Read it, learn the words, and cast the light right here before heading down into the catacombs.",
+			"text": "Read it, learn the words, and cast the light right here before heading up to the Hilltop Abbey catacombs.",
 			"npc_anim": "hand_off",
 			"hand_item": "spellbook_conjure_light",
 			"action": "give_conjure_book",

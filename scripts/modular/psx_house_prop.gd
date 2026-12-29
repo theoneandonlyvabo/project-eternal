@@ -149,7 +149,7 @@ func _any_door_open_or_ajar() -> bool:
 	for dn in _doors:
 		if not is_instance_valid(dn):
 			continue
-		if bool(dn.get("is_open")):
+		if dn.get("is_open") == true:
 			return true
 		if absf(angle_difference(dn.rotation.y, 0.0)) > 0.04:
 			return true

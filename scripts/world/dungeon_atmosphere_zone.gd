@@ -32,16 +32,19 @@ var blend_t: float = 0.0
 
 var _world_env: WorldEnvironment = null
 var _sun_light: DirectionalLight3D = null
+var _ground_bounce_light: DirectionalLight3D = null
 var _player: Node3D = null
 var _captured_outdoor: bool = false
 
 var _out_ambient_color: Color = Color(0.32, 0.38, 0.32, 1.0)
 var _out_ambient_energy: float = 0.74
+var _out_fog_enabled: bool = false
 var _out_fog_color: Color = Color(0.46, 0.49, 0.38, 1.0)
 var _out_fog_begin: float = 44.0
 var _out_fog_end: float = 290.0
 var _out_fog_curve: float = 1.0
 var _out_sun_energy: float = 0.92
+var _out_bounce_energy: float = 0.42
 var _flicker_time: float = 0.0
 
 
@@ -60,8 +63,9 @@ func register_flicker_light(light: OmniLight3D, phase: float = 0.0) -> void:
 
 
 func contains_point(world_pos: Vector3) -> bool:
+	var local_pos := to_local(world_pos) if is_inside_tree() else world_pos
 	for box in zone_boxes:
-		if box.has_point(world_pos):
+		if box.has_point(local_pos):
 			return true
 	return false
 
@@ -85,6 +89,8 @@ func _resolve_scene_refs() -> void:
 		_world_env = scene_root.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if _sun_light == null or not is_instance_valid(_sun_light):
 		_sun_light = scene_root.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	if _ground_bounce_light == null or not is_instance_valid(_ground_bounce_light):
+		_ground_bounce_light = scene_root.get_node_or_null("GroundBounceLight") as DirectionalLight3D
 	if _player == null or not is_instance_valid(_player):
 		_player = scene_root.get_node_or_null("Player") as Node3D
 
@@ -92,12 +98,15 @@ func _resolve_scene_refs() -> void:
 		var env := _world_env.environment
 		_out_ambient_color = env.ambient_light_color
 		_out_ambient_energy = env.ambient_light_energy
+		_out_fog_enabled = env.fog_enabled
 		_out_fog_color = env.fog_light_color
 		_out_fog_begin = env.fog_depth_begin
 		_out_fog_end = env.fog_depth_end
 		_out_fog_curve = env.fog_depth_curve
 		if _sun_light != null:
 			_out_sun_energy = _sun_light.light_energy
+		if _ground_bounce_light != null:
+			_out_bounce_energy = _ground_bounce_light.light_energy
 		_captured_outdoor = true
 
 
@@ -145,12 +154,15 @@ func _apply_blend(t: float) -> void:
 		var env := _world_env.environment
 		env.ambient_light_color = _out_ambient_color.lerp(indoor_ambient_color, st)
 		env.ambient_light_energy = lerpf(_out_ambient_energy, indoor_ambient_energy, st)
+		env.fog_enabled = true if st > 0.02 else _out_fog_enabled
 		env.fog_light_color = _out_fog_color.lerp(indoor_fog_color, st)
 		env.fog_depth_begin = lerpf(_out_fog_begin, indoor_fog_begin, st)
 		env.fog_depth_end = lerpf(_out_fog_end, indoor_fog_end, st)
 		env.fog_depth_curve = lerpf(_out_fog_curve, indoor_fog_curve, st)
 	if _sun_light != null and is_instance_valid(_sun_light):
 		_sun_light.light_energy = lerpf(_out_sun_energy, indoor_sun_energy, st)
+	if _ground_bounce_light != null and is_instance_valid(_ground_bounce_light):
+		_ground_bounce_light.light_energy = lerpf(_out_bounce_energy, 0.02, st)
 
 
 func _step_flicker_lights(delta: float) -> void:
