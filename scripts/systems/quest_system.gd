@@ -9,6 +9,7 @@ signal quest_completed(quest_id: String, title: String, reward_summary: String)
 var quests: Array[Dictionary] = []
 var tracked_quest_id: String = ""
 var _read_note_ids: Dictionary = {}
+var discovered_lore: Array[Dictionary] = []
 
 var _player: Node = null
 var _factions: FactionSystem = null
@@ -74,6 +75,7 @@ func load_wakeshore_chapter1_quests() -> void:
 	# Replaces Sandbox Gym placeholder quests with diegetic Chapter 1 Wakeshore progression
 	# while preserving out-of-order / sequence-break resilience (WorldStateBank-compatible).
 	_read_note_ids.clear()
+	discovered_lore.clear()
 	quests = [
 		{
 			"id": "wakeshore_main",
@@ -155,6 +157,34 @@ func on_lore_note_read(note_id: String) -> void:
 		return
 	_read_note_ids[note_id] = true
 	_increment_objective("wakeshore_chronicles", "read_notes", 1)
+
+
+func record_lore_entry(note_id: String, title_text: String, subtitle_text: String, body_text: String, style_tag: String = "book") -> void:
+	if note_id.is_empty():
+		return
+	on_lore_note_read(note_id)
+	for entry in discovered_lore:
+		if str(entry.get("id", "")) == note_id:
+			return
+	discovered_lore.append({
+		"id": note_id,
+		"title": title_text,
+		"subtitle": subtitle_text,
+		"body": body_text,
+		"style": style_tag,
+	})
+	quests_changed.emit()
+
+
+func get_discovered_lore() -> Array[Dictionary]:
+	return discovered_lore
+
+
+func get_lore_entry(note_id: String) -> Dictionary:
+	for entry in discovered_lore:
+		if str(entry.get("id", "")) == note_id:
+			return entry
+	return {}
 
 
 func get_quest(quest_id: String) -> Dictionary:

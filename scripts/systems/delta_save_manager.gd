@@ -52,6 +52,8 @@ static func build_delta_snapshot(scene_root: Node, player: Node3D) -> Dictionary
 			if qs != null and "quests" in qs:
 				p_data["quests"] = (qs.get("quests") as Array).duplicate(true)
 				p_data["tracked_quest_id"] = str(qs.get("tracked_quest_id")) if "tracked_quest_id" in qs else ""
+				if "discovered_lore" in qs:
+					p_data["discovered_lore"] = (qs.get("discovered_lore") as Array).duplicate(true)
 		snap["player"] = p_data
 
 	return snap
@@ -104,6 +106,12 @@ static func apply_delta_snapshot(scene_root: Node, player: Node3D, snap: Diction
 				qs.set("quests", (pd["quests"] as Array).duplicate(true))
 				if pd.has("tracked_quest_id") and "tracked_quest_id" in qs:
 					qs.set("tracked_quest_id", str(pd["tracked_quest_id"]))
+				if pd.has("discovered_lore") and pd["discovered_lore"] is Array and "discovered_lore" in qs:
+					var dl_arr: Array[Dictionary] = []
+					for lv in (pd["discovered_lore"] as Array):
+						if lv is Dictionary:
+							dl_arr.append((lv as Dictionary).duplicate(true))
+					qs.set("discovered_lore", dl_arr)
 				if qs.has_signal("quests_changed"):
 					qs.emit_signal("quests_changed")
 

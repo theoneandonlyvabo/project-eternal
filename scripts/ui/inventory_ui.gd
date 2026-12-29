@@ -517,6 +517,39 @@ func _rebuild_journal_list() -> void:
 				_selected_journal_id = fid
 			row_idx += 1
 
+	if _quests != null:
+		var lore_list: Array = _quests.get_discovered_lore()
+		if not lore_list.is_empty():
+			var l_hdr := Label.new()
+			l_hdr.text = "DISCOVERED BOOKS & NOTES (%d)" % lore_list.size()
+			l_hdr.theme_type_variation = &"SectionLabel"
+			item_list.add_child(l_hdr)
+			for entry_v in lore_list:
+				var entry: Dictionary = entry_v
+				var lid := str(entry.get("id", ""))
+				var ltitle := str(entry.get("title", lid))
+				var lsub := str(entry.get("subtitle", ""))
+				var row_txt := "  %s%s" % [ltitle, ("   ·   " + lsub if not lsub.is_empty() else "")]
+				var btn := _make_item_row(row_txt, MedievalUIStyle.COL_PARCHMENT, MedievalUIStyle.get_icon("icon_quest"))
+				var cap_lid: String = lid
+				btn.focus_entered.connect(func():
+					_selected_journal_kind = "lore"
+					_selected_journal_id = cap_lid
+					_update_detail_panel()
+				)
+				btn.mouse_entered.connect(func(): btn.grab_focus())
+				btn.pressed.connect(func():
+					_selected_journal_kind = "lore"
+					_selected_journal_id = cap_lid
+					_update_detail_panel()
+				)
+				item_list.add_child(btn)
+				_item_buttons.append(btn)
+				if _selected_journal_id.is_empty():
+					_selected_journal_kind = "lore"
+					_selected_journal_id = lid
+				row_idx += 1
+
 	if _item_buttons.is_empty():
 		_add_empty_row("No quests or standing recorded yet.")
 
@@ -543,6 +576,18 @@ func _update_detail_panel() -> void:
 				detail_stats.text = "Reward: %d Withershards   ·   %d Coins   ·   +%d %s Favor" % [
 					int(q.get("shards_reward", 0)), int(q.get("coins_reward", 0)), int(q.get("favor_reward", 0)), fname
 				]
+				return
+		elif _selected_journal_kind == "lore" and _quests != null:
+			var entry := _quests.get_lore_entry(_selected_journal_id)
+			if not entry.is_empty():
+				if detail_icon:
+					detail_icon.texture = MedievalUIStyle.get_icon("icon_quest")
+				detail_title.text = str(entry.get("title", ""))
+				detail_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
+				detail_desc.text = str(entry.get("body", ""))
+				var sub := str(entry.get("subtitle", ""))
+				var kind_lbl := str(entry.get("style", "note")).capitalize()
+				detail_stats.text = ("%s   ·   %s" % [kind_lbl, sub]) if not sub.is_empty() else kind_lbl
 				return
 		elif _selected_journal_kind == "faction" and _factions != null:
 			var fdef := _factions.get_faction_def(_selected_journal_id)

@@ -89,6 +89,7 @@ const PORTAL_SCENE: PackedScene = preload("res://scenes/modular/interactables/ar
 const AreaTransitionPortalRef := preload("res://scripts/world/area_transition_portal.gd")
 const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
 const WorldStateObjectRef := preload("res://scripts/world/world_state_object.gd")
+const WakeshoreHouseInteriorsRef := preload("res://scripts/world/wakeshore_house_interiors.gd")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
 const LANDMARKS: Dictionary = {
@@ -2465,7 +2466,11 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	# D. Old Shepherd's Hidden Underground Cellar Basement (Secret Easter Egg -> Wither Lantern!)
 	_build_keeper_underground_cellar(ent, ent_root)
 
-	# 4. READABLE OVERWORLD LORE NOTES (3 overworld + 1 in Catacombs Room 1 = 4 canon lore notes!)
+	# E. Handcrafted Interior Loot, Openable Chests & Lore Books inside ALL 20 Enterable Houses!
+	#    Mounted directly under each PsxHouseProp's door-gated `Interior` root (0 draw calls while doors stay shut!)
+	WakeshoreHouseInteriorsRef.populate_all_houses(self, Callable(self, "_on_lore_note_read"))
+
+	# 4. READABLE OVERWORLD LORE NOTES (3 overworld + 1 in Catacombs Room 1 + 10 interior house books!)
 	_spawn_lore_note(
 		ent,
 		"LoreNote_VillageE_Evacuation",

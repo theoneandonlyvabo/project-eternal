@@ -574,6 +574,94 @@ func _run() -> void:
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_discovered_ruined_temple_south"), "First visit to Sunken Chapel must persist wakeshore_discovered_ruined_temple_south")
 	_assert_true(int(world.call("get_discovered_landmark_count")) >= 2, "Discovered landmark counter must track discovered Wakeshore districts")
 
+	# Verify ALL 20 Enterable Houses contain door-gated interior discoveries (Loot Chests, Pickups & Lore Books)!
+	var house_list: Array[PsxHouseProp] = []
+	var h_stack: Array[Node] = []
+	if poi_root != null:
+		h_stack.append(poi_root)
+	while not h_stack.is_empty():
+		var hcur: Node = h_stack.pop_back()
+		if hcur is PsxHouseProp:
+			house_list.append(hcur as PsxHouseProp)
+		for hch in hcur.get_children():
+			h_stack.append(hch)
+	_assert_true(house_list.size() >= 18, "Expected >= 18 enterable houses across Wakeshore (got %d)" % house_list.size())
+	var populated_houses := 0
+	var house_books := 0
+	var house_chests := 0
+	var house_pickups := 0
+	var abandoned_indoor_lights := 0
+	var sample_book_house: PsxHouseProp = null
+	var sample_book: LoreNotePickup = null
+	var sample_chest_house: PsxHouseProp = null
+	var sample_chest: ModularTreasureChest = null
+	for hp in house_list:
+		var intr := hp.get_interior_root()
+		_assert_true(intr != null, "House %s missing Interior root" % hp.name)
+		if intr == null:
+			continue
+		var has_disc := false
+		for ich in intr.get_children():
+			if ich is LoreNotePickup:
+				var ln := ich as LoreNotePickup
+				house_books += 1
+				has_disc = true
+				_assert_true(ln.visual_style in ["book", "journal", "ledger"], "House lore device %s must use book/journal/ledger style (got %s)" % [ln.name, ln.visual_style])
+				if sample_book == null:
+					sample_book_house = hp
+					sample_book = ln
+			elif ich is ModularTreasureChest:
+				house_chests += 1
+				has_disc = true
+				if sample_chest == null:
+					sample_chest_house = hp
+					sample_chest = ich as ModularTreasureChest
+			elif ich is UniversalItemPickup:
+				house_pickups += 1
+				has_disc = true
+		if has_disc:
+			populated_houses += 1
+		if hp.occupancy_state == "abandoned":
+			for lt in intr.find_children("*", "OmniLight3D", true, false):
+				abandoned_indoor_lights += 1
+	_assert_true(populated_houses == house_list.size(), "EVERY enterable house on Wakeshore must hold loot or a lore book (%d/%d populated)" % [populated_houses, house_list.size()])
+	_assert_true(house_books >= 10, "Wakeshore houses must contain >= 10 readable lore books/journals/ledgers (got %d)" % house_books)
+	_assert_true(house_chests >= 10, "Wakeshore houses must contain >= 10 openable interior chests (got %d)" % house_chests)
+	_assert_true(house_pickups >= 10, "Wakeshore houses must contain >= 10 tabletop/floor loot pickups (got %d)" % house_pickups)
+	_assert_true(abandoned_indoor_lights == 0, "Abandoned house interiors must add ZERO OmniLight3D nodes (found %d)" % abandoned_indoor_lights)
+
+	# Verify Door-Gated Interior Culling + Reading a House Book -> Journal Lore Codex + Opening a House Chest!
+	if sample_book_house != null and sample_book != null:
+		# Move player near the house first so parent POI isn't radius-culled
+		player.global_position = sample_book_house.global_position + Vector3(0.0, 0.5, 4.0)
+		if opt != null:
+			opt.refresh_now()
+		_assert_true(not sample_book.is_visible_in_tree(), "House lore book must stay culled/invisible while exterior door is closed")
+		var b_doors := sample_book_house.get_exterior_doors()
+		_assert_true(not b_doors.is_empty(), "Sample book house must have exterior door")
+		b_doors[0].call("interact", player)
+		_assert_true(sample_book.is_visible_in_tree(), "Opening house door must immediately reveal interior lore book")
+		sample_book.interact(player)
+		_assert_true(sample_book.has_been_read, "Interacting with house book must mark has_been_read = true")
+		_assert_true(WorldStateBankRef.is_object_activated("lore_read_" + sample_book.note_id), "Reading house book must persist lore_read_* in WorldStateBank")
+		_assert_true(qsys != null and not qsys.get_lore_entry(sample_book.note_id).is_empty(), "Reading house book must record entry into QuestSystem Journal Lore Codex")
+		var overlay_n := world.find_child("AreaTitleOverlay", true, false) as AreaTitleOverlay
+		if overlay_n != null and overlay_n.is_note_open():
+			overlay_n.close_lore_note()
+
+	if sample_chest_house != null and sample_chest != null:
+		player.global_position = sample_chest_house.global_position + Vector3(0.0, 0.5, 4.0)
+		if opt != null:
+			opt.refresh_now()
+		var c_doors := sample_chest_house.get_exterior_doors()
+		if not c_doors.is_empty() and not sample_chest_house.is_interior_rendered():
+			c_doors[0].call("interact", player)
+		_assert_true(sample_chest.is_visible_in_tree() and not sample_chest.is_open, "House chest must be visible and unopened once door opens")
+		var coins_before := int(inv.coins) if inv != null else 0
+		sample_chest.interact(player)
+		_assert_true(sample_chest.is_open and WorldStateBankRef.is_object_activated(sample_chest.state_key), "Opening house chest must persist state_key in WorldStateBank")
+		_assert_true(inv == null or int(inv.coins) >= coins_before + sample_chest.bonus_coins, "Opening house chest must award bonus coins & loot")
+
 	# Verify Seed + Delta-Only Save/Load snapshot round-trip (Coding Quests "It has to save")
 	var saved_coins := int(inv.coins) if inv != null else 0
 	var saved_pos := player.global_position

@@ -179,6 +179,8 @@ func _set_interior_visible(vis: bool) -> void:
 	if _interior_root == null or not is_instance_valid(_interior_root):
 		return
 	_interior_root.visible = vis
+	if not Engine.is_editor_hint():
+		_interior_root.process_mode = Node.PROCESS_MODE_INHERIT if vis else Node.PROCESS_MODE_DISABLED
 
 
 # --- Inspection & Audit API ---
@@ -205,3 +207,76 @@ func get_interior_bounds() -> Array[AABB]:
 
 func get_house_meta() -> Dictionary:
 	return PsxHouseLibrary.get_house_meta(house_id)
+
+
+func get_interior_slots() -> Dictionary:
+	# Exact furniture-aligned local interior anchors for placing lore books, pickups, and chests
+	# directly under _interior_root (so Door-Gated Interior Culling hides them for 0 draw calls while shut!).
+	match house_id:
+		"house_stone_hearth_cottage":
+			return {
+				"table": {"pos": Vector3(-0.15, 1.175, -0.14), "yaw": 0.18},
+				"side_table": {"pos": Vector3(-1.26, 1.175, -0.24), "yaw": -0.22},
+				"chest": {"pos": Vector3(1.65, 0.34, 0.35), "yaw": -PI * 0.5},
+				"floor_stash": {"pos": Vector3(0.45, 0.34, 1.48), "yaw": 0.4},
+				"bedside": {"pos": Vector3(0.55, 0.34, -1.65), "yaw": -0.35},
+			}
+		"house_woodcutter_cabin":
+			return {
+				"table": {"pos": Vector3(1.86, 1.195, -0.16), "yaw": -0.25},
+				"side_table": {"pos": Vector3(0.76, 1.195, -0.26), "yaw": 0.30},
+				"chest": {"pos": Vector3(-1.35, 0.36, 1.85), "yaw": PI},
+				"floor_stash": {"pos": Vector3(-3.75, 0.36, 0.12), "yaw": 0.45},
+				"bedside": {"pos": Vector3(2.85, 0.36, 1.45), "yaw": -0.5},
+			}
+		"house_stilt_lakehouse":
+			return {
+				"table": {"pos": Vector3(-0.40, 2.245, -0.58), "yaw": PI * 0.5 - 0.15},
+				"side_table": {"pos": Vector3(-0.40, 2.245, -1.80), "yaw": PI * 0.5 + 0.18},
+				"chest": {"pos": Vector3(-2.60, 1.41, -3.10), "yaw": 0.0},
+				"floor_stash": {"pos": Vector3(-1.85, 1.41, 0.35), "yaw": 0.3},
+				"bedside": {"pos": Vector3(-0.35, 1.41, 0.45), "yaw": -0.4},
+			}
+		"house_nordic_longhouse":
+			return {
+				"table": {"pos": Vector3(-1.62, 1.255, -0.50), "yaw": 0.14},
+				"side_table": {"pos": Vector3(-3.55, 1.255, -0.50), "yaw": -0.20},
+				"chest": {"pos": Vector3(2.60, 0.42, -2.45), "yaw": 0.0},
+				"floor_stash": {"pos": Vector3(2.35, 0.42, 0.25), "yaw": -0.6},
+				"bedside": {"pos": Vector3(-2.45, 0.42, 1.65), "yaw": 0.35},
+			}
+		"house_raised_daub_homestead":
+			return {
+				"table": {"pos": Vector3(-0.74, 2.075, -0.52), "yaw": 0.16},
+				"side_table": {"pos": Vector3(4.32, 2.075, -2.20), "yaw": -0.18},
+				"chest": {"pos": Vector3(-3.80, 1.24, 0.95), "yaw": PI * 0.5},
+				"floor_stash": {"pos": Vector3(3.65, 1.24, -0.45), "yaw": 0.25},
+				"bedside": {"pos": Vector3(0.35, 1.24, 0.55), "yaw": -0.35},
+			}
+		_:
+			var c := _interior_bounds[0].get_center() if not _interior_bounds.is_empty() else Vector3.ZERO
+			var fy := _interior_bounds[0].position.y + 0.10 if not _interior_bounds.is_empty() else 0.36
+			return {
+				"table": {"pos": Vector3(c.x, fy + 0.835, c.z), "yaw": 0.0},
+				"side_table": {"pos": Vector3(c.x + 0.6, fy + 0.835, c.z), "yaw": 0.0},
+				"chest": {"pos": Vector3(c.x + 1.2, fy, c.z - 0.8), "yaw": 0.0},
+				"floor_stash": {"pos": Vector3(c.x, fy, c.z + 0.8), "yaw": 0.0},
+				"bedside": {"pos": Vector3(c.x - 1.0, fy, c.z), "yaw": 0.0},
+			}
+
+
+func claim_decorative_chest_slot() -> Dictionary:
+	# Hides & disables collision on the static DecorativeInteriorChest inside _interior_root
+	# and returns its exact local {pos, yaw} so a real interactive ModularTreasureChest swaps in cleanly!
+	if _interior_root != null and is_instance_valid(_interior_root):
+		for ch in _interior_root.get_children():
+			if ch is Node3D and ch.name.begins_with("DecorativeInteriorChest"):
+				var cn := ch as Node3D
+				var res := {"pos": cn.position, "yaw": cn.rotation.y}
+				cn.visible = false
+				for col in cn.find_children("*", "CollisionShape3D", true, false):
+					if col is CollisionShape3D:
+						(col as CollisionShape3D).disabled = true
+				return res
+	var slots := get_interior_slots()
+	return slots.get("chest", {"pos": Vector3.ZERO, "yaw": 0.0}) as Dictionary

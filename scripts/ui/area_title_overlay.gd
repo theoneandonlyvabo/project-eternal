@@ -14,6 +14,7 @@ var _onboard_panel: PanelContainer = null
 var _onboard_label: Label = null
 var _note_panel: PanelContainer = null
 var _note_title: Label = null
+var _note_subtitle: Label = null
 var _note_body: Label = null
 
 var _fade_ticks: int = 0
@@ -124,19 +125,19 @@ func _build_ui() -> void:
 	_onboard_label.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
 	_onboard_panel.add_child(_onboard_label)
 
-	# Lore Note Reader Modal (uses worn ash ModalWindow theme)
+	# Lore Note / Book Reader Modal (uses worn ash ModalWindow theme)
 	_note_panel = PanelContainer.new()
 	_note_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_note_panel.offset_left = -310.0
-	_note_panel.offset_right = 310.0
-	_note_panel.offset_top = -165.0
-	_note_panel.offset_bottom = 165.0
+	_note_panel.offset_left = -335.0
+	_note_panel.offset_right = 335.0
+	_note_panel.offset_top = -188.0
+	_note_panel.offset_bottom = 188.0
 	_note_panel.visible = false
 	_note_panel.theme_type_variation = &"ModalWindow"
 	root.add_child(_note_panel)
 
 	var nvbox := VBoxContainer.new()
-	nvbox.add_theme_constant_override("separation", 12)
+	nvbox.add_theme_constant_override("separation", 10)
 	_note_panel.add_child(nvbox)
 
 	_note_title = Label.new()
@@ -146,15 +147,34 @@ func _build_ui() -> void:
 	_note_title.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE)
 	nvbox.add_child(_note_title)
 
+	_note_subtitle = Label.new()
+	_note_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note_subtitle.add_theme_font_override("font", MedievalUIStyle.get_italic_font())
+	_note_subtitle.add_theme_font_size_override("font_size", 15)
+	_note_subtitle.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
+	_note_subtitle.visible = false
+	nvbox.add_child(_note_subtitle)
+
+	var nrule := TextureRect.new()
+	nrule.texture = MedievalUIStyle.get_tex("res://assets/ui/divider_filigree.png")
+	MedievalUIStyle.apply_hd_icon_filter(nrule)
+	nrule.custom_minimum_size = Vector2(280, 12)
+	nrule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	nrule.stretch_mode = TextureRect.STRETCH_SCALE
+	nrule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	nrule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nvbox.add_child(nrule)
+
 	_note_body = Label.new()
 	_note_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_note_body.add_theme_font_override("font", MedievalUIStyle.get_body_font())
 	_note_body.add_theme_font_size_override("font_size", 17)
 	_note_body.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT)
 	nvbox.add_child(_note_body)
 
 	var nhint := Label.new()
-	nhint.text = "[E / B / ESC] Close Note"
+	nhint.text = "[E / A / B / ESC] Close   ·   Saved to Journal"
 	nhint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nhint.add_theme_font_size_override("font_size", 14)
 	nhint.add_theme_color_override("font_color", MedievalUIStyle.COL_PARCHMENT_DIM)
@@ -194,10 +214,13 @@ func show_onboarding_hint(text: String, hold_ticks: int = 120) -> void:
 	_onboard_ticks = hold_ticks
 
 
-func show_lore_note(title_text: String, body_text: String) -> void:
+func show_lore_note(title_text: String, body_text: String, subtitle_text: String = "") -> void:
 	if _note_panel == null:
 		return
 	_note_title.text = title_text
+	if _note_subtitle != null:
+		_note_subtitle.text = subtitle_text
+		_note_subtitle.visible = not subtitle_text.is_empty()
 	_note_body.text = body_text
 	_note_panel.visible = true
 	_note_open = true

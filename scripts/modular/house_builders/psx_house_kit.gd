@@ -1048,6 +1048,7 @@ static func prop_crate(parent: Node3D, pos: Vector3, yaw: float, m: Dictionary, 
 
 static func prop_chest(parent: Node3D, pos: Vector3, yaw: float, m: Dictionary) -> Node3D:
 	var ch := Node3D.new()
+	ch.name = "DecorativeInteriorChest"
 	ch.position = pos
 	ch.rotation.y = yaw
 	parent.add_child(ch)
