@@ -1,5 +1,5 @@
 extends SceneTree
-# Captures a high-resolution orthographic top-down screenshot of the full Wakeshore 3D game map.
+# Captures a bright, high-resolution orthographic top-down screenshot of the full Wakeshore 3D game map.
 # Run:
 #   /Applications/Godot.app/Contents/MacOS/Godot --path . --windowed --resolution 640x426 --script res://tools/capture_wakeshore_top_view.gd
 
@@ -41,22 +41,24 @@ func _run() -> void:
 		opt.set_process(false)
 		opt.process_mode = Node.PROCESS_MODE_DISABLED
 
-	# Disable distance fog and calibrate clear top-down daylight preserving Wakeshore's Limgrave palette.
+	# Disable distance fog and set bright, clear cartographic daylight for high-visibility visual auditing.
 	var we := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	var env: Environment = null
 	if we != null and we.environment != null:
 		env = we.environment
 		env.fog_enabled = false
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 1.35
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.62, 0.66, 0.56, 1.0)
-		env.ambient_light_energy = 1.50
+		env.ambient_light_color = Color(0.68, 0.74, 0.64, 1.0)
+		env.ambient_light_energy = 2.65
 
-	# Side-angled elevated sunlight (~44 deg from NW-W) for crisp 3D cliff/plateau relief & readable landmarks.
+	# Side-angled elevated sunlight (~48 deg from NW-W) for crisp 3D cliff/plateau relief & readable landmarks.
 	var sun := world.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if sun != null:
-		sun.light_color = Color(1.0, 0.94, 0.78, 1.0)
-		sun.light_energy = 2.45
-		sun.rotation_degrees = Vector3(-44.0, -35.0, 0.0)
+		sun.light_color = Color(1.0, 0.96, 0.85, 1.0)
+		sun.light_energy = 4.40
+		sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
 
 	# Hide Player, HUD, overlays, and subterranean dungeon hosts.
 	var player := world.get_node_or_null("Player") as Node3D
@@ -74,11 +76,11 @@ func _run() -> void:
 	if gen != null:
 		_prepare_overworld_for_top_view(gen)
 
-	# Match ocean & deep seabed backdrop seamlessly beyond the 1440m x 928m terrain grid.
+	# Clean deep-coastal teal ocean with seamless abyss backdrop beyond the 1440m x 928m terrain grid.
 	var sea := world.find_child("SeaSurface", true, false) as MeshInstance3D
 	if sea != null and sea.material_override is StandardMaterial3D:
 		var sm := sea.material_override as StandardMaterial3D
-		sm.albedo_color = Color(0.15, 0.25, 0.28, 0.96)
+		sm.albedo_color = Color(0.16, 0.28, 0.34, 0.95)
 
 	var abyss := MeshInstance3D.new()
 	abyss.name = "_TopViewAbyssFloor"
@@ -88,7 +90,7 @@ func _run() -> void:
 	var abyss_mat := StandardMaterial3D.new()
 	abyss_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	abyss_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	abyss_mat.albedo_color = Color(0.18, 0.24, 0.25, 1.0)
+	abyss_mat.albedo_color = Color(0.16, 0.24, 0.28, 1.0)
 	abyss.material_override = abyss_mat
 	abyss.position = Vector3(0.0, -21.0, 0.0)
 	abyss.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -131,7 +133,7 @@ func _run() -> void:
 		quit(1)
 		return
 
-	_print_img_stats("FINAL_TOP_VIEW", img)
+	_print_img_stats("AUDIT_TOP_VIEW", img)
 
 	var abs_out := ProjectSettings.globalize_path(OUTPUT_PATH)
 	var err := img.save_png(abs_out)
@@ -166,6 +168,7 @@ func _prepare_overworld_for_top_view(root_node: Node) -> void:
 	var skip_subtrees := {
 		"WakeshoreCatacombsHost": true,
 		"WakeshoreCellarHost": true,
+		"WakeshoreKeeperCellarHost": true,
 		"StormLightningBolt": true,
 		"DynamicGrassBubble": true,
 		"LOD2_BillboardTrees": true,
