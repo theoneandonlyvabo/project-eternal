@@ -7,6 +7,7 @@ const SpellSystem := preload("res://scripts/weapons/spell_system.gd")
 const PlayerAnimCtrlScript := preload("res://scripts/player/player_anim_controller.gd")
 const TwoHandGripScript := preload("res://scripts/player/two_hand_grip_modifier.gd")
 const PsxBloodBurstScript := preload("res://scripts/vfx/psx_blood_burst.gd")
+const PsxTraversalDustScript := preload("res://scripts/vfx/psx_traversal_dust.gd")
 const WeaponSlashTrailScript := preload("res://scripts/vfx/weapon_slash_trail.gd")
 const SoulShrineUIScript := preload("res://scripts/ui/soul_shrine_ui.gd")
 const BlacksmithUIScript := preload("res://scripts/ui/blacksmith_ui.gd")
@@ -89,6 +90,10 @@ signal spell_learned(spell_id: String)
 @export var air_accel: float = 4.5
 @export var turn_speed: float = 10.0
 @export var dodge_hold_threshold_ticks: int = 8 # 0.267s @ 30 TPS while moving: Tap B = Roll, Hold B + Move = Sprint (Elden Ring)
+@export var coyote_time_ticks: int = 4 # 0.133s @ 30 TPS ledge-off jump grace
+@export var slope_downhill_boost: float = 0.11 # Subtle downhill traversal glide feel
+@export var slope_uphill_drag: float = 0.08 # Subtle uphill climb weight feel
+@export var sprint_bank_max_rad: float = 0.095 # ~5.4 deg subtle lean when carving turns at sprint speed
 # Vault / climb strictly allowed only near 3/4 player height (1.78m * 0.75 = 1.335m)
 @export var vault_min_height: float = 1.05
 @export var vault_max_height: float = 1.45
@@ -241,7 +246,12 @@ var _hurt_flash_ticks: int = 0
 var _combo_step: int = 0
 var _combo_loop_cooldown_ticks: int = 0
 var _was_on_floor: bool = true
+var _coyote_ticks: int = 0
 var _air_peak_vy: float = 0.0
+var _sprint_dust_ticks: int = 0
+var _roll_from_sprint_mult: float = 1.0
+var _visual_bank_rad: float = 0.0
+var _traversal_dust: PsxTraversalDust = null
 var _anim_ctrl: PlayerAnimController = null
 var _two_hand_ik: TwoHandGripModifier = null
 
@@ -456,6 +466,9 @@ func _ready() -> void:
 	_setup_hitbox_visuals()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	PsxBlobShadow.attach_to(self, 0.56)
+	_traversal_dust = PsxTraversalDustScript.new()
+	_traversal_dust.name = "PsxTraversalDust"
+	add_child(_traversal_dust)
 	var psx_pipe := get_node_or_null("/root/PsxRenderPipeline")
 	if psx_pipe and psx_pipe.has_signal("preset_changed") and not psx_pipe.preset_changed.is_connected(_on_psx_preset_changed):
 		psx_pipe.preset_changed.connect(_on_psx_preset_changed)
@@ -1090,7 +1103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("offhand_normal", false) and is_dual_wielding_drawn():
 		_buffer_attack("offhand")
 
-	if event.is_action_pressed("jump", false):
+	if _dialogue_exit_cooldown_ticks <= 0 and event.is_action_pressed("jump", false):
 		_buffered_jump_ticks = 8
 	if not (event is InputEventJoypadMotion) and event.is_action_pressed("offhand_secondary", false):
 		_buffered_parry_ticks = 8
@@ -1204,7 +1217,7 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("offhand_normal") and is_dual_wielding_drawn():
 		if _buffered_attack_ticks < 14 or _buffered_attack_type != "offhand":
 			_buffer_attack("offhand")
-	if Input.is_action_just_pressed("jump"):
+	if _dialogue_exit_cooldown_ticks <= 0 and Input.is_action_just_pressed("jump"):
 		_buffered_jump_ticks = maxi(_buffered_jump_ticks, 8)
 	if Input.is_action_just_pressed("offhand_secondary"):
 		_buffered_parry_ticks = maxi(_buffered_parry_ticks, 8)
@@ -1280,46 +1293,53 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 
 	if not on_floor:
+		if _coyote_ticks > 0:
+			_coyote_ticks -= 1
 		var g := jump_gravity if velocity.y > 0.0 else fall_gravity
 		velocity.y -= g * delta
 		_air_peak_vy = minf(_air_peak_vy, velocity.y)
-	elif not _was_on_floor:
-		if _in_jump_attack:
-			var was_paired_jump := _jump_attack_is_paired
-			_in_jump_attack = false
-			_jump_attack_is_paired = false
-			if _has_drawn_sword():
-				var j_dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
-				if was_paired_jump and is_powerstancing_drawn():
-					var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-					var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
-					var mdef := inventory.get_item_def(equipped_weapon) if inventory else {}
-					var odef := inventory.get_item_def(equipped_offhand_weapon) if inventory else {}
-					var m_base := float(mdef.get("stats", {}).get("damage", 20.0))
-					var o_base := float(odef.get("stats", {}).get("damage", 20.0))
-					var paired_dmg := (m_base + o_base * (inventory.get_weapon_damage_mult(equipped_offhand_weapon) / maxf(0.1, inventory.get_weapon_damage_mult(equipped_weapon)))) * 0.88 * j_dmg_mult
-					var pj_clip: StringName = &"DualLib/PairedJumpLight" if (anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight")) else &"MeleeLib/LightJumpAttack"
-					_start_weapon_attack(pj_clip, 18, 2, 10, 13, 16, paired_dmg, 3.2, 3.2, 1.04 * w_spd, true, "both")
-				else:
-					var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
-					var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
-					var wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
-					var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 24.0
-					var is_2h := InventorySystem.is_weapon_two_handed(equipped_weapon)
-					var is_heavy_2h := (equipped_weapon == "dragonslayer" or equipped_weapon == "greataxe" or equipped_weapon == "iron_mace")
-					var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if is_2h else &"MeleeLib/LightJumpAttack"
-					if is_heavy_2h:
-						_start_weapon_attack(j_clip, 22, 2, 12, 16, 19, base_dmg * 1.45 * j_dmg_mult, 4.0, 2.6, 0.88 * w_spd, true, "main")
-					elif is_2h:
-						_start_weapon_attack(j_clip, 19, 2, 10, 14, 17, base_dmg * 1.38 * j_dmg_mult, 3.0, 2.8, 0.96 * w_spd, true, "main")
+	else:
+		_coyote_ticks = coyote_time_ticks
+		if not _was_on_floor:
+			if _air_peak_vy < -3.2 and _traversal_dust != null:
+				var land_int := clampf((-_air_peak_vy - 3.2) / 11.0, 0.25, 1.4)
+				_traversal_dust.emit_land_burst(global_position, land_int, _get_ground_dust_tint())
+			if _in_jump_attack:
+				var was_paired_jump := _jump_attack_is_paired
+				_in_jump_attack = false
+				_jump_attack_is_paired = false
+				if _has_drawn_sword():
+					var j_dmg_mult := float(_effective_stats.get("phys_dmg_mult", 1.0))
+					if was_paired_jump and is_powerstancing_drawn():
+						var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+						var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
+						var mdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+						var odef := inventory.get_item_def(equipped_offhand_weapon) if inventory else {}
+						var m_base := float(mdef.get("stats", {}).get("damage", 20.0))
+						var o_base := float(odef.get("stats", {}).get("damage", 20.0))
+						var paired_dmg := (m_base + o_base * (inventory.get_weapon_damage_mult(equipped_offhand_weapon) / maxf(0.1, inventory.get_weapon_damage_mult(equipped_weapon)))) * 0.88 * j_dmg_mult
+						var pj_clip: StringName = &"DualLib/PairedJumpLight" if (anim_player and anim_player.has_animation(&"DualLib/PairedJumpLight")) else &"MeleeLib/LightJumpAttack"
+						_start_weapon_attack(pj_clip, 18, 2, 10, 13, 16, paired_dmg, 3.2, 3.2, 1.04 * w_spd, true, "both")
 					else:
-						_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 2.6, 3.0, 1.05 * w_spd, true, "main")
-		elif _air_peak_vy < -14.5 and not _is_rolling:
-			_action_lock_ticks = 14
-			if _anim_ctrl:
-				var land_clip: StringName = &"UAL2/NinjaJump_Land" if (anim_player and anim_player.has_animation(&"UAL2/NinjaJump_Land")) else &"MeleeLib/LandHard"
-				_anim_ctrl.play_full_action(land_clip, 1.45, 0.07, 0.20)
-		_air_peak_vy = 0.0
+						var w_wt := CombatImpactCalculator.get_weapon_weight(inventory, equipped_weapon)
+						var w_spd := CombatImpactCalculator.get_weapon_swing_speed_mult(w_wt)
+						var wdef := inventory.get_item_def(equipped_weapon) if inventory else {}
+						var base_dmg := float(wdef.get("stats", {}).get("damage", 24.0)) if not wdef.is_empty() else 24.0
+						var is_2h := InventorySystem.is_weapon_two_handed(equipped_weapon)
+						var is_heavy_2h := (equipped_weapon == "dragonslayer" or equipped_weapon == "greataxe" or equipped_weapon == "iron_mace")
+						var j_clip: StringName = &"MeleeLib/HeavyJumpAttack" if is_2h else &"MeleeLib/LightJumpAttack"
+						if is_heavy_2h:
+							_start_weapon_attack(j_clip, 22, 2, 12, 16, 19, base_dmg * 1.45 * j_dmg_mult, 4.0, 2.6, 0.88 * w_spd, true, "main")
+						elif is_2h:
+							_start_weapon_attack(j_clip, 19, 2, 10, 14, 17, base_dmg * 1.38 * j_dmg_mult, 3.0, 2.8, 0.96 * w_spd, true, "main")
+						else:
+							_start_weapon_attack(j_clip, 17, 2, 9, 12, 15, base_dmg * 1.32 * j_dmg_mult, 2.6, 3.0, 1.05 * w_spd, true, "main")
+			elif _air_peak_vy < -14.5 and not _is_rolling:
+				_action_lock_ticks = 14
+				if _anim_ctrl:
+					var land_clip: StringName = &"UAL2/NinjaJump_Land" if (anim_player and anim_player.has_animation(&"UAL2/NinjaJump_Land")) else &"MeleeLib/LandHard"
+					_anim_ctrl.play_full_action(land_clip, 1.45, 0.07, 0.20)
+			_air_peak_vy = 0.0
 
 	_was_on_floor = on_floor
 
@@ -1384,6 +1404,8 @@ func _physics_process(delta: float) -> void:
 	# Active EldenRoll motion (13 i-frames + 8 recovery @ 30 TPS)
 	if _is_rolling:
 		_is_guarding = false
+		_visual_bank_rad = lerpf(_visual_bank_rad, 0.0, clampf(16.0 * delta, 0.0, 1.0))
+		visual.rotation.z = _visual_bank_rad
 		_roll_tick += 1
 		var total_roll_ticks := roll_iframes_ticks + roll_recovery_ticks
 		if _roll_tick >= total_roll_ticks:
@@ -1393,6 +1415,11 @@ func _physics_process(delta: float) -> void:
 				_iframes_active = false
 				roll_iframes_ended.emit()
 			_just_exited_roll = true
+			# Seamless Roll-to-Sprint flow: keep sprinting cleanly if Shift / B is still held while moving!
+			if Input.is_action_pressed("sprint") and move_strength > 0.35:
+				_dodge_held = true
+				_dodge_hold_ticks = dodge_hold_threshold_ticks
+				_dodge_became_sprint = true
 			roll_finished.emit()
 		else:
 			if _iframes_active and _roll_tick >= roll_iframes_ticks:
@@ -1400,9 +1427,9 @@ func _physics_process(delta: float) -> void:
 				roll_iframes_ended.emit()
 			var speed_factor := 1.0
 			if _roll_tick < 3:
-				speed_factor = 0.90
+				speed_factor = 0.90 * _roll_from_sprint_mult
 			elif _roll_tick < roll_iframes_ticks:
-				speed_factor = 1.0
+				speed_factor = 1.0 * _roll_from_sprint_mult
 			else:
 				var rec_ticks := maxi(1, roll_recovery_ticks)
 				var rec_t := clampf(float(_roll_tick - roll_iframes_ticks + 1) / float(rec_ticks), 0.0, 1.0)
@@ -1614,11 +1641,12 @@ func _physics_process(delta: float) -> void:
 			_update_hitbox_visuals()
 			return
 
-	# A / Space: Vault / Ledge Mantle (3/4 height) or normal Jump (uses 8-tick jump buffer!)
+	# A / Space: Vault / Ledge Mantle (3/4 height) or normal Jump (8-tick jump buffer + 4-tick coyote grace!)
 	var jumped_this_frame := false
-	if _buffered_jump_ticks > 0 and on_floor:
+	if _buffered_jump_ticks > 0 and (on_floor or _coyote_ticks > 0):
 		_buffered_jump_ticks = 0
-		if _climb_cooldown_ticks <= 0 and move_strength > 0.35 and _try_vault_or_mantle(direction):
+		_coyote_ticks = 0
+		if on_floor and _climb_cooldown_ticks <= 0 and move_strength > 0.35 and _try_vault_or_mantle(direction):
 			_update_camera(delta, false)
 			_update_hitbox_visuals()
 			return
@@ -1627,6 +1655,8 @@ func _physics_process(delta: float) -> void:
 				_set_crouch(false)
 			velocity.y = jump_velocity
 			jumped_this_frame = true
+			if _traversal_dust != null:
+				_traversal_dust.emit_jump_burst(global_position, _get_ground_dust_tint())
 
 	# L1 / RMB holds Guard when NOT dual-wielding; when dual-wielding two 1H weapons, L1 executes Dual/Off-Hand attacks!
 	_is_guarding = (not is_dual_wielding_drawn()) and Input.is_action_pressed("offhand_normal") and on_floor
@@ -1664,6 +1694,15 @@ func _physics_process(delta: float) -> void:
 		elif along < 0.5:
 			max_move_speed *= 0.88
 
+	# Organic slope-aware traversal physics: subtle downhill glide & uphill climb weight
+	if on_floor and move_strength > 0.1 and not _is_guarding and not _is_crouching:
+		var fn := get_floor_normal()
+		var slope_along := direction.dot(Vector3(fn.x, 0.0, fn.z))
+		if slope_along > 0.08:
+			max_move_speed *= 1.0 + clampf((slope_along - 0.08) / 0.42, 0.0, 1.0) * slope_downhill_boost
+		elif slope_along < -0.10:
+			max_move_speed *= 1.0 - clampf((-slope_along - 0.10) / 0.42, 0.0, 1.0) * slope_uphill_drag
+
 	var curved_strength := pow(move_strength, 1.15)
 	var desired_speed := max_move_speed * curved_strength
 
@@ -1675,10 +1714,11 @@ func _physics_process(delta: float) -> void:
 		var decel := ground_decel if on_floor else air_accel * 0.4
 		horiz_vel = horiz_vel.lerp(Vector3.ZERO, clampf(decel * delta, 0.0, 1.0))
 
-	# Character facing orientation:
+	# Character facing orientation + subtle sprint turn-banking lean:
 	# 1. During upper-body punch/cast -> track live L3 input (or Lock-On target)
 	# 2. While locked on & not sprinting -> face target smoothly for 8-direction footwork!
 	# 3. Free movement (or sprinting) -> face movement direction!
+	var target_bank := 0.0
 	if _upper_action_ticks > 0 and _upper_is_punch:
 		visual.rotation.y = lerp_angle(visual.rotation.y, _get_attack_aim_yaw(), clampf(22.0 * delta, 0.0, 1.0))
 	elif is_locked_strafe:
@@ -1687,7 +1727,22 @@ func _physics_process(delta: float) -> void:
 		visual.rotation.y = lerp_angle(visual.rotation.y, lock_yaw, clampf(14.0 * delta, 0.0, 1.0))
 	elif move_strength > 0.0:
 		var target_yaw := atan2(direction.x, direction.z)
+		if is_sprinting and on_floor and horiz_vel.length() > walk_speed * 1.15:
+			var yaw_err := wrapf(target_yaw - visual.rotation.y, -PI, PI)
+			target_bank = clampf(-yaw_err * 0.16, -sprint_bank_max_rad, sprint_bank_max_rad)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+	_visual_bank_rad = lerpf(_visual_bank_rad, target_bank, clampf(10.0 * delta, 0.0, 1.0))
+	visual.rotation.z = _visual_bank_rad
+
+	# Tactile PSX sprint stride dust puffs (1 draw call pooled, zero lights!)
+	if is_sprinting and on_floor and horiz_vel.length() > walk_speed * 1.25:
+		_sprint_dust_ticks += 1
+		if _sprint_dust_ticks >= 9:
+			_sprint_dust_ticks = 0
+			if _traversal_dust != null:
+				_traversal_dust.emit_step_puff(global_position, horiz_vel, _get_ground_dust_tint())
+	else:
+		_sprint_dust_ticks = 4
 
 	velocity.x = horiz_vel.x
 	velocity.z = horiz_vel.z
@@ -3917,6 +3972,8 @@ func _start_roll(input_direction: Vector3) -> void:
 	_roll_tick = -1
 	_iframes_active = roll_iframes_ticks > 0
 	_just_exited_roll = false
+	var cur_hspd := Vector2(velocity.x, velocity.z).length()
+	_roll_from_sprint_mult = 1.08 if cur_hspd > walk_speed * 1.25 else 1.0
 
 	var roll_clip: StringName = &"MeleeLib/EldenRoll"
 	if input_direction != Vector3.ZERO:
@@ -3954,7 +4011,22 @@ func _start_roll(input_direction: Vector3) -> void:
 		_anim_ctrl.play_full_action(roll_clip, roll_anim_speed, 0.10, 0.22)
 	else:
 		_play_anim(roll_clip, 0.14, roll_anim_speed, true)
+	if _traversal_dust != null:
+		_traversal_dust.emit_roll_burst(global_position, _roll_dir, _get_ground_dust_tint())
 	roll_started.emit()
+
+
+func _get_ground_dust_tint() -> Color:
+	if global_position.y < -60.0:
+		return Color(0.56, 0.60, 0.56) # Cool stone dust in Catacombs / Cellar
+	var sc := get_tree().current_scene if get_tree() else null
+	if sc != null and sc.has_method("get_road_weight"):
+		var rw := float(sc.call("get_road_weight", global_position.x, global_position.z))
+		if rw > 0.35:
+			return Color(0.76, 0.64, 0.46) # Warm ochre trail dirt
+		if sc.has_method("get_beach_weight") and float(sc.call("get_beach_weight", global_position.x, global_position.z)) > 0.35:
+			return Color(0.82, 0.78, 0.64) # Pale coastal sand
+	return Color(0.68, 0.69, 0.54) # Highland olive-moss grass dust
 
 
 func _handle_lock_on_or_recenter() -> void:

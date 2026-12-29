@@ -89,6 +89,7 @@ const PORTAL_SCENE: PackedScene = preload("res://scenes/modular/interactables/ar
 const AreaTransitionPortalRef := preload("res://scripts/world/area_transition_portal.gd")
 const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
 const WorldStateObjectRef := preload("res://scripts/world/world_state_object.gd")
+const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
 const LANDMARKS: Dictionary = {
 	"lookout_a_nw_islet": Vector2(-580.0, -339.0),
@@ -107,6 +108,25 @@ const LANDMARKS: Dictionary = {
 	"fort_ne_coast": Vector2(266.0, -217.0),
 	"ruined_temple_south": Vector2(-14.0, 195.0),
 	"sea_cave_cliff_cove": Vector2(38.0, -174.0),
+}
+
+const LANDMARK_DISTRICTS: Dictionary = {
+	"lookout_d_south_islet": {"name": "AWAKENING ISLET", "radius": 52.0},
+	"village_d_central_hub": {"name": "KEEPER'S CROSSROADS", "radius": 56.0},
+	"village_e_se_beach": {"name": "SOUTH SHORE HAMLET", "radius": 48.0},
+	"village_a_sw": {"name": "SOUTHWEST HAMLET", "radius": 48.0},
+	"village_b_nw_bay": {"name": "NORTHWEST BAY HAMLET", "radius": 48.0},
+	"village_c_north_pen": {"name": "NORTH PENINSULA", "radius": 48.0},
+	"mine_c": {"name": "HILLTOP ABBEY", "radius": 50.0},
+	"mine_a": {"name": "NORTHWEST QUARRY", "radius": 42.0},
+	"mine_b_north_pen": {"name": "NORTHERN QUARRY", "radius": 42.0},
+	"mine_d": {"name": "SOUTHEAST QUARRY", "radius": 42.0},
+	"fort_ne_coast": {"name": "STORMWATCH FORT", "radius": 52.0},
+	"lookout_a_nw_islet": {"name": "WEST LOOKOUT ISLET", "radius": 46.0},
+	"lookout_b_ne_islet": {"name": "GREAT BRIDGEHEAD", "radius": 52.0},
+	"lookout_c_east_cape": {"name": "EAST CAPE WATCH", "radius": 46.0},
+	"ruined_temple_south": {"name": "SUNKEN CHAPEL", "radius": 44.0},
+	"sea_cave_cliff_cove": {"name": "SEA CAVE COVE", "radius": 44.0},
 }
 
 # Static lossless terrain cache (16-bit PNG heightfield + feature masks)
@@ -134,6 +154,9 @@ var _lightning_bolt_plane: MeshInstance3D = null
 var _lightning_bolt_mat: StandardMaterial3D = null
 var _area_overlay: AreaTitleOverlay = null
 var _ocean_death_cooldown: int = 0
+var _district_eval_accum: int = 0
+var _current_district_id: String = ""
+var _current_district_name: String = "WAKESHORE"
 
 # Cached coarse faceted grid matching the exact rendered PS1 terrain triangles (zero floating props!)
 var _grid_vx: int = 0
@@ -350,7 +373,10 @@ func _setup_player_spawn() -> void:
 		player.quests.load_wakeshore_chapter1_quests()
 		_sync_wakeshore_quests_from_world_bank(player)
 	if "player_hud" in player and player.player_hud != null and player.player_hud.has_method("set_zone_name"):
-		player.player_hud.set_zone_name("WAKESHORE")
+		player.player_hud.set_zone_name("AWAKENING ISLET")
+	_current_district_id = "lookout_d_south_islet"
+	_current_district_name = "AWAKENING ISLET"
+	WorldStateBankRef.set_world_event("wakeshore_discovered_lookout_d_south_islet", 1)
 	if player.has_signal("player_respawned") and not player.player_respawned.is_connected(_on_player_respawned):
 		player.player_respawned.connect(_on_player_respawned)
 	if player.has_signal("dialogue_action_requested") and not player.dialogue_action_requested.is_connected(_on_dialogue_action_requested):
@@ -407,7 +433,68 @@ func _physics_process(delta: float) -> void:
 			var p2 := Vector2(player.global_position.x, player.global_position.z)
 			if p2.distance_squared_to(_last_terrain_bubble_pos) >= 18.0 * 18.0:
 				_update_terrain_collision_bubble(p2)
+		_district_eval_accum += 1
+		if _district_eval_accum >= 6:
+			_district_eval_accum = 0
+			_update_mental_map_district(player)
 		_check_chapter_complete_storm_handover(player)
+
+
+func _update_mental_map_district(player: Node3D) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var next_id := ""
+	var next_name := "WAKESHORE WILDS"
+	if player.global_position.y < -60.0:
+		if player.global_position.x > 30.0:
+			next_id = "keeper_cellar"
+			next_name = "OLD SHEPHERD'S CELLAR"
+		else:
+			next_id = "catacombs"
+			next_name = "WAKESHORE CATACOMBS"
+	else:
+		var p2 := Vector2(player.global_position.x, player.global_position.z)
+		var best_d2 := INF
+		for key_v in LANDMARK_DISTRICTS.keys():
+			var lid := str(key_v)
+			if not LANDMARKS.has(lid):
+				continue
+			var lpos: Vector2 = LANDMARKS[lid] as Vector2
+			var info: Dictionary = LANDMARK_DISTRICTS[lid]
+			var rad := float(info.get("radius", 46.0))
+			var d2 := p2.distance_squared_to(lpos)
+			if d2 <= rad * rad and d2 < best_d2:
+				best_d2 = d2
+				next_id = lid
+				next_name = str(info.get("name", "WAKESHORE"))
+
+	if next_name != _current_district_name:
+		_current_district_name = next_name
+		if "player_hud" in player and player.player_hud != null and player.player_hud.has_method("set_zone_name"):
+			player.player_hud.set_zone_name(next_name)
+
+	if next_id != _current_district_id:
+		_current_district_id = next_id
+		if not next_id.is_empty() and LANDMARK_DISTRICTS.has(next_id):
+			var ev_key := "wakeshore_discovered_" + next_id
+			if not WorldStateBankRef.has_world_event(ev_key):
+				WorldStateBankRef.set_world_event(ev_key, 1)
+				var cnt := get_discovered_landmark_count()
+				if "player_hud" in player and player.player_hud != null and player.player_hud.has_method("show_banner"):
+					player.player_hud.show_banner("DISCOVERED  ·  %s" % next_name, Color(0.86, 0.80, 0.58), 66)
+				HitboxDebug.log("WORLD", "Discovered %s (%d/%d landmarks)" % [next_name, cnt, LANDMARK_DISTRICTS.size()])
+
+
+func get_current_district_name() -> String:
+	return _current_district_name
+
+
+func get_discovered_landmark_count() -> int:
+	var n := 0
+	for key_v in LANDMARK_DISTRICTS.keys():
+		if WorldStateBankRef.has_world_event("wakeshore_discovered_" + str(key_v)):
+			n += 1
+	return n
 
 
 func _update_terrain_collision_bubble(center: Vector2) -> void:
@@ -2476,8 +2563,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	oneway_gate.add_child(bar_mesh)
 	ent.add_child(oneway_gate)
 
-	# 8. RESIZABLE @TOOL KICK-DOWN SHORTCUT LADDER ON VERTICAL PLATEAU CLIFF LIP!
-	# Top plateau at (160, 23.12, -40) drops 7.31m cleanly along +Z onto lower terrace (160, 15.81, -32)!
+	# 8. RESIZABLE @TOOL KICK-DOWN SHORTCUT LADDERS ON VERTICAL PLATEAU CLIFF LIPS (Metroidvania Loop Closure!)
+	# 8a. Top plateau at (160, 23.12, -40) drops 7.31m cleanly along +Z onto lower terrace (160, 15.81, -32)!
 	var ladder: Node3D = LADDER_SCENE.instantiate()
 	ladder.name = "PlateauCliffShortcutLadder"
 	ladder.position = Vector3(160.0, get_faceted_terrain_height(160.0, -40.0), -40.0)
@@ -2486,6 +2573,26 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	ladder.set("segment_count", 7)
 	ladder.set("segment_height", 1.05)
 	ent.add_child(ladder)
+
+	# 8b. Hilltop Abbey Flank Ridge (242, 45.8, -112) drops 8.5m cleanly along +Z back to Village D Hub (y=37.4)!
+	var abbey_ladder: Node3D = LADDER_SCENE.instantiate()
+	abbey_ladder.name = "AbbeyRidgeShortcutLadder"
+	abbey_ladder.position = Vector3(242.0, get_faceted_terrain_height(242.0, -112.0), -112.0)
+	abbey_ladder.set("state_key", "wakeshore_abbey_ridge_ladder")
+	abbey_ladder.set("ladder_label", "Abbey Ridge Shortcut Ladder")
+	abbey_ladder.set("segment_count", 8)
+	abbey_ladder.set("segment_height", 1.06)
+	ent.add_child(abbey_ladder)
+
+	# 8c. Mine D / Central Plateau Rim (232, 34.4, 90) drops 8.4m cleanly along +Z toward Village E South Road (y=26.0)!
+	var south_ladder: Node3D = LADDER_SCENE.instantiate()
+	south_ladder.name = "SouthQuarryShortcutLadder"
+	south_ladder.position = Vector3(232.0, get_faceted_terrain_height(232.0, 90.0), 90.0)
+	south_ladder.set("state_key", "wakeshore_south_quarry_ladder")
+	south_ladder.set("ladder_label", "South Quarry Shortcut Ladder")
+	south_ladder.set("segment_count", 8)
+	south_ladder.set("segment_height", 1.05)
+	ent.add_child(south_ladder)
 
 
 func _build_catacomb_materials() -> Dictionary:

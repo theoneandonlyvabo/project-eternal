@@ -3,7 +3,14 @@ tags: [system, world-design, visual-style]
 ---
 # World Design Principles
 
-Locked world-building, spatial layout, retro atmosphere, and level-architecture guidelines governing [[Wakeshore]] and all subsequent regions of [[Witherfeld]]. Synthesized from *Coding Quests* open-world terrain engineering, *God's Tears Devlog 00* scalable RPG tooling, and *Legend 64* N64/PS1 retro environment design.
+Locked world-building, spatial layout, retro atmosphere, and level-architecture guidelines governing [[Wakeshore]] and all subsequent regions of [[Witherfeld]]. Synthesized from *Coding Quests* open-world terrain engineering, *God's Tears Devlog 00* scalable RPG tooling, *Legend 64* N64/PS1 retro environment design, and *Game Design with Gara — "How to Make a Small Open World Game"*.
+
+## Small Open World Pillars (*Game Design with Gara*)
+- **Movement Is King ("Core Feel Test")**: Because players spend most of a compact open world traversing between hubs, baseline movement must feel satisfying even with zero quests or collectibles active — pairing responsive **4-tick Coyote Time**, subtle **slope-aware downhill glide / uphill weight**, gentle **sprint turn banking**, **seamless roll-to-sprint flow**, and terrain-tinted 1-draw-call **PSX footstep/jump/land/roll dust puffs** (see [[Controls & Movement]]).
+- **Natural Borders Over Invisible Walls**: Anchor compact open-world chapters on natural geographic borders (islands, cliffs, instant-death ocean, storm horizons) so scope stays tight while exploration feels authentic and self-contained.
+- **Handcrafted Signal Over Procedural Filler**: Never fall down the procedural-generation rabbit hole for core layouts or pad compact worlds with copy-pasted filler collectibles. Use procedural passes only for terrain/nature scatter layers while hand-placing POIs, narrative beats, and meaningful discoveries spaced so traversal breathes.
+- **Mental-Map Navigation & Environmental Beacons**: Let players learn island geography by sight rather than staring at a GPS minimap — pairing high-contrast rising 1-draw-call PSX beacon plumes (`PsxBeaconPlume`: [[The Island Keeper]]'s lone living hearth chimney woodsmoke in `Village D`, emerald [[Soul Shrine]] wisp columns, haunted chapel mist, and Hilltop Abbey summit vapor visible over trees and through PS1 fog) with automatic **Mental-Map District Discovery** updating the HUD zone label and recording all 16 landmark discoveries in `WorldStateBank`.
+- **Interconnected Shortcut Loop Closure**: Multiply perceived world depth vertically by wiring high ridges and late loops back into central hubs via visible one-way kick-down `ShortcutDropLadder` drops (`PlateauCliffShortcutLadder`, `AbbeyRidgeShortcutLadder`, `SouthQuarryShortcutLadder`) and `WorldStateObject` barricades.
 
 ## Locked Structural Decisions
 1. **Static Sea Level (No Dynamic Tide)**: Ocean water remains fixed at `y = 0.0` across [[Wakeshore]] so Chapter 1 pacing stays tight with zero time-gating or waiting for tides. Deep ocean/fjord water (`y < -0.65m`) causes instant death.

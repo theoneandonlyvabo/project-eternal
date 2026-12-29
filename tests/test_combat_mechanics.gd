@@ -244,6 +244,21 @@ func _run_tests() -> void:
 	_assert_true(bool(player.call("_trigger_main_hand_normal")), "Move 1 MUST fire cleanly once post-combo cooldown ends")
 	_assert_true(int(player.get("_combo_step")) == 1, "Next combo after cooldown must restart cleanly at step 1")
 
+	# =========================================================================
+	# 6. MOVEMENT CORE-FEEL VERIFICATION (Coyote Time & 1-Draw-Call PSX Dust!)
+	# =========================================================================
+	var dust := player.get_node_or_null("PsxTraversalDust") as PsxTraversalDust
+	_assert_true(dust != null and dust.find_child("TraversalDustMMI", true, false) is MultiMeshInstance3D, "Player must mount 1-draw-call PsxTraversalDust pool")
+	player.call("_clear_combat_states")
+	# Simulate stepping slightly off a ledge with active coyote ticks and pressing jump -> must still launch!
+	player.global_position += Vector3(0.0, 2.0, 0.0)
+	player.velocity = Vector3.ZERO
+	player.set("_coyote_ticks", 3)
+	player.set("_buffered_jump_ticks", 4)
+	await physics_frame
+	_assert_true(player.velocity.y > 4.0, "Coyote time must allow jumping shortly after stepping off a ledge (got vy=%.2f)" % player.velocity.y)
+	_assert_true(int(player.get("_coyote_ticks")) == 0, "Consuming coyote jump must immediately clear remaining coyote ticks")
+
 	arena.queue_free()
 	await process_frame
 	print("Combat Mechanics (Parry-Only Riposte, Acuity, Stamina & Weapon Combos) Test Results: %d failed" % _failed)

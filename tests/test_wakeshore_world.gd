@@ -473,6 +473,26 @@ func _run() -> void:
 		ladder.interact(player)
 		_assert_true(ladder.is_dropped and WorldStateBankRef.is_object_activated("wakeshore_plateau_cliff_ladder"), "Kicking down PlateauCliffShortcutLadder must persist to WorldStateBank")
 
+	# Verify Gara Small-Open-World additions: 5 rising PSX beacon plumes, 2 new shortcut loop ladders & Mental-Map District Discovery!
+	for plume_name: String in [
+		"KeeperChimneySmokePlume", "Shrine1BeaconPlume", "Shrine2BeaconPlume",
+		"AbbeySummitBeaconPlume", "ChapelMistBeaconPlume",
+	]:
+		var pl := world.find_child(plume_name, true, false) as PsxBeaconPlume
+		_assert_true(pl != null and pl.find_child("BeaconPlumeMMI", true, false) is MultiMeshInstance3D, "Missing 1-draw-call PsxBeaconPlume landmark cue: %s" % plume_name)
+
+	var abbey_lad := world.find_child("AbbeyRidgeShortcutLadder", true, false) as ShortcutDropLadder
+	var south_lad := world.find_child("SouthQuarryShortcutLadder", true, false) as ShortcutDropLadder
+	_assert_true(abbey_lad != null and not abbey_lad.is_dropped and abbey_lad.segment_count == 8, "AbbeyRidgeShortcutLadder must exist coiled with 8 segments")
+	_assert_true(south_lad != null and not south_lad.is_dropped and south_lad.segment_count == 8, "SouthQuarryShortcutLadder must exist coiled with 8 segments")
+
+	# Test Mental-Map District Discovery: stepping into Sunken Chapel updates district name & persists in WorldStateBank
+	player.global_position = Vector3(-14.0, 15.0, 195.0)
+	world.call("_update_mental_map_district", player)
+	_assert_true(str(world.call("get_current_district_name")) == "SUNKEN CHAPEL", "Entering Ruined Temple must update Mental-Map district to SUNKEN CHAPEL (got %s)" % str(world.call("get_current_district_name")))
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_discovered_ruined_temple_south"), "First visit to Sunken Chapel must persist wakeshore_discovered_ruined_temple_south")
+	_assert_true(int(world.call("get_discovered_landmark_count")) >= 2, "Discovered landmark counter must track discovered Wakeshore districts")
+
 	# 10. 1:1 Heightmap & River Containment Integrity Check
 	var ws: Script = world.get_script() as Script
 	var landmarks: Dictionary = ws.get("LANDMARKS")

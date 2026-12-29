@@ -82,9 +82,14 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		["RockCrown_East",   Vector2(376.0, -132.0)],
 		["RockCrown_West",   Vector2(-426.0, -214.0)],
 		["CliffShortcutLadder", Vector2(160.0, -40.0)],
+		["AbbeyRidgeShortcutLadder", Vector2(242.0, -112.0)],
+		["SouthQuarryShortcutLadder", Vector2(232.0, 90.0)],
 	]
 	for sa: Array in static_anchors:
 		beats.append({"pos": sa[1] as Vector2, "kind": "landmark", "name": str(sa[0])})
+	# Keep clear zones around all 3 kick-down shortcut ladders so no tree/boulder blocks climb pads
+	for lad_p: Vector2 in [Vector2(160.0, -40.0), Vector2(242.0, -112.0), Vector2(232.0, 90.0)]:
+		clear_zones.append({"pos": lad_p, "radius": 8.0})
 
 	# 3. Pass A — Roadside Micro-Vignettes along EVERY dirt road so no road stretch exceeds ROAD_MAX_GAP_M (~20s walk)
 	var world_min_x: float = float(world.get("WORLD_MIN_X"))
@@ -253,8 +258,21 @@ static func _build_awakening_islet_d(parent: Node3D, world: Node, c: Vector2) ->
 	var grp := _make_group(parent, "POI_AwakeningIslet_LookoutD")
 	# Enterable Stone Awakening Altar Chamber centered solidly on the flat grass islet facing north toward the bridge!
 	_place_ruin(grp, world, "awakening_altar_chamber", c + Vector2(-1.5, 9.5), PI, 1.0, 3.6)
-	# Soul Shrine #1 at the outer islet threshold
-	_place_shrine(grp, world, "SoulShrine_1_Awakening", c + Vector2(6.5, 3.5), -0.65)
+	# Soul Shrine #1 at the outer islet threshold + rising emerald wisp column above grass/walls
+	var sh1 := _place_shrine(grp, world, "SoulShrine_1_Awakening", c + Vector2(6.5, 3.5), -0.65)
+	PsxBeaconPlume.create_plume(
+		grp,
+		sh1.position + Vector3(0.0, 1.55, 0.0),
+		"Shrine1BeaconPlume",
+		10.5,
+		Color(0.36, 0.94, 0.66),
+		Color(0.56, 0.78, 0.62),
+		0.24,
+		0.56,
+		Vector2(1.1, 0.5),
+		7,
+		0.17
+	)
 	# Weathered coastal watchpost tower solidly inside western islet rim
 	_place_camp(grp, world, "tall_tower", c + Vector2(-10.5, 1.5), 0.35, 1.0, 1.6)
 	_place_camp(grp, world, "stairs", c + Vector2(-10.5, 3.1), 0.35, 1.0, 0.5)
@@ -273,7 +291,21 @@ static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> voi
 	var grp := _make_group(parent, "POI_VillageD_CentralHub")
 
 	# 1. THE ISLAND KEEPER'S HOUSE — Lone intact "lived_in" cottage with warm hearth & fenced garden!
-	_place_house(grp, world, "house_stone_hearth_cottage", "lived_in", c + Vector2(-17.0, -2.0), PI * 0.5, true)
+	#    Crowned by the ONLY living woodsmoke chimney plume on Wakeshore so players spot it through the mist!
+	var keeper_house := _place_house(grp, world, "house_stone_hearth_cottage", "lived_in", c + Vector2(-17.0, -2.0), PI * 0.5, true)
+	PsxBeaconPlume.create_plume(
+		grp,
+		keeper_house.position + Vector3(-0.8, 7.15, 4.65),
+		"KeeperChimneySmokePlume",
+		18.5,
+		Color(0.88, 0.85, 0.76),
+		Color(0.68, 0.71, 0.60),
+		0.48,
+		1.65,
+		Vector2(3.2, 1.5),
+		10,
+		0.13
+	)
 	# Fenced Shepherd's Garden Plot beside Old Man's house
 	_place_camp(grp, world, "fence_1", c + Vector2(-12.5, 8.2), 0.05, 1.0, 1.0)
 	_place_camp(grp, world, "fence_2", c + Vector2(-14.8, 8.4), -0.04, 1.0, 1.0)
@@ -284,8 +316,21 @@ static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> voi
 	_place_camp(grp, world, "barrel", c + Vector2(-10.4, 3.2), 0.4, 1.0, 0.4)
 	_place_lamp(grp, world, c + Vector2(-8.2, -1.8), 0.0)
 
-	# 2. SOUL SHRINE #2 — Central Crossroads Hub Checkpoint (clean apron!)
-	_place_shrine(grp, world, "SoulShrine_2_VillageCrossroads", c + Vector2(6.5, 11.5), -2.4)
+	# 2. SOUL SHRINE #2 — Central Crossroads Hub Checkpoint (clean apron + emerald beacon wisps!)
+	var sh2 := _place_shrine(grp, world, "SoulShrine_2_VillageCrossroads", c + Vector2(6.5, 11.5), -2.4)
+	PsxBeaconPlume.create_plume(
+		grp,
+		sh2.position + Vector3(0.0, 1.55, 0.0),
+		"Shrine2BeaconPlume",
+		11.5,
+		Color(0.36, 0.94, 0.66),
+		Color(0.56, 0.78, 0.62),
+		0.25,
+		0.60,
+		Vector2(1.2, 0.6),
+		7,
+		0.17
+	)
 
 	# 3. Three Abandoned Rural Houses (pastoral & woodcutter — strictly lore-accurate!)
 	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(18.5, -9.0), -PI * 0.65, false)
@@ -487,8 +532,21 @@ static func _build_lookout_c(parent: Node3D, world: Node, c: Vector2) -> void:
 static func _build_hilltop_abbey_summit(parent: Node3D, world: Node, c: Vector2) -> void:
 	# Highest Mountain Summit (Mine C, y=64m!) — Looming Hilltop Abbey & Catacomb Gatehouse + Shrine #3!
 	var grp := _make_group(parent, "POI_HilltopAbbey_MineC")
-	# Monumental Twin-Spire Abbey Gatehouse facing South toward Village D (peak ~80m!)
-	_place_ruin(grp, world, "hilltop_abbey_gatehouse", c + Vector2(0.0, -7.5), 0.0, 1.0, 7.0)
+	# Monumental Twin-Spire Abbey Gatehouse facing South toward Village D (peak ~80m + Withershard vapor beacon!)
+	var abbey := _place_ruin(grp, world, "hilltop_abbey_gatehouse", c + Vector2(0.0, -7.5), 0.0, 1.0, 7.0)
+	PsxBeaconPlume.create_plume(
+		grp,
+		abbey.position + Vector3(0.0, 14.5, 0.0),
+		"AbbeySummitBeaconPlume",
+		22.0,
+		Color(0.42, 0.92, 0.64),
+		Color(0.76, 0.78, 0.56),
+		0.62,
+		2.15,
+		Vector2(4.2, 1.8),
+		10,
+		0.11
+	)
 	# Strictly 3 canon Soul Shrines in playable Wakeshore: Shrine #3 sits inside the Catacombs
 	# right outside the Boss Fog Gate (`Shrine3_PreBossSanctum`); in landscape_only inspection mode
 	# keep the exterior Abbey threshold shrine marker, otherwise frame the Abbey doorway with a storm lamp!
@@ -539,9 +597,22 @@ static func _build_quarry_mine(parent: Node3D, world: Node, node_name: String, c
 
 
 static func _build_ruined_temple_south(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Hidden Off-Path Abandoned Gothic Church / Chapel (Ancient Steel Sword + Dormant Wraith Ambush!)
+	# Hidden Off-Path Abandoned Gothic Church / Chapel (Ancient Steel Sword + Dormant Wraith Ambush + haunted belfry mist!)
 	var grp := _make_group(parent, "POI_RuinedTemple_HiddenChapel")
-	_place_ruin(grp, world, "ruined_gothic_chapel", c + Vector2(-2.5, 0.0), PI * 0.5, 1.0, 5.5)
+	var chapel := _place_ruin(grp, world, "ruined_gothic_chapel", c + Vector2(-2.5, 0.0), PI * 0.5, 1.0, 5.5)
+	PsxBeaconPlume.create_plume(
+		grp,
+		chapel.position + Vector3(0.0, 9.2, 0.0),
+		"ChapelMistBeaconPlume",
+		14.5,
+		Color(0.56, 0.84, 0.68),
+		Color(0.68, 0.73, 0.62),
+		0.40,
+		1.35,
+		Vector2(2.4, 1.2),
+		8,
+		0.12
+	)
 	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(8.2, -5.5), 0.3, 1.0, 0.6)
 	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(8.5, 6.0), -0.6, 1.0, 1.0)
 	_place_ruin(grp, world, "ruined_wall_corner", c + Vector2(-8.5, -9.5), 0.2, 1.0, 1.6)
