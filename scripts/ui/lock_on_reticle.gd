@@ -32,6 +32,16 @@ func _physics_process(_delta: float) -> void:
 		queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	# Re-project after Player._process finalizes the lock-on camera angle & enemy physics settle.
+	if _target != null:
+		_update_projection()
+		queue_redraw()
+	elif _visible_on_screen:
+		_visible_on_screen = false
+		queue_redraw()
+
+
 func _update_projection() -> void:
 	if _target == null or not is_instance_valid(_target) or _camera == null or not is_instance_valid(_camera):
 		_visible_on_screen = false

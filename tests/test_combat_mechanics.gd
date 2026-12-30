@@ -345,6 +345,101 @@ func _run_tests() -> void:
 				break
 		_assert_true(hits_landed == exp_steps, "%s expected %d/%d combo hits to register, got %d" % [wid_chk, exp_steps, exp_steps, hits_landed])
 
+	# =========================================================================
+	# 9. LOCK-ON CAMERA SCREEN-CENTER ANGLE TRACKING (FLAT / SLOPE / BOSS / WALL / UNLOCK)
+	# =========================================================================
+	player.call("_clear_combat_states")
+	player.hp = player.max_hp
+	player.set("_action_lock_ticks", 0)
+	player.set("_is_dead", false)
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	player.velocity = Vector3.ZERO
+	if vis_n:
+		vis_n.rotation.y = 0.0
+	var cam: Camera3D = player.get_node_or_null("CameraYaw/CameraPitch/SpringArm3D/Camera3D") as Camera3D
+	var cam_pitch_n: Node3D = player.get_node_or_null("CameraYaw/CameraPitch") as Node3D
+	_assert_true(cam != null and cam_pitch_n != null, "Player camera rig nodes must exist")
+	var vp_center: Vector2 = cam.get_viewport().get_visible_rect().size * 0.5
+
+	# 9a. Flat close (2.0m), mid (4.5m), far (12.0m), uphill (+3.0m), downhill (-3.0m)
+	var cam_cases := [
+		{"label": "flat close (2.0m)", "pos": Vector3(0.0, 0.05, -2.0)},
+		{"label": "flat mid (4.5m)", "pos": Vector3(0.0, 0.05, -4.5)},
+		{"label": "flat far (12.0m)", "pos": Vector3(0.0, 0.05, -12.0)},
+		{"label": "uphill (+3.0m)", "pos": Vector3(0.0, 3.05, -5.0)},
+		{"label": "downhill (-3.0m)", "pos": Vector3(0.0, -2.95, -4.5)},
+	]
+	dummy.set("hp", 999.0)
+	dummy.set("_is_dead", false)
+	dummy.set_physics_process(false)
+	for c_idx in range(cam_cases.size()):
+		var tc: Dictionary = cam_cases[c_idx]
+		dummy.global_position = tc["pos"]
+		if c_idx == 0:
+			player.call("_set_lock_target", dummy)
+		for _t in range(18):
+			await physics_frame
+		await process_frame
+		var aim_p: Vector3 = dummy.get_lock_on_position()
+		_assert_true(not cam.is_position_behind(aim_p), "Lock-on %s target must stay in front of camera" % tc["label"])
+		var scr: Vector2 = cam.unproject_position(aim_p)
+		var err_px: float = scr.distance_to(vp_center)
+		_assert_true(err_px < 2.0, "Lock-on %s target must stay centered on screen (err=%.2f px, scr=%s, center=%s)" % [tc["label"], err_px, str(scr), str(vp_center)])
+		_assert_true(absf(cam.global_basis.x.y) < 0.002, "Lock-on %s camera must have zero horizon roll (x.y=%.4f)" % [tc["label"], cam.global_basis.x.y])
+		_assert_true(cam_pitch_n.rotation.x <= deg_to_rad(-8.5), "Lock-on %s boom pitch must stay elevated above ground (got %.1f deg)" % [tc["label"], rad_to_deg(cam_pitch_n.rotation.x)])
+
+	# 9b. Rapid lateral offset (target suddenly moves sideways while boom hasn't finished orbiting) -> camera angle keeps it centered!
+	dummy.global_position = Vector3(4.2, 0.05, -2.4)
+	await physics_frame
+	await process_frame
+	var aim_lat: Vector3 = dummy.get_lock_on_position()
+	var scr_lat: Vector2 = cam.unproject_position(aim_lat)
+	var err_lat: float = scr_lat.distance_to(vp_center)
+	_assert_true(err_lat < 2.0, "Lock-on camera angle must keep target dead-center immediately during sudden lateral motion (err=%.2f px)" % err_lat)
+
+	# 9c. Tall Shard Golem boss (+4.05m chest core) -> centered with elevated ground-safe camera!
+	var boss_cam_test: Node = GOLEM_SCENE.instantiate()
+	boss_cam_test.position = Vector3(0.0, 0.05, -4.2)
+	arena.add_child(boss_cam_test)
+	boss_cam_test.set_physics_process(false)
+	player.call("_set_lock_target", boss_cam_test)
+	for _t in range(18):
+		await physics_frame
+	await process_frame
+	var boss_aim: Vector3 = boss_cam_test.get_lock_on_position()
+	var boss_scr: Vector2 = cam.unproject_position(boss_aim)
+	var boss_err: float = boss_scr.distance_to(vp_center)
+	_assert_true(boss_err < 2.0, "Lock-on Shard Golem core (+4.05m) must stay centered on screen (err=%.2f px)" % boss_err)
+	_assert_true(cam.global_position.y > 1.5, "Lock-on Shard Golem camera must stay cleanly above ground (cam_y=%.2f)" % cam.global_position.y)
+
+	# 9d. Wall directly behind player compressing SpringArm3D -> camera angle still centers target!
+	var cam_wall := StaticBody3D.new()
+	cam_wall.name = "CameraWallTest"
+	var cam_wall_cs := CollisionShape3D.new()
+	var cam_wall_box := BoxShape3D.new()
+	cam_wall_box.size = Vector3(8.0, 6.0, 0.4)
+	cam_wall_cs.shape = cam_wall_box
+	cam_wall.add_child(cam_wall_cs)
+	cam_wall.position = Vector3(0.0, 2.5, 1.45)
+	arena.add_child(cam_wall)
+	for _t in range(8):
+		await physics_frame
+	await process_frame
+	var wall_err: float = cam.unproject_position(boss_aim).distance_to(vp_center)
+	_assert_true(wall_err < 2.0, "Lock-on target must remain centered when SpringArm3D compresses against a wall (err=%.2f px)" % wall_err)
+	cam_wall.queue_free()
+	boss_cam_test.queue_free()
+
+	# 9e. Seamless unlock: zero 1-frame look direction snap, settles cleanly back to camera.rotation == ZERO
+	var fwd_before_unlock: Vector3 = -cam.global_basis.z
+	player.call("_set_lock_target", null)
+	await physics_frame
+	var fwd_after_unlock: Vector3 = -cam.global_basis.z
+	_assert_true(fwd_before_unlock.dot(fwd_after_unlock) > 0.998, "Unlocking camera must not snap look direction on frame 0 (dot=%.4f)" % fwd_before_unlock.dot(fwd_after_unlock))
+	for _t in range(28):
+		await physics_frame
+	_assert_true(cam.rotation.length() < 0.01, "Unlocked camera local angle must settle cleanly back to zero (got %s)" % str(cam.rotation))
+
 	arena.queue_free()
 	await process_frame
 	print("Combat Mechanics (Parry-Only Riposte, Acuity, Stamina & Weapon Combos) Test Results: %d failed" % _failed)

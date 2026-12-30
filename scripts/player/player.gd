@@ -122,6 +122,7 @@ signal spell_learned(spell_id: String)
 @export var zoom_step: float = 0.35
 @export var base_fov: float = 52.0
 @export var lock_on_range: float = 18.0
+@export var lock_on_angle_snap_speed: float = 22.0
 @export var lock_switch_stick_threshold: float = 0.65
 @export var lock_switch_stick_reset: float = 0.30
 @export var lock_switch_mouse_threshold: float = 140.0
@@ -338,11 +339,15 @@ var _attack_hitbox_vis: MeshInstance3D = null
 var _sword_hitbox_vis: MeshInstance3D = null
 var _offhand_hitbox_vis: MeshInstance3D = null
 
-# Camera lock-on / recenter (R3) + thresholded target switching
+# Camera lock-on / recenter (R3) + thresholded target switching + camera-angle centering
 var _lock_target: Node3D = null
 var _lock_switch_cooldown: int = 0
 var _lock_stick_latched: bool = false
 var _lock_mouse_accum_x: float = 0.0
+var _lock_angle_blend_yaw: float = 0.0
+var _lock_angle_blend_pitch: float = 0.0
+var _unlock_offset_yaw: float = 0.0
+var _unlock_offset_pitch: float = 0.0
 var _recentering_camera: bool = false
 var _recenter_target_yaw: float = 0.0
 
@@ -692,7 +697,7 @@ func _get_attack_aim_yaw() -> float:
 	# 2. Unlocked -> follow live L3 / WASD movement input direction (NOT camera forward!)
 	var raw_move := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
 	if raw_move.length_squared() > 0.02:
-		var cam_basis := Basis(Vector3.UP, camera_yaw.rotation.y)
+		var cam_basis := Basis(Vector3.UP, _get_camera_move_yaw())
 		var move_dir := (cam_basis * Vector3(raw_move.x, 0.0, raw_move.y)).normalized()
 		return atan2(move_dir.x, move_dir.z)
 	# 3. Neutral stick -> preserve current character facing (never snap to camera)
@@ -1373,7 +1378,7 @@ func _physics_process(delta: float) -> void:
 	# Proportional analog Left Stick (and WASD) vector
 	var raw_move := Input.get_vector("move_left", "move_right", "move_forward", "move_backward", stick_deadzone)
 	var move_strength := clampf(raw_move.length(), 0.0, 1.0)
-	var cam_basis := Basis(Vector3.UP, camera_yaw.rotation.y)
+	var cam_basis := Basis(Vector3.UP, _get_camera_move_yaw())
 	var direction := Vector3.ZERO
 	if move_strength > 0.0:
 		var dir_2d := raw_move / move_strength
@@ -2499,6 +2504,7 @@ func _perform_soul_shrine_respawn() -> void:
 	camera_pitch.rotation.x = deg_to_rad(default_pitch_deg)
 	_recentering_camera = false
 	_lock_target = null
+	reset_camera_angles()
 
 	_stamina_regen_delay = 0
 	_combat_timer_ticks = 0
@@ -4238,19 +4244,109 @@ func _handle_lock_on_or_recenter() -> void:
 		_recenter_target_yaw = visual.rotation.y + PI
 
 
+func _process(_delta: float) -> void:
+	# Re-aim camera angle AFTER SpringArm3D collision & enemy physics ticks settle so the locked
+	# target projects to exact screen center with zero 1-frame lag or wall-compression drift.
+	if _is_dead or _in_dialogue or _in_pause_menu or _in_inventory or _in_shrine_menu or _in_service_menu or _in_loot_menu:
+		return
+	if _lock_target != null and is_instance_valid(_lock_target):
+		if not (_lock_target.has_method("is_dead") and bool(_lock_target.is_dead())):
+			_apply_lock_on_camera_angle()
+
+
+func reset_camera_angles() -> void:
+	_lock_angle_blend_yaw = 0.0
+	_lock_angle_blend_pitch = 0.0
+	_unlock_offset_yaw = 0.0
+	_unlock_offset_pitch = 0.0
+	if camera != null:
+		camera.rotation = Vector3.ZERO
+
+
+func _get_lock_target_aim_point(target: Node3D) -> Vector3:
+	if target == null or not is_instance_valid(target):
+		return Vector3.ZERO
+	if target.has_method("get_lock_on_position"):
+		return target.get_lock_on_position()
+	return target.global_position + Vector3(0.0, 1.32, 0.0)
+
+
+func _get_camera_move_yaw() -> float:
+	if camera != null and is_inside_tree():
+		var bz := camera.global_basis.z
+		if Vector2(bz.x, bz.z).length_squared() > 0.0004:
+			return atan2(bz.x, bz.z)
+	return camera_yaw.rotation.y
+
+
+func _get_basis_yaw_pitch(b: Basis) -> Vector2:
+	var fwd := -b.z
+	var horiz := Vector2(fwd.x, fwd.z).length()
+	var yaw := atan2(-fwd.x, -fwd.z) if horiz > 0.0001 else camera_yaw.rotation.y
+	var pitch := atan2(fwd.y, maxf(horiz, 0.0001))
+	return Vector2(yaw, pitch)
+
+
+func _compute_aim_yaw_pitch(cam_pos: Vector3, aim_p: Vector3) -> Dictionary:
+	var to_aim := aim_p - cam_pos
+	if to_aim.length_squared() < 0.04:
+		to_aim = aim_p - camera_yaw.global_position
+		if to_aim.length_squared() < 0.01:
+			return {"valid": false, "yaw": camera_yaw.rotation.y, "pitch": camera_pitch.rotation.x}
+	var horiz := Vector2(to_aim.x, to_aim.z).length()
+	var yaw := atan2(-to_aim.x, -to_aim.z) if horiz > 0.0001 else camera_yaw.rotation.y
+	var pitch := clampf(atan2(to_aim.y, maxf(horiz, 0.0001)), deg_to_rad(-72.0), deg_to_rad(72.0))
+	return {"valid": true, "yaw": yaw, "pitch": pitch}
+
+
+func _apply_lock_on_camera_angle() -> void:
+	if _lock_target == null or not is_instance_valid(_lock_target) or camera == null or not is_inside_tree():
+		return
+	var aim_p := _get_lock_target_aim_point(_lock_target)
+	var aim_res := _compute_aim_yaw_pitch(camera.global_position, aim_p)
+	if not bool(aim_res.get("valid", false)):
+		return
+	var look_yaw := wrapf(float(aim_res["yaw"]) + _lock_angle_blend_yaw, -PI, PI)
+	var look_pitch := clampf(float(aim_res["pitch"]) + _lock_angle_blend_pitch, deg_to_rad(-72.0), deg_to_rad(72.0))
+	# Zero-roll world orientation so the locked target always stays centered without horizon tilt.
+	camera.global_basis = Basis.from_euler(Vector3(look_pitch, look_yaw, 0.0), EULER_ORDER_YXZ)
+
+
 func _set_lock_target(target: Node3D) -> void:
 	if _lock_target == target:
 		return
+	var had_prev := _lock_target != null
+	var cur_yp := _get_basis_yaw_pitch(camera.global_basis) if camera != null and is_inside_tree() else Vector2(camera_yaw.rotation.y, camera_pitch.rotation.x)
 	_lock_target = target
 	_lock_mouse_accum_x = 0.0
 	_lock_stick_latched = false
+	if _lock_target != null and is_instance_valid(_lock_target) and camera != null and is_inside_tree():
+		var aim_res := _compute_aim_yaw_pitch(camera.global_position, _get_lock_target_aim_point(_lock_target))
+		if bool(aim_res.get("valid", false)):
+			_lock_angle_blend_yaw = angle_difference(float(aim_res["yaw"]), cur_yp.x)
+			_lock_angle_blend_pitch = clampf(cur_yp.y - float(aim_res["pitch"]), -PI * 0.5, PI * 0.5)
+		else:
+			_lock_angle_blend_yaw = 0.0
+			_lock_angle_blend_pitch = 0.0
+		_unlock_offset_yaw = 0.0
+		_unlock_offset_pitch = 0.0
+	elif had_prev and camera != null and is_inside_tree():
+		_lock_angle_blend_yaw = 0.0
+		_lock_angle_blend_pitch = 0.0
+		_unlock_offset_yaw = angle_difference(camera_yaw.rotation.y, cur_yp.x)
+		_unlock_offset_pitch = clampf(cur_yp.y - camera_pitch.rotation.x, -PI * 0.5, PI * 0.5)
+	else:
+		_lock_angle_blend_yaw = 0.0
+		_lock_angle_blend_pitch = 0.0
+		_unlock_offset_yaw = 0.0
+		_unlock_offset_pitch = 0.0
 	lock_target_changed.emit(_lock_target, camera)
 
 
 func _switch_lock_on_target(dir_sign: float) -> bool:
 	if _lock_target == null or not is_instance_valid(_lock_target) or camera == null:
 		return false
-	var cur_pos: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else (_lock_target.global_position + Vector3(0.0, 1.32, 0.0))
+	var cur_pos := _get_lock_target_aim_point(_lock_target)
 	var cur_screen := camera.unproject_position(cur_pos)
 	var best: Node3D = null
 	var best_score := INF
@@ -4261,7 +4357,7 @@ func _switch_lock_on_target(dir_sign: float) -> bool:
 		if node.has_method("is_dead") and bool(node.is_dead()):
 			continue
 		var en := node as Node3D
-		var world_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else (en.global_position + Vector3(0.0, 1.32, 0.0))
+		var world_p := _get_lock_target_aim_point(en)
 		var max_r := 26.0 if (en.has_method("is_boss") and bool(en.is_boss())) else lock_on_range
 		var dist := global_position.distance_to(world_p)
 		if dist > max_r or camera.is_position_behind(world_p):
@@ -4303,7 +4399,7 @@ func _find_lock_on_target() -> Node3D:
 		var en := node as Node3D
 		if not en.is_visible_in_tree():
 			continue
-		var lock_p: Vector3 = en.get_lock_on_position() if en.has_method("get_lock_on_position") else (en.global_position + Vector3(0.0, 1.25, 0.0))
+		var lock_p := _get_lock_target_aim_point(en)
 		var to_e: Vector3 = lock_p - global_position
 		var dist := to_e.length()
 		var max_r := 26.0 if (en.has_method("is_boss") and bool(en.is_boss())) else lock_on_range
@@ -4375,11 +4471,23 @@ func _update_camera(delta: float, _sprinting: bool) -> void:
 	var desired_height := (crouch_camera_height if _is_crouching else camera_height) + float(boss_cam["height_bonus"])
 	_current_cam_height = lerpf(_current_cam_height, desired_height, clampf(6.5 * delta, 0.0, 1.0))
 
-	# Organic soft-damped camera anchor follow so the player model sways naturally left/right & forward/back
-	# within a tight screen-space leash instead of staying rigidly pinned to dead-center!
+	var has_valid_lock := false
+	if _lock_target != null:
+		if not is_instance_valid(_lock_target):
+			_set_lock_target(null)
+		else:
+			var target_dead := _lock_target.has_method("is_dead") and bool(_lock_target.is_dead())
+			var max_r := 26.0 if (_lock_target.has_method("is_boss") and bool(_lock_target.is_boss())) else lock_on_range
+			if target_dead or _lock_target.global_position.distance_to(global_position) > max_r * 1.25:
+				_set_lock_target(null)
+			else:
+				has_valid_lock = true
+
+	# Organic soft-damped camera anchor follow (slightly tighter leash while locked on for clean framing)
 	var target_pos := _get_camera_anchor()
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()
-	var hz := camera_follow_speed if horiz_speed > 0.25 else (camera_follow_speed * 0.78)
+	var base_hz := maxf(camera_follow_speed * 1.45, 7.5) if has_valid_lock else camera_follow_speed
+	var hz := base_hz if horiz_speed > 0.25 else (base_hz * 0.78)
 	var follow_xz := clampf(hz * delta, 0.0, 1.0)
 	var follow_y := clampf(camera_vertical_follow_speed * delta, 0.0, 1.0)
 
@@ -4393,30 +4501,64 @@ func _update_camera(delta: float, _sprinting: bool) -> void:
 	var cam_fwd := -Vector3(sin(camera_yaw.rotation.y), 0.0, cos(camera_yaw.rotation.y)).normalized()
 	var cam_right := Vector3(cos(camera_yaw.rotation.y), 0.0, -sin(camera_yaw.rotation.y)).normalized()
 	var offset_xz := Vector3(target_pos.x - next_cam_pos.x, 0.0, target_pos.z - next_cam_pos.z)
-	var lat := clampf(offset_xz.dot(cam_right), -max_camera_lateral_sway, max_camera_lateral_sway)
-	var dep := clampf(offset_xz.dot(cam_fwd), -max_camera_depth_sway, max_camera_depth_sway)
+	var max_lat := minf(max_camera_lateral_sway, 0.26) if has_valid_lock else max_camera_lateral_sway
+	var max_dep := minf(max_camera_depth_sway, 0.30) if has_valid_lock else max_camera_depth_sway
+	var lat := clampf(offset_xz.dot(cam_right), -max_lat, max_lat)
+	var dep := clampf(offset_xz.dot(cam_fwd), -max_dep, max_dep)
 	var clamped_offset := cam_right * lat + cam_fwd * dep
 	next_cam_pos.x = target_pos.x - clamped_offset.x
 	next_cam_pos.z = target_pos.z - clamped_offset.z
 	camera_yaw.global_position = next_cam_pos
 
-	if _lock_target != null:
-		var target_dead := _lock_target.has_method("is_dead") and bool(_lock_target.is_dead())
-		var max_r := 26.0 if (_lock_target.has_method("is_boss") and bool(_lock_target.is_boss())) else lock_on_range
-		if not is_instance_valid(_lock_target) or target_dead or _lock_target.global_position.distance_to(global_position) > max_r * 1.25:
-			_set_lock_target(null)
-		else:
-			var aim_p: Vector3 = _lock_target.get_lock_on_position() if _lock_target.has_method("get_lock_on_position") else _lock_target.global_position
-			var to_target := aim_p - camera_yaw.global_position
-			var desired_yaw := atan2(-to_target.x, -to_target.z)
-			camera_yaw.rotation.y = lerp_angle(camera_yaw.rotation.y, desired_yaw, clampf(10.0 * delta, 0.0, 1.0))
-			var desired_pitch := deg_to_rad(-2.0) if (_lock_target.has_method("is_boss") and bool(_lock_target.is_boss())) else deg_to_rad(-11.0)
-			camera_pitch.rotation.x = lerpf(camera_pitch.rotation.x, desired_pitch, clampf(8.0 * delta, 0.0, 1.0))
+	if has_valid_lock:
+		var aim_p := _get_lock_target_aim_point(_lock_target)
+		var to_target := aim_p - camera_yaw.global_position
+		var horiz_dist := Vector2(to_target.x, to_target.z).length()
+
+		# Smooth boom orbit behind the player-target line (damped at close melee range to prevent boom whip/clutter).
+		if horiz_dist > 0.35:
+			var desired_boom_yaw := atan2(-to_target.x, -to_target.z)
+			var orbit_speed := lerpf(3.2, 8.5, clampf((horiz_dist - 0.8) / 2.2, 0.0, 1.0))
+			camera_yaw.rotation.y = lerp_angle(camera_yaw.rotation.y, desired_boom_yaw, clampf(orbit_speed * delta, 0.0, 1.0))
+
+		# Keep boom elevated cleanly above Eterna's head and safely above ground/grass while camera angle aims at target.
+		var close_t := clampf((6.5 - horiz_dist) / 4.3, 0.0, 1.0)
+		var base_boom_pitch := lerpf(deg_to_rad(-15.0), deg_to_rad(-20.0), close_t)
+		var elev_angle := atan2(to_target.y, maxf(horiz_dist, 0.8))
+		var elev_adjust := clampf(elev_angle * 0.35, deg_to_rad(-8.0), deg_to_rad(8.0))
+		var desired_boom_pitch := clampf(base_boom_pitch + elev_adjust, deg_to_rad(-24.0), deg_to_rad(-9.0))
+		camera_pitch.rotation.x = lerpf(camera_pitch.rotation.x, desired_boom_pitch, clampf(6.5 * delta, 0.0, 1.0))
 	elif _recentering_camera:
 		camera_yaw.rotation.y = lerp_angle(camera_yaw.rotation.y, _recenter_target_yaw, clampf(14.0 * delta, 0.0, 1.0))
 		camera_pitch.rotation.x = lerpf(camera_pitch.rotation.x, deg_to_rad(default_pitch_deg), clampf(14.0 * delta, 0.0, 1.0))
-		if absf(angle_difference(camera_yaw.rotation.y, _recenter_target_yaw)) < 0.02:
+		var recenter_t := clampf(14.0 * delta, 0.0, 1.0)
+		_unlock_offset_yaw = lerpf(_unlock_offset_yaw, 0.0, recenter_t)
+		_unlock_offset_pitch = lerpf(_unlock_offset_pitch, 0.0, recenter_t)
+		if absf(_unlock_offset_yaw) < 0.0008:
+			_unlock_offset_yaw = 0.0
+		if absf(_unlock_offset_pitch) < 0.0008:
+			_unlock_offset_pitch = 0.0
+		if absf(angle_difference(camera_yaw.rotation.y, _recenter_target_yaw)) < 0.02 and _unlock_offset_yaw == 0.0 and _unlock_offset_pitch == 0.0:
 			_recentering_camera = false
+	elif absf(_unlock_offset_yaw) > 0.0005 or absf(_unlock_offset_pitch) > 0.0005:
+		# Seamless unlock: smoothly transfer residual camera look angle back onto the boom without snapping the view.
+		var t := clampf(10.0 * delta, 0.0, 1.0)
+		var next_uy := lerpf(_unlock_offset_yaw, 0.0, t)
+		var next_up := lerpf(_unlock_offset_pitch, 0.0, t)
+		if absf(next_uy) < 0.0008:
+			next_uy = 0.0
+		if absf(next_up) < 0.0008:
+			next_up = 0.0
+		var d_uy := _unlock_offset_yaw - next_uy
+		var d_up := _unlock_offset_pitch - next_up
+		camera_yaw.rotation.y = wrapf(camera_yaw.rotation.y + d_uy, -PI, PI)
+		camera_pitch.rotation.x = clampf(
+			camera_pitch.rotation.x + d_up,
+			deg_to_rad(min_pitch_deg),
+			deg_to_rad(max_pitch_deg)
+		)
+		_unlock_offset_yaw = next_uy
+		_unlock_offset_pitch = next_up
 
 	camera_pitch.position.x = lerpf(camera_pitch.position.x, shoulder_offset, clampf(10.0 * delta, 0.0, 1.0))
 	# Zero sprint zoom/FOV distortion: camera zoom & FOV stay steady during walk/sprint; tighten cinematically on Riposte Critical!
@@ -4427,6 +4569,23 @@ func _update_camera(delta: float, _sprinting: bool) -> void:
 
 	var target_fov := base_fov + float(boss_cam["fov_bonus"]) + riposte_fov_delta
 	camera.fov = lerpf(camera.fov, target_fov, clampf(6.5 * delta if _is_riposting else 4.5 * delta, 0.0, 1.0))
+
+	# Drive the camera's look angle directly so the locked target always stays in the center of the screen!
+	if has_valid_lock:
+		var blend_decay := exp(-lock_on_angle_snap_speed * delta)
+		_lock_angle_blend_yaw *= blend_decay
+		_lock_angle_blend_pitch *= blend_decay
+		if absf(_lock_angle_blend_yaw) < 0.0015:
+			_lock_angle_blend_yaw = 0.0
+		if absf(_lock_angle_blend_pitch) < 0.0015:
+			_lock_angle_blend_pitch = 0.0
+		_apply_lock_on_camera_angle()
+	elif absf(_unlock_offset_yaw) > 0.0005 or absf(_unlock_offset_pitch) > 0.0005:
+		var w_yaw := wrapf(camera_yaw.rotation.y + _unlock_offset_yaw, -PI, PI)
+		var w_pitch := clampf(camera_pitch.rotation.x + _unlock_offset_pitch, deg_to_rad(-72.0), deg_to_rad(72.0))
+		camera.global_basis = Basis.from_euler(Vector3(w_pitch, w_yaw, 0.0), EULER_ORDER_YXZ)
+	else:
+		camera.rotation = Vector3.ZERO
 
 
 func _update_locomotion_blend(delta: float, horiz_vel: Vector3, is_sprinting: bool, is_guarding: bool, jumped: bool) -> void:
