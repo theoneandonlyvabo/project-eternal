@@ -8,14 +8,26 @@ signal stats_changed
 signal quick_slots_changed
 signal path_changed(path_id: String)
 
-const SLOT_ORDER := ["head", "chest", "legs", "main_hand", "off_hand", "accessory"]
+const SLOT_ORDER := ["head", "chest", "legs", "feet", "talisman", "main_hand"]
 const SLOT_LABELS: Dictionary = {
-	"head": "Headpiece",
+	"head": "Headgear",
 	"chest": "Chestpiece",
-	"legs": "Legpiece",
+	"legs": "Legging",
+	"feet": "Footwear",
+	"talisman": "Talisman",
+	"spell": "Spell",
 	"main_hand": "Armament",
-	"off_hand": "Relic",
-	"accessory": "Accessory",
+}
+
+const INVENTORY_CATEGORIES := ["all", "weapon", "armory", "magic", "consumables", "materials", "key_items"]
+const INVENTORY_CATEGORY_LABELS: Dictionary = {
+	"all": "All",
+	"weapon": "Weapon",
+	"armory": "Armory",
+	"magic": "Magic",
+	"consumables": "Consumables",
+	"materials": "Materials",
+	"key_items": "Key Items",
 }
 
 const WEAPON_GRADE_RANK: Dictionary = {
@@ -341,7 +353,7 @@ const ITEM_DB: Dictionary = {
 		"desc": "Bent ashwood crook carried for forty-five years by Wakeshore's lone shepherd. Left behind when he vanished into emerald mist (+25% Spell Power, +20 Max Arcane).",
 		"stats": {"damage": 24.0, "arcane_dmg_mult": 0.25, "max_arcane": 20.0, "poise": 8.0},
 	},
-	# === ARMOR (head / chest / legs) ===
+	# === ARMOR (head / chest / legs / feet) ===
 	"shepherd_hood": {
 		"id": "shepherd_hood",
 		"name": "Old Shepherd's Cowl",
@@ -350,6 +362,7 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 1.8,
 		"value": 85,
+		"shard_value": 50,
 		"is_quest": false,
 		"color": Color(0.46, 0.56, 0.48),
 		"desc": "Faded moss-grey wool hood smelling of rain, hearthsmoke, and dry hay. Left neatly folded at Wakeshore's Great Bridge.",
@@ -363,23 +376,39 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 5.2,
 		"value": 120,
+		"shard_value": 72,
 		"is_quest": false,
 		"color": Color(0.42, 0.48, 0.42),
 		"desc": "Heavy storm-proof shepherd's mantle stitched against decades of Wither Storm gales.",
 		"stats": {"defense": 11.0, "max_hp": 22.0, "poise": 12.0},
 	},
-	"shepherd_boots": {
-		"id": "shepherd_boots",
-		"name": "Old Shepherd's Wraps",
+	"shepherd_wraps": {
+		"id": "shepherd_wraps",
+		"name": "Old Shepherd's Legwraps",
 		"short_name": "SHEPHERD WRAPS",
 		"slot": "legs",
 		"category": "gear",
-		"weight": 3.6,
-		"value": 90,
+		"weight": 3.2,
+		"value": 82,
+		"shard_value": 48,
 		"is_quest": false,
-		"color": Color(0.44, 0.38, 0.30),
-		"desc": "Mud-worn leather boots and wool wraps bound for steep coastal trails.",
-		"stats": {"defense": 8.0, "guard_stability": 14.0, "poise": 10.0},
+		"color": Color(0.44, 0.40, 0.32),
+		"desc": "Thick wool-bound mountain leggings stitched to withstand thorny coastal trails.",
+		"stats": {"defense": 7.0, "guard_stability": 10.0, "poise": 8.0},
+	},
+	"shepherd_boots": {
+		"id": "shepherd_boots",
+		"name": "Old Shepherd's Boots",
+		"short_name": "SHEPHERD BOOTS",
+		"slot": "feet",
+		"category": "gear",
+		"weight": 2.4,
+		"value": 75,
+		"shard_value": 44,
+		"is_quest": false,
+		"color": Color(0.44, 0.36, 0.28),
+		"desc": "Mud-worn leather boots braced for steep coastal cliffs and wet stone footpaths.",
+		"stats": {"defense": 6.0, "guard_stability": 10.0, "poise": 8.0},
 	},
 	"weathered_hood": {
 		"id": "weathered_hood",
@@ -389,10 +418,25 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 2.2,
 		"value": 55,
+		"shard_value": 32,
 		"is_quest": false,
 		"color": Color(0.56, 0.66, 0.64),
 		"desc": "Rain-soaked cowl worn by wanderers who cross Hearthshore under stormlight.",
 		"stats": {"defense": 4.0, "max_arcane": 15.0},
+	},
+	"greymore_helm": {
+		"id": "greymore_helm",
+		"name": "Greymore Iron Helm",
+		"short_name": "IRON HELM",
+		"slot": "head",
+		"category": "gear",
+		"weight": 3.8,
+		"value": 95,
+		"shard_value": 56,
+		"is_quest": false,
+		"color": Color(0.72, 0.74, 0.78),
+		"desc": "Riveted iron sallet helm hammered in Greymore's frontier foundries. Shields against heavy overhead blows.",
+		"stats": {"defense": 8.0, "max_hp": 10.0, "poise": 8.0},
 	},
 	"drifter_coat": {
 		"id": "drifter_coat",
@@ -402,6 +446,7 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 6.5,
 		"value": 80,
+		"shard_value": 46,
 		"is_quest": false,
 		"color": Color(0.52, 0.56, 0.62),
 		"desc": "Layered dark wool and riveted leather stitched for long marches beyond the Crater.",
@@ -415,10 +460,25 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 12.5,
 		"value": 145,
+		"shard_value": 88,
 		"is_quest": false,
 		"color": Color(0.76, 0.78, 0.84),
 		"desc": "Riveted steel cuirass over dark chainmail forged by Greymore siege-smiths. High defense, mass, and poise.",
 		"stats": {"defense": 14.0, "max_hp": 25.0, "poise": 18.0},
+	},
+	"drifter_trousers": {
+		"id": "drifter_trousers",
+		"name": "Witherfeld Drifter Trousers",
+		"short_name": "DRIFTER LEGS",
+		"slot": "legs",
+		"category": "gear",
+		"weight": 2.8,
+		"value": 48,
+		"shard_value": 26,
+		"is_quest": false,
+		"color": Color(0.42, 0.40, 0.36),
+		"desc": "Rough charcoal-dyed wool trousers reinforced with stitched knee leather for ragged roads.",
+		"stats": {"defense": 4.0, "guard_stability": 6.0, "poise": 5.0},
 	},
 	"iron_greaves": {
 		"id": "iron_greaves",
@@ -428,20 +488,50 @@ const ITEM_DB: Dictionary = {
 		"category": "gear",
 		"weight": 5.4,
 		"value": 75,
+		"shard_value": 45,
 		"is_quest": false,
 		"color": Color(0.62, 0.64, 0.68),
 		"desc": "Heavy greaves scarred by Greymore war-ash. Anchors footing and guard posture during heavy clashes.",
 		"stats": {"defense": 7.0, "guard_stability": 15.0, "poise": 14.0},
 	},
-	# === RELICS (off_hand) ===
+	"drifter_boots": {
+		"id": "drifter_boots",
+		"name": "Witherfeld Leather Boots",
+		"short_name": "DRIFTER BOOTS",
+		"slot": "feet",
+		"category": "gear",
+		"weight": 2.0,
+		"value": 42,
+		"shard_value": 24,
+		"is_quest": false,
+		"color": Color(0.38, 0.30, 0.23),
+		"desc": "Salt-crusted leather traveling boots with hobnailed soles worn thin by miles of stone.",
+		"stats": {"defense": 3.0, "guard_stability": 6.0, "poise": 4.0},
+	},
+	"greymore_sabatons": {
+		"id": "greymore_sabatons",
+		"name": "Greymore Iron Sabatons",
+		"short_name": "IRON SABATONS",
+		"slot": "feet",
+		"category": "gear",
+		"weight": 4.6,
+		"value": 98,
+		"shard_value": 58,
+		"is_quest": false,
+		"color": Color(0.68, 0.70, 0.74),
+		"desc": "Articulated steel war-boots forged to keep footing unbroken amid siege shocks.",
+		"stats": {"defense": 7.0, "guard_stability": 12.0, "poise": 12.0},
+	},
+	# === TALISMANS (inventory-only passive relics & charms, unified slot: "talisman") ===
 	"iron_relic": {
 		"id": "iron_relic",
-		"name": "Iron Shrine Relic",
-		"short_name": "IRON RELIC",
-		"slot": "off_hand",
+		"name": "Iron Shrine Talisman",
+		"short_name": "IRON TALISMAN",
+		"slot": "talisman",
 		"category": "gear",
-		"weight": 1.8,
+		"weight": 1.4,
 		"value": 95,
+		"shard_value": 60,
 		"is_quest": false,
 		"color": Color(0.45, 0.88, 0.78),
 		"desc": "Carved iron censer shard resonating with Soul Shrine flame. Fortifies guard stability and sharpens Acuity.",
@@ -451,24 +541,25 @@ const ITEM_DB: Dictionary = {
 		"id": "wyrm_fang_talisman",
 		"name": "Wyrm Fang Talisman",
 		"short_name": "WYRM FANG",
-		"slot": "off_hand",
+		"slot": "talisman",
 		"category": "gear",
-		"weight": 1.4,
+		"weight": 1.2,
 		"value": 120,
+		"shard_value": 78,
 		"is_quest": false,
 		"color": Color(0.96, 0.80, 0.42),
 		"desc": "Warm dragon-bone splinter steeped in Drael's old Wyrmreach bloodline. Heightens Acuity buildup on clean exchanges.",
 		"stats": {"acuity_gain_mult": 0.20, "damage_mult": 0.08},
 	},
-	# === ACCESSORIES ===
 	"shrine_sigil": {
 		"id": "shrine_sigil",
 		"name": "Ancient Shrine Sigil",
 		"short_name": "SHRINE SIGIL",
-		"slot": "accessory",
+		"slot": "talisman",
 		"category": "gear",
 		"weight": 0.6,
 		"value": 130,
+		"shard_value": 85,
 		"is_quest": false,
 		"color": Color(0.92, 0.78, 0.36),
 		"desc": "Tarnished seal recovered from a buried reliquary. Sharpens arcane flow and striking force.",
@@ -478,13 +569,14 @@ const ITEM_DB: Dictionary = {
 		"id": "ashen_band",
 		"name": "Ashen Vow Band",
 		"short_name": "ASHEN BAND",
-		"slot": "accessory",
+		"slot": "talisman",
 		"category": "gear",
 		"weight": 0.4,
 		"value": 65,
+		"shard_value": 42,
 		"is_quest": false,
 		"color": Color(0.84, 0.42, 0.38),
-		"desc": "A brittle iron ring trading vitality for lethal momentum and sharper Acuity buildup.",
+		"desc": "A brittle iron talisman-band trading vitality for lethal momentum and sharper Acuity buildup.",
 		"stats": {"damage_mult": 0.10, "acuity_gain_mult": 0.16, "max_hp": -12.0},
 	},
 	# === WORLD INVENTORY: CONSUMABLES ===
@@ -1066,9 +1158,9 @@ var equipped: Dictionary = {
 	"head": "",
 	"chest": "",
 	"legs": "",
+	"feet": "",
+	"talisman": "",
 	"main_hand": "",
-	"off_hand": "",
-	"accessory": "",
 }
 
 # Gear Inventory: owned unique gear IDs (in acquisition order)
@@ -1089,26 +1181,30 @@ func _ready() -> void:
 
 
 func _init_starter_loadout() -> void:
-	# Default sandbox loadout (SandboxGym / UI tests): Broadsword + full combat spell catalog
+	# Default sandbox loadout (SandboxGym / UI tests): Broadsword + full drifter armor + combat spells
 	learned_spells = ["wither_bolt", "crater_nova", "soul_lance", "conjure_wisp", "aegis_of_ash", "conjure_light"]
 	restrict_to_learned_spells = false
-	active_spell_idx = 1 # Wither Bolt in sandbox tests
+	active_spell_idx = 4 # Wither Bolt in sandbox tests
 
 	add_gear("broadsword", true)
 	add_gear("drifter_coat", true)
+	add_gear("drifter_trousers", true)
+	add_gear("drifter_boots", true)
 	add_gear("weathered_hood", false)
 	add_gear("ashen_band", false)
+	add_gear("iron_relic", false)
 
-	# Starter consumables (refilled on Soul Shrine rest) + 1 quest key (value = 1)
+	# Starter consumables (refilled on Soul Shrine rest), materials & 1 quest key (value = 1)
 	add_world_item("crimson_vial", 3)
 	add_world_item("arcane_draught", 2)
 	add_world_item("lucid_shard", 1)
+	add_world_item("wither_leather", 2)
 	add_world_item("shrine_bell", 1)
 	active_consumable_id = "crimson_vial"
 
 
 func apply_wakeshore_cold_open_loadout() -> void:
-	# Canon Wakeshore Chapter 1 opening: unarmed, zero spells, clutching the Glowing Withershard!
+	# Canon Wakeshore Chapter 1 opening: unarmed, zero spells, dressed in weathered drifter attire, clutching the Glowing Withershard!
 	gear_items.clear()
 	world_items.clear()
 	weapon_upgrades.clear()
@@ -1121,6 +1217,8 @@ func apply_wakeshore_cold_open_loadout() -> void:
 	active_spell_idx = 0
 
 	add_gear("drifter_coat", true)
+	add_gear("drifter_trousers", true)
+	add_gear("drifter_boots", true)
 	add_world_item("glowing_withershard", 1)
 	add_world_item("crimson_vial", 2)
 	active_consumable_id = "crimson_vial"
@@ -1179,9 +1277,93 @@ func get_item_value(item_id: String) -> int:
 	return base_val + lvl * 20
 
 
+func get_item_shard_value(item_id: String) -> int:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return 0
+	var effect: Dictionary = def.get("effect", {})
+	if effect.has("add_withershards"):
+		return maxi(1, int(effect["add_withershards"]))
+	if bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key" or str(def.get("slot", "")) == "quest":
+		if def.has("shard_value"):
+			return maxi(1, int(def["shard_value"]))
+		return 1
+	if def.has("shard_value"):
+		var lvl := get_weapon_upgrade_level(item_id)
+		return maxi(1, int(def["shard_value"]) + lvl * 14)
+	return maxi(1, int(roundf(float(get_item_value(item_id)) * 0.60)))
+
+
+func get_spell_def(spell_id: String) -> Dictionary:
+	for sp in SPELL_DB:
+		if str(sp.get("id", "")) == spell_id:
+			return sp
+	return {}
+
+
+func get_spell_coin_value(spell_id: String) -> int:
+	var sp := get_spell_def(spell_id)
+	if sp.is_empty():
+		return 0
+	return maxi(15, int(roundf(float(sp.get("arcane_cost", 20.0)) * 3.5)))
+
+
+func get_spell_shard_value(spell_id: String) -> int:
+	var sp := get_spell_def(spell_id)
+	if sp.is_empty():
+		return 0
+	return maxi(10, int(roundf(float(sp.get("arcane_cost", 20.0)) * 2.5)))
+
+
+func get_available_spells() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sp in SPELL_DB:
+		var sid := str(sp.get("id", ""))
+		if not restrict_to_learned_spells or learned_spells.has(sid):
+			out.append(sp)
+	return out
+
+
+func select_spell_by_id(spell_id: String) -> Dictionary:
+	for i in range(SPELL_DB.size()):
+		if str(SPELL_DB[i].get("id", "")) == spell_id:
+			if restrict_to_learned_spells and not learned_spells.has(spell_id):
+				return {}
+			active_spell_idx = i
+			quick_slots_changed.emit()
+			inventory_changed.emit()
+			return SPELL_DB[i]
+	return {}
+
+
+func item_matches_category(item_id: String, cat: String) -> bool:
+	var def := get_item_def(item_id)
+	if def.is_empty():
+		return false
+	if cat == "all":
+		return true
+	var slot := str(def.get("slot", ""))
+	var effect: Dictionary = def.get("effect", {})
+	var is_tome := effect.has("learn_spell")
+	match cat:
+		"weapon":
+			return slot == "main_hand"
+		"armory":
+			return slot == "head" or slot == "chest" or slot == "legs" or slot == "feet" or slot == "talisman"
+		"magic":
+			return is_weapon_magic_catalyst(item_id) or is_tome
+		"consumables":
+			return slot == "consumable" and not is_tome
+		"materials":
+			return slot == "material"
+		"key_items":
+			return is_quest_item(item_id) or slot == "key" or slot == "quest"
+	return false
+
+
 func is_quest_item(item_id: String) -> bool:
 	var def := get_item_def(item_id)
-	return bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key"
+	return bool(def.get("is_quest", false)) or str(def.get("slot", "")) == "key" or str(def.get("slot", "")) == "quest"
 
 
 func get_buy_price(item_id: String, discount_pct: float = 0.0) -> int:
@@ -1205,7 +1387,9 @@ func get_shop_catalog() -> Array[String]:
 		"broadsword", "knight_longsword", "ashen_katana", "iron_mace", "greataxe", "dragonslayer",
 		"crater_wand", "elder_staff",
 		"crimson_vial", "arcane_draught", "lucid_shard",
-		"greymore_plate", "iron_relic", "wyrm_fang_talisman", "iron_greaves", "shrine_sigil",
+		"greymore_helm", "greymore_plate", "iron_greaves", "greymore_sabatons",
+		"drifter_trousers", "drifter_boots",
+		"iron_relic", "wyrm_fang_talisman", "shrine_sigil", "ashen_band",
 	]
 
 
@@ -1602,29 +1786,26 @@ func cycle_consumable() -> String:
 	return active_consumable_id
 
 
-func cycle_relic() -> String:
+func cycle_talisman() -> String:
 	var pool: Array[String] = [""]
 	for gid in gear_items:
 		var def := get_item_def(gid)
-		var slot := str(def.get("slot", ""))
-		if slot == "off_hand" or (slot == "main_hand" and is_weapon_one_handed(gid)):
+		if str(def.get("slot", "")) == "talisman":
 			pool.append(gid)
+	var cur := str(equipped.get("talisman", ""))
 	if pool.size() <= 1:
-		return str(equipped["off_hand"])
-	var cur := str(equipped["off_hand"])
+		return cur
 	var idx := pool.find(cur)
 	var next_id := pool[(idx + 1) % pool.size()]
 	if next_id.is_empty():
-		unequip_slot("off_hand")
-	elif is_weapon_one_handed(next_id):
-		equipped["off_hand"] = next_id
-		equipment_changed.emit("off_hand", next_id)
-		stats_changed.emit()
-		inventory_changed.emit()
-		quick_slots_changed.emit()
+		unequip_slot("talisman")
 	else:
 		equip_gear(next_id)
 	return next_id
+
+
+func cycle_relic() -> String:
+	return cycle_talisman()
 
 
 func get_active_spell() -> Dictionary:
@@ -1780,26 +1961,24 @@ func get_hud_quick_slot_state() -> Dictionary:
 	var main_short := str(main_def.get("short_name", "UNARMED")) if not main_def.is_empty() else "UNARMED"
 	if upg > 0:
 		main_short = "%s +%d" % [main_short, upg]
-	var relic_id := str(equipped.get("off_hand", ""))
-	var relic_def := get_item_def(relic_id)
-	var off_is_wep := is_weapon_one_handed(relic_id)
-	var off_short := str(relic_def.get("short_name", "NONE")) if not relic_def.is_empty() else "NONE"
-	if off_is_wep:
-		var o_upg := get_weapon_upgrade_level(relic_id)
-		var mode_tag := "PAIR" if is_powerstancing() else "DUAL"
-		off_short = "%s%s [%s]" % [off_short, (" +%d" % o_upg if o_upg > 0 else ""), mode_tag]
+	var tal_id := str(equipped.get("talisman", ""))
+	var tal_def := get_item_def(tal_id)
+	var tal_short := str(tal_def.get("short_name", "NONE")) if not tal_def.is_empty() else "NONE"
 	var cons_def := get_item_def(active_consumable_id)
 	var spell := get_active_spell()
 	return {
 		"main_hand_id": main_id,
 		"main_hand_name": main_short,
 		"main_hand_color": main_def.get("color", Color(0.76, 0.74, 0.68)) if not main_def.is_empty() else Color(0.76, 0.74, 0.68),
-		"off_hand_id": relic_id,
-		"off_hand_name": off_short,
-		"off_hand_is_weapon": off_is_wep,
-		"is_dual_wield": is_dual_wielding(),
-		"is_paired_dual": is_powerstancing(),
-		"off_hand_color": relic_def.get("color", Color(0.46, 0.50, 0.52)) if not relic_def.is_empty() else Color(0.46, 0.50, 0.52),
+		"talisman_id": tal_id,
+		"talisman_name": tal_short,
+		"talisman_color": tal_def.get("color", Color(0.62, 0.58, 0.48)) if not tal_def.is_empty() else Color(0.46, 0.50, 0.52),
+		"off_hand_id": tal_id,
+		"off_hand_name": tal_short,
+		"off_hand_is_weapon": false,
+		"is_dual_wield": false,
+		"is_paired_dual": false,
+		"off_hand_color": tal_def.get("color", Color(0.46, 0.50, 0.52)) if not tal_def.is_empty() else Color(0.46, 0.50, 0.52),
 		"consumable_id": active_consumable_id,
 		"consumable_name": str(cons_def.get("short_name", "NONE")) if not cons_def.is_empty() else "NONE",
 		"consumable_count": get_item_count(active_consumable_id),

@@ -1144,3 +1144,44 @@ func _gen_all_hd_icons() -> void:
 	_paint_box(im, Vector2(32.0, 49.5), Vector2(18.5, 3.5), 2.0, C_BRASS_DARK, C_BRASS_HI)
 	_paint_diamond(im, Vector2(32.0, 32.0), 6.0, 8.0, C_SAGE_DK, C_SAGE_LT, 0.8)
 	_save_hd(im, ICON_DIR + "/icon_scroll.png")
+
+	# 36. Footwear / Armored Leather Boots
+	im = _new_icon()
+	_paint_sdf_shape(im, func(p: Vector2) -> float:
+		var shaft := _sd_round_box(p, Vector2(26.0, 29.0), Vector2(8.5, 16.5), 3.0)
+		var foot := _sd_round_box(p, Vector2(36.0, 45.5), Vector2(16.0, 6.8), 3.2)
+		return minf(shaft, foot)
+	, C_LEATHER_DK, C_LEATHER_LT)
+	_paint_box(im, Vector2(26.0, 16.5), Vector2(9.2, 3.0), 1.2, C_BRASS_DARK, C_BRASS_PALE)
+	_paint_box(im, Vector2(26.0, 36.0), Vector2(8.5, 2.2), 1.0, C_IRON_DARK, C_IRON_LIGHT)
+	_paint_box(im, Vector2(36.0, 51.0), Vector2(16.5, 2.0), 0.8, C_SOOT_DARK, C_IRON_MID)
+	_save_hd(im, ICON_DIR + "/icon_boots.png")
+
+	# 37. Talisman / Engraved Medallion Amulet
+	im = _new_icon()
+	_paint_sdf_shape(im, func(p: Vector2) -> float:
+		return absf((p - Vector2(32.0, 18.0)).length() - 10.0) - 1.6
+	, C_BRASS_DARK, C_BRASS_PALE, C_INK, 0.7)
+	_paint_sdf_shape(im, func(p: Vector2) -> float:
+		var d_oct := maxf(maxf(absf(p.x - 32.0), absf(p.y - 37.0)), (absf(p.x - 32.0) + absf(p.y - 37.0)) * 0.7071)
+		return d_oct - 15.5
+	, C_BRASS_DARK, C_BRASS_HI)
+	_paint_circle(im, Vector2(32.0, 37.0), 10.5, C_SOOT_DARK, C_SOOT_LIGHT, 0.9)
+	_paint_diamond(im, Vector2(32.0, 37.0), 6.2, 8.2, C_SAGE_DK, C_SAGE_LT, 0.7)
+	_save_hd(im, ICON_DIR + "/icon_talisman.png")
+
+	# 38. Sworn Path Crest Emblem
+	im = _new_icon()
+	_paint_diamond(im, Vector2(32.0, 32.0), 21.0, 21.0, C_BRASS_DARK, C_BRASS_HI)
+	_paint_diamond(im, Vector2(32.0, 32.0), 14.5, 14.5, C_SOOT_DARK, C_SOOT_MID, 0.9)
+	_paint_line(im, Vector2(32.0, 14.0), Vector2(32.0, 50.0), 1.8, C_BRASS_MID, C_BONE, 0.5)
+	_paint_line(im, Vector2(18.0, 32.0), Vector2(46.0, 32.0), 1.8, C_BRASS_MID, C_BONE, 0.5)
+	_paint_diamond(im, Vector2(32.0, 32.0), 5.5, 7.5, C_SAGE_DK, C_SAGE_LT, 0.7)
+	_save_hd(im, ICON_DIR + "/icon_path.png")
+
+	# 39. Utility Spell (Lantern / Light Orb)
+	im = _new_icon()
+	_paint_circle(im, Vector2(32.0, 32.0), 18.0, C_SAGE_DK, C_BRASS_PALE, 1.0)
+	_paint_circle(im, Vector2(32.0, 32.0), 11.0, C_SAGE_MD, C_BONE, 0.0)
+	_paint_diamond(im, Vector2(32.0, 32.0), 5.5, 5.5, C_BONE, Color(0.96, 0.95, 0.88, 1.0), 0.0)
+	_save_hd(im, ICON_DIR + "/icon_spell_util.png")

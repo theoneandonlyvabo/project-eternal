@@ -15,6 +15,7 @@ const ShopUIScript := preload("res://scripts/ui/shop_ui.gd")
 const PauseMenuUIScript := preload("res://scripts/ui/pause_menu_ui.gd")
 const LootPopupUIScript := preload("res://scripts/ui/loot_popup_ui.gd")
 const UniversalItemPickupScript := preload("res://scripts/world/universal_item_pickup.gd")
+const PlayerArmorVisualsRef := preload("res://scripts/player/player_armor_visuals.gd")
 
 signal roll_started
 signal roll_iframes_ended
@@ -560,10 +561,10 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		_apply_equipped_weapon_visual(item_id)
 	elif slot == "off_hand":
 		_apply_equipped_offhand_visual(item_id if InventorySystem.is_weapon_one_handed(item_id) else "")
-		_refresh_belt_relic_visual()
-	elif slot == "accessory":
-		_refresh_belt_relic_visual()
-	elif slot == "chest" or slot == "legs" or slot == "head":
+	elif slot == "talisman":
+		# Talismans are inventory-only (no 3D physical visual on Eterna)
+		pass
+	elif slot == "head" or slot == "chest" or slot == "legs" or slot == "feet":
 		_refresh_player_armor_visual()
 
 
@@ -590,18 +591,10 @@ func _refresh_belt_relic_visual() -> void:
 		_setup_belt_relic_socket()
 	if _belt_relic_pivot == null or inventory == null:
 		return
-	# Diegetic belt socket ("Devil vs. Scope"): display Wither Lantern if learned, else equipped non-weapon Relic!
+	# Diegetic belt lantern strictly for the Wither Lantern spell once learned; Talismans are inventory-only (never rendered in 3D).
 	var desired_id := ""
-	if inventory.has_spell("wither_lantern"):
+	if inventory.learned_spells.has("wither_lantern"):
 		desired_id = "wither_lantern"
-	else:
-		var off_id := str(inventory.equipped.get("off_hand", ""))
-		if not off_id.is_empty() and not InventorySystem.is_weapon_one_handed(off_id):
-			desired_id = off_id
-		else:
-			var acc_id := str(inventory.equipped.get("accessory", ""))
-			if not acc_id.is_empty():
-				desired_id = acc_id
 	if desired_id == _belt_relic_id:
 		return
 	if _belt_relic_node != null and is_instance_valid(_belt_relic_node):
@@ -612,7 +605,7 @@ func _refresh_belt_relic_visual() -> void:
 		return
 	var prop := UniversalItemPickupScript.build_prop_mesh_for_id(desired_id)
 	prop.name = "BeltDiegeticProp_" + desired_id
-	prop.scale = Vector3.ONE * (0.72 if "lantern" in desired_id else 0.58)
+	prop.scale = Vector3.ONE * 0.72
 	_belt_relic_pivot.add_child(prop)
 	_belt_relic_node = prop
 
@@ -648,6 +641,14 @@ func _refresh_player_armor_visual() -> void:
 			continue
 		for s_idx in range(mi.mesh.get_surface_count()):
 			mi.set_surface_override_material(s_idx, body_mat)
+
+	# Mount live 3D PSX armor pieces directly onto Eterna's GeneralSkeleton (head, chest, legs, feet)
+	if skeleton != null and inventory != null:
+		PlayerArmorVisualsRef.apply_equipped_armor(skeleton, inventory.equipped)
+
+
+func get_active_armor_mesh_count(slot: String = "") -> int:
+	return PlayerArmorVisualsRef.get_active_armor_mesh_count(skeleton, slot)
 
 
 func _on_faction_favor_changed(_faction_id: String, _new_favor: int, _delta: int, _tier_name: String) -> void:
@@ -818,6 +819,8 @@ func _open_inventory_menu(initial_tab: String = "") -> void:
 	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
 		interact_prompt_ui.hide_prompt()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if inventory_ui.has_method("set_player_context"):
+		inventory_ui.set_player_context(self)
 	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad, quests, factions, initial_tab)
 	if screen_stack and inventory_ui.root_control:
 		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
@@ -961,6 +964,8 @@ func _on_shrine_inventory_requested() -> void:
 	_shrine_phase = "seated_inventory"
 	_in_inventory = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if inventory_ui.has_method("set_player_context"):
+		inventory_ui.set_player_context(self)
 	inventory_ui.open_menu(inventory, _acuity_active, _using_gamepad, quests, factions)
 	if screen_stack and inventory_ui.root_control:
 		screen_stack.push_screen("inventory", inventory_ui.root_control, inventory_ui.get_default_focus_control())
@@ -1082,14 +1087,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("toggle_inventory"):
-		_open_inventory_menu("gear")
+		_open_inventory_menu("inventory")
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_J:
-		_open_inventory_menu("journal")
-		get_viewport().set_input_as_handled()
-		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var m_kc := (event as InputEventKey).keycode
+		if m_kc == KEY_J:
+			_open_inventory_menu("journal")
+			get_viewport().set_input_as_handled()
+			return
+		elif m_kc == KEY_M:
+			_open_inventory_menu("map")
+			get_viewport().set_input_as_handled()
+			return
 
 	# Event-driven combat input latching (native OS poll rate -> NEVER drops fast taps at 30 TPS or during hit-stop!)
 	if event.is_action_pressed("sprint", false):

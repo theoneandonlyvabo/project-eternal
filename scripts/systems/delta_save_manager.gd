@@ -196,8 +196,17 @@ static func _import_inventory(inv: InventorySystem, data: Dictionary) -> void:
 		inv.weapon_upgrades = (wu as Dictionary).duplicate(true)
 	var eq: Variant = data.get("equipped", {})
 	if eq is Dictionary:
+		var eq_d := eq as Dictionary
 		for slot in InventorySystem.SLOT_ORDER:
-			inv.equipped[slot] = str((eq as Dictionary).get(slot, ""))
+			inv.equipped[slot] = str(eq_d.get(slot, ""))
+		# Graceful migration from legacy off_hand / accessory slots into unified talisman slot
+		if str(inv.equipped.get("talisman", "")).is_empty():
+			var leg_off := str(eq_d.get("off_hand", ""))
+			var leg_acc := str(eq_d.get("accessory", ""))
+			if not leg_off.is_empty() and not InventorySystem.is_weapon_one_handed(leg_off):
+				inv.equipped["talisman"] = leg_off
+			elif not leg_acc.is_empty():
+				inv.equipped["talisman"] = leg_acc
 	var gi: Variant = data.get("gear_items", [])
 	if gi is Array:
 		inv.gear_items.clear()

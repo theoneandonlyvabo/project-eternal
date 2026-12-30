@@ -125,7 +125,7 @@ func _ready() -> void:
 	if item_icon:
 		item_icon.texture = MedievalUIStyle.get_icon("icon_vial_crimson")
 	if relic_icon:
-		relic_icon.texture = MedievalUIStyle.get_icon("icon_relic")
+		relic_icon.texture = MedievalUIStyle.get_icon("icon_talisman")
 
 	# Ensure every unboxed floating HUD label carries a crisp subtle drop shadow
 	for fl in [zone_label, quest_title_label, quest_objective_label, weapon_name_label, weapon_tag_label, spell_name_label, item_count_label, item_name_label, relic_name_label, boss_name_label, boss_damage_label]:
@@ -469,16 +469,16 @@ func set_equipment_slots(slot_state: Dictionary, current_arcane: float = 100.0) 
 		item_count_label.text = str(cnt)
 		item_count_label.add_theme_color_override("font_color", MedievalUIStyle.COL_GOLD_TITLE if cnt > 0 else MedievalUIStyle.COL_CRIMSON_TEXT)
 
-	# Off-Hand / Relic
-	var off_id := str(slot_state.get("off_hand_id", ""))
-	var off_raw := str(slot_state.get("off_hand_name", "NONE"))
-	var has_off := not off_id.is_empty() and off_raw != "NONE"
+	# Active Talisman
+	var tal_id := str(slot_state.get("talisman_id", slot_state.get("off_hand_id", "")))
+	var tal_raw := str(slot_state.get("talisman_name", slot_state.get("off_hand_name", "NONE")))
+	var has_tal := not tal_id.is_empty() and tal_raw != "NONE"
 	if relic_name_label:
-		relic_name_label.text = MedievalUIStyle.format_title_case(off_raw) if has_off else "—"
-		relic_name_label.modulate.a = 0.96 if has_off else 0.42
+		relic_name_label.text = MedievalUIStyle.format_title_case(tal_raw) if has_tal else "—"
+		relic_name_label.modulate.a = 0.96 if has_tal else 0.42
 	if relic_icon:
-		relic_icon.texture = MedievalUIStyle.get_item_icon(off_id, {"slot": "off_hand"}) if has_off else MedievalUIStyle.get_icon("icon_relic")
-		relic_icon.modulate.a = 0.96 if has_off else 0.36
+		relic_icon.texture = MedievalUIStyle.get_item_icon(tal_id, {"slot": "talisman"}) if has_tal else MedievalUIStyle.get_icon("icon_talisman")
+		relic_icon.modulate.a = 0.96 if has_tal else 0.36
 
 
 func _refresh_key_hints() -> void:

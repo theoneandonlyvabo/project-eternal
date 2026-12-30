@@ -5,25 +5,33 @@ tags: [system, rpg, items]
 
 Carried forward and adapted from the legacy draft to deliver deep build variety (*Baldur's Gate 3* / *DOS2* / *Fallout: New Vegas* / *Elden Ring* — see [[GAME_DESIGN]]).
 
-## 6 Equipment Slots
-Implemented in `scripts/systems/inventory_system.gd` and managed via `InventoryUI` (`I` / `Start`) plus live quick-slots (`1–4` / D-Pad):
-- **Armor (3 slots)**: `Headpiece`, `Chestpiece`, `Legpiece` — provides defense/HP/Guard Stability/Arcane/Poise bonuses and contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`) used by the [[Combat System]] weight-based pushback calculator, constrained by carry weight from [[Core Stats|Endurance]].
-- **Armament (`MainHand`) — 12 Weapon Subclasses Across 4 Grip Categories (`scripts/weapons/weapon_mesh_builder.gd`)**:
-  - **1H / Dual-Wield Ready (`grip_type = "1h"`, `GroundSword1H`, Hip Sheath)**: `Iron Dagger` (Dagger, high `1.35x` riposte), `Curved Falchion` (Machete/Falchion), `Cavalry Saber` (Saber), `Needle Rapier` (Rapier, piercing thrusts & `1.30x` riposte).
+## Equipment Slots & Live 3D Armor Visuals (`InventorySystem`, `PlayerArmorVisuals`)
+Implemented in `scripts/systems/inventory_system.gd`, rendered in real time on [[Eterna]]'s `GeneralSkeleton` via `scripts/player/player_armor_visuals.gd`, and managed via the unified **`Map` ↔ `Inventory` ↔ `Journal`** menu (`M` / `I` / `J`, `L2`/`R2` page switching) plus live quick-slots (`1–4` / D-Pad):
+- **Armor (4 Visual 3D Slots — `Headgear`, `Chestpiece`, `Legging`, `Footwear`)**:
+  - `Headgear` (`head`): `Weathered Pilgrim Hood`, `Old Shepherd's Cowl`, `Greymore Iron Helm`
+  - `Chestpiece` (`chest`): `Witherfeld Drifter Coat`, `Old Shepherd's Cloak`, `Greymore Iron Cuirass`
+  - `Legging` (`legs`): `Witherfeld Drifter Trousers`, `Old Shepherd's Legwraps`, `Ashen Iron Greaves`
+  - `Footwear` (`feet`): `Witherfeld Leather Boots`, `Old Shepherd's Boots`, `Greymore Iron Sabatons`
+  - Every equipped armor piece provides Defense/HP/Guard Stability/Arcane/Poise bonuses, contributes directly to **Total Mass** (`player_base_weight 65kg + equip_load`), and **renders live low-poly PSX Gouraud 3D meshes directly onto [[Eterna]] in both the real 3D world and the Inventory `Player Model` 3D preview SubViewport**.
+- **Armament (`main_hand`, tall vertical slot in Inventory) — 12 Weapon Subclasses Across 4 Grip Categories (`scripts/weapons/weapon_mesh_builder.gd`)**:
+  - **1H (`grip_type = "1h"`, `GroundSword1H`, Hip Sheath)**: `Iron Dagger` (Dagger, high `1.35x` riposte), `Curved Falchion` (Machete/Falchion), `Cavalry Saber` (Saber), `Needle Rapier` (Rapier, piercing thrusts & `1.28x` riposte).
   - **2H Melee (`grip_type = "2h"`, `GroundGS` + live 2H Left-Arm IK)**: `Regular Broadsword` *(default starter, medium, hip sheath)*, `Knight Longsword` (hip sheath), `Ashen Katana` (hip sheath, fast draws & `+10%` Acuity gain), `Flanged War Mace` (back sheath, high `44` poise break), `Bearded Greataxe` (back sheath, heavy cleave), `Dragonslayer Greatsword` (back sheath, colossal `18 kg` slab).
   - **Magic 1H (`grip_type = "1h_magic"`, `GroundSword1H`, Hip Sheath)**: `Crater Wand` (`+18%` Spell Power, `+15` Max Arcane; `R2` channels active spell).
-  - **Magic 2H (`grip_type = "2h_magic"`, `GroundGS` + 2H IK, Back Sheath)**: `Elder Scepter` (`+35%` Spell Power, `-15%` Arcane cost, `+30` Max Arcane; `R2` channels active spell).
+  - **Magic 2H (`grip_type = "2h_magic"`, `GroundGS` + 2H IK, Back Sheath)**: `Elder Scepter` (`+35%` Spell Power, `-15%` Arcane cost, `+30` Max Arcane; `R2` channels active spell) & `Old Shepherd's Crook`.
   - Physical damage scales off [[Core Stats|Strength]] and **Blacksmith Upgrades** (`+0..+10`); magic catalysts scale off [[Core Stats|Magicka]] and upgrades.
-- **Off-Hand (`Relic` OR 1H Dual Wield Weapon)**: Equips either a passive Relic (**Iron Shrine Relic**, **Wyrm Fang Talisman**) OR any owned **1H weapon** (`Iron Dagger`, `Curved Falchion`, `Cavalry Saber`, `Needle Rapier`, `Crater Wand`) via `[X]`/`[RMB]`/`[F]` in `InventoryUI` or `D-Pad Left` (`4`) for **True 1H Dual Wield** (`[PAIR]` Powerstance for matched 1H class; `[DUAL]` off-hand left combo for mismatched 1H; auto-tucks onto Right Hip when sheathing or two-handing a 2H weapon).
-- **Accessory**: Stat multipliers and build tradeoffs (e.g., **Ancient Shrine Sigil**, **Ashen Vow Band** trading HP for Attack Power & Acuity buildup).
-- **Diegetic Belt Socket (`BeltRelicPivot` on `HipSheathSocket`)**: Equipped non-weapon Relics/Accessories — or **`Wither Lantern`** once learned — automatically mount their 3D PSX mesh (`UniversalItemPickup.build_prop_mesh_for_id`) visibly onto [[Eterna]]'s hip belt in real time.
+- **Talisman (`talisman`, unified passive slot — inventory-only)**: Replaces the former separate Relic & Accessory slots (`Iron Shrine Talisman`, `Wyrm Fang Talisman`, `Ancient Shrine Sigil`, `Ashen Vow Band`). Talismans grant stat multipliers and build tradeoffs strictly as **inventory-only items** with **no physical 3D rendering** in the world or character preview.
+- **Spell (`spell` slot in Inventory)**: Displays and swaps the active learned Arcane spell directly from the `Magic` or `All` category grid (`select_spell_by_id`).
+- **Path Display Badge (`Path` below `Player Model`)**: Display-only indicator of [[Eterna]]'s currently sworn [[Path System|Path]] — cannot be swapped from Inventory (must commune at a [[Soul Shrine]]).
+- **Diegetic Belt Socket (`BeltRelicPivot` on `HipSheathSocket`)**: Strictly mounts **`Wither Lantern`** once learned as a diegetic glowing belt lantern; Talismans are never rendered physically.
 
-## Inventory, Item Values, Blacksmith & Merchant Economy
-- **Gear Inventory**: Stores Armors, Armaments, Relics, Accessories; equipping/unequipping recalculates derived stats immediately.
-- **World Inventory**: Stores stackable Consumables (**Crimson Vial**, **Arcane Draught**, **Lucid Shard** `+18 Acuity` — shrine-bound vials automatically refill on [[Soul Shrine]] rest/respawn) and Quest/Key Items (e.g. **Shrine Bell**).
-- **Item Value & Quest Protection Rule**:
-  - Every **non-quest item** has a defined Coin `value` (buy price = `value`, sell price = `floor(value × 0.55)`).
-  - Every **quest item** (`is_quest: true` / `slot == "key"`) strictly has **`value = 1`** and is protected from accidental sale at shops.
+## Inventory Layout, 7 Categories, Dual Shard/Coin Values, Blacksmith & Merchant Economy
+- **Unified 3-Page Menu Hub (`InventoryUI`, `L2` / `R2` or `Q` / `E`)**:
+  - **`Map` (`M`, `WorldMapWidget`)**: Full-canvas weathered dark-parchment 2D top-down cartographic map of [[Wakeshore]] aligned 1:1 with the 3D island (`Left Stick` / Drag / `WASD` pan, `Right Stick` / Wheel / `+/-` zoom, `R3` / `Space` recenter) with live player chevron, [[Soul Shrine]] diamonds, landmarks, NPCs, bosses, and loot.
+  - **`Inventory` (`I`)**: Left paperdoll (`Headgear`/`Chestpiece`/`Legging`/`Footwear` left, live 3D `Player Model` SubViewport + display-only `Path` center, `Talisman`/`Spell`/tall `Armament` right) above `Stats` + wallet; Right `L1`/`R1` 7-category filter bar (**`All`**, **`Weapon`**, **`Armory`**, **`Magic`**, **`Consumables`**, **`Materials`**, **`Key Items`**), scrollable **8×5 square icon grid**, and bottom **Hovered Item Detail** card with tall `Item Sprite`, `Item Name`, **`Shard Value`** (oxidized verdigris pill), **`Coin Value`** (antique gold pill), and `Item Information`.
+  - **`Journal` (`J`)**: Left-edge scrollable list grouped into **`Main Quest`**, **`Side Quest`**, **`Completed`** (plus discovered chronicles & faction standing) paired with a full-height **`Mission Detail`** panel on the right.
+- **Item Dual Values (`Shard Value` & `Coin Value`) & Quest Protection Rule**:
+  - Every item and spell exposes both **`Coin Value`** (`get_item_value`, buy = `value`, sell = `floor(value × 0.55)`) and **`Shard Value`** (`get_item_shard_value`, with Essences reflecting their exact [[Withershards]] imbue value).
+  - Every **quest item** (`is_quest: true` / `slot in ["key", "quest"]`) strictly keeps `value = 1` and is protected from accidental sale at shops.
 - **Blacksmith Forge (`Bram`, `npc_blacksmith.tscn`, `BlacksmithUI`)**: Spend **Coins** (`35 + tier × 30`) to reinforce any owned weapon from **`+0` up to `+10`** (`+14%` weapon damage per tier; catalyst upgrades also amplify spell power).
 - **Merchant Shop (`Vael`, `npc_merchant.tscn`, `ShopUI`)**: Full **BUY** & **SELL** tabs — purchase all 12 weapon classes, armor, relics, accessories, and consumables with **Coins**, or sell unwanted non-quest gear & consumables for Coins.
 - **Dual Currency**:

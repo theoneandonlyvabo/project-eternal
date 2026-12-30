@@ -50,6 +50,8 @@ const POOLS: Dictionary = {
 		{"item_id": "wither_essence", "min": 1, "max": 2, "chance": 0.65},
 		{"item_id": "crimson_vial", "min": 1, "max": 2, "chance": 0.50},
 		{"item_id": "greymore_plate", "min": 1, "max": 1, "chance": 0.20},
+		{"item_id": "greymore_helm", "min": 1, "max": 1, "chance": 0.16},
+		{"item_id": "greymore_sabatons", "min": 1, "max": 1, "chance": 0.16},
 	],
 
 	# === BOSSES ===

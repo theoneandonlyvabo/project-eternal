@@ -101,7 +101,16 @@ static func get_italic_font() -> Font:
 
 static func get_tex(res_path: String) -> Texture2D:
 	if not _tex_cache.has(res_path):
-		_tex_cache[res_path] = load(res_path) as Texture2D
+		var tex: Texture2D = null
+		if ResourceLoader.exists(res_path):
+			tex = load(res_path) as Texture2D
+		if tex == null:
+			var abs_path := ProjectSettings.globalize_path(res_path)
+			if FileAccess.file_exists(abs_path):
+				var img := Image.load_from_file(abs_path)
+				if img != null and not img.is_empty():
+					tex = ImageTexture.create_from_image(img)
+		_tex_cache[res_path] = tex
 	return _tex_cache[res_path] as Texture2D
 
 
@@ -155,6 +164,16 @@ static func get_item_icon(item_id: String, def: Dictionary = {}) -> Texture2D:
 		return get_icon("icon_essence")
 	if id_low.contains("lucid") or id_low.contains("shard"):
 		return get_icon("icon_shard_lucid")
+	if id_low.contains("boot") or id_low.contains("sabaton") or id_low.contains("shoe") or id_low.contains("footwear"):
+		return get_icon("icon_boots")
+	if id_low.contains("talisman") or id_low.contains("sigil") or id_low.contains("band") or id_low.contains("relic"):
+		return get_icon("icon_talisman")
+	if id_low.contains("helm") or id_low.contains("hood") or id_low.contains("cowl"):
+		return get_icon("icon_helm")
+	if id_low.contains("coat") or id_low.contains("cloak") or id_low.contains("plate") or id_low.contains("cuirass"):
+		return get_icon("icon_armor")
+	if id_low.contains("greaves") or id_low.contains("trouser") or id_low.contains("wrap") or id_low.contains("legging"):
+		return get_icon("icon_greaves")
 	if id_low.contains("bell") or id_low.contains("key"):
 		return get_icon("icon_key")
 
@@ -163,12 +182,15 @@ static func get_item_icon(item_id: String, def: Dictionary = {}) -> Texture2D:
 		"head": return get_icon("icon_helm")
 		"chest": return get_icon("icon_armor")
 		"legs": return get_icon("icon_greaves")
-		"off_hand": return get_icon("icon_relic")
-		"accessory": return get_icon("icon_ring")
+		"feet": return get_icon("icon_boots")
+		"talisman": return get_icon("icon_talisman")
+		"off_hand": return get_icon("icon_talisman")
+		"accessory": return get_icon("icon_talisman")
 		"consumable": return get_icon("icon_vial_crimson")
 		"key": return get_icon("icon_key")
+		"quest": return get_icon("icon_withershard")
 		"main_hand": return get_icon("icon_sword")
-	return get_icon("icon_relic")
+	return get_icon("icon_talisman")
 
 
 static func get_slot_icon(slot_name: String) -> Texture2D:
@@ -176,14 +198,19 @@ static func get_slot_icon(slot_name: String) -> Texture2D:
 		"head": return get_icon("icon_helm")
 		"chest": return get_icon("icon_armor")
 		"legs": return get_icon("icon_greaves")
+		"feet": return get_icon("icon_boots")
+		"talisman": return get_icon("icon_talisman")
+		"spell": return get_icon("icon_spell_proj")
+		"path": return get_icon("icon_path")
 		"main_hand": return get_icon("icon_sword")
-		"off_hand": return get_icon("icon_relic")
-		"accessory": return get_icon("icon_ring")
-	return get_icon("icon_relic")
+		"off_hand": return get_icon("icon_talisman")
+		"accessory": return get_icon("icon_talisman")
+	return get_icon("icon_talisman")
 
 
 static func get_spell_icon(type_tag: String) -> Texture2D:
 	match type_tag.to_upper():
+		"UTIL": return get_icon("icon_spell_util")
 		"PROJ": return get_icon("icon_spell_proj")
 		"AREA": return get_icon("icon_spell_area")
 		"CAST": return get_icon("icon_spell_cast")

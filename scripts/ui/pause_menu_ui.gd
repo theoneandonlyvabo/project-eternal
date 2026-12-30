@@ -64,7 +64,8 @@ func _build_ui() -> void:
 	hbox.add_child(vcenter)
 
 	var win := PanelContainer.new()
-	win.custom_minimum_size = Vector2(400, 0)
+	win.name = "PausePortraitWindow"
+	win.custom_minimum_size = Vector2(360, 460)
 	win.theme_type_variation = &"ModalWindow"
 	vcenter.add_child(win)
 
@@ -156,9 +157,13 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		_add_action_button("Resume", MedievalUIStyle.COL_PARCHMENT, func():
 			close_menu(true)
 		)
-		_add_action_button("Equipment", MedievalUIStyle.COL_PARCHMENT, func():
+		_add_action_button("Map", MedievalUIStyle.COL_PARCHMENT, func():
 			close_menu(false)
-			open_inventory_requested.emit("gear")
+			open_inventory_requested.emit("map")
+		)
+		_add_action_button("Inventory", MedievalUIStyle.COL_PARCHMENT, func():
+			close_menu(false)
+			open_inventory_requested.emit("inventory")
 		)
 		_add_action_button("Journal", MedievalUIStyle.COL_PARCHMENT, func():
 			close_menu(false)
@@ -205,7 +210,7 @@ func _rebuild_view(focus_idx: int = 0) -> void:
 		)
 		_add_action_button("Back", MedievalUIStyle.COL_PARCHMENT_DIM, func():
 			_view = "main"
-			_rebuild_view(3)
+			_rebuild_view(4)
 		)
 		_refresh_settings_labels(-1)
 
@@ -350,7 +355,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _view == "settings":
 			_view = "main"
-			_rebuild_view(3)
+			_rebuild_view(4)
 		else:
 			close_menu(true)
 		get_viewport().set_input_as_handled()
@@ -411,7 +416,7 @@ func _input(event: InputEvent) -> void:
 		if jb == JOY_BUTTON_B:
 			if _view == "settings":
 				_view = "main"
-				_rebuild_view(3)
+				_rebuild_view(4)
 			else:
 				close_menu(true)
 			get_viewport().set_input_as_handled()

@@ -3,7 +3,7 @@ tags: [moc, catalog, index]
 ---
 # ETERNAFALL — Knowledge Catalog (On-Demand Context Router)
 
-> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (324.3 KB)**, of which **7 `HEAVY` notes make up 204.9 KB (63%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
+> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (328.9 KB)**, of which **8 `HEAVY` notes make up 218.3 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
 > Regenerate after editing vault docs: `python3 tools/generate_knowledge_catalog.py` (verify with `--check`).
 
 ## 1. Task → Context Routing (Pull Only What You Need)
@@ -29,31 +29,31 @@ tags: [moc, catalog, index]
 
 Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when directly on-topic) · `HEAVY` (>=10 KB, **read by §3 line range only**).
 
-### Core MOCs (6 notes · 77.5 KB)
+### Core MOCs (6 notes · 79.8 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
-| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 33.9 KB (120L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
+| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 34.4 KB (120L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
 | [[GAME_DESIGN]] | `docs/GAME_DESIGN.md` | 4.4 KB (37L) | `MED` | Core genre identity, middle-ground Soulslike-RPG pillars, reference games, playspace clarity rule. |
 | [[INDEX]] | `docs/INDEX.md` | 4.1 KB (45L) | `MED` | Master Obsidian Graph MOC, active 1-month Chapter 1 scope lock, naming queue & deferred list. |
 | [[SYSTEMS]] | `docs/SYSTEMS.md` | 2.6 KB (20L) | `TINY` | Top-level index of all 14 gameplay system notes. |
-| [[VISUAL_STYLE]] | `docs/VISUAL_STYLE.md` | 29.9 KB (137L) | `HEAVY` | Locked PSX keywords, Gouraud/no-shadow pipeline, texture resolutions, grass, particles, region palettes, HD UI art. |
+| [[VISUAL_STYLE]] | `docs/VISUAL_STYLE.md` | 31.7 KB (141L) | `HEAVY` | Locked PSX keywords, Gouraud/no-shadow pipeline, texture resolutions, grass, particles, region palettes, HD UI art. |
 | [[WORLD_LORE]] | `docs/WORLD_LORE.md` | 2.6 KB (21L) | `TINY` | Narrative spine, writing principle (Deliberate Meaning), and top-level lore/character links. |
 
-### Systems (15 notes · 163.6 KB)
+### Systems (15 notes · 165.8 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Animation Principles]] | `docs/Systems/Animation Principles.md` | 8.8 KB (64L) | `MED` | Mandatory Mixamo-first sourcing, Sakurai 4-phase attack breakdown, ComboLib & 27 calibrated profiles. |
 | [[Asset Catalog]] | `docs/Systems/Asset Catalog.md` | 51.9 KB (455L) | `HEAVY` | All reusable modular .tscn prefabs, copy-paste GDScript recipes, 162 nature / 33 camp / 8 house / 12 ruin / 19 graveyard IDs & texture keys. |
-| [[Combat System]] | `docs/Systems/Combat System.md` | 23.2 KB (99L) | `HEAVY` | In-combat cones, Stamina, Acuity, 6 spell types, 12 weapon classes/combos, hit-stop/blood, Parry-Only Riposte, enemies & AI. |
+| [[Combat System]] | `docs/Systems/Combat System.md` | 23.4 KB (99L) | `HEAVY` | In-combat cones, Stamina, Acuity, 6 spell types, 12 weapon classes/combos, hit-stop/blood, Parry-Only Riposte, enemies & AI. |
 | [[Controls & Movement]] | `docs/Systems/Controls & Movement.md` | 9.2 KB (47L) | `MED` | 30 TPS movement physics, analog curves, Elden Ring camera framing & controller/KB+M bindings. |
 | [[Core Gameplay Loop]] | `docs/Systems/Core Gameplay Loop.md` | 2.0 KB (23L) | `TINY` | Unbound player-driven exploration/combat/upgrade loop & macro progression spine. |
 | [[Core Stats]] | `docs/Systems/Core Stats.md` | 2.9 KB (35L) | `TINY` | 3-stat system + intersecting skill trees, learnable magic & Beating Heart upgrade economy. |
 | [[Dialogue System]] | `docs/Systems/Dialogue System.md` | 3.0 KB (27L) | `TINY` | Two-tier NPC structure: Dedicated Story NPCs vs. Ambient/Minor NPCs. |
 | [[Dungeon Design]] | `docs/Systems/Dungeon Design.md` | 13.6 KB (82L) | `HEAVY` | Global dungeon vibe, Bleak Falls Barrow pacing, Jaquaysed multi-loop topology & Skyrim/Hammet benchmarks. |
-| [[Equipment & Inventory]] | `docs/Systems/Equipment & Inventory.md` | 9.0 KB (52L) | `MED` | 6 gear slots, blacksmith/merchant economy, dedicated mob/boss/NPC loot pools & 4-corner HUD. |
+| [[Equipment & Inventory]] | `docs/Systems/Equipment & Inventory.md` | 10.8 KB (60L) | `HEAVY` | 6 gear slots, blacksmith/merchant economy, dedicated mob/boss/NPC loot pools & 4-corner HUD. |
 | [[Faction System]] | `docs/Systems/Faction System.md` | 2.5 KB (23L) | `TINY` | 4 additive faction favor profiles (Hearthshore, Wyrmreach, Greymore, Solvar) without plot lockouts. |
 | [[Path System]] | `docs/Systems/Path System.md` | 1.8 KB (21L) | `TINY` | 3 combat-altering build Paths (Shattered Edge, Iron Sentinel, Crater Conduit) swappable at Soul Shrines. |
-| [[Quest Journal]] | `docs/Systems/Quest Journal.md` | 6.5 KB (45L) | `MED` | 3-layer QuestStateBank + Controller + Stage architecture, world-first principles & prototype notes. |
+| [[Quest Journal]] | `docs/Systems/Quest Journal.md` | 6.6 KB (45L) | `MED` | 3-layer QuestStateBank + Controller + Stage architecture, world-first principles & prototype notes. |
 | [[Soul Shrine]] | `docs/Systems/Soul Shrine.md` | 6.2 KB (39L) | `MED` | Hokora checkpoint lore, placement discipline & unlit-by-default kindle/rest ritual (30 TPS). |
 | [[World Design Principles]] | `docs/Systems/World Design Principles.md` | 15.5 KB (72L) | `HEAVY` | Small open-world pillars, terrain/water, zero-shadow PSX tricks, organic villages, 30-second density. |
 | [[World Progression]] | `docs/Systems/World Progression.md` | 7.5 KB (57L) | `MED` | Master 34-node geographic progression route across all 6 macro acts (Chapter 1 = nodes 1-7). |
@@ -154,44 +154,44 @@ Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of readi
 | `L137–L141` | 0.6 KB | Chapter 1 Rewards & Spells Summary |
 | `L142–L143` | 0.2 KB | Connections |
 
-### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (33.9 KB, 120 lines)
+### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (34.4 KB, 120 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L8–L16` | 1.0 KB | Engine & Settings |
-| `L17–L114` | 31.8 KB | **Directory Layout** *(pick subsection below)* |
+| `L17–L114` | 32.4 KB | **Directory Layout** *(pick subsection below)* |
 | `L19–L37` | 4.7 KB | ↳ Vault, Textures, Models, Animations & Tools |
 | `L38–L61` | 7.8 KB | ↳ Levels, Player, Entities, Modular Prefabs & Props |
 | `L62–L76` | 5.3 KB | ↳ UI, Fonts, Theme & Debug Console |
 | `L77–L79` | 1.3 KB | ↳ Automated Tests |
-| `L80–L99` | 7.2 KB | ↳ Core Entities, Systems, VFX & Shaders |
+| `L80–L99` | 7.8 KB | ↳ Core Entities, Systems, VFX & Shaders |
 | `L100–L114` | 5.5 KB | ↳ Player, Weapons & World Builders |
 | `L115–L118` | 0.7 KB | Asset Pipeline (No Blender MCP) |
 | `L119–L120` | 0.1 KB | Input Actions (`project.godot` — Controller + KB/M) |
 
-### [[VISUAL_STYLE]] — `docs/VISUAL_STYLE.md` (29.9 KB, 137 lines)
+### [[VISUAL_STYLE]] — `docs/VISUAL_STYLE.md` (31.7 KB, 141 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L6–L15` | 1.9 KB | Locked-In Keywords |
-| `L16–L31` | 4.4 KB | Visual Identity Pillars (6 Rules) |
+| `L16–L31` | 5.1 KB | Visual Identity Pillars (6 Rules) |
 | `L32–L43` | 2.8 KB | PSX Style Pipeline Implementation (Godot 4.8 GL Compatibility) |
 | `L44–L57` | 1.9 KB | Sampled PSX World & Nature Texture Library (`assets/textures/nature/`) |
 | `L58–L62` | 1.1 KB | 3D Swaying 1-Triangle Grass Spec (`psx_grass_flake.gdshader`, `PsxGrassPatch`, Ref: `ozHPii3C9AU`) |
 | `L63–L71` | 1.6 KB | Geometry & Poly Budget |
 | `L72–L80` | 1.4 KB | Authentic PS1 Texture & Render Spec |
-| `L81–L101` | 5.8 KB | Context-Driven PSX Texture Resolution Rule ("Readability Test") |
+| `L81–L101` | 5.9 KB | Context-Driven PSX Texture Resolution Rule ("Readability Test") |
 | `L102–L110` | 1.0 KB | Particle Rendering Spec (Minecraft / PSX Billboard Style) |
 | `L111–L121` | 3.2 KB | Readability & Region Palettes (*Elden Ring* × Ghibli World Mood Anchors) |
 | `L122–L125` | 0.4 KB | Camera & Scale |
-| `L126–L137` | 4.4 KB | HD Battle-Worn Dark-Fantasy UI Art Direction (*Elden Ring* × *Dark Souls 1–3* Palette & Polish) |
+| `L126–L141` | 5.4 KB | HD Battle-Worn Dark-Fantasy UI Art Direction (*Elden Ring* × *Dark Souls 1–3* Palette & Polish) |
 
-### [[Combat System]] — `docs/Systems/Combat System.md` (23.2 KB, 99 lines)
+### [[Combat System]] — `docs/Systems/Combat System.md` (23.4 KB, 99 lines)
 | Lines | Size | Section |
 |---|---:|---|
-| `L8–L99` | 23.0 KB | **Core Pillars** *(pick subsection below)* |
+| `L8–L99` | 23.2 KB | **Core Pillars** *(pick subsection below)* |
 | `L10–L24` | 3.4 KB | ↳ In-Combat Detection, Stamina & Acuity |
 | `L25–L32` | 1.6 KB | ↳ Arcane Pool & Spell Archetypes |
 | `L33–L64` | 7.9 KB | ↳ Weapon Arsenal, Grips, Combos & Animation |
-| `L65–L70` | 2.1 KB | ↳ Impact Hit-Stop, Weight Pushback, Hitstun & Blood VFX |
+| `L65–L70` | 2.3 KB | ↳ Impact Hit-Stop, Weight Pushback, Hitstun & Blood VFX |
 | `L71–L79` | 2.6 KB | ↳ Neutral Parry & Parry-Only 2-Stage Critical Riposte |
 | `L80–L88` | 1.9 KB | ↳ Enemy Roster Archetypes |
 | `L89–L96` | 2.8 KB | ↳ World-Space AI, Damage Types, Territory & Quirks |
@@ -218,6 +218,15 @@ Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of readi
 | `L54–L59` | 1.7 KB | Application Across [[Witherfeld]] Dungeons |
 | `L60–L69` | 3.0 KB | Reverse-Engineered Engineering Benchmarks (*Skyrim: Dungeons — Revisited*, `DungeonsRevisited.esp`) |
 | `L70–L82` | 2.5 KB | Reverse-Engineered Benchmarks (*Hammet's Dungeon Pack 3 SE*, `HammetDungeon03.esm`) |
+
+### [[Equipment & Inventory]] — `docs/Systems/Equipment & Inventory.md` (10.8 KB, 60 lines)
+| Lines | Size | Section |
+|---|---:|---|
+| `L8–L26` | 3.4 KB | Equipment Slots & Live 3D Armor Visuals (`InventorySystem`, `PlayerArmorVisuals`) |
+| `L27–L40` | 2.7 KB | Inventory Layout, 7 Categories, Dual Shard/Coin Values, Blacksmith & Merchant Economy |
+| `L41–L51` | 2.4 KB | Dedicated Mob, Boss & NPC Corpse Loot Pools (`scripts/systems/loot_table.gd`, `scripts/world/loot_drop.gd`, `scripts/ui/loot_popup_ui.gd`) |
+| `L52–L58` | 1.9 KB | Four-Corner HD Battle-Worn HUD + Bottom-Center Boss Bar (`PlayerHUD`) |
+| `L59–L60` | 0.2 KB | Narrative Constraint |
 
 ## 4. Codebase & Tooling Quick Map (Skip Full `ARCHITECTURE.md`)
 

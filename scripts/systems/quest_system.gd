@@ -30,6 +30,7 @@ func _init_default_quests() -> void:
 		{
 			"id": "proving_grounds",
 			"title": "Trial of the Proving Grounds",
+			"quest_type": "main",
 			"faction_id": "hearthshore",
 			"favor_reward": 25,
 			"shards_reward": 90,
@@ -43,6 +44,7 @@ func _init_default_quests() -> void:
 		{
 			"id": "communion_of_ash",
 			"title": "Communion of Ash",
+			"quest_type": "side",
 			"faction_id": "wyrmreach",
 			"favor_reward": 25,
 			"shards_reward": 80,
@@ -57,6 +59,7 @@ func _init_default_quests() -> void:
 		{
 			"id": "shattered_colossus",
 			"title": "The Shattered Colossus",
+			"quest_type": "main",
 			"faction_id": "greymore",
 			"favor_reward": 35,
 			"shards_reward": 250,
@@ -80,6 +83,7 @@ func load_wakeshore_chapter1_quests() -> void:
 		{
 			"id": "wakeshore_main",
 			"title": "Beyond the Withered Isle",
+			"quest_type": "main",
 			"faction_id": "hearthshore",
 			"favor_reward": 35,
 			"shards_reward": 180,
@@ -99,6 +103,7 @@ func load_wakeshore_chapter1_quests() -> void:
 		{
 			"id": "wakeshore_chapel",
 			"title": "The Sunken Chapel",
+			"quest_type": "side",
 			"faction_id": "greymore",
 			"favor_reward": 20,
 			"shards_reward": 95,
@@ -112,6 +117,7 @@ func load_wakeshore_chapter1_quests() -> void:
 		{
 			"id": "wakeshore_chronicles",
 			"title": "Echoes of Wakeshore",
+			"quest_type": "side",
 			"faction_id": "wyrmreach",
 			"favor_reward": 25,
 			"shards_reward": 110,

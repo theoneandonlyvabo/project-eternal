@@ -3342,6 +3342,7 @@ func _apply_keeper_vanish_state(ent: Node3D) -> void:
 			attire_pk.picked_up.connect(func(_id: String, _nm: String, actor: Node3D) -> void:
 				if actor != null and "inventory" in actor and actor.inventory != null:
 					actor.inventory.add_gear("shepherd_hood", false)
+					actor.inventory.add_gear("shepherd_wraps", false)
 					actor.inventory.add_gear("shepherd_boots", false)
 					actor.inventory.add_world_item("keeper_remnant", 1)
 				if actor != null and actor.has_signal("banner_requested"):

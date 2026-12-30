@@ -119,6 +119,11 @@ func _test_inventory_ui_layout_and_focus() -> void:
 		root.add_child(vp)
 		var inv := InventorySystem.new()
 		vp.add_child(inv)
+		inv.add_gear("greymore_helm", true)
+		inv.add_gear("greymore_plate", true)
+		inv.add_gear("iron_greaves", true)
+		inv.add_gear("greymore_sabatons", true)
+		inv.add_gear("wyrm_fang_talisman", true)
 		var fac := FactionSystem.new()
 		vp.add_child(fac)
 		var qst := QuestSystem.new()
@@ -128,29 +133,88 @@ func _test_inventory_ui_layout_and_focus() -> void:
 		vp.add_child(ui)
 		await process_frame
 
-		ui.open_menu(inv, false, true, qst, fac)
+		ui.open_menu(inv, false, true, qst, fac, "inventory")
 		await process_frame
 		await process_frame
 
-		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI", sz)
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI(inventory)", sz)
 		if vp.gui_get_focus_owner() == null:
 			_fail("InventoryUI has NULL focus owner on open at %s (gamepad stranded!)" % [sz])
 
-		# Switch tabs & verify focus stays non-null across World AND Quests/Factions Journal tab
-		ui._switch_tab("world")
-		await process_frame
-		if vp.gui_get_focus_owner() == null:
-			_fail("InventoryUI lost focus after switching to World tab at %s" % [sz])
+		# Verify all 7 categories (All, Weapon, Armory, Magic, Consumables, Materials, Key Items)
+		for cat_id in InventorySystem.INVENTORY_CATEGORIES:
+			ui._switch_category(cat_id)
+			await process_frame
+			_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI(cat:%s)" % cat_id, sz)
+			if vp.gui_get_focus_owner() == null:
+				_fail("InventoryUI lost focus on category '%s' at %s" % [cat_id, sz])
 
-		ui._switch_tab("journal")
+		# Verify live 3D PlayerModelPreview renders armor (head, chest, legs, feet) + weapon!
+		var preview: PlayerModelPreview = ui.call("get_model_preview")
+		if preview == null or preview.get_preview_armor_mesh_count() < 8 or not preview.has_preview_weapon():
+			_fail("InventoryUI 3D PlayerModelPreview must render equipped armor meshes and weapon at %s" % [sz])
+
+		# Verify every item in ITEM_DB exposes both positive Shard Value and Coin Value
+		for iid in InventorySystem.ITEM_DB.keys():
+			if inv.get_item_value(iid) <= 0 or inv.get_item_shard_value(iid) <= 0:
+				_fail("Item '%s' must have positive Coin Value and Shard Value" % iid)
+
+		# Switch to Map page (L2) and verify layout + Left Stick Pan + Right Stick Zoom!
+		ui._switch_page("map")
+		await process_frame
+		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI(map)", sz)
+		if vp.gui_get_focus_owner() == null:
+			_fail("InventoryUI lost focus on Map page at %s" % [sz])
+		var map_w: WorldMapWidget = ui.call("get_world_map_widget")
+		var pan0 := map_w.pan_norm
+		var zoom0 := map_w.zoom
+		map_w.apply_pan_input(Vector2(0.85, -0.60), 0.25)
+		map_w.apply_zoom_input(-0.85, 0.25) # Right Stick Up -> Zoom In
+		if map_w.pan_norm.distance_to(pan0) < 0.005:
+			_fail("WorldMapWidget Left-Stick pan failed to move map pan_norm at %s" % [sz])
+		if map_w.zoom <= zoom0 + 0.05:
+			_fail("WorldMapWidget Right-Stick up failed to zoom in at %s (%.2f -> %.2f)" % [sz, zoom0, map_w.zoom])
+
+		# Switch to Journal page (R2) and verify Main Quest / Side Quest / Completed + Mission Detail
+		ui._switch_page("journal")
 		await process_frame
 		_check_all_visible_inside_screen(vp, ui.get_node("Root"), "InventoryUI(journal)", sz)
 		if vp.gui_get_focus_owner() == null:
-			_fail("InventoryUI lost focus after switching to Journal tab at %s" % [sz])
+			_fail("InventoryUI lost focus after switching to Journal page at %s" % [sz])
+
+		# Verify legacy _switch_tab("world") still maps cleanly into Consumables without breaking callers
+		ui._switch_tab("world")
+		await process_frame
+		if str(ui.call("get_active_page")) != "inventory" or str(ui.call("get_active_category")) != "consumables":
+			_fail("Legacy _switch_tab('world') must route to Inventory -> Consumables")
 
 		vp.queue_free()
 		await process_frame
-	print("OK: InventoryUI layout & gamepad focus verified across 16:9, 21:9, 4:3")
+
+	# Verify real-world Player 3D PSX armor rendering (head, chest, legs, feet) & inventory-only Talisman rule!
+	var player_scene := load("res://scenes/player/player.tscn") as PackedScene
+	var p_inst := player_scene.instantiate()
+	root.add_child(p_inst)
+	await process_frame
+	var p_inv: InventorySystem = p_inst.get("inventory")
+	p_inv.add_gear("weathered_hood", true)
+	p_inv.add_gear("greymore_plate", true)
+	p_inv.add_gear("iron_greaves", true)
+	p_inv.add_gear("greymore_sabatons", true)
+	p_inv.add_gear("wyrm_fang_talisman", true)
+	await process_frame
+	for slot_name in ["head", "chest", "legs", "feet"]:
+		if int(p_inst.call("get_active_armor_mesh_count", slot_name)) <= 0:
+			_fail("Real-world Player must render 3D PSX armor meshes for equipped '%s' slot" % slot_name)
+	if not str(p_inst.call("get_belt_relic_visual_id")).is_empty():
+		_fail("Equipped Talisman must remain inventory-only with NO physical 3D belt visualization on Player")
+	p_inv.unequip_slot("chest")
+	await process_frame
+	if int(p_inst.call("get_active_armor_mesh_count", "chest")) != 0:
+		_fail("Unequipping Chestpiece must immediately remove chest 3D armor meshes from Player")
+	p_inst.queue_free()
+	await process_frame
+	print("OK: Unified Map / Inventory / Journal layout, 3D armor visuals, Shard/Coin values & gamepad focus verified across 16:9, 21:9, 4:3")
 
 
 func _test_dialogue_ui_layout_and_focus() -> void:
@@ -422,7 +486,15 @@ func _test_pause_menu_ui_layout_and_focus() -> void:
 			_fail("PauseMenuUI reopen must restore mouse & focus behavior to INHERITED at %s" % [sz])
 		# Click Settings -> click Fog & Render twice in place (button node identity preserved, label changes!)
 		var main_btns: Array = ui.get("_buttons")
-		(main_btns[3] as Button).pressed.emit()
+		var settings_btn: Button = null
+		for mb in main_btns:
+			if mb is Button and (mb as Button).text == "Settings":
+				settings_btn = mb as Button
+				break
+		if settings_btn == null:
+			_fail("PauseMenuUI missing Settings button at %s" % [sz])
+		else:
+			settings_btn.pressed.emit()
 		await process_frame
 		var sbtns: Array = ui.get("_buttons")
 		var fog_btn: Button = sbtns[2] as Button
@@ -466,7 +538,10 @@ func _test_gamepad_a_accept_on_all_ui_screens() -> void:
 	pause_ui.set("_open_guard_ticks", 0)
 	await process_frame
 	var main_btns: Array = pause_ui.get("_buttons")
-	(main_btns[3] as Button).grab_focus() # Settings
+	for mb in main_btns:
+		if mb is Button and (mb as Button).text == "Settings":
+			(mb as Button).grab_focus()
+			break
 	await process_frame
 	_tap_joy_a(root)
 	await process_frame
