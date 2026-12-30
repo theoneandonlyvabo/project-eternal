@@ -47,6 +47,7 @@ func _ready() -> void:
 	_visual.name = "Visual"
 	add_child(_visual)
 	_rig = KangalMeshRef.build_rig(_visual, false)
+	PsxBlobShadow.attach_to(self, 0.62)
 
 	_alert_mark = Label3D.new()
 	_alert_mark.text = ""

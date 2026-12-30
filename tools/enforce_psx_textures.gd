@@ -89,6 +89,12 @@ func _initialize() -> void:
 		_process_texture(player_path, 128, 128, 24, false, 0.0)
 		processed += 1
 
+	# 9. Anatolian Kangal Albedo: 128x128, <=24-color RGB555 Karabas short-coat & civili tasma CLUT, opaque, zero dither
+	var kangal_path := "res://assets/models/characters/kangal_albedo.png"
+	if FileAccess.file_exists(kangal_path):
+		_process_texture(kangal_path, 128, 128, 24, false, 0.0)
+		processed += 1
+
 	print("SUCCESS: Enforced PS1 texture constraints across %d PNG assets." % processed)
 	quit(0)
 
