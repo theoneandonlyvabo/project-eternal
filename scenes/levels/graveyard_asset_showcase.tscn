@@ -1,0 +1,134 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/chapel/grand_ruined_chapel.tscn" id="ext_1"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/cemetery_fence_old.tscn" id="ext_2"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/cemetery_fence_broken.tscn" id="ext_3"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/cemetery_pillar.tscn" id="ext_4"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/cemetery_gate_closed.tscn" id="ext_5"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/cemetery_gate_open.tscn" id="ext_6"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/fences/chapel_candelabra_fallen.tscn" id="ext_7"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_arched.tscn" id="ext_8"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_gothic_spire.tscn" id="ext_9"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_obelisk.tscn" id="ext_10"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_cross_stone.tscn" id="ext_11"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_wide_tablet.tscn" id="ext_12"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_broken.tscn" id="ext_13"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/headstone_tilted_mossy.tscn" id="ext_14"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/headstones/wood_grave_cross.tscn" id="ext_15"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/graves/grave_mound_earth.tscn" id="ext_16"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/graves/grave_mound_open.tscn" id="ext_17"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/graves/wooden_coffin_plain.tscn" id="ext_18"]
+[ext_resource type="PackedScene" path="res://scenes/modular/graveyard/graves/wooden_coffin_cross.tscn" id="ext_19"]
+
+[sub_resource type="Environment" id="env_1"]
+background_mode = 1
+background_color = Color(0.32, 0.36, 0.38, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.44, 0.46, 1)
+ambient_light_energy = 0.88
+tonemap_mode = 0
+fog_enabled = false
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+shading_mode = 2
+diffuse_mode = 0
+specular_mode = 2
+albedo_color = Color(0.36, 0.38, 0.36, 1)
+roughness = 1.0
+texture_filter = 0
+
+[sub_resource type="PlaneMesh" id="mesh_floor"]
+material = SubResource("mat_floor")
+size = Vector2(72, 72)
+
+[node name="GraveyardAssetShowcase" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env_1")
+
+[node name="KeySunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 26, 0)
+light_color = Color(0.95, 0.92, 0.84, 1)
+light_energy = 1.25
+shadow_enabled = false
+
+[node name="GroundBounceLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -5, 0)
+light_color = Color(0.48, 0.52, 0.56, 1)
+light_energy = 0.44
+shadow_enabled = false
+
+[node name="FloorStudio" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -2)
+mesh = SubResource("mesh_floor")
+cast_shadow = 0
+
+[node name="OverviewCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.82, 0.57, 0, -0.57, 0.82, 0, 16, 26)
+fov = 48.0
+current = true
+
+[node name="Row0_GrandChapel" type="Node3D" parent="."]
+
+[node name="GrandRuinedChapel" parent="Row0_GrandChapel" instance=ExtResource("ext_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00, 0.00, -18.00)
+
+[node name="Row1_FencesAndGates" type="Node3D" parent="."]
+
+[node name="CemeteryFenceOld" parent="Row1_FencesAndGates" instance=ExtResource("ext_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.00, 0.00, 2.00)
+
+[node name="CemeteryFenceBroken" parent="Row1_FencesAndGates" instance=ExtResource("ext_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.50, 0.00, 2.00)
+
+[node name="CemeteryPillar" parent="Row1_FencesAndGates" instance=ExtResource("ext_4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.20, 0.00, 2.00)
+
+[node name="CemeteryGateClosed" parent="Row1_FencesAndGates" instance=ExtResource("ext_5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00, 0.00, 2.00)
+
+[node name="CemeteryGateOpen" parent="Row1_FencesAndGates" instance=ExtResource("ext_6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.20, 0.00, 2.00)
+
+[node name="ChapelCandelabraFallen" parent="Row1_FencesAndGates" instance=ExtResource("ext_7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.20, 0.00, 2.00)
+
+[node name="Row2_Headstones" type="Node3D" parent="."]
+
+[node name="HeadstoneArched" parent="Row2_Headstones" instance=ExtResource("ext_8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.50, 0.00, 8.00)
+
+[node name="HeadstoneGothicSpire" parent="Row2_Headstones" instance=ExtResource("ext_9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.50, 0.00, 8.00)
+
+[node name="HeadstoneObelisk" parent="Row2_Headstones" instance=ExtResource("ext_10")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.50, 0.00, 8.00)
+
+[node name="HeadstoneCrossStone" parent="Row2_Headstones" instance=ExtResource("ext_11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.50, 0.00, 8.00)
+
+[node name="HeadstoneWideTablet" parent="Row2_Headstones" instance=ExtResource("ext_12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.00, 0.00, 8.00)
+
+[node name="HeadstoneBroken" parent="Row2_Headstones" instance=ExtResource("ext_13")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.50, 0.00, 8.00)
+
+[node name="HeadstoneTiltedMossy" parent="Row2_Headstones" instance=ExtResource("ext_14")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.50, 0.00, 8.00)
+
+[node name="WoodGraveCross" parent="Row2_Headstones" instance=ExtResource("ext_15")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.20, 0.00, 8.00)
+
+[node name="Row3_GravesAndCoffins" type="Node3D" parent="."]
+
+[node name="GraveMoundEarth" parent="Row3_GravesAndCoffins" instance=ExtResource("ext_16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.50, 0.00, 14.00)
+
+[node name="GraveMoundOpen" parent="Row3_GravesAndCoffins" instance=ExtResource("ext_17")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.20, 0.00, 14.00)
+
+[node name="WoodenCoffinPlain" parent="Row3_GravesAndCoffins" instance=ExtResource("ext_18")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.50, 0.00, 14.00)
+
+[node name="WoodenCoffinCross" parent="Row3_GravesAndCoffins" instance=ExtResource("ext_19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.50, 0.00, 14.00)

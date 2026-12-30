@@ -275,7 +275,7 @@ func _apply_camera_and_fog() -> void:
 
 	# Sync DungeonAtmosphereZone cached outdoor fog so exiting a dungeon always restores the active preset!
 	if _world != null and is_instance_valid(_world):
-		for key: String in ["_catacombs_atmo", "_cellar_atmo"]:
+		for key: String in ["_catacombs_atmo", "_cellar_atmo", "_awakening_atmo"]:
 			if key in _world:
 				var atmo = _world.get(key)
 				if atmo != null and is_instance_valid(atmo) and atmo.has_method("sync_outdoor_fog_preset"):
@@ -311,7 +311,12 @@ func _physics_process(_delta: float) -> void:
 	var py := _player.global_position.y
 	var desired_zone := "overworld"
 	if py < -60.0:
-		desired_zone = "cellar" if _player.global_position.x > 30.0 else "catacombs"
+		if _player.global_position.x > 30.0:
+			desired_zone = "cellar"
+		elif _player.global_position.x < -220.0 and _subzones.has("awakening"):
+			desired_zone = "awakening"
+		else:
+			desired_zone = "catacombs"
 	if desired_zone != _active_zone:
 		set_active_zone(desired_zone)
 		return

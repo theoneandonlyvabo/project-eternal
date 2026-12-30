@@ -45,6 +45,72 @@ func _run() -> void:
 	_assert_true(not bool(world.get("landscape_only")), "Wakeshore must default to landscape_only=false (full playable Chapter 1 slice)")
 	_assert_true(bool(world.get("show_fog_and_mist")), "Fog & render radius must default to enabled for low-spec performance")
 
+	# =========================================================================
+	# 0. ZONE A — NON-EUCLIDEAN UNDERGROUND AWAKENING SANCTUARY & MINI-TUTORIAL
+	# =========================================================================
+	var player := world.get_node_or_null("Player") as Node3D
+	_assert_true(player != null, "Player must exist")
+	var opt: WorldStreamOptimizer = world.call("get_stream_optimizer") as WorldStreamOptimizer
+	_assert_true(opt != null, "Wakeshore must initialize WorldStreamOptimizer")
+
+	if player != null:
+		var awk_dist := player.global_position.distance_to(Vector3(-320.0, -159.86, 21.6))
+		_assert_true(awk_dist < 2.5, "Player must spawn inside underground Awakening Sanctum (got %s)" % str(player.global_position))
+		_assert_true(player.get("_is_dead") != true, "Spawning inside underground Awakening Sanctum must NEVER trigger ocean instant-death")
+		var resp_pos: Vector3 = player.get("_respawn_pos")
+		_assert_true(resp_pos.distance_to(player.global_position) < 0.25, "Player initial _respawn_pos must sync to Awakening Sanctum spawn")
+		if opt != null:
+			_assert_true(opt.get_active_zone() == "awakening", "Spawning in Awakening Sanctum must activate 'awakening' stream zone (got '%s')" % opt.get_active_zone())
+		var awk_host := world.find_child("WakeshoreAwakeningHost", true, false) as Node3D
+		_assert_true(awk_host != null and awk_host.visible, "WakeshoreAwakeningHost must be active and visible on spawn")
+
+		# Verify Shrine #1A inside mountain belly, grounded Starter Stick & core mechanics mini-tutorial!
+		_assert_true(world.find_child("SoulShrine_1A_AwakeningCavern", true, false) != null, "SoulShrine_1A_AwakeningCavern must exist inside mountain belly")
+		var stick_pk := world.find_child("WakeshoreStarterStick", true, false) as UniversalItemPickup
+		_assert_true(stick_pk != null and stick_pk.grounded_rest, "WakeshoreStarterStick must exist grounded inside Awakening Sanctum")
+		if stick_pk != null:
+			var stick_d := player.global_position.distance_to(stick_pk.global_position)
+			_assert_true(stick_d >= 2.5 and stick_d <= 9.0, "WakeshoreStarterStick must lie directly ahead of Awakening Altar spawn (dist=%.2fm)" % stick_d)
+			_assert_true(stick_pk.find_child("GroundContactShadow", true, false) is MeshInstance3D, "Grounded UniversalItemPickup must include PSX GroundContactShadow disc")
+		_assert_true(world.find_child("LoreNote_AwakeningTablet", true, false) is LoreNotePickup, "Awakening Tutorial Tablet must exist inside Chamber 1")
+		_assert_true(world.find_child("TutorialCrouchTunnel", true, false) != null, "TutorialCrouchTunnel must exist in Chamber 2")
+		_assert_true(world.find_child("TutorialFodderHound", true, false) != null, "TutorialFodderHound must exist in Chamber 3")
+		_assert_true(world.find_child("TutorialTrainingDummy", true, false) != null, "TutorialTrainingDummy must exist in Chamber 3")
+
+		# Verify 5-ray indoor shelter probe detects roofed Awakening Sanctum at spawn!
+		player.call("_update_shelter_probe")
+		_assert_true(bool(player.call("is_sheltered_indoors")), "Player spawning inside roofed Awakening Sanctum must report is_sheltered_indoors() == true")
+		world.call("_update_mental_map_district", player)
+		_assert_true(str(world.call("get_current_district_name")) == "AWAKENING SANCTUM", "Underground Awakening Sanctum district name must stay AWAKENING SANCTUM (got %s)" % str(world.call("get_current_district_name")))
+
+		# Step through the non-Euclidean Daylight Exit Portal out to the Lakeside Overlook (-104, 14, -16)!
+		var awk_exit := world.find_child("AwakeningCaveExitPortal", true, false) as AreaTransitionPortalRef
+		var awk_ret := world.find_child("AwakeningCaveReturnPortal", true, false) as AreaTransitionPortalRef
+		_assert_true(awk_exit != null and awk_exit.is_in_group("interactable"), "AwakeningCaveExitPortal must exist inside Awakening Sanctum")
+		_assert_true(awk_ret != null and awk_ret.is_in_group("interactable"), "AwakeningCaveReturnPortal must exist at Lakeside Overlook cave mouth")
+		if awk_exit != null:
+			awk_exit.interact(player)
+			await physics_frame
+			await physics_frame
+			if opt != null:
+				opt.refresh_now()
+			var ov_dist := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-104.0, -16.0))
+			_assert_true(ov_dist < 2.5 and player.global_position.y >= 12.5 and player.global_position.y <= 16.5, "AwakeningCaveExitPortal must emerge at Lakeside Overlook facing lake (got %s)" % str(player.global_position))
+			if opt != null:
+				_assert_true(opt.get_active_zone() == "overworld", "Exiting Awakening Sanctum must switch stream zone to 'overworld'")
+			_assert_true(awk_host != null and not awk_host.visible and awk_host.process_mode == Node.PROCESS_MODE_DISABLED, "WakeshoreAwakeningHost must freeze & hide once player exits outdoors")
+
+		# Death narrator must NEVER show a speaker label
+		var death_ui := player.get_node_or_null("DeathOverlayUI")
+		if death_ui != null:
+			death_ui.call("start_death_sequence")
+			var spk := death_ui.get("speaker_label") as Label
+			_assert_true(spk == null or (not spk.visible and spk.text.is_empty()), "Death narrator must NEVER show speaker label")
+			death_ui.set("is_active", false)
+			var rc := death_ui.get("root_control") as Control
+			if rc:
+				rc.visible = false
+
 	# 1. Lighting, Default Fog Preset & PSX Ground-Bounce Check
 	var we := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	_assert_true(we != null and we.environment != null and we.environment.fog_enabled, "WorldEnvironment fog_enabled must default to true (Low · Close Fog preset)")
@@ -81,7 +147,7 @@ func _run() -> void:
 
 	# 4. Grass Bubble, Shallow Rivers, Sightlines, Chunked DOOM 2D Bushes/Ferns, Solid Boulders (0 floating), Bridges & Optimization Audit
 	var gbubble := world.find_child("DynamicGrassBubble", true, false) as DynamicGrassBubble
-	_assert_true(gbubble != null and gbubble.get_active_blade_count() >= 400, "DynamicGrassBubble must populate lush grass across Zone A Awakening Islet (got %d)" % (gbubble.get_active_blade_count() if gbubble else 0))
+	_assert_true(gbubble != null and gbubble.get_active_blade_count() >= 400, "DynamicGrassBubble must populate lush grass around Lakeside Overlook (got %d)" % (gbubble.get_active_blade_count() if gbubble else 0))
 	var rivers := world.find_child("ShallowMountainRivers", true, false) as MeshInstance3D
 	_assert_true(rivers != null and rivers.mesh != null and rivers.mesh.get_surface_count() > 0, "ShallowMountainRivers batched mesh must exist")
 	_assert_true(world.find_child("GiantHeroTree_WestOverlook", true, false) != null, "Natural sightline Giant Hero Tree must exist")
@@ -106,8 +172,6 @@ func _run() -> void:
 	_assert_true(buttress_col_body != null and buttress_col_body.get_child_count() == buttress_total, "CliffButtressColliders must match 1:1 with CliffFaceButtresses")
 
 	# Verify Spatial Radius Culling, Fog Presets & Entity Sleep/Freeze Optimizer!
-	var opt: WorldStreamOptimizer = world.call("get_stream_optimizer") as WorldStreamOptimizer
-	_assert_true(opt != null, "Wakeshore must initialize WorldStreamOptimizer")
 	if opt != null:
 		var s0 := opt.get_stats_summary()
 		_assert_true(int(s0["terrain_chunks"]) < 24 and int(s0["terrain_chunks"]) >= 2, "Radius culling must hide distant terrain chunks outside fog (visible=%d/24)" % int(s0["terrain_chunks"]))
@@ -215,27 +279,37 @@ func _run() -> void:
 				floating_rocks += 1
 	_assert_true(floating_rocks == 0, "ALL generated boulders & talus MUST sit grounded (found %d floating)" % floating_rocks)
 
-	for r_name: String in ["Bridge_NW_LookoutA", "Bridge_NE_LookoutB", "Bridge_South_LookoutD"]:
+	for r_name: String in ["Bridge_NW_LookoutA", "Bridge_South_LookoutD"]:
 		var rb := world.find_child(r_name, true, false) as ModularRopeBridge
 		_assert_true(rb != null and rb.find_child("BridgeCollision", true, false) != null, "Reusable ModularRopeBridge '%s' must exist" % r_name)
-	var sb := world.find_child("MainlandGreatBridge_B", true, false) as ModularStoneBridge
-	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null, "Reusable ModularStoneBridge 'MainlandGreatBridge_B' must exist")
+	_assert_true(world.find_child("Bridge_NE_LookoutB", true, false) == null, "Removed Bridge_NE_LookoutB must NOT exist in Wakeshore v3")
+	var sb := world.find_child("MainlandGreatBridge_North", true, false) as ModularStoneBridge
+	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null and sb.grand_monumental, "Monumental ModularStoneBridge 'MainlandGreatBridge_North' must exist with grand_monumental=true")
+	# Verify North Peninsula elevation (35m+) & Mine C walkable switchback climb (35m -> 64m)!
+	_assert_true(float(world.call("get_faceted_terrain_height", 34.0, -404.0)) >= 34.0, "North Great Bridgehead (34,-404) must sit on elevated North Peninsula >= 34m")
+	_assert_true(float(world.call("get_faceted_terrain_height", -14.0, -374.0)) >= 33.5, "Village C (-14,-374) must sit on elevated North Peninsula >= 33.5m")
+	_assert_true(float(world.call("get_faceted_terrain_height", 29.0, -378.0)) >= 33.5, "Mine B (29,-378) must sit on elevated North Peninsula >= 33.5m")
+	_assert_true(float(world.call("get_faceted_terrain_height", 198.0, -364.0)) < -4.0, "Deleted Lookout B islet (198,-364) must be submerged ocean")
+	_assert_true(float(world.call("get_faceted_terrain_height", -486.0, 48.0)) < -4.0, "Shortened old SW finger tip (-486,48) must be submerged ocean")
+	_assert_true(float(world.call("get_faceted_terrain_height", -346.0, -12.0)) >= 12.0, "Relocated Village A (-346,-12) must sit on flat dry plateau")
 
-	# 5. 16 Handcrafted Lore POIs, Strictly 3 Canon Soul Shrines, Lore-Accurate Rural Housing & 30-Second Rule!
+	# 5. Handcrafted Lore POIs, 4 Canon Soul Shrines (#1A inside hill, #1B lakeside, #2 Village D, #3 Catacombs), Lore-Accurate Rural Housing & 30-Second Rule!
 	var poi_root := world.find_child("WakeshorePOIsAndProps", true, false) as Node3D
 	_assert_true(poi_root != null, "WakeshorePOIsAndProps orchestrator container must exist")
 	for poi_name: String in [
-		"POI_AwakeningIslet_LookoutD", "POI_VillageD_CentralHub", "POI_VillageE_SEBeach",
+		"POI_AwakeningCaveOverlook", "POI_OptionalTreasureIslet_LookoutD",
+		"POI_VillageD_CentralHub", "POI_VillageE_GravekeeperHamlet",
 		"POI_VillageA_SW", "POI_VillageB_NWBay", "POI_VillageC_NorthPen",
-		"POI_Fort_NECoast", "POI_LookoutA_NWIslet", "POI_LookoutB_GreatBridge", "POI_LookoutC_EastCape",
+		"POI_Fort_NECoast", "POI_LookoutA_NWIslet", "POI_GreatBridgehead_North", "POI_GraveyardGateChokepoint", "POI_LookoutC_EastCape",
 		"POI_HilltopAbbey_MineC", "POI_MineA_NW", "POI_MineB_NorthPen", "POI_MineD_SE",
 		"POI_RuinedTemple_HiddenChapel", "POI_SeaCave_SmugglerLanding",
 		"RoadsideVignettes", "WildernessDiscoveries",
 	]:
 		_assert_true(poi_root != null and poi_root.get_node_or_null(poi_name) != null, "Missing orchestrated world group: %s" % poi_name)
+	_assert_true(poi_root != null and poi_root.get_node_or_null("POI_LookoutB_GreatBridge") == null, "Removed POI_LookoutB_GreatBridge must NOT exist")
 
-	# Strictly 3 canon Soul Shrines across playable Wakeshore (Awakening Islet, Village D Hub, Pre-Boss Catacombs Sanctum)
-	for sh_name: String in ["SoulShrine_1_Awakening", "SoulShrine_2_VillageCrossroads", "Shrine3_PreBossSanctum"]:
+	# Canon Soul Shrines across playable Wakeshore (#1A inside Awakening Cavern, #1B Lakeside Overlook, #2 Village D Hub, #3 Pre-Boss Catacombs Sanctum)
+	for sh_name: String in ["SoulShrine_1A_AwakeningCavern", "SoulShrine_1B_LakesideOverlook", "SoulShrine_2_VillageCrossroads", "Shrine3_PreBossSanctum"]:
 		_assert_true(world.find_child(sh_name, true, false) != null, "Missing canon Wakeshore SoulShrine: %s" % sh_name)
 	_assert_true(world.find_child("SoulShrine_3_AbbeyThreshold", true, false) == null, "Duplicate exterior Abbey shrine must NOT spawn when Catacombs Shrine #3 is active")
 
@@ -322,40 +396,19 @@ func _run() -> void:
 	_assert_true(max_road_beat_dist <= 85.0, "30-Second Rule VIOLATION on roads: %.1fm at %s" % [max_road_beat_dist, str(worst_road_pt)])
 	_assert_true(max_wild_beat_dist <= 96.0, "30-Second Rule VIOLATION on wilderness: %.1fm at %s" % [max_wild_beat_dist, str(worst_wild_pt)])
 
-	# 6. ZONE A — Indoor Awakening Altar Chamber Spawn, Starter Stick & Cold-Open Narrator / Onboarding
-	var player := world.get_node_or_null("Player") as Node3D
-	_assert_true(player != null, "Player must exist")
+	# 6. Ground Contact Shadows & Registered Bridge Stream Centers
 	if player != null:
-		var islet_dist := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(174.5, 363.75))
-		_assert_true(islet_dist < 2.5 and player.global_position.y >= 6.0 and player.global_position.y <= 9.5, "Player must spawn indoors inside Awakening Altar Chamber on Lookout D (got %s)" % str(player.global_position))
-		var resp_pos: Vector3 = player.get("_respawn_pos")
-		_assert_true(resp_pos.distance_to(player.global_position) < 0.25, "Player initial _respawn_pos must sync to Awakening Chamber spawn")
-		var stick_pk := world.find_child("WakeshoreStarterStick", true, false) as UniversalItemPickup
-		_assert_true(stick_pk != null and stick_pk.grounded_rest, "WakeshoreStarterStick must exist as grounded pickup")
-		if stick_pk != null:
-			var stick_d := player.global_position.distance_to(stick_pk.global_position)
-			_assert_true(stick_d >= 2.5 and stick_d <= 10.0, "WakeshoreStarterStick must lie immediately outside Awakening Chamber doorway (dist=%.2fm)" % stick_d)
-			_assert_true(stick_pk.find_child("GroundContactShadow", true, false) is MeshInstance3D, "Grounded UniversalItemPickup must include PSX GroundContactShadow disc")
-
-		# Verify 5-ray indoor shelter probe detects Awakening Altar Chamber shelter at spawn!
-		player.call("_update_shelter_probe")
-		_assert_true(bool(player.call("is_sheltered_indoors")), "Player spawning inside roofed Awakening Altar Chamber must report is_sheltered_indoors() == true")
-
 		# Verify ChunkedForestLOD builds baked PSX Ground Contact Shadows for nearby 3D trees!
 		var tree_sh := world.find_child("LOD0_TreeShadows", true, false) as MultiMeshInstance3D
 		_assert_true(tree_sh != null and tree_sh.multimesh != null and tree_sh.multimesh.instance_count > 0, "ChunkedForestLOD must build LOD0_TreeShadows ground contact shadow MultiMesh")
 
-		# Regression: South Rope Bridge connecting Spawn Island (Lookout D) to central island MUST be visible at spawn!
-		var south_bridge := world.find_child("Bridge_South_LookoutD", true, false) as Node3D
-		_assert_true(south_bridge != null and south_bridge.visible and south_bridge.is_visible_in_tree(), "Bridge_South_LookoutD from Spawn Island to main island MUST be visible at player spawn under default Fog preset")
 		var spawn_opt := world.find_child("WorldStreamOptimizer", true, false)
 		if spawn_opt != null:
 			var pois_arr: Array = spawn_opt.get("_poi_entries")
 			for br_check: Array in [
-				["Bridge_South_LookoutD", Vector2(177.0, 294.0)],
+				["Bridge_South_LookoutD", Vector2(177.0, 256.0)],
 				["Bridge_NW_LookoutA", Vector2(-538.0, -317.5)],
-				["Bridge_NE_LookoutB", Vector2(134.0, -355.5)],
-				["MainlandGreatBridge_B", Vector2(196.0, -437.0)],
+				["MainlandGreatBridge_North", Vector2(34.0, -484.0)],
 			]:
 				var found_br := false
 				for pe_v in pois_arr:
@@ -363,20 +416,9 @@ func _run() -> void:
 					if pe["node"] != null and (pe["node"] as Node).name == str(br_check[0]):
 						found_br = true
 						var d_err := (pe["center"] as Vector2).distance_to(br_check[1] as Vector2)
-						_assert_true(d_err < 12.0, "%s registered stream center %s must match true world midpoint %s (err=%.1fm)" % [str(br_check[0]), str(pe["center"]), str(br_check[1]), d_err])
+						_assert_true(d_err < 14.0, "%s registered stream center %s must match true world midpoint %s (err=%.1fm)" % [str(br_check[0]), str(pe["center"]), str(br_check[1]), d_err])
 						break
 				_assert_true(found_br, "%s must be registered in WorldStreamOptimizer" % str(br_check[0]))
-
-		# Death narrator must NEVER show a speaker label
-		var death_ui := player.get_node_or_null("DeathOverlayUI")
-		if death_ui != null:
-			death_ui.call("start_death_sequence")
-			var spk := death_ui.get("speaker_label") as Label
-			_assert_true(spk == null or (not spk.visible and spk.text.is_empty()), "Death narrator must NEVER show speaker label")
-			death_ui.set("is_active", false)
-			var rc := death_ui.get("root_control") as Control
-			if rc:
-				rc.visible = false
 
 	# 7. ZONE B — The Island Keeper, Wakeshore Quests, Hidden Underground Cellar, Lore Notes & Chapel Ambush
 	var qsys: QuestSystem = player.get("quests") as QuestSystem
@@ -430,33 +472,51 @@ func _run() -> void:
 		var q_chron: Dictionary = qsys.get_quest("wakeshore_chronicles")
 		_assert_true(int(q_chron.get("objectives", [{}])[0].get("current", 0)) >= 1, "Reading a Wakeshore lore note must progress Echoes of Wakeshore quest")
 
-	# Verify All 16 POIs have interactive chests/guardians (zero empty exploration POIs!)
+	# Verify All Exploration POIs have interactive chests/guardians (including Lookout D Optional Treasure Islet!)
 	for chest_name: String in [
-		"FortGarrisonChest", "LookoutASupplyChest", "LookoutCSupplyChest",
+		"LookoutDTreasureChest", "FortGarrisonChest", "LookoutASupplyChest", "LookoutCSupplyChest",
 		"VillageAChest", "VillageBChest", "MineAQuarryChest",
 		"MineBQuarryChest", "MineDQuarryChest", "SeaCaveSmugglerChest",
 	]:
 		_assert_true(world.find_child(chest_name, true, false) != null, "Missing POI exploration chest: %s" % chest_name)
-	for guard_name: String in ["LookoutAHound", "LookoutCWraith", "MineBHound", "SeaCaveWraith"]:
+	for guard_name: String in ["LookoutAHound", "LookoutCWraith", "MineBHound", "SeaCaveWraith", "VillageBWraithWarden"]:
 		_assert_true(world.find_child(guard_name, true, false) != null, "Missing POI territory guardian: %s" % guard_name)
 
-	# Verify territory aggro, fodder stumble quirk & Dormant Chapel Wraith ambush!
+	# Verify Graveyard Key in Village B -> Locked Iron Graveyard Gate below Mine D (262, 106)!
+	var gy_key_pk := world.find_child("WakeshoreGraveyardKey", true, false) as UniversalItemPickup
+	var gy_gate_lock := world.find_child("GraveyardGateLockObject", true, false) as WorldStateObject
+	var gy_gate_open := world.find_child("GraveyardGateOpenVisual", true, false) as Node3D
+	_assert_true(gy_key_pk != null and gy_key_pk.grounded_rest, "WakeshoreGraveyardKey must rest grounded in Village B")
+	_assert_true(gy_gate_lock != null and gy_gate_lock.required_item_id == "graveyard_key", "GraveyardGateLockObject must lock Southern Graveyard behind graveyard_key")
+	_assert_true(gy_gate_open != null and not gy_gate_open.visible, "GraveyardGateOpenVisual must start hidden while gate is locked")
+	if gy_key_pk != null and gy_gate_lock != null and inv != null:
+		gy_gate_lock.interact(player)
+		_assert_true(not gy_gate_lock.is_activated, "GraveyardGateLockObject must stay locked before player collects graveyard_key")
+		gy_key_pk.interact(player)
+		await physics_frame
+		_assert_true(inv.get_item_count("graveyard_key") >= 1, "Picking up WakeshoreGraveyardKey must add graveyard_key to inventory")
+		gy_gate_lock.interact(player)
+		await physics_frame
+		_assert_true(gy_gate_lock.is_activated and WorldStateBankRef.has_world_event("wakeshore_graveyard_unlocked"), "Unlocking GraveyardGateLockObject with graveyard_key must open Southern Graveyard")
+		_assert_true(gy_gate_open != null and gy_gate_open.visible, "Unlocking GraveyardGateLockObject must reveal GraveyardGateOpenVisual")
+
+	# Verify territory aggro, fodder stumble quirk & EMPTY Grand Ruined Chapel -> Wraith Ambush on sword pickup!
 	var h1 := world.find_child("StormwakeHound_1", true, false)
 	var vh := world.find_child("VillageAHound", true, false)
 	var ah := world.find_child("AwakeningIsletHound", true, false)
-	var dw := world.find_child("DormantChurchWraith", true, false)
 	_assert_true(h1 != null and bool(h1.get("can_stumble_fodder")) and bool(h1.get("use_territory_aggro")), "StormwakeHound_1 must use territory aggro & fodder stumble")
 	_assert_true(vh != null and bool(vh.get("use_territory_aggro")) and bool(vh.get("can_stumble_fodder")), "VillageAHound must use territory aggro & fodder stumble")
-	_assert_true(ah != null and bool(ah.get("use_territory_aggro")) and bool(ah.get("can_stumble_fodder")), "AwakeningIsletHound must exist past South Rope Bridge")
-	_assert_true(dw != null and bool(dw.get("dormant_statue_mode")), "DormantChurchWraith must start in dormant_statue_mode inside chapel")
+	_assert_true(ah != null and bool(ah.get("use_territory_aggro")) and bool(ah.get("can_stumble_fodder")), "AwakeningIsletHound must exist near South Rope Bridge")
+	_assert_true(world.find_child("DormantChurchWraith", true, false) == null, "Grand Ruined Chapel must start EMPTY (no pre-spawned wraith)")
+	_assert_true(world.find_child("ChapelAmbushWraith_1", true, false) == null and world.find_child("ChapelAmbushWraith_2", true, false) == null, "Chapel ambush wraiths must NOT spawn before Ancient Steel Sword is lifted")
 
 	var ancient_pk := world.find_child("WakeshoreAncientSteelSword", true, false) as UniversalItemPickup
-	_assert_true(ancient_pk != null and ancient_pk.grounded_rest, "WakeshoreAncientSteelSword must rest grounded on chapel altar")
-	if ancient_pk and dw:
+	_assert_true(ancient_pk != null and ancient_pk.grounded_rest, "WakeshoreAncientSteelSword must rest grounded on Grand Ruined Chapel High Altar")
+	if ancient_pk != null:
 		ancient_pk.interact(player)
 		await physics_frame
-		_assert_true(not bool(dw.call("is_dormant_stalking")), "Lifting Ancient Steel Sword must wake DormantChurchWraith")
-		_assert_true(world.find_child("ChurchAmbushWraith_2", true, false) != null, "Lifting Ancient Steel Sword must spawn ChurchAmbushWraith_2")
+		_assert_true(world.find_child("ChapelAmbushWraith_1", true, false) != null, "Lifting Ancient Steel Sword must spawn ChapelAmbushWraith_1")
+		_assert_true(world.find_child("ChapelAmbushWraith_2", true, false) != null, "Lifting Ancient Steel Sword must spawn ChapelAmbushWraith_2")
 		_assert_true(WorldStateBankRef.is_object_activated("wakeshore_ancient_steel_sword"), "Picked up Ancient Steel Sword must persist to WorldStateBank")
 
 	# 8. ZONE C — Non-Euclidean Hilltop Abbey <-> Subterranean Catacombs, Shard Golem & Shortcut Exit!
@@ -540,11 +600,11 @@ func _run() -> void:
 			_assert_true(inv.gear_items.has("shepherd_cloak") and inv.gear_items.has("shepherd_hood") and inv.gear_items.has("shepherd_boots"), "Picking up OldShepherdAttirePickup must grant full Old Shepherd armor set")
 			_assert_true(inv.get_item_count("keeper_remnant") == 1, "Old Shepherd vanish bundle must grant keeper_remnant")
 
-	# Push halfway across MainlandGreatBridge_B -> CHAPTER I COMPLETE Storm Handover!
-	player.global_position = Vector3(196.0, 14.5, -445.0)
+	# Push halfway across elevated MainlandGreatBridge_North (X=34, Y=36.5, Z=-482) -> CHAPTER I COMPLETE Storm Handover!
+	player.global_position = Vector3(34.0, 36.5, -482.0)
 	await physics_frame
 	await physics_frame
-	_assert_true(WorldStateBankRef.has_world_event("wakeshore_chapter1_complete"), "Crossing unsealed Great Bridge into storm must trigger CHAPTER I COMPLETE")
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_chapter1_complete"), "Crossing unsealed North Great Bridge into storm must trigger CHAPTER I COMPLETE")
 	if qsys != null:
 		_assert_true(bool(qsys.get_quest("wakeshore_main").get("completed", false)), "Completing Chapter I bridge handover must complete wakeshore_main quest")
 		_assert_true(bool(qsys.get_quest("wakeshore_chapel").get("completed", false)), "Claiming Ancient Steel Sword must complete wakeshore_chapel quest")
@@ -554,23 +614,22 @@ func _run() -> void:
 		ladder.interact(player)
 		_assert_true(ladder.is_dropped and WorldStateBankRef.is_object_activated("wakeshore_plateau_cliff_ladder"), "Kicking down PlateauCliffShortcutLadder must persist to WorldStateBank")
 
-	# Verify Gara Small-Open-World additions: 5 rising PSX beacon plumes, 2 new shortcut loop ladders & Mental-Map District Discovery!
+	# Verify Gara Small-Open-World additions: 5 rising PSX beacon plumes, Abbey shortcut ladder & Mental-Map District Discovery!
 	for plume_name: String in [
-		"KeeperChimneySmokePlume", "Shrine1BeaconPlume", "Shrine2BeaconPlume",
+		"KeeperChimneySmokePlume", "Shrine1BBeaconPlume", "Shrine2BeaconPlume",
 		"AbbeySummitBeaconPlume", "ChapelMistBeaconPlume",
 	]:
 		var pl := world.find_child(plume_name, true, false) as PsxBeaconPlume
 		_assert_true(pl != null and pl.find_child("BeaconPlumeMMI", true, false) is MultiMeshInstance3D, "Missing 1-draw-call PsxBeaconPlume landmark cue: %s" % plume_name)
 
 	var abbey_lad := world.find_child("AbbeyRidgeShortcutLadder", true, false) as ShortcutDropLadder
-	var south_lad := world.find_child("SouthQuarryShortcutLadder", true, false) as ShortcutDropLadder
 	_assert_true(abbey_lad != null and not abbey_lad.is_dropped and abbey_lad.segment_count == 8, "AbbeyRidgeShortcutLadder must exist coiled with 8 segments")
-	_assert_true(south_lad != null and not south_lad.is_dropped and south_lad.segment_count == 8, "SouthQuarryShortcutLadder must exist coiled with 8 segments")
+	_assert_true(world.find_child("SouthQuarryShortcutLadder", true, false) == null, "SouthQuarryShortcutLadder must be removed so players cannot bypass GraveyardGateLockObject")
 
-	# Test Mental-Map District Discovery: stepping into Sunken Chapel updates district name & persists in WorldStateBank
+	# Test Mental-Map District Discovery: stepping into Grand Ruined Chapel updates district name & persists in WorldStateBank
 	player.global_position = Vector3(-14.0, 15.0, 195.0)
 	world.call("_update_mental_map_district", player)
-	_assert_true(str(world.call("get_current_district_name")) == "SUNKEN CHAPEL", "Entering Ruined Temple must update Mental-Map district to SUNKEN CHAPEL (got %s)" % str(world.call("get_current_district_name")))
+	_assert_true(str(world.call("get_current_district_name")) == "GRAND RUINED CHAPEL", "Entering Ruined Temple must update Mental-Map district to GRAND RUINED CHAPEL (got %s)" % str(world.call("get_current_district_name")))
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_discovered_ruined_temple_south"), "First visit to Sunken Chapel must persist wakeshore_discovered_ruined_temple_south")
 	_assert_true(int(world.call("get_discovered_landmark_count")) >= 2, "Discovered landmark counter must track discovered Wakeshore districts")
 

@@ -99,10 +99,10 @@ static func _build_starter_stick() -> Node3D:
 	var bark := PsxTexturePalette.make_psx_material(Color(0.58, 0.46, 0.34), "wood", 0.90)
 	var knot := PsxTexturePalette.make_psx_material(Color(0.42, 0.33, 0.24), "wood", 1.05)
 	var cord := _mat(Color(0.32, 0.26, 0.18), 0.92, 0.0)
-	_cyl(root, Vector3(0.0, -0.04, 0.0), 0.022, 0.019, 0.26, cord)
-	_cyl(root, Vector3(0.0, 0.30, 0.008), 0.024, 0.021, 0.46, bark)
-	_cyl(root, Vector3(0.006, 0.68, -0.010), 0.017, 0.025, 0.42, bark)
-	_box(root, Vector3(0.018, 0.56, 0.014), Vector3(0.036, 0.06, 0.032), knot, Vector3(0.22, 0.4, -0.35))
+	_cyl(root, Vector3(0.0, -0.04, 0.0), 0.036, 0.034, 0.26, cord)
+	_cyl(root, Vector3(0.0, 0.30, 0.008), 0.042, 0.038, 0.46, bark)
+	_cyl(root, Vector3(0.006, 0.68, -0.010), 0.032, 0.044, 0.42, bark)
+	_box(root, Vector3(0.022, 0.56, 0.018), Vector3(0.056, 0.08, 0.052), knot, Vector3(0.22, 0.4, -0.35))
 	return root
 
 
@@ -115,14 +115,14 @@ static func _build_shepherd_crook() -> Node3D:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = Color(0.44, 0.98, 0.68)
-	_cyl(root, Vector3(0.0, 0.46, 0.0), 0.024, 0.028, 1.48, wood)
-	_cyl(root, Vector3(0.0, -0.02, 0.0), 0.030, 0.030, 0.28, wrap)
+	_cyl(root, Vector3(0.0, 0.46, 0.0), 0.040, 0.044, 1.48, wood)
+	_cyl(root, Vector3(0.0, -0.02, 0.0), 0.048, 0.048, 0.28, wrap)
 	# Iconic curved shepherd's hook + hanging faint emerald charm
-	_box(root, Vector3(0.0, 1.24, 0.07), Vector3(0.042, 0.14, 0.16), wood, Vector3(-0.48, 0.0, 0.0))
-	_box(root, Vector3(0.0, 1.32, 0.16), Vector3(0.040, 0.05, 0.14), wood, Vector3(0.18, 0.0, 0.0))
-	_box(root, Vector3(0.0, 1.22, 0.22), Vector3(0.038, 0.16, 0.045), wood, Vector3(0.32, 0.0, 0.0))
-	_box(root, Vector3(0.0, 1.12, 0.14), Vector3(0.075, 0.11, 0.075), glow, Vector3(0.3, 0.5, 0.2))
-	_cyl(root, Vector3(0.0, -0.28, 0.0), 0.022, 0.012, 0.12, iron)
+	_box(root, Vector3(0.0, 1.24, 0.07), Vector3(0.068, 0.16, 0.18), wood, Vector3(-0.48, 0.0, 0.0))
+	_box(root, Vector3(0.0, 1.32, 0.16), Vector3(0.064, 0.075, 0.16), wood, Vector3(0.18, 0.0, 0.0))
+	_box(root, Vector3(0.0, 1.22, 0.22), Vector3(0.062, 0.18, 0.068), wood, Vector3(0.32, 0.0, 0.0))
+	_box(root, Vector3(0.0, 1.12, 0.14), Vector3(0.095, 0.13, 0.095), glow, Vector3(0.3, 0.5, 0.2))
+	_cyl(root, Vector3(0.0, -0.28, 0.0), 0.036, 0.024, 0.12, iron)
 	return root
 
 

@@ -6,9 +6,9 @@ extends SceneTree
 const OUTPUT_PATH := "res://docs/assets/wakeshore_top_view.png"
 const IMAGE_WIDTH := 2400
 const IMAGE_HEIGHT := 1600
-const ORTHO_HEIGHT_METERS := 1040.0 # Covers Z = [-545, +495] and X = [-780, +780] (1560m x 1040m)
+const ORTHO_HEIGHT_METERS := 1040.0 # Covers Z = [-565, +475] and X = [-780, +780] (1560m x 1040m)
 const MAP_CENTER_X := 0.0
-const MAP_CENTER_Z := -25.0
+const MAP_CENTER_Z := -45.0
 
 
 func _initialize() -> void:
@@ -169,6 +169,7 @@ func _prepare_overworld_for_top_view(root_node: Node) -> void:
 		"WakeshoreCatacombsHost": true,
 		"WakeshoreCellarHost": true,
 		"WakeshoreKeeperCellarHost": true,
+		"WakeshoreAwakeningHost": true,
 		"StormLightningBolt": true,
 		"DynamicGrassBubble": true,
 		"LOD2_BillboardTrees": true,

@@ -184,13 +184,15 @@ func build_forest(
 			var register_lod := true
 			var register_col := true
 
-			# Biome-driven species selection across Wakeshore's storm-lashed Limgrave terrain!
-			var storm_dead_chance := 0.20 if (y > 38.0 or slope_y < 0.86) else 0.055
+			# Biome-driven species selection across Wakeshore's storm-lashed Limgrave terrain
+			# + Southern Graveyard Zone (Z >= 108, X in [-240..480]): sparse dead gnarled trees & greyish foliage!
+			var in_graveyard := (z >= 108.0 and x >= -240.0 and x <= 480.0)
+			var storm_dead_chance := 0.56 if in_graveyard else (0.20 if (y > 38.0 or slope_y < 0.86) else 0.055)
 			if rng.randf() < storm_dead_chance:
 				var dr := rng.randf()
 				slot_key = "dead_gnarled" if dr < 0.45 else ("dead_tall" if dr < 0.78 else "dead_forked")
 				bb_kind = "dead"
-				lod_tint = Color(0.54, 0.46, 0.38)
+				lod_tint = Color(0.46, 0.44, 0.40) if in_graveyard else Color(0.54, 0.46, 0.38)
 			elif d_raw < 0.35 and rng.randf() < 0.26:
 				slot_key = "sapling"
 				bb_kind = "none"

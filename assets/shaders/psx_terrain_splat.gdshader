@@ -27,6 +27,11 @@ uniform vec3 pavement_tint : source_color = vec3(1.66, 1.60, 1.44);
 uniform vec3 road_dirt_tint : source_color = vec3(1.68, 1.54, 1.28);
 uniform float use_feature_road = 0.0;
 uniform vec4 feature_world_bounds = vec4(-720.0, -464.0, 1440.0, 928.0);
+// Southern Graveyard Zone biome tint (weathered greyish/dead grass & ash-weathered soil!)
+uniform float graveyard_biome_enabled = 0.0;
+uniform float graveyard_z_start = 104.0;
+uniform float graveyard_x_min = -260.0;
+uniform float graveyard_x_max = 520.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -143,7 +148,23 @@ void fragment() {
 	float macro_step = floor(n_macro * 4.0) / 4.0;
 	float macro = 0.90 + 0.14 * macro_step;
 	vec3 shadow_tint = mix(vec3(0.76, 0.86, 0.88), vec3(1.0), clamp((ao - 0.45) / 0.55, 0.0, 1.0));
-	ALBEDO = col * macro * ao * shadow_tint;
+	vec3 final_col = col * macro * ao * shadow_tint;
+
+	// Desaturated, weathered, half-dead greyish ash-olive grass & dusty grey soil inside Southern Graveyard Zone!
+	if (graveyard_biome_enabled > 0.5) {
+		float gy_noise = (n_macro - 0.5) * 28.0 + (n_patch - 0.5) * 16.0;
+		float gy_z = smoothstep(graveyard_z_start - 18.0, graveyard_z_start + 34.0, v_world_pos.z + gy_noise);
+		float gy_x = smoothstep(graveyard_x_min - 24.0, graveyard_x_min + 28.0, v_world_pos.x)
+		           * (1.0 - smoothstep(graveyard_x_max - 28.0, graveyard_x_max + 24.0, v_world_pos.x));
+		float gy_w = clamp(gy_z * gy_x, 0.0, 1.0);
+		if (gy_w > 0.005) {
+			float lum = dot(final_col, vec3(0.299, 0.587, 0.114));
+			vec3 dead_ash = vec3(lum * 0.90, lum * 0.93, lum * 0.92) * vec3(0.78, 0.80, 0.80);
+			final_col = mix(final_col, mix(final_col, dead_ash, 0.85), gy_w);
+		}
+	}
+
+	ALBEDO = final_col;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 }

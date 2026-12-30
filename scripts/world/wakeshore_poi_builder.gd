@@ -59,6 +59,10 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		elif key == "mine_c":
 			cz_r = 28.0 # Hilltop Abbey & Quarry Summit
 		elif key == "ruined_temple_south":
+			cz_r = 35.0 # Grand Ruined Gothic Chapel + Cemetery Courtyard!
+		elif key == "awakening_cave_overlook":
+			cz_r = 20.0
+		elif key == "great_bridgehead_north":
 			cz_r = 22.0
 		elif key.begins_with("lookout_") or key.begins_with("mine_"):
 			cz_r = 20.0
@@ -67,15 +71,14 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		beats.append({"pos": lp, "kind": "poi", "name": key})
 		clear_zones.append({"pos": lp, "radius": cz_r})
 
-	# 2. Seed existing authored world landmarks (bridges, giant hero trees, rock crowns, shortcut ladder)
+	# 2. Seed existing authored world landmarks (bridges, giant hero trees, rock crowns, graveyard gate, shortcut ladders)
 	var static_anchors := [
 		["Bridge_NW_A", Vector2(-574.0, -335.0)],
 		["Bridge_NW_B", Vector2(-502.0, -300.0)],
-		["Bridge_NE_A", Vector2(100.0, -352.0)],
-		["Bridge_NE_B", Vector2(168.0, -359.0)],
-		["Bridge_S_A",  Vector2(178.0, 230.0)],
-		["Bridge_S_B",  Vector2(176.0, 358.0)],
-		["GreatBridge_B", Vector2(196.0, -376.0)],
+		["Bridge_S_A",  Vector2(178.0, 226.0)],
+		["Bridge_S_B",  Vector2(176.0, 286.0)],
+		["GreatBridge_North", Vector2(34.0, -404.0)],
+		["GraveyardGate", Vector2(262.0, 106.0)],
 		["HeroTree_West",    Vector2(-348.0, -68.0)],
 		["HeroTree_Central", Vector2(122.0, -162.0)],
 		["HeroTree_South",   Vector2(64.0, 212.0)],
@@ -83,13 +86,12 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		["RockCrown_West",   Vector2(-426.0, -214.0)],
 		["CliffShortcutLadder", Vector2(160.0, -40.0)],
 		["AbbeyRidgeShortcutLadder", Vector2(242.0, -112.0)],
-		["SouthQuarryShortcutLadder", Vector2(232.0, 90.0)],
 	]
 	for sa: Array in static_anchors:
 		beats.append({"pos": sa[1] as Vector2, "kind": "landmark", "name": str(sa[0])})
-	# Keep clear zones around all 3 kick-down shortcut ladders so no tree/boulder blocks climb pads
-	for lad_p: Vector2 in [Vector2(160.0, -40.0), Vector2(242.0, -112.0), Vector2(232.0, 90.0)]:
-		clear_zones.append({"pos": lad_p, "radius": 8.0})
+	# Keep clear zones around kick-down shortcut ladders, Graveyard Gate canyon, & Mine C climb ramp!
+	for lad_p: Vector2 in [Vector2(160.0, -40.0), Vector2(242.0, -112.0), Vector2(262.0, 106.0)]:
+		clear_zones.append({"pos": lad_p, "radius": 11.0})
 
 	# 3. Pass A — Roadside Micro-Vignettes along EVERY dirt road so no road stretch exceeds ROAD_MAX_GAP_M (~20s walk)
 	var world_min_x: float = float(world.get("WORLD_MIN_X"))
@@ -198,13 +200,13 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 
 	var landmarks: Dictionary = world.get("LANDMARKS")
 
-	# 1. Zone A: Lookout D (South Islet) — Awakening Shrine Islet + Shrine #1
-	_build_awakening_islet_d(root, world, landmarks["lookout_d_south_islet"] as Vector2)
+	# 1. Zone A Overworld Exit: Central Lakeside Cave Overlook (-104, -14) + Soul Shrine #1B!
+	_build_awakening_cave_overlook(root, world, landmarks["awakening_cave_overlook"] as Vector2)
 
 	# 2. Central Hub: Village D — The Island Keeper (lone lived_in house!) + Shrine #2 + Abandoned Village
 	_build_village_d_hub(root, world, landmarks["village_d_central_hub"] as Vector2)
 
-	# 3. Four Abandoned Pastoral & Fishing Villages (A, B, C, E)
+	# 3. Four Rural & Gravekeeper Villages (A relocated SW, B NW Bay w/ Graveyard Key, C Elevated North Pen, E Gravekeeper Hamlet!)
 	_build_village_e_se_beach(root, world, landmarks["village_e_se_beach"] as Vector2)
 	_build_village_a_sw(root, world, landmarks["village_a_sw"] as Vector2)
 	_build_village_b_nw_bay(root, world, landmarks["village_b_nw_bay"] as Vector2)
@@ -213,20 +215,22 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 	# 4. NE Coastal Palisade Fort (Full 33-asset Camp Pack showcase compound!)
 	_build_ne_coastal_fort(root, world, landmarks["fort_ne_coast"] as Vector2)
 
-	# 5. Three Outer Watchtower Lookouts (A, B Great Bridgehead, C East Cape)
+	# 5. Outer Lookouts (A NW Islet, C East Cape, D Repurposed Optional Treasure Islet) + Elevated North Great Bridgehead!
 	_build_lookout_a(root, world, landmarks["lookout_a_nw_islet"] as Vector2)
-	_build_lookout_b_great_bridge(root, world, landmarks["lookout_b_ne_islet"] as Vector2)
+	_build_great_bridgehead_north(root, world, landmarks["great_bridgehead_north"] as Vector2)
 	_build_lookout_c(root, world, landmarks["lookout_c_east_cape"] as Vector2)
+	_build_lookout_d_optional_islet(root, world, landmarks["lookout_d_south_islet"] as Vector2)
 
-	# 6. Mine C (Highest Summit y=64m) — Hilltop Abbey & Catacomb Gatehouse + Shrine #3
+	# 6. Mine C (Highest Summit y=64m) — Hilltop Abbey & Catacomb Gatehouse
 	_build_hilltop_abbey_summit(root, world, landmarks["mine_c"] as Vector2)
 
-	# 7. Three Withershard Quarry Mines (A, B, D)
+	# 7. Three Withershard Quarry Mines (A, B Elevated North, D SE Quarry) + Locked Graveyard Gate Chokepoint!
 	_build_quarry_mine(root, world, "MineA_NW", landmarks["mine_a"] as Vector2, 0.35)
 	_build_quarry_mine(root, world, "MineB_NorthPen", landmarks["mine_b_north_pen"] as Vector2, 2.35)
 	_build_quarry_mine(root, world, "MineD_SE", landmarks["mine_d"] as Vector2, -1.25)
+	_build_graveyard_gate_chokepoint(root, world, Vector2(262.0, 106.0))
 
-	# 8. Southern Ruined Temple ★ — Hidden Abandoned Gothic Church/Chapel
+	# 8. Southern Graveyard Climax — 100% Seamless Grand Ruined Gothic Chapel + Cemetery Grounds!
 	_build_ruined_temple_south(root, world, landmarks["ruined_temple_south"] as Vector2)
 
 	# 9. Sea Cave Cliff Cove — Smuggler / Shipwreck Cove Landing
@@ -253,37 +257,46 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 # HANDCRAFTED LORE POIs (All 16 Map Locations)
 # ---------------------------------------------------------------------------
 
-static func _build_awakening_islet_d(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Zone A Awakening Islet (South Offshore Islet, y=6.5m, Bridge_South_LookoutD lands at 176, 358)
-	var grp := _make_group(parent, "POI_AwakeningIslet_LookoutD")
-	# Enterable Stone Awakening Altar Chamber centered solidly on the flat grass islet facing north toward the bridge!
-	_place_ruin(grp, world, "awakening_altar_chamber", c + Vector2(-1.5, 9.5), PI, 1.0, 3.6)
-	# Soul Shrine #1 at the outer islet threshold + rising emerald wisp column above grass/walls
-	var sh1 := _place_shrine(grp, world, "SoulShrine_1_Awakening", c + Vector2(6.5, 3.5), -0.65)
+static func _build_awakening_cave_overlook(parent: Node3D, world: Node, c: Vector2) -> void:
+	# Central Mountain Belly Cave Mouth Exit (-104, -14, y=14m) facing North-Northwest directly over the inland lake!
+	var grp := _make_group(parent, "POI_AwakeningCaveOverlook")
+	# Stone cave portal recessed into the north flank of the 46m hill behind (-104, -1) facing North (PI) toward lake
+	_place_ruin(grp, world, "mine_portal_timber", c + Vector2(0.0, 12.2), PI, 1.15, 2.8)
+	# Soul Shrine #1B — Exterior Lakeside Overlook Shrine right outside the cave mouth!
+	var sh1b := _place_shrine(grp, world, "SoulShrine_1B_LakesideOverlook", c + Vector2(6.8, -1.2), -0.85)
 	PsxBeaconPlume.create_plume(
 		grp,
-		sh1.position + Vector3(0.0, 1.55, 0.0),
-		"Shrine1BeaconPlume",
-		10.5,
+		sh1b.position + Vector3(0.0, 1.55, 0.0),
+		"Shrine1BBeaconPlume",
+		11.5,
 		Color(0.36, 0.94, 0.66),
 		Color(0.56, 0.78, 0.62),
-		0.24,
-		0.56,
-		Vector2(1.1, 0.5),
+		0.25,
+		0.58,
+		Vector2(1.2, 0.5),
 		7,
 		0.17
 	)
-	# Weathered coastal watchpost tower solidly inside western islet rim
-	_place_camp(grp, world, "tall_tower", c + Vector2(-10.5, 1.5), 0.35, 1.0, 1.6)
-	_place_camp(grp, world, "stairs", c + Vector2(-10.5, 3.1), 0.35, 1.0, 0.5)
-	# Ruined ancient masonry framing path from chamber to South Rope Bridge
-	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-5.5, 3.8), 0.4, 1.0, 0.6)
-	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(5.2, 8.2), -0.8, 1.0, 1.0)
-	_place_ruin(grp, world, "waystone_cairn", c + Vector2(3.6, -1.2), 0.2, 1.0, 0.5)
-	_place_lamp(grp, world, c + Vector2(-3.4, -1.0), 0.15)
-	_place_camp(grp, world, "fence_1", c + Vector2(-7.8, 6.8), 0.25, 1.0, 1.0)
-	_place_camp(grp, world, "barrel", c + Vector2(-7.8, 3.2), 0.3, 1.0, 0.4)
-	_place_camp(grp, world, "open_chest", c + Vector2(-6.6, 3.5), -0.5, 1.0, 0.5)
+	# Ruined ancient pillars & signpost framing the overlook vista & pulling player's eye right (East) toward Village D!
+	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-5.4, 7.2), 0.25, 1.0, 0.6)
+	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(5.6, 7.5), -0.45, 1.0, 1.0)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(9.2, -5.8), 0.55, 1.0, 0.5)
+	_place_ruin(grp, world, "waystone_cairn", c + Vector2(-7.8, -3.5), 0.2, 1.0, 0.5)
+	_place_lamp(grp, world, c + Vector2(4.2, 3.8), 0.15)
+
+
+static func _build_lookout_d_optional_islet(parent: Node3D, world: Node, c: Vector2) -> void:
+	# Repurposed Optional Treasure Islet at the end of the shortened ~60m South Rope Bridge (176, 298, y=6.5m)!
+	var grp := _make_group(parent, "POI_OptionalTreasureIslet_LookoutD")
+	_place_camp(grp, world, "tall_tower", c + Vector2(-7.8, 3.2), 0.35, 1.0, 1.6)
+	_place_camp(grp, world, "stairs", c + Vector2(-7.8, 4.8), 0.35, 1.0, 0.5)
+	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-3.8, -2.5), 0.4, 1.0, 0.6)
+	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(4.8, 4.2), -0.7, 1.0, 1.0)
+	_place_graveyard(grp, world, "headstone_obelisk", c + Vector2(5.8, -1.8), -0.45, 1.0, 0.7)
+	_place_graveyard(grp, world, "headstone_cross_stone", c + Vector2(-1.5, 7.4), 0.15, 1.0, 0.6)
+	_place_ruin(grp, world, "waystone_cairn", c + Vector2(2.8, -5.5), 0.2, 1.0, 0.5)
+	_place_camp(grp, world, "barrel", c + Vector2(-5.2, 4.5), 0.3, 1.0, 0.4)
+	_place_camp(grp, world, "open_chest", c + Vector2(-4.0, 5.0), -0.5, 1.0, 0.5)
 
 
 static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> void:
@@ -355,23 +368,28 @@ static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> voi
 
 
 static func _build_village_e_se_beach(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Abandoned SE Landing Village (first village past South Rope Bridge!)
-	var grp := _make_group(parent, "POI_VillageE_SEBeach")
-	_place_ruin(grp, world, "stone_gateway_arch", c + Vector2(-14.0, 19.0), 0.55, 1.0, 2.6)
+	# Reskinned Abandoned Gravekeeper Hamlet inside the locked Southern Graveyard Biome!
+	var grp := _make_group(parent, "POI_VillageE_GravekeeperHamlet")
+	_place_graveyard(grp, world, "cemetery_gate_open", c + Vector2(-13.5, 17.5), 0.52, 1.0, 2.4)
 	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-13.5, -4.5), 1.35, false)
 	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(13.5, -8.5), -1.85, false)
-	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(12.0, 14.0), -2.45, false)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(11.5, 13.0), -2.45, false)
 	_place_ruin(grp, world, "stone_village_well", c + Vector2(-1.5, 1.5), 0.8, 1.0, 1.0)
 	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(3.5, 8.5), -0.65, 1.0, 1.2)
-	_place_ruin(grp, world, "weathered_signpost", c + Vector2(-6.0, 10.0), 0.2, 1.0, 0.5)
-	_place_camp(grp, world, "bonfire", c + Vector2(4.0, -3.5), 0.0, 1.0, 0.7)
-	_place_camp(grp, world, "table", c + Vector2(6.5, -1.5), 0.25, 1.0, 0.9)
-	_place_camp(grp, world, "bench", c + Vector2(6.5, 0.0), 0.25, 1.0, 0.9)
+	# Gravekeeper's burial plots, coffins, headstones & wrought-iron cemetery fences lining the hamlet!
+	_place_graveyard(grp, world, "wooden_coffin_cross", c + Vector2(4.2, -3.5), 0.35, 1.0, 0.9)
+	_place_graveyard(grp, world, "wooden_coffin_plain", c + Vector2(5.6, -2.4), 0.15, 1.0, 0.9)
+	_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(-10.5, 6.5), 0.15, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_fence_broken", c + Vector2(-6.8, 7.0), -0.10, 1.0, 1.4)
+	_place_graveyard(grp, world, "grave_mound_earth", c + Vector2(-9.5, 10.5), 0.15, 1.0, 1.0)
+	_place_graveyard(grp, world, "headstone_arched", c + Vector2(-9.5, 9.2), 0.15, 1.0, 0.5)
+	_place_graveyard(grp, world, "grave_mound_open", c + Vector2(-6.2, 11.2), -0.10, 1.0, 1.0)
+	_place_graveyard(grp, world, "wood_grave_cross", c + Vector2(-6.2, 9.9), -0.10, 1.0, 0.4)
+	_place_graveyard(grp, world, "headstone_gothic_spire", c + Vector2(8.2, 3.8), -0.55, 1.0, 0.5)
+	_place_graveyard(grp, world, "headstone_broken", c + Vector2(6.5, 5.2), 0.4, 1.0, 0.5)
+	_place_graveyard(grp, world, "headstone_tilted_mossy", c + Vector2(-5.5, -7.8), 0.6, 1.0, 0.5)
 	_place_camp(grp, world, "barrel", c + Vector2(-5.5, -2.0), 0.0, 1.0, 0.4)
 	_place_camp(grp, world, "open_chest", c + Vector2(-4.4, -2.5), 0.6, 1.0, 0.5)
-	_place_camp(grp, world, "firewood", c + Vector2(-6.5, -8.0), 0.4, 1.0, 0.8)
-	_place_camp(grp, world, "fence_1", c + Vector2(-11.0, 6.5), 0.15, 1.0, 1.0)
-	_place_camp(grp, world, "fence_2", c + Vector2(-8.6, 6.8), -0.10, 1.0, 1.0)
 
 
 static func _build_village_a_sw(parent: Node3D, world: Node, c: Vector2) -> void:
@@ -411,6 +429,10 @@ static func _build_village_b_nw_bay(parent: Node3D, world: Node, c: Vector2) -> 
 	_place_camp(grp, world, "firewood", c + Vector2(10.5, 2.5), 0.3, 1.0, 0.8)
 	_place_camp(grp, world, "fence_1", c + Vector2(-4.5, 14.0), 0.1, 1.0, 1.0)
 	_place_camp(grp, world, "fence_2", c + Vector2(-2.2, 14.1), -0.1, 1.0, 1.0)
+	# Defensive wooden palisade & spike barricade guarding the Graveyard Key cache in Village B!
+	_place_camp(grp, world, "wall", c + Vector2(-8.5, 20.5), 0.25, 1.0, 1.2)
+	_place_camp(grp, world, "big_spike_1", c + Vector2(-4.8, 21.5), -0.3, 1.0, 0.9)
+	_place_camp(grp, world, "spike_short", c + Vector2(-12.2, 19.2), 0.35, 1.0, 1.0)
 
 
 static func _build_village_c_north_pen(parent: Node3D, world: Node, c: Vector2) -> void:
@@ -498,21 +520,34 @@ static func _build_lookout_a(parent: Node3D, world: Node, c: Vector2) -> void:
 	_place_ruin(grp, world, "waystone_cairn", c + Vector2(2.2, 2.0), 0.0, 1.0, 0.5)
 
 
-static func _build_lookout_b_great_bridge(parent: Node3D, world: Node, c: Vector2) -> void:
-	# NE Islet & Mainland Great Bridge Threshold (Rope Bridge lands 168,-359; Great Bridge launches 196,-376!)
-	var grp := _make_group(parent, "POI_LookoutB_GreatBridge")
-	_place_camp(grp, world, "tall_tower", c + Vector2(10.5, 1.5), -0.45, 1.0, 1.8)
-	_place_camp(grp, world, "stairs", c + Vector2(10.5, 3.1), -0.45, 1.0, 0.5)
-	_place_camp(grp, world, "gate", c + Vector2(-11.5, 2.5), PI * 0.5, 1.0, 1.8)
-	_place_camp(grp, world, "wall", c + Vector2(5.5, -4.5), 0.25, 1.0, 1.2)
-	_place_camp(grp, world, "big_tent", c + Vector2(6.5, 9.5), -2.5, 1.0, 2.0)
-	_place_camp(grp, world, "bonfire", c + Vector2(0.5, 4.0), 0.0, 1.0, 0.7)
-	_place_camp(grp, world, "barrel", c + Vector2(-3.5, 7.0), 0.0, 1.0, 0.4)
-	_place_camp(grp, world, "closed_chest", c + Vector2(-2.4, 7.2), -0.4, 1.0, 0.6)
-	# Twin Storm Lanterns & Waystone framing MainlandGreatBridge_B launch!
-	_place_lamp(grp, world, Vector2(191.0, -372.0), 0.0)
-	_place_lamp(grp, world, Vector2(201.0, -372.0), 0.0)
-	_place_ruin(grp, world, "waystone_cairn", c + Vector2(-6.5, -6.0), 0.3, 1.0, 0.5)
+static func _build_great_bridgehead_north(parent: Node3D, world: Node, c: Vector2) -> void:
+	# Elevated North Peninsula Monumental Great Bridgehead (y=36m, directly north of Mine B; Lookout B removed!)
+	var grp := _make_group(parent, "POI_GreatBridgehead_North")
+	_place_camp(grp, world, "tall_tower", c + Vector2(-11.5, 6.5), 0.25, 1.0, 1.8)
+	_place_camp(grp, world, "stairs", c + Vector2(-11.5, 8.1), 0.25, 1.0, 0.5)
+	_place_camp(grp, world, "wall", c + Vector2(10.5, 6.0), -0.25, 1.0, 1.2)
+	_place_camp(grp, world, "bonfire", c + Vector2(-7.8, 9.5), 0.0, 1.0, 0.7)
+	_place_camp(grp, world, "barrel", c + Vector2(8.5, 9.5), 0.0, 1.0, 0.4)
+	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-6.5, 1.5), 0.0, 1.0, 0.6)
+	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2( 6.5, 1.5), 0.0, 1.0, 0.6)
+	_place_lamp(grp, world, c + Vector2(-5.4, 3.2), 0.0)
+	_place_lamp(grp, world, c + Vector2( 5.4, 3.2), 0.0)
+	_place_ruin(grp, world, "waystone_cairn", c + Vector2(-7.2, 13.5), 0.2, 1.0, 0.5)
+
+
+static func _build_graveyard_gate_chokepoint(parent: Node3D, world: Node, c: Vector2) -> void:
+	# Flanking wrought-iron cemetery fence walls & brick pillars sealing the flat 22.5m canyon throat below Mine D!
+	# Center 5.2m roadway gap is sealed by the interactive locked GraveyardGateLockObject (requires graveyard_key!).
+	var grp := _make_group(parent, "POI_GraveyardGateChokepoint")
+	for dx: float in [-4.6, -8.2, -11.4, 4.6, 8.2, 11.4]:
+		_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(dx, 0.0), 0.0, 1.0, 1.2)
+	_place_graveyard(grp, world, "cemetery_pillar", c + Vector2(-12.6, 0.0), 0.0, 1.0, 0.6)
+	_place_graveyard(grp, world, "cemetery_pillar", c + Vector2( 12.6, 0.0), 0.0, 1.0, 0.6)
+	_place_lamp(grp, world, c + Vector2(-3.5, -2.6), 0.0)
+	_place_lamp(grp, world, c + Vector2( 3.5, -2.6), 0.0)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(-4.4, -5.2), 0.2, 1.0, 0.5)
+	_place_graveyard(grp, world, "headstone_obelisk", c + Vector2(-5.8, 4.5), 0.2, 1.0, 0.6)
+	_place_graveyard(grp, world, "headstone_cross_stone", c + Vector2(5.6, 5.2), -0.3, 1.0, 0.6)
 
 
 static func _build_lookout_c(parent: Node3D, world: Node, c: Vector2) -> void:
@@ -597,30 +632,56 @@ static func _build_quarry_mine(parent: Node3D, world: Node, node_name: String, c
 
 
 static func _build_ruined_temple_south(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Hidden Off-Path Abandoned Gothic Church / Chapel (Ancient Steel Sword + Dormant Wraith Ambush + haunted belfry mist!)
+	# Grand 100% Seamless Ruined Gothic Chapel + Sprawling Weathered Cemetery Courtyard!
+	# Shifted cleanly west of the eastern shallow brook (X <= 0 is 100% dry earth; river runs at X=8..20).
+	# Empty upon arrival; lifting Ancient Steel Sword from the High Altar spawns Wraith ambush!
 	var grp := _make_group(parent, "POI_RuinedTemple_HiddenChapel")
-	var chapel := _place_ruin(grp, world, "ruined_gothic_chapel", c + Vector2(-2.5, 0.0), PI * 0.5, 1.0, 5.5)
+	var chapel := _place_graveyard(grp, world, "grand_ruined_chapel", c + Vector2(-7.5, 0.0), PI * 0.5, 1.0, 9.0)
 	PsxBeaconPlume.create_plume(
 		grp,
-		chapel.position + Vector3(0.0, 9.2, 0.0),
+		chapel.position + Vector3(0.0, 24.0, 0.0),
 		"ChapelMistBeaconPlume",
-		14.5,
-		Color(0.56, 0.84, 0.68),
-		Color(0.68, 0.73, 0.62),
-		0.40,
-		1.35,
-		Vector2(2.4, 1.2),
+		16.0,
+		Color(0.52, 0.78, 0.66),
+		Color(0.58, 0.64, 0.60),
+		0.45,
+		1.55,
+		Vector2(2.6, 1.2),
 		8,
 		0.12
 	)
-	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(8.2, -5.5), 0.3, 1.0, 0.6)
-	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(8.5, 6.0), -0.6, 1.0, 1.0)
-	_place_ruin(grp, world, "ruined_wall_corner", c + Vector2(-8.5, -9.5), 0.2, 1.0, 1.6)
-	_place_ruin(grp, world, "ruined_wall_corner", c + Vector2(-9.0, 9.5), 1.8, 1.0, 1.6)
-	_place_ruin(grp, world, "waystone_cairn", c + Vector2(11.5, 0.5), 0.1, 1.0, 0.5)
-	_place_lamp(grp, world, c + Vector2(7.0, 2.8), 0.0)
-	_place_camp(grp, world, "bench", c + Vector2(4.5, -7.5), 0.5, 1.0, 0.9)
-	_place_camp(grp, world, "closed_chest", c + Vector2(-9.5, 1.0), 0.2, 1.0, 0.6)
+	# Open rusted wrought-iron Cemetery Entrance Gate & flanking old/broken fences on dry west bank (+X approach!)
+	_place_graveyard(grp, world, "cemetery_gate_open", c + Vector2(13.5, 0.0), PI * 0.5, 1.0, 2.4)
+	_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(13.5, -5.2), PI * 0.5, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_fence_broken", c + Vector2(13.5, 5.2), PI * 0.5, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(9.2, -10.8), 0.0, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_fence_broken", c + Vector2(9.2, 10.8), 0.0, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_pillar", c + Vector2(13.5, -9.2), 0.0, 1.0, 0.6)
+	_place_graveyard(grp, world, "cemetery_pillar", c + Vector2(13.5,  9.2), 0.0, 1.0, 0.6)
+	# Dense weathered graveyard plots (tombstones, obelisks, mounds, coffins, crosses) encircling the Grand Chapel!
+	var tomb_specs := [
+		["headstone_obelisk",      Vector2(10.5, -5.2), -0.3],
+		["headstone_cross_stone",  Vector2(10.5,  5.5),  0.2],
+		["grave_mound_earth",      Vector2( 9.0, -5.2),  PI * 0.5],
+		["grave_mound_open",       Vector2( 9.0,  5.5),  PI * 0.5],
+		["headstone_gothic_spire", Vector2( 5.0, -13.5), 0.1],
+		["headstone_arched",       Vector2( 1.0, -13.8),-0.15],
+		["headstone_wide_tablet",  Vector2(-5.0, -14.2), 0.08],
+		["headstone_broken",       Vector2(-10.8, -13.6), 0.35],
+		["headstone_tilted_mossy", Vector2( 5.2,  13.2),-0.25],
+		["wood_grave_cross",       Vector2( 0.8,  13.8), 0.18],
+		["wooden_coffin_cross",    Vector2(-5.2,  13.5), 0.25],
+		["wooden_coffin_plain",    Vector2(-10.0, 13.8),-0.42],
+		["grave_mound_earth",      Vector2( 1.0, -15.4), 0.0],
+		["grave_mound_earth",      Vector2( 5.2,  15.0), 0.0],
+		["headstone_cross_stone",  Vector2(-20.0, -6.5), PI * 0.5],
+		["headstone_obelisk",      Vector2(-20.0,  6.5), PI * 0.5],
+		["chapel_candelabra_fallen", Vector2( 8.8, -1.8), 0.4],
+	]
+	for ts: Array in tomb_specs:
+		_place_graveyard(grp, world, str(ts[0]), c + (ts[1] as Vector2), float(ts[2]), 1.0, 0.7)
+	_place_lamp(grp, world, c + Vector2(11.4, -3.2), 0.0)
+	_place_lamp(grp, world, c + Vector2(11.4,  3.2), 0.0)
 
 
 static func _build_sea_cave_landing(parent: Node3D, world: Node, c: Vector2) -> void:
@@ -665,6 +726,27 @@ static func _build_roadside_vignette(parent: Node3D, world: Node, rv: Dictionary
 	var b := Basis(Vector3.UP, yaw)
 	var fwd := Vector2(b.z.x, b.z.z)
 	var right := Vector2(b.x.x, b.x.z)
+
+	# Inside the locked Southern Graveyard Zone (Z >= 106), theme roadside beats as weathered graves & iron fences!
+	if c.y >= 106.0 and c.x >= -240.0 and c.x <= 480.0:
+		match preset % 4:
+			0:
+				_place_graveyard(grp, world, "cemetery_fence_broken", c - fwd * 1.2, yaw, 1.0, 1.4)
+				_place_graveyard(grp, world, "headstone_arched", c + right * 1.6, yaw + 0.15, 1.0, 0.5)
+				_place_graveyard(grp, world, "grave_mound_earth", c + right * 1.6 + fwd * 1.4, yaw, 1.0, 0.9)
+			1:
+				_place_graveyard(grp, world, "headstone_obelisk", c, yaw, 1.0, 0.6)
+				_place_graveyard(grp, world, "headstone_broken", c - right * 1.9 + fwd * 0.5, yaw - 0.3, 1.0, 0.5)
+				_place_graveyard(grp, world, "wood_grave_cross", c + right * 1.8 - fwd * 0.4, yaw + 0.2, 1.0, 0.4)
+			2:
+				_place_graveyard(grp, world, "wooden_coffin_cross", c, yaw + 0.3, 1.0, 0.9)
+				_place_graveyard(grp, world, "grave_mound_open", c - right * 2.0, yaw, 1.0, 0.9)
+				_place_graveyard(grp, world, "headstone_tilted_mossy", c - right * 2.0 - fwd * 1.3, yaw, 1.0, 0.5)
+			_:
+				_place_graveyard(grp, world, "cemetery_pillar", c - right * 1.6, yaw, 1.0, 0.6)
+				_place_graveyard(grp, world, "headstone_cross_stone", c + right * 1.4, yaw - 0.2, 1.0, 0.6)
+				_place_graveyard(grp, world, "headstone_wide_tablet", c - fwd * 1.6, yaw + 0.1, 1.0, 0.7)
+		return
 
 	match preset:
 		0: # Crossroads Signpost + Waystone + Dead Lantern
@@ -719,6 +801,23 @@ static func _build_wild_vignette(parent: Node3D, world: Node, wv: Dictionary) ->
 	var b := Basis(Vector3.UP, yaw)
 	var fwd := Vector2(b.z.x, b.z.z)
 	var right := Vector2(b.x.x, b.x.z)
+
+	# Inside the locked Southern Graveyard Zone (Z >= 106), scatter eerie weathered graves & broken tombstones!
+	if c.y >= 106.0 and c.x >= -240.0 and c.x <= 480.0 and preset != 99:
+		match preset % 3:
+			0:
+				_place_graveyard(grp, world, "headstone_gothic_spire", c, yaw, 1.0, 0.5)
+				_place_graveyard(grp, world, "grave_mound_earth", c + fwd * 1.4, yaw, 1.0, 0.9)
+				_place_graveyard(grp, world, "headstone_tilted_mossy", c + right * 1.9, yaw - 0.2, 1.0, 0.5)
+			1:
+				_place_graveyard(grp, world, "wood_grave_cross", c, yaw, 1.0, 0.4)
+				_place_graveyard(grp, world, "wooden_coffin_plain", c + right * 1.8, yaw + 0.4, 1.0, 0.9)
+				_place_graveyard(grp, world, "headstone_broken", c - right * 1.8, yaw - 0.3, 1.0, 0.5)
+			_:
+				_place_graveyard(grp, world, "headstone_cross_stone", c, yaw, 1.0, 0.6)
+				_place_graveyard(grp, world, "cemetery_fence_broken", c - fwd * 1.8, yaw + 0.15, 1.0, 1.4)
+				_place_graveyard(grp, world, "grave_mound_open", c + right * 2.1, yaw, 1.0, 0.9)
+		return
 
 	match preset:
 		99: # Rare Deep-Wilderness Abandoned Woodcutter Cabin
@@ -841,6 +940,28 @@ static func _place_ruin(
 	# Ruin foundations extend -0.45m..-1.60m below local 0 -> safely embed on gentle slopes!
 	var y := minf(mm.x + 0.18, (mm.x + mm.y) * 0.5) - 0.04
 	var p := PsxRuinProp.new()
+	p.name = "%s_%d_%d" % [asset_id, int(pos_xz.x), int(pos_xz.y)]
+	p.asset_id = asset_id
+	p.prop_scale = scale_val
+	p.enable_collision = true
+	p.position = Vector3(pos_xz.x, y, pos_xz.y)
+	p.rotation.y = yaw
+	parent.add_child(p)
+	return p
+
+
+static func _place_graveyard(
+	parent: Node3D,
+	world: Node,
+	asset_id: String,
+	pos_xz: Vector2,
+	yaw: float = 0.0,
+	scale_val: float = 1.0,
+	footprint_r: float = 1.0
+) -> PsxGraveyardProp:
+	var mm := _sample_ground_minmax(world, pos_xz.x, pos_xz.y, footprint_r)
+	var y := minf(mm.x + 0.16, (mm.x + mm.y) * 0.5) - 0.04
+	var p := PsxGraveyardProp.new()
 	p.name = "%s_%d_%d" % [asset_id, int(pos_xz.x), int(pos_xz.y)]
 	p.asset_id = asset_id
 	p.prop_scale = scale_val

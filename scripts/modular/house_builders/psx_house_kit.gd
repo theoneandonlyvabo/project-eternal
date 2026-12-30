@@ -184,6 +184,9 @@ static func static_box(
 	return sb
 
 
+const PSX_MIN_HOUSE_CYL_RADIUS: float = 0.065
+
+
 static func mesh_cyl(
 	parent: Node3D,
 	pos: Vector3,
@@ -199,8 +202,8 @@ static func mesh_cyl(
 	if not node_name.is_empty():
 		mi.name = node_name
 	var cm := CylinderMesh.new()
-	cm.top_radius = r_top
-	cm.bottom_radius = r_bot
+	cm.top_radius = maxf(r_top * 1.12, PSX_MIN_HOUSE_CYL_RADIUS) if r_top >= 0.004 else r_top
+	cm.bottom_radius = maxf(r_bot * 1.12, PSX_MIN_HOUSE_CYL_RADIUS) if r_bot >= 0.004 else r_bot
 	cm.height = h
 	cm.radial_segments = segs
 	cm.rings = 1
@@ -230,10 +233,12 @@ static func static_cyl(
 	sb.position = pos
 	sb.rotation = rot
 	parent.add_child(sb)
+	var eff_rt := maxf(r_top * 1.12, PSX_MIN_HOUSE_CYL_RADIUS) if r_top >= 0.004 else r_top
+	var eff_rb := maxf(r_bot * 1.12, PSX_MIN_HOUSE_CYL_RADIUS) if r_bot >= 0.004 else r_bot
 	mesh_cyl(sb, Vector3.ZERO, r_top, r_bot, h, mat, segs)
 	var col := CollisionShape3D.new()
 	var cs := CylinderShape3D.new()
-	cs.radius = maxf(r_top, r_bot)
+	cs.radius = maxf(eff_rt, eff_rb)
 	cs.height = h
 	col.shape = cs
 	sb.add_child(col)

@@ -236,19 +236,19 @@ static func _get_poi_house_specs() -> Dictionary:
 		],
 
 		# =====================================================================
-		# VILLAGE E — SE BEACH LANDING (First village past South Rope Bridge!)
+		# VILLAGE E — GRAVEKEEPER HAMLET (Inside the Locked Southern Graveyard!)
 		# =====================================================================
-		"POI_VillageE_SEBeach": [
-			# 0. Stone Hearth Cottage -> Diegetic clue to Hidden Gothic Chapel & Ancient Steel Sword!
+		"POI_VillageE_GravekeeperHamlet": [
+			# 0. Stone Hearth Cottage -> Diegetic clue to Grand Ruined Gothic Chapel & Ancient Steel Sword!
 			{
 				"book": {
 					"id": "wakeshore_book_chapel_sketchbook",
-					"title": "Stonewright's Chapel Sketchbook",
-					"subtitle": "Maren of Wakeshore · Village E",
+					"title": "Gravekeeper's Chapel Ledger",
+					"subtitle": "Maren of Wakeshore · Gravekeeper Hamlet",
 					"style": "book",
 					"color": Color(0.50, 0.34, 0.20),
 					"slot": "table",
-					"body": "Before the boats shoved off, we hid the old pre-Crater blade—our village's last clean steel—upon the cracked altar of the Ruined Chapel tucked west of the south road. Do not reach for it lightly; a hooded Wraith has stood motionless in that nave since the first green squall rolled ashore, watching every shadow that crosses the archway.",
+					"body": "Before the cemetery iron gate was padlocked and its key carried northwest to Village B, we laid our last clean pre-Crater blade upon the high altar inside the Grand Ruined Chapel. The vaulted nave stands empty and silent—yet anyone who dares lift that steel wakes the Wraiths sleeping in its broken arches.",
 				},
 				"pickups": [
 					{"slot": "side_table", "preset": "custom", "item_id": "traveler_ration", "label": "Salted Shore Rations", "coins": 15},
@@ -362,7 +362,7 @@ static func _get_poi_house_specs() -> Dictionary:
 					"style": "book",
 					"color": Color(0.48, 0.18, 0.16),
 					"slot": "table",
-					"body": "The last merchant ship out of Hearthshore brought grim word from the mainland: Greymore's iron regiments are massing against Drael's sorcerers in the northern crags of Wyrmreach, while Solvar's white banner tightens its grip over every Soul Shrine. Out here at the edge of the sea, our war is simpler—the Wither Storm ate three outer islets this winter, and Lookout B's Great Bridge is our only way off.",
+					"body": "The last merchant ship out of Hearthshore brought grim word from the mainland: Greymore's iron regiments are massing against Drael's sorcerers in the northern crags of Wyrmreach, while Solvar's white banner tightens its grip over every Soul Shrine. Out here at the edge of the sea, our war is simpler—the Wither Storm ate three outer islets this winter, and the high Great Bridge north of Mine B is our only way off.",
 				},
 				"chest": {"label": "Ashen Iron Greaves", "item_id": "iron_greaves", "shards": 45, "coins": 40},
 			},
@@ -391,7 +391,7 @@ static func _get_poi_house_specs() -> Dictionary:
 					"style": "ledger",
 					"color": Color(0.28, 0.28, 0.32),
 					"slot": "table",
-					"body": "Garrison strength: zero. The night the Quarry Abbey's stone construct stirred in the deep vault, ghostly emerald chains lashed themselves across Lookout B's Great Bridge—sealing Wakeshore shut. Our reserve talisman chest still sits across the western rope bridge on Lookout A for anyone mad enough to stay and break the heart below the Abbey.",
+					"body": "Garrison strength: zero. The night the Quarry Abbey's stone construct stirred in the deep vault, ghostly emerald chains lashed themselves across the northern Great Bridge above Mine B—sealing Wakeshore shut. Our reserve talisman chest still sits across the western rope bridge on Lookout A for anyone mad enough to stay and break the heart below the Abbey.",
 				},
 				"chest": {"label": "Knight's Longsword", "item_id": "knight_longsword", "shards": 60, "coins": 55},
 				"pickups": [

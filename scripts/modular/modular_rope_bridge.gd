@@ -138,7 +138,7 @@ func _rebuild() -> void:
 			var px := side * post_x
 			var base_p := Vector3(px, ey - 1.35, ez)
 			var top_p := Vector3(px + side * 0.14, ey + post_height, ez + bdir * 0.12)
-			_add_cylinder_segment(st_posts, base_p, top_p, 0.21, 0.18, 7)
+			_add_cylinder_segment(st_posts, base_p, top_p, 0.28, 0.24, 7)
 
 			# Lower & upper thick coiled rope wraps around the post (matching bridge_ref_04 & 07!)
 			var low_wrap_y := ey + 0.14
@@ -148,16 +148,16 @@ func _rebuild() -> void:
 				var wc := base_p.lerp(top_p, t_p)
 				for k in range(5):
 					var oy := (float(k) - 2.0) * 0.095
-					_add_cylinder_segment(st_ropes, wc + Vector3(0.0, oy - 0.04, 0.0), wc + Vector3(0.0, oy + 0.04, 0.0), 0.255, 0.255, 7)
+					_add_cylinder_segment(st_ropes, wc + Vector3(0.0, oy - 0.045, 0.0), wc + Vector3(0.0, oy + 0.045, 0.0), 0.33, 0.33, 7)
 
 			# Diagonal guy-rope anchored behind post to an angled timber ground stake!
 			if include_anchor_stakes:
 				var stake_ground := Vector3(px + side * 1.35, ey - 0.35, ez + bdir * 3.6)
 				var stake_top := stake_ground + Vector3(side * 0.18, 0.85, bdir * 0.35)
-				_add_cylinder_segment(st_posts, stake_ground - Vector3(0.0, 0.9, 0.0), stake_top, 0.10, 0.08, 6)
+				_add_cylinder_segment(st_posts, stake_ground - Vector3(0.0, 0.9, 0.0), stake_top, 0.14, 0.11, 6)
 				var post_anchor := base_p.lerp(top_p, clampf((high_wrap_y - base_p.y) / maxf(0.1, top_p.y - base_p.y), 0.0, 1.0))
-				_add_cylinder_segment(st_ropes, post_anchor, stake_top - Vector3(0.0, 0.20, 0.0), 0.055, 0.055, 5)
-				_add_cylinder_segment(st_ropes, stake_top - Vector3(0.0, 0.26, 0.0), stake_top - Vector3(0.0, 0.12, 0.0), 0.125, 0.125, 6)
+				_add_cylinder_segment(st_ropes, post_anchor, stake_top - Vector3(0.0, 0.20, 0.0), 0.075, 0.075, 5)
+				_add_cylinder_segment(st_ropes, stake_top - Vector3(0.0, 0.26, 0.0), stake_top - Vector3(0.0, 0.12, 0.0), 0.165, 0.165, 6)
 
 	# 2. Catenary Planks, Twin Lower Load-Bearing Ropes, Upper Handrail Ropes, Knotted Hangers & Frayed Tails
 	var plank_count := maxi(8, int(roundf(span_length / plank_spacing)))
@@ -185,11 +185,11 @@ func _rebuild() -> void:
 		var cur_rail_r := Vector3(cur_rx, ry, z)
 
 		if i > 0:
-			# Twin lower load-bearing ropes & twin upper handrail ropes
-			_add_cylinder_segment(st_ropes, prev_low_l, cur_low_l, 0.052, 0.052, 5)
-			_add_cylinder_segment(st_ropes, prev_low_r, cur_low_r, 0.052, 0.052, 5)
-			_add_cylinder_segment(st_ropes, prev_rail_l, cur_rail_l, 0.058, 0.058, 5)
-			_add_cylinder_segment(st_ropes, prev_rail_r, cur_rail_r, 0.058, 0.058, 5)
+			# Twin lower load-bearing ropes & twin upper handrail ropes (chunky PS1/N64 rope gauge!)
+			_add_cylinder_segment(st_ropes, prev_low_l, cur_low_l, 0.074, 0.074, 5)
+			_add_cylinder_segment(st_ropes, prev_low_r, cur_low_r, 0.074, 0.074, 5)
+			_add_cylinder_segment(st_ropes, prev_rail_l, cur_rail_l, 0.082, 0.082, 5)
+			_add_cylinder_segment(st_ropes, prev_rail_r, cur_rail_r, 0.082, 0.082, 5)
 
 		if i > 0 and i < plank_count:
 			# Determine local pitch tangent so planks follow the catenary slope naturally
@@ -220,16 +220,16 @@ func _rebuild() -> void:
 				for side: float in [-1.0, 1.0]:
 					var top_pt := cur_rail_l if side < 0.0 else cur_rail_r
 					var bot_pt := cur_low_l if side < 0.0 else cur_low_r
-					_add_cylinder_segment(st_ropes, bot_pt, top_pt, 0.034, 0.034, 5)
+					_add_cylinder_segment(st_ropes, bot_pt, top_pt, 0.056, 0.056, 5)
 					# Wrapped knot collar below handrail junction
 					var knot_bot := top_pt.lerp(bot_pt, 0.22)
-					_add_cylinder_segment(st_ropes, knot_bot, top_pt + Vector3(0.0, 0.04, 0.0), 0.068, 0.072, 6)
+					_add_cylinder_segment(st_ropes, knot_bot, top_pt + Vector3(0.0, 0.04, 0.0), 0.098, 0.104, 6)
 					# Short dangling frayed loose rope tail hanging off the knot
 					var tail_end := knot_bot + Vector3(side * rng.randf_range(0.06, 0.16), -rng.randf_range(0.26, 0.52), rng.randf_range(-0.14, 0.14))
-					_add_cylinder_segment(st_ropes, knot_bot, tail_end, 0.024, 0.016, 4)
+					_add_cylinder_segment(st_ropes, knot_bot, tail_end, 0.050, 0.038, 4)
 					# Dangling lower knot tail hanging below plank
 					var under_tail := bot_pt + Vector3(rng.randf_range(-0.08, 0.08), -rng.randf_range(0.28, 0.55), rng.randf_range(-0.08, 0.08))
-					_add_cylinder_segment(st_ropes, bot_pt, under_tail, 0.022, 0.014, 4)
+					_add_cylinder_segment(st_ropes, bot_pt, under_tail, 0.048, 0.036, 4)
 
 		prev_low_l = cur_low_l
 		prev_low_r = cur_low_r

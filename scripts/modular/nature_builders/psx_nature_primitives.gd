@@ -230,6 +230,12 @@ static func basis_from_dir(axis_dir: Vector3) -> Array[Vector3]:
 	return [right, up, fwd]
 
 
+# Global PS1/N64 Chunky Structural Minimum Radii (prevents toothpick-thin sticks/branches/stems at low resolution)
+const PSX_MIN_LIMB_RADIUS: float = 0.052  # >= 10.4cm diameter for tree limbs, saplings, branches >= 0.38m
+const PSX_MIN_STEM_RADIUS: float = 0.036  # >= 7.2cm diameter for short stems (mushrooms, flower stalks)
+const PSX_CHUNKY_RADIUS_MULT: float = 1.18
+
+
 static func append_tube(
 	st: SurfaceTool,
 	a: Vector3, b: Vector3,
@@ -247,6 +253,9 @@ static func append_tube(
 	var length := axis.length()
 	if length < 0.002:
 		return
+	var min_r := PSX_MIN_LIMB_RADIUS if length >= 0.38 else PSX_MIN_STEM_RADIUS
+	var eff_ra := maxf(r_a * PSX_CHUNKY_RADIUS_MULT, min_r) if r_a >= 0.004 else r_a
+	var eff_rb := maxf(r_b * PSX_CHUNKY_RADIUS_MULT, min_r * 0.85) if r_b >= 0.004 else r_b
 	var basis := basis_from_dir(axis)
 	var right: Vector3 = basis[0]
 	var up: Vector3 = basis[1]
@@ -257,11 +266,11 @@ static func append_tube(
 	for s in range(segs):
 		var ang := angle_offset + (float(s) / float(segs)) * TAU
 		var radial := right * cos(ang) + fwd * sin(ang)
-		ring_a.append(a + radial * r_a)
-		ring_b.append(b + radial * r_b)
+		ring_a.append(a + radial * eff_ra)
+		ring_b.append(b + radial * eff_rb)
 
 	# Metric UVs proportional to actual circumference & cylinder length -> square unstretched bark pixels!
-	var avg_r := maxf(0.05, (r_a + r_b) * 0.5)
+	var avg_r := maxf(0.05, (eff_ra + eff_rb) * 0.5)
 	var u_rep := maxf(1.0, round(TAU * avg_r * 0.72))
 	var v_span := maxf(0.25, length * 0.62)
 	var v_start := uv_v0 * v_span
@@ -272,9 +281,9 @@ static func append_tube(
 		var u0 := (float(s) / float(segs)) * u_rep
 		var u1 := (float(s + 1) / float(segs)) * u_rep
 		var mid_rad := ((ring_a[s] + ring_a[ns]) * 0.5 - a).normalized()
-		if r_b < 0.004:
+		if eff_rb < 0.004:
 			add_tri(st, ring_a[s], ring_a[ns], b, Vector2(u0, v_start), Vector2(u1, v_start), Vector2((u0 + u1) * 0.5, v_end), mid_rad + up * 0.3)
-		elif r_a < 0.004:
+		elif eff_ra < 0.004:
 			add_tri(st, a, ring_b[ns], ring_b[s], Vector2((u0 + u1) * 0.5, v_start), Vector2(u1, v_end), Vector2(u0, v_end), mid_rad - up * 0.3)
 		else:
 			add_quad(
@@ -284,7 +293,7 @@ static func append_tube(
 				mid_rad
 			)
 
-	if cap_a and r_a >= 0.004:
+	if cap_a and eff_ra >= 0.004:
 		var cst := cap_st_a if cap_st_a != null else st
 		for s in range(segs):
 			var ns := (s + 1) % segs
@@ -298,7 +307,7 @@ static func append_tube(
 				-up
 			)
 
-	if cap_b and r_b >= 0.004:
+	if cap_b and eff_rb >= 0.004:
 		var cst := cap_st_b if cap_st_b != null else st
 		for s in range(segs):
 			var ns := (s + 1) % segs

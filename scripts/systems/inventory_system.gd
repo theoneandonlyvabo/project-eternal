@@ -857,6 +857,19 @@ const ITEM_DB: Dictionary = {
 		"desc": "Heavy iron key forged by Wakeshore's desperate quarry diggers to lock the deepest experiment chamber. Quest item (Value: 1).",
 		"effect": {},
 	},
+	"graveyard_key": {
+		"id": "graveyard_key",
+		"name": "Graveyard Gate Key",
+		"short_name": "GRAVE KEY",
+		"slot": "key",
+		"category": "world",
+		"max_stack": 1,
+		"value": 1,
+		"is_quest": true,
+		"color": Color(0.76, 0.82, 0.78),
+		"desc": "Heavy rusted wrought-iron gate key recovered from Northwest Bay Hamlet (Village B). Unlocks the southern cemetery gate below the Southeast Quarry. Quest item (Value: 1).",
+		"effect": {},
+	},
 	# === WORLD INVENTORY: QUEST / KEY ITEMS (STRICT VALUE = 1!) ===
 	"shrine_bell": {
 		"id": "shrine_bell",

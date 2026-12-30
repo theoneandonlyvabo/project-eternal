@@ -292,6 +292,8 @@ var _attack_loop_cooldown_ticks: int = 5
 var _attack_hand_mode: String = "main" # "main" | "off" | "both"
 var _attack_trail_started: bool = false
 var _attack_hit_targets: Array[int] = []
+var _attack_prev_pills: Dictionary = {}
+var _attack_sweep_tail_ticks: int = 0
 var _combo_window_ticks: int = 0
 var _offhand_combo_step: int = 0
 var _buffered_attack_type: String = "" # "" | "normal" | "power" | "offhand"
@@ -1509,13 +1511,22 @@ func _physics_process(delta: float) -> void:
 			visual.rotation.y = lerp_angle(visual.rotation.y, aim_yaw, clampf(5.0 * delta, 0.0, 1.0))
 
 		# Lock Weapon Slash Trail ribbon strictly to the real active strike window (zero early/late ghost trails!)
+		# Prime previous-tick blade pose during windup & allow a 1-tick trailing sweep after active ends to cancel
+		# the 1-tick AnimationTree bone-pose latency at 30 TPS so fast swings NEVER tunnel past enemies!
+		if in_windup:
+			_capture_prev_blade_pills()
 		if in_active:
 			if not _attack_trail_started:
 				_attack_trail_started = true
 				_begin_slash_trails_for_current_attack()
+			_attack_sweep_tail_ticks = 1
 			_check_blade_sweep_hits(_attack_damage, _attack_acuity_gain)
-		elif _attack_trail_started:
-			_end_slash_trails()
+		else:
+			if _attack_sweep_tail_ticks > 0:
+				_attack_sweep_tail_ticks -= 1
+				_check_blade_sweep_hits(_attack_damage, _attack_acuity_gain)
+			if _attack_trail_started:
+				_end_slash_trails()
 
 		# Sakurai Kinetic Lunge Curve: compact coil step-in -> explosive active surge -> decisive boot-plant on follow-through!
 		var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
@@ -3841,6 +3852,8 @@ func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: in
 	_attack_hand_mode = hand_mode
 	_attack_trail_started = false
 	_attack_hit_targets.clear()
+	_attack_prev_pills.clear()
+	_attack_sweep_tail_ticks = 0
 	if _anim_ctrl:
 		_anim_ctrl.abort_upper_action()
 		var est := _anim_ctrl.play_attack_action(anim_name, anim_spd, 0.22)
@@ -3853,36 +3866,57 @@ func _start_weapon_attack(anim_name: StringName, total_ticks: int, act_start: in
 
 
 func get_blade_pill_world_segment() -> Dictionary:
-	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.55 + Vector3(0.0, 1.05, 0.0)
+	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.35 + Vector3(0.0, 1.05, 0.0)
 	var reach_fallback := 2.05 if InventorySystem.is_weapon_back_sheathed(equipped_weapon) else 1.22
 	var seg_b := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * reach_fallback + Vector3(0.0, 1.05, 0.0)
 	if _equipped_weapon_node != null and is_instance_valid(_equipped_weapon_node):
-		seg_a = _equipped_weapon_node.to_global(_blade_pill_start_local)
+		# Extend start down toward grip (0.04m) so long weapons (greataxe/mace/staff) never have a point-blank shaft deadzone!
+		var start_local := Vector3(_blade_pill_start_local.x, minf(_blade_pill_start_local.y, 0.04), _blade_pill_start_local.z)
+		seg_a = _equipped_weapon_node.to_global(start_local)
 		seg_b = _equipped_weapon_node.to_global(_blade_pill_end_local)
 	return {"a": seg_a, "b": seg_b, "radius": _blade_pill_radius}
 
 
 func get_offhand_blade_pill_world_segment() -> Dictionary:
-	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.45 + Vector3(0.0, 1.05, 0.0)
+	var seg_a := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 0.30 + Vector3(0.0, 1.05, 0.0)
 	var seg_b := global_position + Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)) * 1.12 + Vector3(0.0, 1.05, 0.0)
 	if _offhand_weapon_node != null and is_instance_valid(_offhand_weapon_node):
-		seg_a = _offhand_weapon_node.to_global(_off_blade_pill_start_local)
+		var start_local := Vector3(_off_blade_pill_start_local.x, minf(_off_blade_pill_start_local.y, 0.04), _off_blade_pill_start_local.z)
+		seg_a = _offhand_weapon_node.to_global(start_local)
 		seg_b = _offhand_weapon_node.to_global(_off_blade_pill_end_local)
 	return {"a": seg_a, "b": seg_b, "radius": _off_blade_pill_radius}
 
 
-func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
-	var pills: Array[Dictionary] = []
+func _capture_prev_blade_pills() -> void:
 	if _attack_hand_mode == "main" or _attack_hand_mode == "both":
-		pills.append(get_blade_pill_world_segment())
+		_attack_prev_pills["main"] = get_blade_pill_world_segment()
 	if (_attack_hand_mode == "off" or _attack_hand_mode == "both") and is_dual_wielding_drawn():
-		pills.append(get_offhand_blade_pill_world_segment())
-	if pills.is_empty():
-		pills.append(get_blade_pill_world_segment())
+		_attack_prev_pills["off"] = get_offhand_blade_pill_world_segment()
+
+
+func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
+	var active_keys: Array[String] = []
+	var cur_pills: Dictionary = {}
+	if _attack_hand_mode == "main" or _attack_hand_mode == "both":
+		active_keys.append("main")
+		cur_pills["main"] = get_blade_pill_world_segment()
+	if (_attack_hand_mode == "off" or _attack_hand_mode == "both") and is_dual_wielding_drawn():
+		active_keys.append("off")
+		cur_pills["off"] = get_offhand_blade_pill_world_segment()
+	if active_keys.is_empty():
+		active_keys.append("main")
+		cur_pills["main"] = get_blade_pill_world_segment()
 
 	var impact_wid := equipped_offhand_weapon if _attack_hand_mode == "off" else equipped_weapon
 	var max_hit_stop := 0
 	var attacker_w := get_total_weight()
+	var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized()
+	var wgeo := WeaponMeshBuilder.get_weapon_geometry(impact_wid)
+	var weapon_len := float((wgeo.get("end", Vector3(0, 0.85, 0)) as Vector3).y)
+	# Reliable Souls-like forward melee reach floor derived from weapon length so fast/vertical combo swings
+	# never whiff an enemy standing squarely inside the weapon's visual forward strike arc at 30 TPS!
+	var forward_arc_reach := clampf(weapon_len + 0.56, 1.18, 2.38)
+	var sweep_pad := 0.09
 
 	for node in get_tree().get_nodes_in_group("damageable"):
 		if not (node is Node3D) or not is_instance_valid(node) or not node.has_method("take_hit"):
@@ -3899,26 +3933,53 @@ func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
 		var e_a := enemy_node.global_position + Vector3(0.0, minf(enemy_rad, enemy_height * 0.45), 0.0)
 		var e_b := enemy_node.global_position + Vector3(0.0, maxf(enemy_height - enemy_rad, enemy_height * 0.55), 0.0)
 
-		# Exact 3D Pill-vs-Capsule intersection across active main/off-hand blade segments!
+		# 1. Continuous 6-substep Swept 3D Pill-vs-Capsule intersection (prev tick -> curr tick: ZERO 30 TPS tunneling!)
 		var did_hit := false
 		var hit_point := enemy_node.global_position + Vector3(0.0, 1.15, 0.0)
-		for pill in pills:
-			var seg_a: Vector3 = pill["a"]
-			var seg_b: Vector3 = pill["b"]
-			var pill_radius: float = float(pill["radius"])
-			var closest := Geometry3D.get_closest_points_between_segments(seg_a, seg_b, e_a, e_b)
-			var pt_blade: Vector3 = closest[0]
-			var pt_enemy: Vector3 = closest[1]
-			if pt_blade.distance_to(pt_enemy) <= pill_radius + enemy_rad:
-				did_hit = true
-				hit_point = pt_blade.lerp(pt_enemy, 0.5)
+		for key in active_keys:
+			var cur_p: Dictionary = cur_pills[key]
+			var prev_p: Dictionary = _attack_prev_pills.get(key, cur_p)
+			var pa: Vector3 = prev_p["a"]
+			var pb: Vector3 = prev_p["b"]
+			var ca: Vector3 = cur_p["a"]
+			var cb: Vector3 = cur_p["b"]
+			var pill_radius: float = float(cur_p["radius"]) + sweep_pad
+			for s_i in range(6):
+				var frac := float(s_i) / 5.0
+				var seg_a := pa.lerp(ca, frac)
+				var seg_b := pb.lerp(cb, frac)
+				var closest := Geometry3D.get_closest_points_between_segments(seg_a, seg_b, e_a, e_b)
+				var pt_blade: Vector3 = closest[0]
+				var pt_enemy: Vector3 = closest[1]
+				if pt_blade.distance_to(pt_enemy) <= pill_radius + enemy_rad:
+					did_hit = true
+					hit_point = pt_blade.lerp(pt_enemy, 0.5)
+					break
+			if did_hit:
 				break
+
+		# 2. Active Forward Cleave-Cone Fallback: if the enemy is squarely in front within true weapon reach
+		#    during the active swing window (prevents vertical/low/side-clipped animations from dealing 0 damage!)
+		if not did_hit:
+			var to_enemy := enemy_node.global_position - global_position
+			var dy := to_enemy.y
+			var horiz := Vector3(to_enemy.x, 0.0, to_enemy.z)
+			var h_dist := horiz.length()
+			var max_dy := 4.5 if is_boss_target else 1.45
+			if absf(dy) <= max_dy and h_dist <= forward_arc_reach + enemy_rad:
+				var dot_fwd := 1.0 if h_dist < 0.35 else fwd.dot(horiz / h_dist)
+				var min_dot := 0.22 if _attack_is_heavy else 0.34
+				if dot_fwd >= min_dot and _has_clear_los_to_node(global_position + Vector3(0.0, 1.15, 0.0), enemy_node.global_position + Vector3(0.0, 1.15, 0.0), enemy_node):
+					did_hit = true
+					var primary_p: Dictionary = cur_pills[active_keys[0]]
+					var b_mid: Vector3 = (primary_p["a"] + primary_p["b"]) * 0.5
+					hit_point = (enemy_node.global_position + Vector3(0.0, 1.05, 0.0)).lerp(b_mid, 0.35)
 
 		if did_hit:
 			_attack_hit_targets.append(iid)
 			var strike_dir := enemy_node.global_position - global_position
 			strike_dir.y = 0.0
-			strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y))
+			strike_dir = strike_dir.normalized() if strike_dir.length_squared() > 0.001 else fwd
 			var defender_w: float = float(enemy_node.get_total_weight()) if enemy_node.has_method("get_total_weight") else 78.0
 			var enemy_hp: float = float(enemy_node.get("hp")) if "hp" in enemy_node else 100.0
 			var wdef := inventory.get_item_def(impact_wid) if (inventory and not impact_wid.is_empty()) else {}
@@ -3931,6 +3992,9 @@ func _check_blade_sweep_hits(damage: float, acuity_gain: float) -> void:
 			enemy_node.take_hit(damage, self, impact, hit_point, strike_dir)
 			add_acuity(acuity_gain)
 			max_hit_stop = maxi(max_hit_stop, int(impact["hit_stop_frames"]))
+
+	for key in active_keys:
+		_attack_prev_pills[key] = cur_pills[key]
 
 	if max_hit_stop > 0 and _hit_stop_ticks <= 0:
 		_hit_stop_ticks = max_hit_stop

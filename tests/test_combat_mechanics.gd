@@ -284,6 +284,67 @@ func _run_tests() -> void:
 	player.call("_update_nearest_interactable")
 	_assert_true(player.get("_current_interactable") == pk_front, "Facing-wedge targeting must prefer interactable in front (1.5m) over one behind player's back (1.2m)")
 
+	# =========================================================================
+	# 8. CONTINUOUS COMBO HIT REGISTRATION (ZERO 0-DAMAGE COMBO SWINGS!)
+	# =========================================================================
+	pk_front.queue_free()
+	pk_back.queue_free()
+	guard.queue_free()
+	knight.queue_free()
+	boss.queue_free()
+	await process_frame
+	var dummy_scene: PackedScene = preload("res://scenes/entities/enemies/enemy_training_dummy.tscn")
+	var dummy: Node = dummy_scene.instantiate()
+	dummy.position = Vector3(0.0, 0.05, 1.48)
+	arena.add_child(dummy)
+	await physics_frame
+
+	for wid_chk in ["starter_stick", "iron_dagger", "broadsword", "ashen_katana", "greataxe"]:
+		var exp_steps: int = int(player.get_weapon_combo_length(wid_chk))
+		player.call("_clear_combat_states")
+		player.hp = player.max_hp
+		player.set("_action_lock_ticks", 0)
+		player.set("_is_dead", false)
+		player.set("_lock_target", null)
+		player.equip_weapon(wid_chk)
+		player.global_position = Vector3(0.0, 0.05, 0.0)
+		player.velocity = Vector3.ZERO
+		if vis_n:
+			vis_n.rotation.y = 0.0
+		player.stamina = player.max_stamina
+		dummy.global_position = Vector3(0.0, 0.05, 1.48)
+		dummy.velocity = Vector3.ZERO
+		dummy.set("hp", 999.0)
+		dummy.set("_is_dead", false)
+		dummy.set("_hit_stop_ticks", 0)
+		dummy.set("_pushback_ticks", 0)
+		dummy.set("_stagger_ticks", 0)
+		for _g in range(4):
+			await physics_frame
+
+		var hp_prev := float(dummy.get("hp"))
+		_assert_true(bool(player.call("_trigger_main_hand_normal")), "%s live hit-reg combo must start" % wid_chk)
+		var cur_step := int(player.get("_combo_step"))
+		var hits_landed := 0
+		for _f in range(260):
+			player.stamina = player.max_stamina
+			if int(player.get("_attack_tick")) >= 4 and not bool(player.get("_attack_is_combo_finisher")):
+				player.call("_buffer_attack", "normal")
+			await physics_frame
+			var next_step := int(player.get("_combo_step"))
+			if next_step != cur_step and next_step > 0:
+				var dmg_step := hp_prev - float(dummy.get("hp"))
+				_assert_true(dmg_step > 0.5, "%s combo step N%d/%d dealt 0 damage!" % [wid_chk, cur_step, exp_steps])
+				hits_landed += 1
+				hp_prev = float(dummy.get("hp"))
+				cur_step = next_step
+			if int(player.get("_combo_loop_cooldown_ticks")) > 0:
+				var dmg_fin := hp_prev - float(dummy.get("hp"))
+				_assert_true(dmg_fin > 0.5, "%s combo finisher N%d/%d dealt 0 damage!" % [wid_chk, cur_step, exp_steps])
+				hits_landed += 1
+				break
+		_assert_true(hits_landed == exp_steps, "%s expected %d/%d combo hits to register, got %d" % [wid_chk, exp_steps, exp_steps, hits_landed])
+
 	arena.queue_free()
 	await process_frame
 	print("Combat Mechanics (Parry-Only Riposte, Acuity, Stamina & Weapon Combos) Test Results: %d failed" % _failed)

@@ -153,7 +153,7 @@ func _rebuild_around(center: Vector2) -> void:
 				var w_m := lerpf(0.62, 1.28, _hash_f(gx, gz, 80 + k))
 				var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt)
 				imm.set_instance_transform(placed, Transform3D(rot.scaled_local(Vector3(w_m, h_m, 1.0)), Vector3(x, by - 0.04, z)))
-				imm.set_instance_color(placed, _grass_tone(gx, gz, k))
+				imm.set_instance_color(placed, _grass_tone(gx, gz, k, x, z))
 				placed += 1
 	imm.visible_instance_count = placed
 
@@ -204,7 +204,7 @@ func _rebuild_around(center: Vector2) -> void:
 				var w_m := lerpf(1.05, 1.85, _hash_f(gx, gz, 170 + k))
 				var rot := Basis(Vector3.UP, yaw)
 				omm.set_instance_transform(o_placed, Transform3D(rot.scaled_local(Vector3(w_m, h_m, 1.0)), Vector3(x, by - 0.05, z)))
-				omm.set_instance_color(o_placed, _grass_tone(gx, gz, k + 7))
+				omm.set_instance_color(o_placed, _grass_tone(gx, gz, k + 7, x, z))
 				o_placed += 1
 	omm.visible_instance_count = o_placed
 
@@ -224,9 +224,16 @@ static func _hash_f(ix: int, iz: int, salt: int) -> float:
 	return float(n & 0xFFFF) / 65535.0
 
 
-static func _grass_tone(ix: int, iz: int, k: int) -> Color:
-	# Locked Wakeshore Limgrave meadow palette (#A3A64B sunlit olive, #667357 sage-moss, #BFB582 dry gold, #2F402D pine-shadow)
+static func _grass_tone(ix: int, iz: int, k: int, wx: float = 0.0, wz: float = 0.0) -> Color:
 	var t := _hash_f(ix, iz, 200 + k)
+	# Southern Graveyard Zone (Z >= 104, X in [-260..520]): weathered desaturated greyish/dead ash-olive stalks!
+	if wz >= 104.0 and wx >= -260.0 and wx <= 520.0:
+		if t < 0.25:
+			return Color(0.50, 0.49, 0.43) # Pale dead ash-straw
+		elif t < 0.65:
+			return Color(0.40, 0.42, 0.37) # Weathered greyish-olive grass
+		return Color(0.28, 0.31, 0.28) # Cold graveyard slate-moss shadow
+	# Locked Wakeshore Limgrave meadow palette (#A3A64B sunlit olive, #667357 sage-moss, #BFB582 dry gold, #2F402D pine-shadow)
 	if t < 0.18:
 		return Color(0.75, 0.70, 0.46) # Warm dry khaki-gold stalks (#BFB582)
 	elif t < 0.56:

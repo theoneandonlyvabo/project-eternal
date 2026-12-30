@@ -401,5 +401,55 @@ var meta := PsxHouseLibrary.get_house_meta("house_archway_bridge_manor")
 | `waystone_cairn` | `res://scenes/modular/ruins/ruins/waystone_cairn.tscn` | 34 | `1.0 × 2.25 × 1.0` | `cylinder` | Carved ancient trail waystone obelisk marking junctions & passes. |
 | `weathered_signpost` | `res://scenes/modular/ruins/village/weathered_signpost.tscn` | 47 | `1.3 × 2.65 × 1.1` | `cylinder` | Leaning rustic wooden crossroads signpost with 2 directional arrow boards. |
 
+---
+
+## 14. Complete 19-Asset PSX Graveyard & Grand Ruined Gothic Chapel Pack (`PsxGraveyardLibrary`)
+
+- **Atomic Plug-and-Play Path Pattern:** `res://scenes/modular/graveyard/<category>/<asset_id>.tscn`
+- **Root Script:** `PsxGraveyardProp` (`res://scripts/modular/psx_graveyard_prop.gd`) — `@tool` node backed by `PsxGraveyardLibrary` (`scripts/modular/psx_graveyard_library.gd` + `scripts/modular/graveyard_builders/{psx_graveyard_primitives,psx_graveyard_props_builder,psx_grand_chapel_builder}.gd`).
+- **Key `@export` Parameters:** `asset_id: String`, `prop_scale: float (0.25–4.0)`, `stone_tint: Color`, `enable_collision: bool`.
+- **Custom Stained Glass PSX Textures (`64×64` Nearest RGB555, registered in `PsxTexturePalette`):**
+  - `"psx_stained_glass"` → `res://assets/textures/psx/gothic_detail/psx_stained_glass.png` (weathered leaded cobalt/gold/amber Gothic lancet window)
+  - `"psx_rose_window"` → `res://assets/textures/psx/gothic_detail/psx_rose_window.png` (radial 12-petal rose window with cracked masonry halo)
+- **Chunky Minimum Radius & Grounding:** Inherits `PsxCampPrimitives` PS1/N64 chunky minimum radii (`r >= 0.055m`, beams `>= 0.095m`) with deep ground plinths (`min_y <= -0.35m`; `grand_ruined_chapel` grounded to `-1.65m`) and Sloped-Stair Rule compliance.
+- **Studio Showcase:** `res://scenes/levels/graveyard_asset_showcase.tscn` · **Audit Test:** `res://tests/test_graveyard_pack.gd` (`19/19` verified, `5,397` total tris, `21` PSX textures, `0` errors).
+- **World Usage:** Powers [[Wakeshore]]'s locked Southern Graveyard Biome (`POI_GraveyardGateChokepoint` at `262, 106` with `GraveyardGateLockObject` swapping `cemetery_gate_closed` → `cemetery_gate_open`, `POI_VillageE_GravekeeperHamlet`, `POI_RuinedTemple_HiddenChapel`, and Graveyard roadside/wilderness vignettes).
+
+### 14.1 Headstones & Crosses (`headstones/` — 8 assets)
+| `asset_id` | Prefab Path | Tris | Collider | Notes |
+|---|---|---:|---|---|
+| `headstone_arched` | `res://scenes/modular/graveyard/headstones/headstone_arched.tscn` | 44 | `box` | Classic stepped-plinth arched weathered tombstone. |
+| `headstone_gothic_spire` | `res://scenes/modular/graveyard/headstones/headstone_gothic_spire.tscn` | 36 | `box` | Pointed Gothic lancet tombstone. |
+| `headstone_obelisk` | `res://scenes/modular/graveyard/headstones/headstone_obelisk.tscn` | 32 | `box` | Tall tapered graveyard stone obelisk on tiered plinth. |
+| `headstone_cross_stone` | `res://scenes/modular/graveyard/headstones/headstone_cross_stone.tscn` | 42 | `box` | Chunky carved mossy stone cemetery cross. |
+| `headstone_wide_tablet` | `res://scenes/modular/graveyard/headstones/headstone_wide_tablet.tscn` | 44 | `box` | Broad weathered family headstone slab. |
+| `headstone_broken` | `res://scenes/modular/graveyard/headstones/headstone_broken.tscn` | 32 | `box` | Snapped half-slab with fallen masonry fragment beside base. |
+| `headstone_tilted_mossy` | `res://scenes/modular/graveyard/headstones/headstone_tilted_mossy.tscn` | 32 | `box` | Sinking moss-covered leaning gravestone. |
+| `wood_grave_cross` | `res://scenes/modular/graveyard/headstones/wood_grave_cross.tscn` | 34 | `box` | Chunky weathered timber pauper cross lashed with iron strap. |
+
+### 14.2 Grave Mounds & Coffins (`graves/` — 4 assets)
+| `asset_id` | Prefab Path | Tris | Collider | Notes |
+|---|---|---:|---|---|
+| `grave_mound_earth` | `res://scenes/modular/graveyard/graves/grave_mound_earth.tscn` | 60 | `none` | Walk-over stone-curbed dark-loam burial mound. |
+| `grave_mound_open` | `res://scenes/modular/graveyard/graves/grave_mound_open.tscn` | 62 | `box` | Excavated/disturbed grave plot with side spoil heaps. |
+| `wooden_coffin_plain` | `res://scenes/modular/graveyard/graves/wooden_coffin_plain.tscn` | 66 | `box` | Classic hexagonal dark-plank burial coffin. |
+| `wooden_coffin_cross` | `res://scenes/modular/graveyard/graves/wooden_coffin_cross.tscn` | 90 | `box` | Heavy iron-banded wooden coffin with raised lid cross. |
+
+### 14.3 Fences, Pillars, Gates & Candelabra (`fences/` — 6 assets)
+| `asset_id` | Prefab Path | Tris | Collider | Notes |
+|---|---|---:|---|---|
+| `cemetery_fence_old` | `res://scenes/modular/graveyard/fences/cemetery_fence_old.tscn` | 188 | `box` | `3.6m` stone-plinth wrought-iron cemetery fence with chunky spear pickets. |
+| `cemetery_fence_broken` | `res://scenes/modular/graveyard/fences/cemetery_fence_broken.tscn` | 198 | `box` | Breached/bent rusted cemetery fence with snapped pickets & fallen rail. |
+| `cemetery_pillar` | `res://scenes/modular/graveyard/fences/cemetery_pillar.tscn` | 36 | `box` | Chunky capped brick/stone corner & gate pier. |
+| `cemetery_gate_closed` | `res://scenes/modular/graveyard/fences/cemetery_gate_closed.tscn` | 328 | `box` | `5.2m` locked twin-leaf wrought-iron archway gate with cross finial & solid blocker collider. |
+| `cemetery_gate_open` | `res://scenes/modular/graveyard/fences/cemetery_gate_open.tscn` | 316 | `trimesh` | `5.2m` walk-through open archway gate with swung-back iron leaves (pairs with `cemetery_gate_closed`). |
+| `chapel_candelabra_fallen` | `res://scenes/modular/graveyard/fences/chapel_candelabra_fallen.tscn` | 86 | `none` | Toppled tarnished-brass 5-branch church candelabra for chapel floor & courtyard decay. |
+
+### 14.4 Seamless Hero Landmark (`chapel/` — 1 asset)
+| `asset_id` | Prefab Path | Tris | Footprint (`W×H×D` m) | Collider | Role / Notes |
+|---|---|---:|---|---|---|
+| `grand_ruined_chapel` | `res://scenes/modular/graveyard/chapel/grand_ruined_chapel.tscn` | 3,671 | `18.4 × 25.0 × 28.0` | `trimesh` | **100% Seamless Enterable Weathered Gothic Cathedral-Chapel**: towering front bell-tower spire, stepped buttresses + pinnacles, open doorless Gothic archway (`+Z`), smooth sloped entry & altar stairs, vaulted 3-aisle brick nave, chunky `r=0.48m` ringed columns, 3 rear stained-glass lancets + glowing rose window, auto-mounted diagonal `PsxLightShaft` god-rays, collapsed mid-right roof breach, climbing vines, overturned/broken pews, fallen candelabras & rubble. High Altar sword anchor: `PsxGrandChapelBuilder.ALTAR_SWORD_LOCAL_POS = Vector3(0, 2.12, -10.80)`. |
+
+
 
 

@@ -32,19 +32,19 @@ rings = 1
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_post"]
 material = SubResource("StandardMaterial3D_iron")
-top_radius = 0.08
-bottom_radius = 0.08
+top_radius = 0.125
+bottom_radius = 0.145
 height = 3.3
 radial_segments = 6
 rings = 1
 
 [sub_resource type="BoxMesh" id="BoxMesh_arm"]
 material = SubResource("StandardMaterial3D_iron")
-size = Vector3(0.75, 0.08, 0.08)
+size = Vector3(0.78, 0.12, 0.12)
 
 [sub_resource type="BoxMesh" id="BoxMesh_brace"]
 material = SubResource("StandardMaterial3D_iron")
-size = Vector3(0.45, 0.06, 0.06)
+size = Vector3(0.48, 0.10, 0.10)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cap"]
 material = SubResource("StandardMaterial3D_iron")

@@ -28,7 +28,7 @@ const WEAPON_IDS := [
 	"needle_rapier", "knight_longsword", "ashen_katana", "iron_mace",
 	"greataxe", "crater_wand", "elder_staff", "shepherd_crook",
 	"spellbook_conjure_light", "spellbook_wither_lantern", "spellbook_fireball",
-	"sanctum_key", "golem_heart", "crimson_vial", "arcane_draught", "lucid_shard",
+	"sanctum_key", "graveyard_key", "golem_heart", "crimson_vial", "arcane_draught", "lucid_shard",
 	"iron_relic", "wyrm_talisman", "wither_shard_cluster", "coin_pouch"
 ) var item_preset: String = "rusted_broadsword":
 	set(v):

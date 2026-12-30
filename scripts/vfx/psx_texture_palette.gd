@@ -64,6 +64,8 @@ const NATURE_TEX_PATHS := {
 	"psx_iron_door": "res://assets/textures/psx/gothic_detail/dark_double_iron_door.png",
 	"psx_prison_bars": "res://assets/textures/psx/gothic_detail/prison_bar_window.png",
 	"psx_blood_wall": "res://assets/textures/psx/gothic_detail/blood_stained_wall.png",
+	"psx_stained_glass": "res://assets/textures/psx/gothic_detail/psx_stained_glass.png",
+	"psx_rose_window": "res://assets/textures/psx/gothic_detail/psx_rose_window.png",
 	# Curated Dark Souls / Catacombs 64x64 PSX landscape textures (RGB555 CLUT enforced)
 	"ds_limgrave_grass": "res://assets/textures/psx/ground_organic/ds_limgrave_grass.png",
 	"ds_forest_moss": "res://assets/textures/psx/ground_organic/ds_forest_moss.png",

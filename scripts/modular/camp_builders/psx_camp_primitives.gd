@@ -175,6 +175,11 @@ static func add_box(
 		add_quad(st, p[1], p[0], p[3], p[2], Vector2(0, uy_y), Vector2(ux_x, uy_y), Vector2(ux_x, 0), Vector2(0, 0), basis * Vector3.FORWARD)
 
 
+# Global PS1/N64 Chunky Structural Minimums (shared across Camp, Ruin, and Graveyard packs)
+const PSX_MIN_CYL_RADIUS: float = 0.055  # >= 11cm diameter for posts, bars, stakes, pillars, poles
+const PSX_MIN_BEAM_WIDTH: float = 0.095  # >= 9.5cm chunky beams, rails, struts, frames
+
+
 static func add_beam(
 	st: SurfaceTool,
 	a: Vector3, b: Vector3,
@@ -188,9 +193,10 @@ static func add_beam(
 	var length := axis.length()
 	if length < 0.004:
 		return
-	var th := width if thickness <= 0.0 else thickness
+	var eff_w := maxf(width * 1.10, PSX_MIN_BEAM_WIDTH)
+	var th := maxf((width if thickness <= 0.0 else thickness) * 1.10, PSX_MIN_BEAM_WIDTH)
 	var basis := basis_from_dir(axis)
-	var right: Vector3 = basis[0] * (width * 0.5)
+	var right: Vector3 = basis[0] * (eff_w * 0.5)
 	var up: Vector3 = basis[1]
 	var fwd: Vector3 = basis[2] * (th * 0.5)
 
@@ -203,7 +209,7 @@ static func add_beam(
 	var b2 := b + right + fwd
 	var b3 := b - right + fwd
 
-	var u_w := maxf(0.25, width * uv_density)
+	var u_w := maxf(0.25, eff_w * uv_density)
 	var u_t := maxf(0.25, th * uv_density)
 	var v_l := maxf(0.25, length * uv_density)
 
@@ -234,6 +240,8 @@ static func add_cylinder(
 	var length := axis.length()
 	if length < 0.003:
 		return
+	var eff_ra := maxf(r_a * 1.14, PSX_MIN_CYL_RADIUS) if r_a >= 0.004 else r_a
+	var eff_rb := maxf(r_b * 1.14, PSX_MIN_CYL_RADIUS * 0.88) if r_b >= 0.004 else r_b
 	var basis := basis_from_dir(axis)
 	var right: Vector3 = basis[0]
 	var up: Vector3 = basis[1]
@@ -244,10 +252,10 @@ static func add_cylinder(
 	for s in range(segs):
 		var ang := angle_offset + (float(s) / float(segs)) * TAU
 		var radial := right * cos(ang) + fwd * sin(ang)
-		ring_a.append(a + radial * r_a)
-		ring_b.append(b + radial * r_b)
+		ring_a.append(a + radial * eff_ra)
+		ring_b.append(b + radial * eff_rb)
 
-	var u_rep := 1.0 if unit_uv_side else maxf(1.0, round(TAU * maxf(r_a, r_b) * 0.75))
+	var u_rep := 1.0 if unit_uv_side else maxf(1.0, round(TAU * maxf(eff_ra, eff_rb) * 0.75))
 	var v_span := 1.0 if unit_uv_side else maxf(0.25, length * uv_scale_v)
 
 	for s in range(segs):
@@ -255,9 +263,9 @@ static func add_cylinder(
 		var u0 := (float(s) / float(segs)) * u_rep
 		var u1 := (float(s + 1) / float(segs)) * u_rep
 		var mid_rad := ((ring_a[s] + ring_a[ns]) * 0.5 - a).normalized()
-		if r_b < 0.004:
+		if eff_rb < 0.004:
 			add_tri(st_side, ring_a[s], ring_a[ns], b, Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2((u0 + u1) * 0.5, v_span), mid_rad + up * 0.35)
-		elif r_a < 0.004:
+		elif eff_ra < 0.004:
 			add_tri(st_side, a, ring_b[ns], ring_b[s], Vector2((u0 + u1) * 0.5, 0.0), Vector2(u1, v_span), Vector2(u0, v_span), mid_rad - up * 0.35)
 		else:
 			add_quad(
@@ -269,7 +277,7 @@ static func add_cylinder(
 
 	# Fan triangulation from vertex 0 -> ONLY (segs - 2) tris per cap (saves 40% cap tris vs center-fan!)
 	var cst := st_cap if st_cap != null else st_side
-	if cap_a and r_a >= 0.004 and segs >= 3:
+	if cap_a and eff_ra >= 0.004 and segs >= 3:
 		for s in range(1, segs - 1):
 			var a0 := 0.0
 			var a1 := (float(s) / float(segs)) * TAU
@@ -281,7 +289,7 @@ static func add_cylinder(
 				Vector2(0.5 + 0.44 * cos(a1), 0.5 + 0.44 * sin(a1)),
 				-up
 			)
-	if cap_b and r_b >= 0.004 and segs >= 3:
+	if cap_b and eff_rb >= 0.004 and segs >= 3:
 		for s in range(1, segs - 1):
 			var a0 := 0.0
 			var a1 := (float(s) / float(segs)) * TAU

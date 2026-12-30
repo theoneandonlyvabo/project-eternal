@@ -151,7 +151,7 @@ func _rebuild() -> void:
 		for sx in [-half_w, half_w]:
 			var rail := MeshInstance3D.new()
 			var r_bm := BoxMesh.new()
-			r_bm.size = Vector3(0.08, segment_height, 0.09)
+			r_bm.size = Vector3(0.12, segment_height, 0.13)
 			rail.mesh = r_bm
 			rail.material_override = wood_mat
 			rail.position = Vector3(sx, -segment_height * 0.5, 0.12)
@@ -163,7 +163,7 @@ func _rebuild() -> void:
 			var frac := (float(r) + 0.5) / float(rungs)
 			var rung := MeshInstance3D.new()
 			var rg_bm := BoxMesh.new()
-			rg_bm.size = Vector3(ladder_width - 0.06, 0.055, 0.06)
+			rg_bm.size = Vector3(ladder_width - 0.06, 0.095, 0.095)
 			rung.mesh = rg_bm
 			rung.material_override = iron_mat if (r == 0 and i == 0) else wood_mat
 			rung.position = Vector3(0.0, -frac * segment_height, 0.12)
