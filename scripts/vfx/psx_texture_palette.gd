@@ -29,6 +29,8 @@ const NATURE_TEX_PATHS := {
 	"shield_kite": "res://assets/textures/props/psx_shield_kite.png",
 	"armor_plate": "res://assets/textures/props/psx_armor_plate.png",
 	"tunic_cloth": "res://assets/textures/props/psx_tunic_cloth.png",
+	"spawn_cloth": "res://assets/textures/props/psx_spawn_cloth.png",
+	"woven_cloth": "res://assets/textures/props/psx_woven_cloth.png",
 	# Curated PSX texture library (assets/textures/psx/ — 64x64 repeated world & focal gothic detail, 32x32/64x64 stairs)
 	"psx_moss_ground": "res://assets/textures/psx/ground_organic/dark_moss_forest_ground.png",
 	"psx_sandstone_dirt": "res://assets/textures/psx/ground_organic/rough_sandstone_dirt.png",

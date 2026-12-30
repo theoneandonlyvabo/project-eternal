@@ -24,7 +24,7 @@ Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph 
 - [[Orion]] *(Unseen Rival Until Boss Battle / Destruction & Corrupted Red Time Takeover)*
 - [[Vermillion]] *(Right-Hand Man of [[Orion]] / Principled & Relatable Devotee)*
 - [[Claude]] *(Curator NPC)*
-- [[The Island Keeper]] *(Unnamed Elderly Royal Envoy of [[Theron]] — Sole NPC on [[Wakeshore]], [[Withershards]] Projection)*
+- [[The Island Keeper|Old Man Halvard]] *(Curse-Aware Semi-Undead Watcher on [[Wakeshore]] — Soul Fragment Trapped in Graveyard, Conjurer of Grim)*
 - [[Shard Golem]] *(First Boss / Stone & [[Withershards]] Heart Colossus)*
 - [[Viscount Mordaunt]] *(Optional Vampire Boss / [[Greyhold]] Prisoner → Northern [[Hearthshore]])*
 

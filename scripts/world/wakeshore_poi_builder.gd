@@ -206,7 +206,7 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 
 	var landmarks: Dictionary = world.get("LANDMARKS")
 
-	# 1. Zone A Overworld Exit: Central Lakeside Cave Overlook (-104, -14) + Soul Shrine #1B!
+	# 1. Area 2 Overworld Exit: Central Lakeside Overlook (-104, -14) — Stone Statue, Torches & Wooded Trail (NO Shrine #1B!)
 	_build_awakening_cave_overlook(root, world, landmarks["awakening_cave_overlook"] as Vector2)
 
 	# 2. Central Hub: Village D — The Island Keeper (lone lived_in house!) + Shrine #2 + Abandoned Village
@@ -270,33 +270,69 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 # ---------------------------------------------------------------------------
 
 static func _build_awakening_cave_overlook(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Central Mountain Belly Cave Mouth Exit (-104, -14, y=14m) facing North-Northwest directly over the inland lake!
+	# Area 2 — Lakeside Overlook (-104, -14, y=14m): Spawn Cave mouth emerging toward the inland lake & woods!
+	# NO Soul Shrine here (Central Wakeshore Village holds the player's very first Soul Shrine!).
+	# Key POIs: Weathered Stone Statue, torches/lanterns, ruined pillars & wooded forest trailhead toward Village D.
 	var grp := _make_group(parent, "POI_AwakeningCaveOverlook")
 	# Stone cave portal recessed into the north flank of the 46m hill behind (-104, -1) facing North (PI) toward lake
 	_place_ruin(grp, world, "mine_portal_timber", c + Vector2(0.0, 12.2), PI, 1.15, 2.8)
-	# Soul Shrine #1B — Exterior Lakeside Overlook Shrine right outside the cave mouth (starts UNLIT!)
-	var sh1b := _place_shrine(grp, world, "SoulShrine_1B_LakesideOverlook", c + Vector2(6.8, -1.2), -0.85, "wakeshore_shrine_1b")
-	var sh1b_plume := PsxBeaconPlume.create_plume(
-		grp,
-		sh1b.position + Vector3(0.0, 1.55, 0.0),
-		"Shrine1BBeaconPlume",
-		11.5,
-		Color(0.36, 0.94, 0.66),
-		Color(0.56, 0.78, 0.62),
-		0.25,
-		0.58,
-		Vector2(1.2, 0.5),
-		7,
-		0.17
-	)
-	sh1b_plume.visible = false
-	sh1b.set_meta("linked_plume", sh1b_plume)
-	# Ruined ancient pillars & signpost framing the overlook vista & pulling player's eye right (East) toward Village D!
+	# Ancient Weathered Stone Statue (chunky PS1 hooded sentinel of Theron on mossy tiered plinth!)
+	_build_lakeside_stone_statue(grp, world, c + Vector2(6.8, -1.2), -0.85)
+	# Ruined ancient pillars, trailhead signpost & warm flickering torches framing the wooded Lakeside path!
 	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-5.4, 7.2), 0.25, 1.0, 0.6)
 	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(5.6, 7.5), -0.45, 1.0, 1.0)
 	_place_ruin(grp, world, "weathered_signpost", c + Vector2(9.2, -5.8), 0.55, 1.0, 0.5)
 	_place_ruin(grp, world, "waystone_cairn", c + Vector2(-7.8, -3.5), 0.2, 1.0, 0.5)
+	# Torches & mossy stone lantern pillars illuminating the cave exit and wooded Lakeside trailhead
 	_place_lamp(grp, world, c + Vector2(4.2, 3.8), 0.15)
+	_place_lamp(grp, world, c + Vector2(-4.4, 3.4), -0.20)
+	_place_lamp(grp, world, c + Vector2(14.5, -9.2), 0.35)
+	_place_lamp(grp, world, Vector2(-62.0, -34.0), 0.10)
+	_place_lamp(grp, world, Vector2(46.0, -78.0), -0.25)
+
+
+static func _build_lakeside_stone_statue(parent: Node3D, world: Node, xz: Vector2, yaw: float) -> void:
+	# Chunky low-poly PS1 Weathered Stone Statue (mossy hooded ancient sentinel on stepped plinth).
+	var statue := Node3D.new()
+	statue.name = "LakesideStoneStatue"
+	var y := float(world.call("get_faceted_terrain_height", xz.x, xz.y))
+	statue.position = Vector3(xz.x, y - 0.18, xz.y)
+	statue.rotation.y = yaw
+	parent.add_child(statue)
+
+	var stone_mat := PsxTexturePalette.make_psx_material(Color(0.68, 0.72, 0.66), "cobblestone", 0.55)
+	var moss_mat := PsxTexturePalette.make_psx_material(Color(0.48, 0.56, 0.46), "bedrock", 0.62)
+
+	var sb := StaticBody3D.new()
+	statue.add_child(sb)
+	var parts: Array = [
+		# Stepped mossy plinth grounded deep below terrain (-0.5m)
+		[Vector3(0.0, 0.30, 0.0), Vector3(2.20, 1.30, 2.20), moss_mat],
+		[Vector3(0.0, 1.12, 0.0), Vector3(1.60, 0.42, 1.60), stone_mat],
+		# Draped stone robe column & shoulders
+		[Vector3(0.0, 2.25, 0.0), Vector3(1.02, 1.92, 0.88), stone_mat],
+		[Vector3(0.0, 3.05, 0.02), Vector3(1.24, 0.52, 0.82), moss_mat],
+		# Folded arms cradling a weathered stone sword/hilt at chest
+		[Vector3(0.0, 2.45, 0.42), Vector3(0.78, 0.40, 0.32), stone_mat],
+		[Vector3(0.0, 2.15, 0.56), Vector3(0.18, 1.30, 0.14), moss_mat],
+		# Hooded bowed head silhouette
+		[Vector3(0.0, 3.60, 0.04), Vector3(0.68, 0.76, 0.72), stone_mat],
+	]
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[1] as Vector3
+		mi.mesh = bm
+		mi.position = p[0] as Vector3
+		mi.material_override = p[2] as Material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sb.add_child(mi)
+	var col := CollisionShape3D.new()
+	var cs := BoxShape3D.new()
+	cs.size = Vector3(2.15, 4.0, 2.15)
+	col.shape = cs
+	col.position = Vector3(0.0, 2.0, 0.0)
+	sb.add_child(col)
 
 
 static func _build_lookout_d_optional_islet(parent: Node3D, world: Node, c: Vector2) -> void:

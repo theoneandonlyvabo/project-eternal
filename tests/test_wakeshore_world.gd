@@ -47,7 +47,7 @@ func _run() -> void:
 	_assert_true(bool(world.get("show_fog_and_mist")), "Fog & render radius must default to enabled for low-spec performance")
 
 	# =========================================================================
-	# 0. ZONE A — NON-EUCLIDEAN UNDERGROUND AWAKENING SANCTUARY & MINI-TUTORIAL
+	# 0. AREA 1 — SPAWN CAVE (RITUAL HENGE, CROUCH, VERTICAL STONE DOOR, WATER PARKOUR & SPLIT MOBS)
 	# =========================================================================
 	var player := world.get_node_or_null("Player") as Node3D
 	_assert_true(player != null, "Player must exist")
@@ -55,59 +55,89 @@ func _run() -> void:
 	_assert_true(opt != null, "Wakeshore must initialize WorldStreamOptimizer")
 
 	if player != null:
-		var awk_dist := player.global_position.distance_to(Vector3(-320.0, -159.86, 21.6))
-		_assert_true(awk_dist < 2.5, "Player must spawn inside underground Awakening Sanctum (got %s)" % str(player.global_position))
+		var awk_dist := player.global_position.distance_to(Vector3(-320.0, -159.82, 22.0))
+		_assert_true(awk_dist < 2.5, "Player must spawn on Ritual Henge inside Spawn Cave (got %s)" % str(player.global_position))
 		var spawn_cam := player.get_node_or_null("CameraYaw/CameraPitch/SpringArm3D/Camera3D") as Camera3D
-		_assert_true(spawn_cam != null and spawn_cam.global_position.distance_to(player.global_position) < 6.0, "Camera3D MUST snap inside Awakening Sanctum on Frame 1 (never stuck in sky; dist=%.1fm)" % (spawn_cam.global_position.distance_to(player.global_position) if spawn_cam else 999.0))
-		_assert_true(player.get("_is_dead") != true, "Spawning inside underground Awakening Sanctum must NEVER trigger ocean instant-death")
+		_assert_true(spawn_cam != null and spawn_cam.global_position.distance_to(player.global_position) < 6.0, "Camera3D MUST snap inside Spawn Cave on Frame 1 (never stuck in sky; dist=%.1fm)" % (spawn_cam.global_position.distance_to(player.global_position) if spawn_cam else 999.0))
+		_assert_true(player.get("_is_dead") != true, "Spawning inside underground Spawn Cave must NEVER trigger ocean instant-death")
 		var resp_pos: Vector3 = player.get("_respawn_pos")
-		_assert_true(resp_pos.distance_to(player.global_position) < 0.25, "Player initial _respawn_pos must sync to Awakening Sanctum spawn")
+		_assert_true(resp_pos.distance_to(player.global_position) < 0.25, "Player initial _respawn_pos must sync to Spawn Cave henge")
 		if opt != null:
-			_assert_true(opt.get_active_zone() == "awakening", "Spawning in Awakening Sanctum must activate 'awakening' stream zone (got '%s')" % opt.get_active_zone())
+			_assert_true(opt.get_active_zone() == "awakening", "Spawning in Spawn Cave must activate 'awakening' stream zone (got '%s')" % opt.get_active_zone())
 		var awk_host := world.find_child("WakeshoreAwakeningHost", true, false) as Node3D
 		_assert_true(awk_host != null and awk_host.visible, "WakeshoreAwakeningHost must be active and visible on spawn")
 
-		# Verify Shrine #1A inside mountain belly, grounded Starter Stick & core mechanics mini-tutorial!
-		_assert_true(world.find_child("SoulShrine_1A_AwakeningCavern", true, false) != null, "SoulShrine_1A_AwakeningCavern must exist inside mountain belly")
-		var stick_pk := world.find_child("WakeshoreStarterStick", true, false) as UniversalItemPickup
-		_assert_true(stick_pk != null and stick_pk.grounded_rest, "WakeshoreStarterStick must exist grounded inside Awakening Sanctum")
-		if stick_pk != null:
-			var stick_d := player.global_position.distance_to(stick_pk.global_position)
-			_assert_true(stick_d >= 2.5 and stick_d <= 9.0, "WakeshoreStarterStick must lie directly ahead of Awakening Altar spawn (dist=%.2fm)" % stick_d)
-			_assert_true(stick_pk.find_child("GroundContactShadow", true, false) is MeshInstance3D, "Grounded UniversalItemPickup must include PSX GroundContactShadow disc")
-		_assert_true(world.find_child("LoreNote_AwakeningTablet", true, false) is LoreNotePickup, "Awakening Tutorial Tablet must exist inside Chamber 1")
-		_assert_true(world.find_child("TutorialCrouchTunnel", true, false) != null, "TutorialCrouchTunnel must exist in Chamber 2")
-		_assert_true(world.find_child("TutorialFodderHound", true, false) != null, "TutorialFodderHound must exist in Chamber 3")
-		_assert_true(world.find_child("TutorialTrainingDummy", true, false) != null, "TutorialTrainingDummy must exist in Chamber 3")
+		# Early-game Wakeshore locks: ZERO skills, ZERO Paths, unarmed & bare until Cave Stick / Halvard Gift!
+		var inv_pre: InventorySystem = player.get("inventory")
+		_assert_true(inv_pre != null and not inv_pre.paths_unlocked and not inv_pre.skills_unlocked, "Wakeshore early game must lock Path System and Skills until leaving the island")
+		_assert_true(inv_pre != null and not inv_pre.set_active_path("shattered_edge") and inv_pre.active_path_id == "unbound", "Swearing a Path must stay blocked while on Wakeshore")
 
-		# Verify 5-ray indoor shelter probe detects roofed Awakening Sanctum at spawn!
+		# Verify Ritual Henge, ZERO cave Soul Shrine, Crouch passage, Abandoned Camp, Vertical Rolling Stone Door, Water Parkour, Vault Rocks, Starter Stick & Split Spider/Hound Encounters!
+		_assert_true(world.find_child("SpawnRitualHenge", true, false) != null, "SpawnRitualHenge must exist in Chamber 1")
+		_assert_true(world.find_child("SoulShrine_1A_AwakeningCavern", true, false) == null, "SoulShrine_1A_AwakeningCavern must be removed so Village D holds the player's FIRST Soul Shrine")
+		_assert_true(world.find_child("TutorialCrouchTunnel", true, false) != null, "TutorialCrouchTunnel must exist at Ritual Henge exit")
+		_assert_true(world.find_child("CaveCampSupplyChest", true, false) != null, "Abandoned camp supply chest must exist in Chamber 2")
+		_assert_true(world.find_child("LoreNote_AwakeningTablet", true, false) is LoreNotePickup, "Weathered Camp Journal must exist inside Chamber 2")
+
+		var stone_door := world.find_child("CaveVerticalStoneDoor", true, false) as CaveVerticalStoneDoor
+		_assert_true(stone_door != null and not stone_door.is_open, "CaveVerticalStoneDoor must start closed blocking cave depth")
+		if stone_door != null:
+			stone_door.interact(player)
+			_assert_true(stone_door.is_open and WorldStateBankRef.is_object_activated("wakeshore_spawn_cave_stone_door"), "Interacting with CaveVerticalStoneDoor must lift it & persist state")
+
+		_assert_true(world.find_child("CaveWaterPool", true, false) != null, "CaveWaterPool must exist in Chamber 3 parkour basin")
+		_assert_true(world.find_child("CaveWaterStashPickup", true, false) != null, "CaveWaterStashPickup must exist on side parkour rock")
+		_assert_true(world.find_child("TutorialVaultRock_1", true, false) != null and world.find_child("TutorialVaultRock_2", true, false) != null, "Vaultable stone barriers must exist after water parkour")
+
+		var stick_pk := world.find_child("WakeshoreStarterStick", true, false) as UniversalItemPickup
+		_assert_true(stick_pk != null and stick_pk.grounded_rest, "WakeshoreStarterStick must exist grounded near the combat chambers")
+		if stick_pk != null:
+			_assert_true(stick_pk.find_child("GroundContactShadow", true, false) is MeshInstance3D, "Grounded UniversalItemPickup must include PSX GroundContactShadow disc")
+
+		var tut_spider := world.find_child("TutorialCaveSpider", true, false) as Node3D
+		var tut_hound := world.find_child("TutorialFodderHound", true, false) as Node3D
+		_assert_true(tut_spider != null and str(tut_spider.get("enemy_archetype")) == "cave_spider", "Chamber 5A must spawn a Cave Spider archetype")
+		_assert_true(tut_hound != null and str(tut_hound.get("enemy_archetype")) == "wither_hound", "Chamber 5B must spawn a Wither Hound archetype")
+		if tut_spider != null and tut_hound != null:
+			_assert_true(tut_spider.global_position.distance_to(tut_hound.global_position) >= 10.0, "Cave Spider and Wither Hound MUST be in separate natural chambers (dist=%.1fm)" % tut_spider.global_position.distance_to(tut_hound.global_position))
+
+		# Verify 5-ray indoor shelter probe detects roofed Spawn Cave at spawn!
 		player.call("_update_shelter_probe")
-		_assert_true(bool(player.call("is_sheltered_indoors")), "Player spawning inside roofed Awakening Sanctum must report is_sheltered_indoors() == true")
+		_assert_true(bool(player.call("is_sheltered_indoors")), "Player spawning inside roofed Spawn Cave must report is_sheltered_indoors() == true")
 		world.call("_update_mental_map_district", player)
-		_assert_true(str(world.call("get_current_district_name")) == "AWAKENING SANCTUM", "Underground Awakening Sanctum district name must stay AWAKENING SANCTUM (got %s)" % str(world.call("get_current_district_name")))
+		_assert_true(str(world.call("get_current_district_name")) == "SPAWN CAVE", "Underground Spawn Cave district name must stay SPAWN CAVE (got %s)" % str(world.call("get_current_district_name")))
 
 		var guide_dog_pre := world.find_child("WakeshoreGuideKangal", true, false) as GuideDogNPC
-		_assert_true(guide_dog_pre != null and guide_dog_pre.state == "sleeping", "WakeshoreGuideKangal must start sleeping outside Awakening Cave before Eterna exits")
+		_assert_true(guide_dog_pre != null and guide_dog_pre.state == "sleeping", "Grim (WakeshoreGuideKangal) must wait outside Spawn Cave before Eterna exits")
 
-		# Step through the non-Euclidean Daylight Exit Portal out to the Lakeside Overlook (-104, 14, -16)!
+		# Exit portal stays locked until both cave encounters (Cave Spider + Wither Hound) are cleared!
 		var awk_exit := world.find_child("AwakeningCaveExitPortal", true, false) as AreaTransitionPortalRef
 		var awk_ret := world.find_child("AwakeningCaveReturnPortal", true, false) as AreaTransitionPortalRef
-		_assert_true(awk_exit != null and awk_exit.is_in_group("interactable"), "AwakeningCaveExitPortal must exist inside Awakening Sanctum")
-		_assert_true(awk_ret != null and awk_ret.is_in_group("interactable"), "AwakeningCaveReturnPortal must exist at Lakeside Overlook cave mouth")
+		_assert_true(awk_exit != null and awk_exit.is_in_group("interactable"), "AwakeningCaveExitPortal must exist at top of Spawn Cave stairs")
+		_assert_true(awk_ret != null and awk_ret.is_in_group("interactable"), "AwakeningCaveReturnPortal must exist at Lakeside cave mouth")
 		if awk_exit != null:
+			var pre_exit_pos := player.global_position
+			awk_exit.interact(player)
+			_assert_true(player.global_position.distance_to(pre_exit_pos) < 0.25, "AwakeningCaveExitPortal must stay locked before clearing Cave Spider & Wither Hound")
+			if tut_spider != null and tut_spider.has_signal("enemy_defeated"):
+				tut_spider.enemy_defeated.emit(tut_spider)
+			if tut_hound != null and tut_hound.has_signal("enemy_defeated"):
+				tut_hound.enemy_defeated.emit(tut_hound)
+			_assert_true(WorldStateBankRef.has_world_event("wakeshore_spawn_cave_cleared"), "Clearing both Spawn Cave mobs must unlock wakeshore_spawn_cave_cleared")
+
 			awk_exit.interact(player)
 			await physics_frame
 			await physics_frame
 			if opt != null:
 				opt.refresh_now()
 			var ov_dist := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(-104.0, -16.0))
-			_assert_true(ov_dist < 2.5 and player.global_position.y >= 12.5 and player.global_position.y <= 16.5, "AwakeningCaveExitPortal must emerge at Lakeside Overlook facing lake (got %s)" % str(player.global_position))
+			_assert_true(ov_dist < 2.5 and player.global_position.y >= 12.5 and player.global_position.y <= 16.5, "AwakeningCaveExitPortal must emerge at Area 2 Lakeside (got %s)" % str(player.global_position))
 			if opt != null:
-				_assert_true(opt.get_active_zone() == "overworld", "Exiting Awakening Sanctum must switch stream zone to 'overworld'")
+				_assert_true(opt.get_active_zone() == "overworld", "Exiting Spawn Cave must switch stream zone to 'overworld'")
 			_assert_true(awk_host != null and not awk_host.visible and awk_host.process_mode == Node.PROCESS_MODE_DISABLED, "WakeshoreAwakeningHost must freeze & hide once player exits outdoors")
-			await physics_frame
-			_assert_true(guide_dog_pre != null and guide_dog_pre.state == "waking", "Exiting Awakening Cave near WakeshoreGuideKangal must auto-wake it into 'waking' ('!!!') state")
+			_assert_true(guide_dog_pre != null and guide_dog_pre.state == "waking", "Exiting Spawn Cave must immediately cut to Grim dialogue ('waking' state)")
 			var dlg_ui := player.get_node_or_null("DialogueUI")
+			_assert_true(bool(player.get("_in_dialogue")) and dlg_ui != null and bool(dlg_ui.get("is_open")), "Exiting Spawn Cave must immediately open dedicated dialogue with Grim")
 			if dlg_ui != null and bool(dlg_ui.get("is_open")) and dlg_ui.has_method("close_dialogue"):
 				dlg_ui.call("close_dialogue")
 
@@ -340,8 +370,10 @@ func _run() -> void:
 	print("Habitable-island safety fences placed: %d segments across %d clusters | Crossroads signposts: %d" % [total_safety_fences, fn_root.get_child_count() if fn_root else 0, sp_root.get_child_count() if sp_root else 0])
 	_assert_true(total_safety_fences >= 120, "Habitable Wakeshore must place >= 120 cliff/water safety fence segments (got %d)" % total_safety_fences)
 
-	# Canon Soul Shrines across playable Wakeshore (#1A inside Awakening Cavern, #1B Lakeside Overlook, #2 Village D Hub, #3 Pre-Boss Catacombs Sanctum)
-	for sh_name: String in ["SoulShrine_1A_AwakeningCavern", "SoulShrine_1B_LakesideOverlook", "SoulShrine_2_VillageCrossroads", "Shrine3_PreBossSanctum"]:
+	# Strictly 2 canon Soul Shrines across playable Wakeshore: Village D (Player's FIRST Shrine!) & Pre-Boss Catacombs Sanctum!
+	_assert_true(world.find_child("SoulShrine_1B_LakesideOverlook", true, false) == null, "SoulShrine_1B_LakesideOverlook must be removed so Village D holds the player's FIRST Soul Shrine")
+	_assert_true(world.find_child("LakesideStoneStatue", true, false) != null, "Area 2 Lakeside must feature the weathered LakesideStoneStatue landmark")
+	for sh_name: String in ["SoulShrine_2_VillageCrossroads", "Shrine3_PreBossSanctum"]:
 		_assert_true(world.find_child(sh_name, true, false) != null, "Missing canon Wakeshore SoulShrine: %s" % sh_name)
 	_assert_true(world.find_child("SoulShrine_3_AbbeyThreshold", true, false) == null, "Duplicate exterior Abbey shrine must NOT spawn when Catacombs Shrine #3 is active")
 
@@ -460,27 +492,29 @@ func _run() -> void:
 		var hud_q: Dictionary = qsys.get_hud_tracker_data()
 		_assert_true(str(hud_q.get("title", "")) == "Beyond the Withered Isle", "HUD quest tracker must show Beyond the Withered Isle (got '%s')" % str(hud_q.get("title", "")))
 
-	# Verify Kangal Guide Dog & 2 Road Mini-Hordes + Passive vs Frenzied Hollowed Ghouls in Southern Graveyard!
+	# Verify Grim (Conjured Kangal) & 2 Natural Single-Category Forest Encounters (NEVER mixed species!) + Graveyard Ghouls!
 	var guide_dog := world.find_child("WakeshoreGuideKangal", true, false) as GuideDogNPC
-	_assert_true(guide_dog != null and guide_dog.state == "waking", "WakeshoreGuideKangal must be awake ('waking') after Eterna emerges from Awakening Cave")
-	for hm_name: String in ["RoadHorde1_Ghoul1", "RoadHorde1_Ghoul2", "RoadHorde1_Hound", "RoadHorde2_Ghoul1", "RoadHorde2_Ghoul2", "RoadHorde2_Hound"]:
-		_assert_true(world.find_child(hm_name, true, false) != null, "Missing road escort mini-horde mob: %s" % hm_name)
+	_assert_true(guide_dog != null and guide_dog.state == "waking", "Grim must be awake ('waking') after Eterna emerges from Spawn Cave")
+	for hm_name: String in ["RoadEncounter1_Ghoul1", "RoadEncounter1_Ghoul2", "RoadEncounter2_Hound1", "RoadEncounter2_Hound2"]:
+		_assert_true(world.find_child(hm_name, true, false) != null, "Missing Area 2 natural forest encounter mob: %s" % hm_name)
+	_assert_true(world.find_child("RoadHorde1_Hound", true, false) == null and world.find_child("RoadHorde2_Ghoul1", true, false) == null, "Area 2 forest encounters MUST NEVER mix unrelated mob types")
 	var passive_ghoul := world.find_child("GraveyardGhoul_VillageE_1", true, false)
 	var frenzied_ghoul := world.find_child("GraveyardFrenziedGhoul_1", true, false)
 	_assert_true(passive_ghoul != null and bool(passive_ghoul.get("provoke_only")) and not bool(passive_ghoul.get("aggressive_shard_variant")), "Standard Hollowed Ghoul must be passive until provoked")
 	_assert_true(frenzied_ghoul != null and not bool(frenzied_ghoul.get("provoke_only")) and bool(frenzied_ghoul.get("aggressive_shard_variant")), "Frenzied Hollowed Ghoul must be aggressive shard-eyed variant")
 	if guide_dog != null:
 		world.call("_on_dialogue_action_requested", "dog_begin_escort", guide_dog)
-		_assert_true(guide_dog.state == "running" and WorldStateBankRef.has_world_event("wakeshore_dog_met"), "Silent '!!!' dog dialogue action must begin Kangal escort east")
+		_assert_true(guide_dog.state == "running" and WorldStateBankRef.has_world_event("wakeshore_dog_met"), "Grim symbol dialogue action must begin Follow Grim forest escort")
 
-	# Verify Barren Dead Crop Field beside Old Man's enlarged cottage & nearby Rusted Broadsword!
-	_assert_true(world.find_child("KeeperDeadCropField", true, false) != null, "Barren dead crop field (KeeperDeadCropField) must exist beside Old Man's cottage in Village D")
-	var rusted_pk := world.find_child("WakeshoreRustedBroadsword", true, false) as UniversalItemPickup
-	_assert_true(rusted_pk != null and Vector2(rusted_pk.global_position.x, rusted_pk.global_position.z).distance_to(Vector2(226.5, -64.8)) < 2.0, "WakeshoreRustedBroadsword must rest right beside Old Man's porch yard")
+	# Verify Barren Dead Crop Field & Central Wakeshore Village lootables!
+	_assert_true(world.find_child("KeeperDeadCropField", true, false) != null, "Neglected dead farm plot (KeeperDeadCropField) must exist in Central Wakeshore Village")
+	_assert_true(world.find_child("VillageD_SquareSupplyChest", true, false) != null, "VillageD_SquareSupplyChest must exist in Central Wakeshore Village")
+	var pouch_pk := world.find_child("VillageD_AbandonedPouch", true, false) as UniversalItemPickup
+	_assert_true(pouch_pk != null, "VillageD_AbandonedPouch must rest in Central Wakeshore Village")
 	var has_outline := false
 	var has_cone := false
-	if rusted_pk != null:
-		for m_ch in rusted_pk.find_children("*", "MeshInstance3D", true, false):
+	if pouch_pk != null:
+		for m_ch in pouch_pk.find_children("*", "MeshInstance3D", true, false):
 			var mi := m_ch as MeshInstance3D
 			if mi.material_overlay is ShaderMaterial and (mi.material_overlay as ShaderMaterial).shader == PsxInteractOutline.OUTLINE_SHADER:
 				has_outline = true
@@ -488,40 +522,48 @@ func _run() -> void:
 				has_cone = true
 	_assert_true(has_outline and not has_cone, "UniversalItemPickup must use glowing breathing PsxInteractOutline shader overlay (not floating PrismMesh cone!)")
 
-	# Verify Soul Shrines start UNLIT by default & Old Man stays hidden until Village D Soul Shrine #2 is kindled!
-	var sh1b := world.find_child("SoulShrine_1B_LakesideOverlook", true, false)
+	# Verify Village Soul Shrine (Player's FIRST Shrine!) starts UNLIT & Old Man Halvard stays hidden until imbued!
 	var sh2 := world.find_child("SoulShrine_2_VillageCrossroads", true, false)
 	var sh2_plume := world.find_child("Shrine2BeaconPlume", true, false) as Node3D
-	_assert_true(sh1b != null and not bool(sh1b.get("is_kindled")), "SoulShrine_1B_LakesideOverlook must start unlit by default")
-	var sh1b_beam := sh1b.get_node_or_null("SpiritBeam") as Node3D if sh1b != null else null
-	var sh1b_light := sh1b.get_node_or_null("Lantern/SoulLight") as Light3D if sh1b != null else null
-	_assert_true(sh1b_beam != null and not sh1b_beam.visible, "Unlit SoulShrine_1B SpiritBeam must stay hidden even when player is nearby (WorldStreamOptimizer guard)")
-	_assert_true(sh1b_light != null and not sh1b_light.visible, "Unlit SoulShrine_1B SoulLight must stay hidden even when player is nearby")
-	_assert_true(sh2 != null and not bool(sh2.get("is_kindled")), "SoulShrine_2_VillageCrossroads must start unlit by default")
-	_assert_true(sh2_plume != null and not sh2_plume.visible, "Shrine2BeaconPlume must stay hidden while Soul Shrine #2 is unlit")
+	_assert_true(sh2 != null and not bool(sh2.get("is_kindled")), "Central Wakeshore Village Soul Shrine must start unlit by default")
+	_assert_true(sh2_plume != null and not sh2_plume.visible, "Shrine2BeaconPlume must stay hidden while Village Soul Shrine is unlit")
 
 	var keeper := world.find_child("TheIslandKeeper", true, false) as Node3D
-	_assert_true(keeper != null and not keeper.visible and not keeper.is_in_group("interactable"), "TheIslandKeeper must stay hidden inside his cottage until Eterna kindles Soul Shrine #2")
+	_assert_true(keeper != null and str(keeper.get("npc_name")) == "Old Man Halvard", "Village NPC must be named Old Man Halvard")
+	_assert_true(keeper != null and not keeper.visible and not keeper.is_in_group("interactable"), "Old Man Halvard must stay hidden until Eterna imbues the Village Soul Shrine")
 
-	# 1st interact kindles Soul Shrine #2 for FREE -> lights shrine + plume & reveals the startled Old Shepherd!
+	# 1st interact imbues Village Soul Shrine -> plays interact anim ("imbuing"), displays SHRINE IMBUED, reveals Halvard & jumps straight into dialogue!
 	if sh2 != null:
 		sh2.call("interact", player)
 		await physics_frame
-		_assert_true(bool(sh2.get("is_kindled")), "1st interact on SoulShrine_2_VillageCrossroads must kindle it")
-		_assert_true(sh2_plume != null and sh2_plume.visible, "Kindling Soul Shrine #2 must ignite Shrine2BeaconPlume")
-		_assert_true(WorldStateBankRef.has_world_event("wakeshore_village_shrine_kindled"), "Kindling Soul Shrine #2 must persist wakeshore_village_shrine_kindled")
-		_assert_true(keeper != null and keeper.visible and keeper.is_in_group("interactable"), "Kindling Soul Shrine #2 must reveal TheIslandKeeper stepping out cautiously")
+		_assert_true(bool(sh2.get("is_kindled")), "1st interact on Central Wakeshore Village Soul Shrine must imbue it")
+		_assert_true(str(player.get("_shrine_phase")) == "imbuing", "Imbuing Soul Shrine must play player interact animation ('imbuing' phase)")
+		_assert_true(sh2_plume != null and sh2_plume.visible, "Imbuing Village Soul Shrine must ignite Shrine2BeaconPlume")
+		_assert_true(WorldStateBankRef.has_world_event("wakeshore_village_shrine_kindled"), "Imbuing Village Soul Shrine must persist wakeshore_village_shrine_kindled")
+		_assert_true(keeper != null and keeper.visible and keeper.is_in_group("interactable"), "Imbuing Village Soul Shrine must reveal Old Man Halvard")
+		# Advance remaining imbue ticks (36 ticks total) -> MUST automatically cut straight into Old Man Halvard dialogue!
+		for _t in range(38):
+			await physics_frame
+		var halvard_dlg := player.get_node_or_null("DialogueUI")
+		_assert_true(bool(player.get("_in_dialogue")) and halvard_dlg != null and bool(halvard_dlg.get("is_open")), "Finishing SHRINE IMBUED animation must immediately cut into dialogue with Old Man Halvard")
+		if halvard_dlg != null and bool(halvard_dlg.get("is_open")) and halvard_dlg.has_method("close_dialogue"):
+			halvard_dlg.call("close_dialogue")
 	if keeper != null:
-		_assert_true(Vector2(keeper.global_position.x, keeper.global_position.z).distance_to(Vector2(224.2, -65.2)) < 5.5, "TheIslandKeeper must step out near his west-facing cottage in Village D (got %s)" % str(keeper.global_position))
-		_assert_true(bool(keeper.get("enable_voice_grunts")), "Old Man must enable PS1 non-VO voice grunts")
-		_assert_true(is_equal_approx(float(keeper.get("voice_pitch_hz")), 114.0), "Old Man voice_pitch_hz must be 114.0")
+		_assert_true(Vector2(keeper.global_position.x, keeper.global_position.z).distance_to(Vector2(223.6, -64.6)) < 5.5, "Old Man Halvard must step out into Central Wakeshore Village square (got %s)" % str(keeper.global_position))
+		_assert_true(bool(keeper.get("enable_voice_grunts")), "Old Man Halvard must enable PS1 non-VO voice grunts")
+		_assert_true(is_equal_approx(float(keeper.get("voice_pitch_hz")), 114.0), "Old Man Halvard voice_pitch_hz must be 114.0")
 		var dtree: Dictionary = keeper.get("dialogue_tree")
-		_assert_true(str(dtree.get("bridge_seal", {}).get("hold_item", "")) == "spellbook_conjure_light", "Old Man bridge_seal must hold spellbook_conjure_light")
-		_assert_true(str(dtree.get("hand_over_book", {}).get("hand_item", "")) == "spellbook_conjure_light", "Old Man hand_over_book must hand off spellbook_conjure_light")
-	world.call("_on_dialogue_action_requested", "give_conjure_book", keeper)
-	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_book_given"), "Giving Conjure Light book must persist wakeshore_conjure_book_given")
+		for req_node: String in ["start", "forty_five_years", "who_are_you", "what_happened", "the_door", "pure_soul", "bridge_seal", "hand_over_book"]:
+			_assert_true(dtree.has(req_node), "Old Man Halvard Area 3 dialogue tree missing node: %s" % req_node)
+		_assert_true(str(dtree.get("bridge_seal", {}).get("hold_item", "")) == "spellbook_conjure_light", "Halvard bridge_seal must hold spellbook_conjure_light")
+		_assert_true(str(dtree.get("hand_over_book", {}).get("hand_item", "")) == "spellbook_conjure_light", "Halvard hand_over_book must hand off spellbook_conjure_light")
+	world.call("_on_dialogue_action_requested", "give_halvard_survival_kit", keeper)
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_book_given") and WorldStateBankRef.has_world_event("wakeshore_halvard_kit_given"), "Halvard survival kit action must persist gift flags")
 	var inv: InventorySystem = player.get("inventory")
-	_assert_true(inv != null and inv.get_item_count("tome_conjure_light") == 1, "Old Man hand-off must add tome_conjure_light to inventory")
+	_assert_true(inv != null and inv.gear_items.has("rusted_broadsword") and inv.equipped["main_hand"] == "rusted_broadsword", "Halvard survival kit must gift and equip Rusted Broadsword")
+	_assert_true(inv != null and inv.gear_items.has("homespun_shirt") and inv.gear_items.has("homespun_trousers") and inv.gear_items.has("drifter_boots"), "Halvard survival kit must gift minor starter clothing & boots")
+	_assert_true(inv != null and inv.get_item_count("crimson_vial") >= 3 and inv.get_item_count("arcane_draught") >= 2, "Halvard survival kit must gift survival potions")
+	_assert_true(inv != null and inv.get_item_count("tome_conjure_light") == 1, "Halvard survival kit must add tome_conjure_light to inventory")
 	world.call("_on_player_spell_cast", "conjure_light")
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_practiced"), "Casting Conjure Light must persist wakeshore_conjure_practiced")
 
@@ -695,21 +737,9 @@ func _run() -> void:
 		seal.interact(player)
 		await physics_frame
 		_assert_true(seal.is_activated and WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"), "Unsealing Great Bridge must persist wakeshore_bridge_unsealed")
-		_assert_true(WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"), "Unsealing Great Bridge must trigger Old Shepherd vanish")
-		_assert_true(keeper != null and not keeper.visible and not keeper.is_in_group("interactable"), "TheIslandKeeper must vanish without a trace after Great Bridge is unsealed")
-		_assert_true(guide_dog != null and not guide_dog.visible and not guide_dog.is_in_group("interactable"), "Old Shepherd's projected Kangal guide dog must vanish alongside him when Great Bridge is unsealed")
-
-		var crook_pk := world.find_child("OldShepherdCrookPickup", true, false) as UniversalItemPickup
-		var attire_pk := world.find_child("OldShepherdAttirePickup", true, false) as UniversalItemPickup
-		var testament := world.find_child("LoreNote_KeeperTestament", true, false) as LoreNotePickup
-		_assert_true(crook_pk != null and attire_pk != null and testament != null, "Old Shepherd vanish must leave behind Crook, Armor Set, and Farewell Testament at Lookout B")
-		if crook_pk and attire_pk and inv:
-			crook_pk.interact(player)
-			attire_pk.interact(player)
-			await physics_frame
-			_assert_true(inv.gear_items.has("shepherd_crook"), "Picking up OldShepherdCrookPickup must grant shepherd_crook")
-			_assert_true(inv.gear_items.has("shepherd_cloak") and inv.gear_items.has("shepherd_hood") and inv.gear_items.has("shepherd_boots"), "Picking up OldShepherdAttirePickup must grant full Old Shepherd armor set")
-			_assert_true(inv.get_item_count("keeper_remnant") == 1, "Old Shepherd vanish bundle must grant keeper_remnant")
+		# PIVOT NOTE: Old Man Halvard is cursed to Wakeshore (semi-undead) — skipping his optional Graveyard quest leaves him waiting on Wakeshore so players can return later!
+		_assert_true(not WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"), "Unsealing Great Bridge must NOT auto-vanish Halvard before his optional liberation quest")
+		_assert_true(keeper != null and keeper.visible and keeper.is_in_group("interactable"), "Old Man Halvard must remain waiting on Wakeshore if optional quest is skipped")
 
 	# Push halfway across elevated MainlandGreatBridge_North (X=34, Y=36.5, Z=-482) -> CHAPTER I COMPLETE Storm Handover!
 	player.global_position = Vector3(34.0, 36.5, -482.0)
@@ -725,13 +755,14 @@ func _run() -> void:
 		ladder.interact(player)
 		_assert_true(ladder.is_dropped and WorldStateBankRef.is_object_activated("wakeshore_plateau_cliff_ladder"), "Kicking down PlateauCliffShortcutLadder must persist to WorldStateBank")
 
-	# Verify Gara Small-Open-World additions: 5 rising PSX beacon plumes, Abbey shortcut ladder & Mental-Map District Discovery!
+	# Verify Gara Small-Open-World additions: 4 rising PSX beacon plumes (Shrine 1B removed!), Abbey shortcut ladder & Mental-Map District Discovery!
 	for plume_name: String in [
-		"KeeperChimneySmokePlume", "Shrine1BBeaconPlume", "Shrine2BeaconPlume",
+		"KeeperChimneySmokePlume", "Shrine2BeaconPlume",
 		"AbbeySummitBeaconPlume", "ChapelMistBeaconPlume",
 	]:
 		var pl := world.find_child(plume_name, true, false) as PsxBeaconPlume
 		_assert_true(pl != null and pl.find_child("BeaconPlumeMMI", true, false) is MultiMeshInstance3D, "Missing 1-draw-call PsxBeaconPlume landmark cue: %s" % plume_name)
+	_assert_true(world.find_child("Shrine1BBeaconPlume", true, false) == null, "Shrine1BBeaconPlume must be removed alongside SoulShrine_1B")
 
 	var abbey_lad := world.find_child("AbbeyRidgeShortcutLadder", true, false) as ShortcutDropLadder
 	_assert_true(abbey_lad != null and not abbey_lad.is_dropped and abbey_lad.segment_count == 8, "AbbeyRidgeShortcutLadder must exist coiled with 8 segments")

@@ -3,7 +3,7 @@ tags: [moc, catalog, index]
 ---
 # ETERNAFALL — Knowledge Catalog (On-Demand Context Router)
 
-> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (331.5 KB)**, of which **8 `HEAVY` notes make up 220.9 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
+> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (334.2 KB)**, of which **8 `HEAVY` notes make up 222.3 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
 > Regenerate after editing vault docs: `python3 tools/generate_knowledge_catalog.py` (verify with `--check`).
 
 ## 1. Task → Context Routing (Pull Only What You Need)
@@ -39,26 +39,26 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 | [[VISUAL_STYLE]] | `docs/VISUAL_STYLE.md` | 31.7 KB (141L) | `HEAVY` | Locked PSX keywords, Gouraud/no-shadow pipeline, texture resolutions, grass, particles, region palettes, HD UI art. |
 | [[WORLD_LORE]] | `docs/WORLD_LORE.md` | 2.6 KB (21L) | `TINY` | Narrative spine, writing principle (Deliberate Meaning), and top-level lore/character links. |
 
-### Systems (15 notes · 166.3 KB)
+### Systems (15 notes · 167.3 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Animation Principles]] | `docs/Systems/Animation Principles.md` | 8.8 KB (64L) | `MED` | Mandatory Mixamo-first sourcing, Sakurai 4-phase attack breakdown, ComboLib & 27 calibrated profiles. |
 | [[Asset Catalog]] | `docs/Systems/Asset Catalog.md` | 52.4 KB (456L) | `HEAVY` | All reusable modular .tscn prefabs, copy-paste GDScript recipes, 162 nature / 33 camp / 8 house / 12 ruin / 19 graveyard IDs & texture keys. |
-| [[Combat System]] | `docs/Systems/Combat System.md` | 23.4 KB (99L) | `HEAVY` | In-combat cones, Stamina, Acuity, 6 spell types, 12 weapon classes/combos, hit-stop/blood, Parry-Only Riposte, enemies & AI. |
-| [[Controls & Movement]] | `docs/Systems/Controls & Movement.md` | 9.2 KB (47L) | `MED` | 30 TPS movement physics, analog curves, Elden Ring camera framing & controller/KB+M bindings. |
+| [[Combat System]] | `docs/Systems/Combat System.md` | 24.1 KB (101L) | `HEAVY` | In-combat cones, Stamina, Acuity, 6 spell types, 12 weapon classes/combos, hit-stop/blood, Parry-Only Riposte, enemies & AI. |
+| [[Controls & Movement]] | `docs/Systems/Controls & Movement.md` | 9.8 KB (48L) | `MED` | 30 TPS movement physics, analog curves, Elden Ring camera framing & controller/KB+M bindings. |
 | [[Core Gameplay Loop]] | `docs/Systems/Core Gameplay Loop.md` | 2.0 KB (23L) | `TINY` | Unbound player-driven exploration/combat/upgrade loop & macro progression spine. |
 | [[Core Stats]] | `docs/Systems/Core Stats.md` | 2.9 KB (35L) | `TINY` | 3-stat system + intersecting skill trees, learnable magic & Beating Heart upgrade economy. |
 | [[Dialogue System]] | `docs/Systems/Dialogue System.md` | 3.0 KB (27L) | `TINY` | Two-tier NPC structure: Dedicated Story NPCs vs. Ambient/Minor NPCs. |
 | [[Dungeon Design]] | `docs/Systems/Dungeon Design.md` | 13.6 KB (82L) | `HEAVY` | Global dungeon vibe, Bleak Falls Barrow pacing, Jaquaysed multi-loop topology & Skyrim/Hammet benchmarks. |
 | [[Equipment & Inventory]] | `docs/Systems/Equipment & Inventory.md` | 10.8 KB (60L) | `HEAVY` | 6 gear slots, blacksmith/merchant economy, dedicated mob/boss/NPC loot pools & 4-corner HUD. |
 | [[Faction System]] | `docs/Systems/Faction System.md` | 2.5 KB (23L) | `TINY` | 4 additive faction favor profiles (Hearthshore, Wyrmreach, Greymore, Solvar) without plot lockouts. |
-| [[Path System]] | `docs/Systems/Path System.md` | 1.8 KB (21L) | `TINY` | 3 combat-altering build Paths (Shattered Edge, Iron Sentinel, Crater Conduit) swappable at Soul Shrines. |
+| [[Path System]] | `docs/Systems/Path System.md` | 2.1 KB (24L) | `TINY` | 3 combat-altering build Paths (Shattered Edge, Iron Sentinel, Crater Conduit) swappable at Soul Shrines. |
 | [[Quest Journal]] | `docs/Systems/Quest Journal.md` | 6.6 KB (45L) | `MED` | 3-layer QuestStateBank + Controller + Stage architecture, world-first principles & prototype notes. |
-| [[Soul Shrine]] | `docs/Systems/Soul Shrine.md` | 6.2 KB (39L) | `MED` | Hokora checkpoint lore, placement discipline & unlit-by-default kindle/rest ritual (30 TPS). |
+| [[Soul Shrine]] | `docs/Systems/Soul Shrine.md` | 6.5 KB (39L) | `MED` | Hokora checkpoint lore, placement discipline & unlit-by-default kindle/rest ritual (30 TPS). |
 | [[World Design Principles]] | `docs/Systems/World Design Principles.md` | 15.5 KB (72L) | `HEAVY` | Small open-world pillars, terrain/water, zero-shadow PSX tricks, organic villages, 30-second density. |
-| [[World Progression]] | `docs/Systems/World Progression.md` | 7.5 KB (57L) | `MED` | Master 34-node geographic progression route across all 6 macro acts (Chapter 1 = nodes 1-7). |
+| [[World Progression]] | `docs/Systems/World Progression.md` | 6.7 KB (55L) | `MED` | Master 34-node geographic progression route across all 6 macro acts (Chapter 1 = nodes 1-7). |
 
-### Regions (9 notes · 50.2 KB)
+### Regions (9 notes · 51.0 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Citadel of Solvar]] | `docs/Regions/Citadel of Solvar.md` | 1.0 KB (16L) | `TINY` | Center-east pure-white royal kingdom & Lucian's throne room. |
@@ -68,19 +68,19 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 | [[Hearthshore]] | `docs/Regions/Hearthshore.md` | 2.8 KB (31L) | `TINY` | Mainland fertile heartland, Arc 2 entry beats, optional encounters & borders. |
 | [[Oathspire]] | `docs/Regions/Oathspire.md` | 0.8 KB (14L) | `TINY` | Isolated northeast golden-ochre land of the gods behind Citadel of Solvar. |
 | [[The Crater]] | `docs/Regions/The Crater.md` | 1.3 KB (20L) | `TINY` | Meteor impact site where power/Withershards originated; central-west exploration landmark. |
-| [[Wakeshore]] | `docs/Regions/Wakeshore.md` | 38.3 KB (145L) | `HEAVY` | Active Chapter 1 vertical slice (1440x928m v3 geography, Zones A-D, 16 POIs, 4 shrines, rewards & storm handover). |
+| [[Wakeshore]] | `docs/Regions/Wakeshore.md` | 39.1 KB (136L) | `HEAVY` | Active Chapter 1 vertical slice (1440x928m v3 geography, Zones A-D, 16 POIs, 4 shrines, rewards & storm handover). |
 | [[Wyrmreach]] | `docs/Regions/Wyrmreach.md` | 1.6 KB (19L) | `TINY` | Northwest magic-steeped mountain region led by Drael. |
 
-### Characters (10 notes · 23.8 KB)
+### Characters (10 notes · 24.7 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Claude]] | `docs/Characters/Claude.md` | 0.6 KB (11L) | `TINY` | Grounded human curator/lorekeeper NPC exemplifying lived-in conversational tone. |
 | [[Drael]] | `docs/Characters/Drael.md` | 1.5 KB (17L) | `TINY` | Wyrmreach sorcerer leader, preserved dragon-blooded wife's heart, vengeance ideology. |
-| [[Eterna]] | `docs/Characters/Eterna.md` | 3.5 KB (27L) | `MED` | Playable amnesiac protagonist vs. Older Eterna (Narrator & true final boss) + writing rules. |
+| [[Eterna]] | `docs/Characters/Eterna.md` | 3.9 KB (28L) | `MED` | Playable amnesiac protagonist vs. Older Eterna (Narrator & true final boss) + writing rules. |
 | [[Lucian]] | `docs/Characters/Lucian.md` | 2.3 KB (22L) | `TINY` | King of Citadel of Solvar (False Hope / False Shepherd), Morgott-inspired boss identity. |
 | [[Orion]] | `docs/Characters/Orion.md` | 2.5 KB (26L) | `TINY` | Unseen rival until boss battle, corrupted red time / destruction ideology, writing rule. |
 | [[Shard Golem]] | `docs/Characters/Shard Golem.md` | 4.1 KB (29L) | `MED` | Chapter 1 boss — basalt & Withershard heart colossus, scale, Boss Mode & 4-attack 30 TPS moveset. |
-| [[The Island Keeper]] | `docs/Characters/The Island Keeper.md` | 4.2 KB (25L) | `MED` | Sole NPC on Wakeshore (old shepherd / Theron's Withershard projection), Chapter 1 role & cellar secret. |
+| [[The Island Keeper]] | `docs/Characters/The Island Keeper.md` | 4.7 KB (26L) | `MED` | Sole NPC on Wakeshore (old shepherd / Theron's Withershard projection), Chapter 1 role & cellar secret. |
 | [[Theron]] | `docs/Characters/Theron.md` | 2.3 KB (22L) | `TINY` | Theron the Forsworn Blade — first god, folk-leader myth vs. coward truth, 3-node seal. |
 | [[Vermillion]] | `docs/Characters/Vermillion.md` | 1.5 KB (13L) | `TINY` | Orion's principled right-hand man, early ally trust & moral tragedy arc. |
 | [[Viscount Mordaunt]] | `docs/Characters/Viscount Mordaunt.md` | 1.5 KB (20L) | `TINY` | Optional vampire boss, Greyhold prisoner reveal & northern Hearthshore questline. |
@@ -135,24 +135,24 @@ Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of readi
 | `L439–L448` | 1.3 KB | ↳ 14.3 Fences, Pillars, Gates & Candelabra (`fences/` — 6 assets) |
 | `L449–L456` | 0.9 KB | ↳ 14.4 Seamless Hero Landmark (`chapel/` — 1 asset) |
 
-### [[Wakeshore]] — `docs/Regions/Wakeshore.md` (38.3 KB, 145 lines)
+### [[Wakeshore]] — `docs/Regions/Wakeshore.md` (39.1 KB, 136 lines)
 | Lines | Size | Section |
 |---|---:|---|
-| `L9–L19` | 2.8 KB | World Building & Island Identity |
+| `L9–L19` | 3.0 KB | World Building & Island Identity |
 | `L20–L36` | 2.8 KB | Visual Direction & Atmosphere Locks (`docs/assets/wakeshore_refs/`) |
-| `L37–L91` | 23.4 KB | **Locked Full-Scale Wakeshore v3 Geography (`1440m × 928m`, Audit Map: `docs/assets/wakeshore_top_view_audit.png`)** *(pick subsection below)* |
+| `L37–L91` | 24.3 KB | **Locked Full-Scale Wakeshore v3 Geography (`1440m × 928m`, Audit Map: `docs/assets/wakeshore_top_view_audit.png`)** *(pick subsection below)* |
 | `L39–L53` | 6.7 KB | ↳ Terrain, v3 Overhaul, Plateaus, Roads, Cliffs & Rivers |
 | `L54–L62` | 3.1 KB | ↳ Forest Scattering, Grass Bubble, Sightlines & Performance |
 | `L63–L71` | 2.7 KB | ↳ Modular Bridges & Nature Kit |
-| `L72–L91` | 10.8 KB | ↳ 16 POIs, Villages, Catacombs, Island Keeper & Pickups |
-| `L92–L132` | 7.2 KB | **Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)** *(pick subsection below)* |
-| `L94–L99` | 1.5 KB | ↳ Zone A — Outer Islet: Indoor Awakening & Controls Onboarding (`1` → `2`) |
-| `L100–L111` | 2.3 KB | ↳ Zone B — Main Wakeshore Island: Untamed Forest, Pastoral Ruins & Old Shepherd (`3` → `4`) |
-| `L112–L127` | 2.2 KB | ↳ Zone C — Hilltop Abbey → Subterranean Catacombs, Puzzles & [[Shard Golem]] (`5` → `6`) |
-| `L128–L132` | 1.2 KB | ↳ Zone D — Sealed Great Bridge, Old Man Vanish & Storm Handover (`7` — Chapter 1 End) |
-| `L133–L138` | 0.6 KB | Intentional [[Soul Shrine]] Placement (4 Purposeful Checkpoints) |
-| `L139–L143` | 0.6 KB | Chapter 1 Rewards & Spells Summary |
-| `L144–L145` | 0.2 KB | Connections |
+| `L72–L91` | 11.8 KB | ↳ 16 POIs, Villages, Catacombs, Island Keeper & Pickups |
+| `L92–L96` | 0.9 KB | **Locked Chapter 1 Flow & Area Blueprint (Active Focus: Areas 1–3 First)** *(intro)* |
+| `L97–L103` | 1.8 KB | ↳ Area 1 — Spawn Cave: Ritual Henge, Parkour & Core Mechanics Onboarding (`1`) |
+| `L104–L108` | 1.1 KB | ↳ Area 2 — Lakeside: Grim, Forest, Stone Statue & Natural Encounters (`2` → `3`) |
+| `L109–L119` | 2.2 KB | ↳ Area 3 — Central Wakeshore Village: First [[Soul Shrine]] & [[The Island Keeper\|Old Man Halvard]] (`4`) |
+| `L120–L123` | 0.7 KB | ↳ Area 4+ (Deferred Detail — High-Level Chapter 1 Backbone Preserved) |
+| `L124–L128` | 0.6 KB | Intentional [[Soul Shrine]] Placement (2 Purposeful Checkpoints on Wakeshore) |
+| `L129–L134` | 0.8 KB | Chapter 1 Rewards & Spells Summary |
+| `L135–L136` | 0.2 KB | Connections |
 
 ### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (35.2 KB, 122 lines)
 | Lines | Size | Section |
@@ -184,18 +184,18 @@ Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of readi
 | `L122–L125` | 0.4 KB | Camera & Scale |
 | `L126–L141` | 5.4 KB | HD Battle-Worn Dark-Fantasy UI Art Direction (*Elden Ring* × *Dark Souls 1–3* Palette & Polish) |
 
-### [[Combat System]] — `docs/Systems/Combat System.md` (23.4 KB, 99 lines)
+### [[Combat System]] — `docs/Systems/Combat System.md` (24.1 KB, 101 lines)
 | Lines | Size | Section |
 |---|---:|---|
-| `L8–L99` | 23.2 KB | **Core Pillars** *(pick subsection below)* |
+| `L8–L101` | 23.9 KB | **Core Pillars** *(pick subsection below)* |
 | `L10–L24` | 3.4 KB | ↳ In-Combat Detection, Stamina & Acuity |
 | `L25–L32` | 1.6 KB | ↳ Arcane Pool & Spell Archetypes |
 | `L33–L64` | 7.9 KB | ↳ Weapon Arsenal, Grips, Combos & Animation |
 | `L65–L70` | 2.3 KB | ↳ Impact Hit-Stop, Weight Pushback, Hitstun & Blood VFX |
 | `L71–L79` | 2.6 KB | ↳ Neutral Parry & Parry-Only 2-Stage Critical Riposte |
-| `L80–L88` | 1.9 KB | ↳ Enemy Roster Archetypes |
-| `L89–L96` | 2.8 KB | ↳ World-Space AI, Damage Types, Territory & Quirks |
-| `L97–L99` | 0.8 KB | ↳ Visual Readability, Debug Hit Areas & Build Interplay |
+| `L80–L89` | 2.2 KB | ↳ Enemy Roster Archetypes |
+| `L90–L98` | 3.1 KB | ↳ World-Space AI, Damage Types, Territory & Quirks |
+| `L99–L101` | 0.8 KB | ↳ Visual Readability, Debug Hit Areas & Build Interplay |
 
 ### [[World Design Principles]] — `docs/Systems/World Design Principles.md` (15.5 KB, 72 lines)
 | Lines | Size | Section |

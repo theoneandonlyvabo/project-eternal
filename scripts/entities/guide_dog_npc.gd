@@ -1,13 +1,13 @@
 class_name GuideDogNPC
 extends CharacterBody3D
 
-# The Island Keeper's Projected Anatolian Kangal Guide Dog (Chapter 1 Wakeshore Escort).
+# Old Man Halvard's Conjured Anatolian Kangal Guide Dog — GRIM (Area 2 Lakeside -> Area 3 Village Escort).
 # Flow:
-#   1. Sleeps outside Awakening Cave at Lakeside Overlook.
-#   2. Wakes up when Eterna approaches or interacts -> confused head-tilt -> silent dialogue ("!!!" / "...").
-#   3. Runs east along the road toward Village D, waiting if Eterna falls behind.
-#   4. Stops & cowers nervously in fear at Mini-Horde #1 and Mini-Horde #2 until all horde enemies are cleared!
-#   5. Arrives beside Soul Shrine #2 in Village D & sits faithfully, prompting Eterna to kindle the shrine!
+#   1. Waits outside Spawn Cave at Lakeside; exiting the cave immediately cuts to symbol dialogue ("?" -> "!!!") with Grim!
+#   2. Eterna responds with "Huh?" / "..." -> Mission updates to Follow Grim through the Lakeside forest.
+#   3. Trots naturally along wooded forest trails toward Central Wakeshore Village, waiting if Eterna falls behind.
+#   4. Halts nervously when natural single-category mob packs prowl the woods ahead (2 natural encounters) until safe!
+#   5. Arrives directly beside the player's FIRST Soul Shrine in Central Wakeshore Village!
 
 signal escort_started
 signal horde_encounter_reached(horde_index: int)
@@ -27,6 +27,7 @@ var _visual: Node3D = null
 var _phase: float = 0.0
 var _player_ref: Node3D = null
 var _auto_greet_triggered: bool = false
+var _pending_instant_cam_cut: bool = false
 var _alert_mark: Label3D = null
 var _sleep_frozen: bool = false
 
@@ -55,7 +56,7 @@ func _ready() -> void:
 	_alert_mark.pixel_size = 0.0085
 	_alert_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_alert_mark.no_depth_test = true
-	_alert_mark.position = Vector3(0.0, 1.48, 0.0)
+	_alert_mark.position = Vector3(0.0, 1.32, 0.0)
 	_alert_mark.modulate = Color(1.0, 0.90, 0.48, 1.0)
 	add_child(_alert_mark)
 
@@ -86,10 +87,10 @@ func is_sleep_frozen() -> bool:
 
 func get_interact_prompt() -> String:
 	if state == "sleeping":
-		return "Approach Stray Kangal"
+		return "Approach Grim"
 	if state == "cowering":
-		return "Reassure Frightened Kangal"
-	return "Pet Kangal"
+		return "Reassure Grim"
+	return "Pet Grim"
 
 
 func get_interact_range() -> float:
@@ -101,17 +102,65 @@ func get_interact_position() -> Vector3:
 
 
 func get_dialogue_camera_pose() -> Dictionary:
-	var fy := _visual.rotation.y if _visual else 0.0
-	var fwd := Vector3(sin(fy), 0.0, cos(fy)).normalized()
+	# Clean medium-wide 3/4 portrait shot on Eterna's side (never too zoomed in, never clipping into hills/rocks,
+	# and framing Grim + his "?"/"!!!" cue comfortably ABOVE the bottom DialogueUI box!).
+	var instant_cut := _pending_instant_cam_cut
+	_pending_instant_cam_cut = false
+
+	var approach := Vector3.ZERO
+	if _player_ref != null and is_instance_valid(_player_ref):
+		approach = _player_ref.global_position - global_position
+		approach.y = 0.0
+	if approach.length_squared() < 0.04:
+		var fy := _visual.rotation.y if _visual else 0.0
+		approach = Vector3(sin(fy), 0.0, cos(fy))
+	approach = approach.normalized()
+
+	var look_at := global_position + Vector3(0.0, 0.48, 0.0)
+	var desired_dist := 2.75
+	var desired_height := 1.16
+	var space := get_world_3d().direct_space_state if get_world_3d() else null
+	var exclude: Array[RID] = [get_rid()]
+	if _player_ref is CollisionObject3D:
+		exclude.append((_player_ref as CollisionObject3D).get_rid())
+
+	var best_pos := global_position + approach * desired_dist + Vector3(0.0, desired_height, 0.0)
+	var best_clearance := -1.0
+	for yaw_deg: float in [22.0, -22.0, 0.0]:
+		var dir := approach.rotated(Vector3.UP, deg_to_rad(yaw_deg)).normalized()
+		var cand := global_position + dir * desired_dist + Vector3(0.0, desired_height, 0.0)
+		if world_ref != null and world_ref.has_method("get_faceted_terrain_height"):
+			var terr_y := float(world_ref.call("get_faceted_terrain_height", cand.x, cand.z))
+			cand.y = maxf(cand.y, terr_y + 0.78)
+		var clearance := desired_dist
+		if space != null:
+			var q := PhysicsRayQueryParameters3D.create(look_at, cand, 1, exclude)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				var hp: Vector3 = hit["position"] as Vector3
+				clearance = maxf(0.0, look_at.distance_to(hp) - 0.34)
+				cand = look_at + (cand - look_at).normalized() * maxf(1.85, clearance)
+				if world_ref != null and world_ref.has_method("get_faceted_terrain_height"):
+					var terr_y2 := float(world_ref.call("get_faceted_terrain_height", cand.x, cand.z))
+					cand.y = maxf(cand.y, terr_y2 + 0.72)
+		if clearance > best_clearance:
+			best_clearance = clearance
+			best_pos = cand
+		if clearance >= desired_dist - 0.05:
+			break
+
 	return {
-		"pos": global_position + fwd * 1.55 + Vector3(0.0, 0.95, 0.0),
-		"look_at": global_position + Vector3(0.0, 0.74, 0.0),
+		"pos": best_pos,
+		"look_at": look_at,
+		"fov": 48.0,
+		"instant_cut": instant_cut,
 	}
 
 
 func interact(actor: Node3D) -> void:
 	if actor == null:
 		return
+	_player_ref = actor
 	var to_a := actor.global_position - global_position
 	to_a.y = 0.0
 	if to_a.length_squared() > 0.01 and _visual:
@@ -122,27 +171,52 @@ func interact(actor: Node3D) -> void:
 		return
 	if state == "cowering":
 		if actor.has_signal("banner_requested"):
-			actor.banner_requested.emit("THE KANGAL WHIMPERS AT THE FOES AHEAD  ·  CLEAR THE ROAD!", Color(0.96, 0.76, 0.44), 80)
+			actor.banner_requested.emit("GRIM WHIMPERS AT THE CREATURES IN THE WOODS  ·  CLEAR THE PATH!", Color(0.96, 0.76, 0.44), 80)
 		return
 	if actor.has_signal("banner_requested"):
-		actor.banner_requested.emit("THE KANGAL WAGS ITS CURLED TAIL QUIETLY.", Color(0.86, 0.94, 0.76), 65)
+		actor.banner_requested.emit("GRIM WAGS HIS CURLED TAIL QUIETLY.", Color(0.86, 0.94, 0.76), 65)
+
+
+func trigger_surface_cut_dialogue(actor: Node3D) -> void:
+	# Clean instant cut to Grim's silent symbol dialogue under the Spawn Cave fade-in (zero underground camera fly-in!)
+	if actor == null or WorldStateBankRef.has_world_event("wakeshore_dog_met"):
+		return
+	_player_ref = actor
+	if _sleep_frozen:
+		set_sleep_frozen(false)
+	var to_p := actor.global_position - global_position
+	to_p.y = 0.0
+	if to_p.length_squared() > 0.01 and _visual:
+		_visual.rotation.y = atan2(to_p.x, to_p.z)
+	# Snap Grim cleanly into alert curious head-tilt pose so he never pops up mid-fade!
+	KangalMeshRef.animate_rig(_rig, "confused", 0.0, 1.0)
+	_pending_instant_cam_cut = true
+	_trigger_dog_encounter_dialogue(actor)
 
 
 func _trigger_dog_encounter_dialogue(actor: Node3D) -> void:
 	_auto_greet_triggered = true
 	state = "waking"
 	if _alert_mark:
-		_alert_mark.text = "!!!"
+		_alert_mark.text = "?"
 	if actor != null and actor.has_method("start_dedicated_dialogue"):
 		var tree := {
 			"start": {
+				"text": "?",
+				"choices": [
+					{"label": "Huh?", "next": "alert"},
+					{"label": "...", "next": "alert"},
+				],
+			},
+			"alert": {
 				"text": "!!!",
 				"choices": [
+					{"label": "Follow the dog.", "next": "", "action": "dog_begin_escort"},
 					{"label": "...", "next": "", "action": "dog_begin_escort"},
 				],
 			},
 		}
-		actor.start_dedicated_dialogue(self, "Stray Kangal", tree)
+		actor.start_dedicated_dialogue(self, "Grim", tree)
 	else:
 		begin_escort()
 
@@ -190,19 +264,25 @@ func _physics_process(delta: float) -> void:
 
 	_phase += delta * (9.5 if state == "running" else 2.6)
 
-	# 1. Sleeping outside Awakening Cave -> auto-wake & start silent "!!!" dialogue when Eterna steps near!
+	# 1. Sleeping outside Awakening Cave -> auto-wake cleanly when Eterna approaches within 4.0m!
 	if state == "sleeping":
 		KangalMeshRef.animate_rig(_rig, "sleeping", _phase, delta)
 		if _player_ref != null and not _auto_greet_triggered and _player_ref.global_position.y > -20.0:
 			var dist := Vector2(_player_ref.global_position.x - global_position.x, _player_ref.global_position.z - global_position.z).length()
-			if dist <= 6.2:
+			var dy := absf(_player_ref.global_position.y - global_position.y)
+			if dist <= 4.0 and dy <= 2.2:
 				var to_p := _player_ref.global_position - global_position
-				if _visual:
+				if _visual and to_p.length_squared() > 0.01:
 					_visual.rotation.y = atan2(to_p.x, to_p.z)
 				_trigger_dog_encounter_dialogue(_player_ref)
 		return
 
 	if state == "waking":
+		if _visual and _player_ref != null and is_instance_valid(_player_ref):
+			var to_p := _player_ref.global_position - global_position
+			to_p.y = 0.0
+			if to_p.length_squared() > 0.01:
+				_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(to_p.x, to_p.z), clampf(6.0 * delta, 0.0, 1.0))
 		KangalMeshRef.animate_rig(_rig, "confused", _phase, delta)
 		return
 
@@ -219,7 +299,7 @@ func _physics_process(delta: float) -> void:
 			if _alert_mark:
 				_alert_mark.text = ""
 			if _player_ref != null and _player_ref.has_signal("banner_requested"):
-				_player_ref.banner_requested.emit("THE ROAD IS CLEAR  ·  FOLLOW THE KANGAL EAST!", Color(0.76, 0.96, 0.72), 90)
+				_player_ref.banner_requested.emit("THE WOODED PATH IS CLEAR  ·  FOLLOW GRIM TOWARD THE VILLAGE!", Color(0.76, 0.96, 0.72), 90)
 		else:
 			if _alert_mark:
 				_alert_mark.text = "!"
@@ -250,7 +330,7 @@ func _physics_process(delta: float) -> void:
 						hs["announced"] = true
 						horde_encounter_reached.emit(hi + 1)
 						if _player_ref != null and _player_ref.has_signal("banner_requested"):
-							_player_ref.banner_requested.emit("AMBUSH ON THE TRAIL  ·  CLEAR THE FOES SO THE KANGAL CAN PASS!", Color(0.98, 0.62, 0.36), 110)
+							_player_ref.banner_requested.emit("GRIM HALTS  ·  CREATURES PROWL THE WOODS AHEAD", Color(0.96, 0.76, 0.46), 110)
 					return
 			_wp_index += 1
 			if _wp_index >= waypoints.size():

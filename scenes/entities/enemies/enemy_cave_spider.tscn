@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/enemy_base.gd" id="1_enemy"]
+
+[node name="EnemyCaveSpider" type="CharacterBody3D"]
+script = ExtResource("1_enemy")
+enemy_archetype = "cave_spider"
+entity_name = "Cave Spider"
+is_sparring_ai = true
+has_vision_cone = true
+max_hp = 42.0
+max_poise = 22.0
+parries_required = 1
+body_weight = 28.0
+gear_weight = 0.0
+move_speed = 4.2
+vision_range = 12.0
+alert_radius = 13.0
+attack_range = 3.0
+attack_damage = 8.0
+post_hit_attack_delay_ticks = 28
+cloak_color = Color(0.20, 0.22, 0.20, 1)
+armor_visible = false
+reward_withershards = 40
+reward_coins = 10

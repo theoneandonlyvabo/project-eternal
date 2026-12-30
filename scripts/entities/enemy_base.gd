@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name EnemyBase
 
+signal enemy_defeated(enemy: Node)
+
 const DEFAULT_ENEMY_SCENE: PackedScene = preload("res://assets/models/characters/enemy_skeleton.glb")
 const MALE_BODY_SCENE: PackedScene = preload("res://assets/models/characters/humanoid_base.glb")
 const CLASSIC_HUMANOID_SCENE: PackedScene = preload("res://assets/models/characters/humanoid_classic.glb")
@@ -13,7 +15,7 @@ const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 
-@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith", "hollowed_ghoul") var enemy_archetype: String = "skeleton"
+@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith", "hollowed_ghoul", "cave_spider") var enemy_archetype: String = "skeleton"
 @export var loot_pool_id: String = ""
 @export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
 @export var entity_name: String = "Skeleton"
@@ -90,6 +92,10 @@ var _hound_body_pivot: Node3D = null
 var _hound_head_pivot: Node3D = null
 var _hound_legs: Array[Node3D] = []
 var _hound_anim_phase: float = 0.0
+var _spider_rig: Node3D = null
+var _spider_body_pivot: Node3D = null
+var _spider_legs: Array[Node3D] = []
+var _spider_anim_phase: float = 0.0
 var _wraith_rig: Node3D = null
 var _wraith_body_pivot: Node3D = null
 var _wraith_arms: Array[Node3D] = []
@@ -227,6 +233,11 @@ func _init_archetype_damage_modifiers() -> void:
 			b = 1.05
 			p = 1.12
 			a = 1.15
+		"cave_spider":
+			s = 1.15
+			b = 1.30
+			p = 1.10
+			a = 1.10
 	_damage_type_mults = {
 		"slash": slash_damage_mult if slash_damage_mult >= 0.0 else s,
 		"blunt": blunt_damage_mult if blunt_damage_mult >= 0.0 else b,
@@ -557,6 +568,8 @@ func set_facing_world_yaw(world_yaw: float, lerp_weight: float = 1.0) -> void:
 
 
 func get_lock_on_position() -> Vector3:
+	if enemy_archetype == "cave_spider":
+		return global_position + Vector3(0.0, 0.56, 0.0)
 	if enemy_archetype == "wither_hound":
 		return global_position + Vector3(0.0, 0.68, 0.0)
 	# Upper chest / sternum on 1.78m humanoid
@@ -564,6 +577,8 @@ func get_lock_on_position() -> Vector3:
 
 
 func get_hurtbox_radius() -> float:
+	if enemy_archetype == "cave_spider":
+		return 0.46
 	if enemy_archetype == "wither_hound":
 		return 0.44
 	if enemy_archetype == "shield_knight":
@@ -577,7 +592,7 @@ func _has_line_of_sight_to_player() -> bool:
 	var space := get_world_3d().direct_space_state if get_world_3d() else null
 	if space == null:
 		return true
-	var eye_y := 0.88 if enemy_archetype == "wither_hound" else 1.50
+	var eye_y := 0.65 if enemy_archetype == "cave_spider" else (0.88 if enemy_archetype == "wither_hound" else 1.50)
 	var from_eye := global_position + Vector3(0.0, eye_y, 0.0)
 	var player_crouched := "_is_crouching" in _player_ref and bool(_player_ref.get("_is_crouching"))
 	var exclude: Array[RID] = [get_rid()]
@@ -817,10 +832,12 @@ func reset_for_shrine_respawn() -> void:
 
 func _build_body() -> void:
 	var is_hound := (enemy_archetype == "wither_hound")
+	var is_spider := (enemy_archetype == "cave_spider")
+	var is_low_beast := is_hound or is_spider
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.40 if is_hound else 0.36
-	cap.height = 0.94 if is_hound else 1.78
+	cap.radius = 0.44 if is_spider else (0.40 if is_hound else 0.36)
+	cap.height = 0.88 if is_spider else (0.94 if is_hound else 1.78)
 	col.shape = cap
 	col.position.y = cap.height * 0.5
 	add_child(col)
@@ -837,6 +854,8 @@ func _build_body() -> void:
 
 	if is_hound:
 		_build_wither_hound_mesh()
+	elif is_spider:
+		_build_cave_spider_mesh()
 	elif enemy_archetype == "wraith":
 		_build_wraith_mesh()
 	elif enemy_archetype == "hollowed_ghoul":
@@ -859,6 +878,9 @@ func _build_body() -> void:
 	elif enemy_archetype == "wraith":
 		tele_mat.albedo_color = Color(0.46, 1.0, 0.76)
 		tele_mat.emission = Color(0.32, 0.94, 0.68)
+	elif is_spider:
+		tele_mat.albedo_color = Color(0.86, 1.0, 0.28)
+		tele_mat.emission = Color(0.68, 0.94, 0.18)
 	else:
 		tele_mat.albedo_color = Color(1.0, 0.32, 0.18)
 		tele_mat.emission = Color(1.0, 0.25, 0.12)
@@ -866,7 +888,7 @@ func _build_body() -> void:
 	tele_mat.emission_energy_multiplier = 3.2
 	tele_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_telegraph_orb.material_override = tele_mat
-	_telegraph_orb.position = Vector3(0.0, 0.86 if is_hound else 1.55, 0.65 if is_hound else 0.45)
+	_telegraph_orb.position = Vector3(0.0, 0.72 if is_spider else (0.86 if is_hound else 1.55), 0.65 if is_low_beast else 0.45)
 	_telegraph_orb.visible = false
 	_visual.add_child(_telegraph_orb)
 
@@ -885,7 +907,7 @@ func _build_body() -> void:
 	rmat.emission_energy_multiplier = 4.2
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_riposte_orb.material_override = rmat
-	_riposte_orb.position = Vector3(0.0, 0.68 if is_hound else 1.24, 0.48 if is_hound else 0.26)
+	_riposte_orb.position = Vector3(0.0, 0.56 if is_spider else (0.68 if is_hound else 1.24), 0.48 if is_low_beast else 0.26)
 	_riposte_orb.visible = false
 	_visual.add_child(_riposte_orb)
 
@@ -900,15 +922,17 @@ func _build_body() -> void:
 	_hurtbox_vis.visible = HitboxDebug.enabled
 	add_child(_hurtbox_vis)
 
-	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(0.95 if is_hound else 1.10, HitboxDebug.COL_HITBOX_ACTIVE)
+	_attack_hitbox_vis = HitboxDebug.create_sphere_mesh(0.92 if is_low_beast else 1.10, HitboxDebug.COL_HITBOX_ACTIVE)
 	_attack_hitbox_vis.name = "EnemyAttackHitboxVis"
-	_attack_hitbox_vis.position = Vector3(0.0, 0.68 if is_hound else 1.10, 1.05 if is_hound else 1.20)
+	_attack_hitbox_vis.position = Vector3(0.0, 0.58 if is_spider else (0.68 if is_hound else 1.10), 1.02 if is_low_beast else 1.20)
 	_attack_hitbox_vis.visible = false
 	_visual.add_child(_attack_hitbox_vis)
 
 	# World-space 3D Health Bar + delayed gold trail + "-XX" damage text directly underneath
 	_build_health_bar()
-	if is_hound and _hp_bar_pivot:
+	if is_spider and _hp_bar_pivot:
+		_hp_bar_pivot.position.y = 1.34
+	elif is_hound and _hp_bar_pivot:
 		_hp_bar_pivot.position.y = 1.44
 
 
@@ -1166,6 +1190,115 @@ func _animate_wither_hound(delta: float) -> void:
 			_hound_legs[1].rotation.x = swing * 0.85 + 0.12
 			_hound_legs[2].rotation.x = -swing
 			_hound_legs[3].rotation.x = -swing * 0.85 - 0.12
+
+
+func _build_cave_spider_mesh() -> void:
+	# Chunky low-poly PS1 Cave Spider (~180 tris, 8 articulated jointed legs >=0.075m thick, glowing eyes & fangs!)
+	_spider_rig = Node3D.new()
+	_spider_rig.name = "CaveSpiderRig"
+	_visual.add_child(_spider_rig)
+
+	_spider_body_pivot = Node3D.new()
+	_spider_body_pivot.position = Vector3(0.0, 0.44, 0.0)
+	_spider_rig.add_child(_spider_body_pivot)
+
+	var chitin_dark := PsxTexturePalette.make_psx_material(Color(0.20, 0.19, 0.22), "bedrock", 0.62)
+	var chitin_moss := PsxTexturePalette.make_psx_material(Color(0.32, 0.36, 0.30), "cobblestone", 0.58)
+	var fang_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.72, 0.62), "cobblestone", 0.55)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_mat.albedo_color = Color(0.84, 1.0, 0.38)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.64, 0.96, 0.22)
+	eye_mat.emission_energy_multiplier = 3.2
+
+	# Chunky cephalothorax (head-thorax carapace)
+	_add_hound_box(_spider_body_pivot, Vector3(0.46, 0.28, 0.48), Vector3(0.0, 0.02, 0.18), chitin_dark)
+	_add_hound_box(_spider_body_pivot, Vector3(0.36, 0.12, 0.34), Vector3(0.0, 0.16, 0.14), chitin_moss)
+	# Bulbous angled rear abdomen with pale chitin ridges
+	var abd := _add_hound_box(_spider_body_pivot, Vector3(0.62, 0.46, 0.68), Vector3(0.0, 0.16, -0.44), chitin_dark)
+	abd.rotation_degrees.x = -14.0
+	var abd_cap := _add_hound_box(_spider_body_pivot, Vector3(0.46, 0.16, 0.48), Vector3(0.0, 0.38, -0.46), chitin_moss)
+	abd_cap.rotation_degrees.x = -16.0
+
+	# Chunky mandibles / fangs protruding forward (+Z)
+	for side: float in [-1.0, 1.0]:
+		var chelicera := _add_hound_box(_spider_body_pivot, Vector3(0.11, 0.15, 0.22), Vector3(side * 0.13, -0.04, 0.46), chitin_dark)
+		chelicera.rotation_degrees.x = 18.0
+		var fang := _add_hound_box(_spider_body_pivot, Vector3(0.075, 0.16, 0.085), Vector3(side * 0.11, -0.14, 0.56), fang_mat)
+		fang.rotation_degrees.x = -20.0
+		fang.rotation_degrees.z = -side * 12.0
+
+	# Glowing cluster eyes across the brow
+	for ex: float in [-0.14, -0.055, 0.055, 0.14]:
+		var ey := 0.08 if absf(ex) < 0.09 else 0.05
+		var eye := MeshInstance3D.new()
+		var eb := BoxMesh.new()
+		eb.size = Vector3(0.055, 0.048, 0.045)
+		eye.mesh = eb
+		eye.position = Vector3(ex, ey, 0.42)
+		eye.material_override = eye_mat
+		_spider_body_pivot.add_child(eye)
+
+	# 8 Chunky Articulated Jointed Legs (4 left, 4 right) — obeys PS1 Chunky Minimum Radius Rule (>=0.08m)!
+	_spider_legs.clear()
+	var z_offsets: Array[float] = [0.30, 0.14, -0.02, -0.18]
+	var yaw_spreads: Array[float] = [34.0, 12.0, -14.0, -36.0]
+	for li in range(4):
+		for side: float in [-1.0, 1.0]:
+			var lp := Node3D.new()
+			lp.position = Vector3(side * 0.22, 0.02, z_offsets[li])
+			lp.rotation_degrees.y = side * yaw_spreads[li]
+			lp.set_meta("side", side)
+			lp.set_meta("pair_idx", li)
+			_spider_body_pivot.add_child(lp)
+			var femur := _add_hound_box(lp, Vector3(0.46, 0.095, 0.095), Vector3(side * 0.22, 0.14, 0.0), chitin_dark)
+			femur.rotation_degrees.z = side * 32.0
+			var tibia := _add_hound_box(lp, Vector3(0.09, 0.56, 0.09), Vector3(side * 0.48, -0.08, 0.0), chitin_moss if li % 2 == 0 else chitin_dark)
+			tibia.rotation_degrees.z = -side * 16.0
+			_spider_legs.append(lp)
+
+
+func _animate_cave_spider(delta: float) -> void:
+	if _spider_body_pivot == null:
+		return
+	var horiz_spd := Vector2(velocity.x, velocity.z).length()
+	if _is_dead:
+		_spider_body_pivot.position.y = lerpf(_spider_body_pivot.position.y, 0.24, clampf(10.0 * delta, 0.0, 1.0))
+		_spider_body_pivot.rotation.z = lerpf(_spider_body_pivot.rotation.z, PI * 0.88, clampf(9.0 * delta, 0.0, 1.0))
+		for lp in _spider_legs:
+			var side := float(lp.get_meta("side", 1.0))
+			lp.rotation.z = lerpf(lp.rotation.z, side * 0.55, clampf(10.0 * delta, 0.0, 1.0))
+		return
+
+	_spider_body_pivot.rotation.z = lerpf(_spider_body_pivot.rotation.z, 0.0, clampf(12.0 * delta, 0.0, 1.0))
+	if _state == "windup":
+		_spider_body_pivot.position.y = lerpf(_spider_body_pivot.position.y, 0.54, clampf(14.0 * delta, 0.0, 1.0))
+		_spider_body_pivot.rotation.x = lerpf(_spider_body_pivot.rotation.x, -0.34, clampf(14.0 * delta, 0.0, 1.0))
+	elif _state == "strike":
+		_spider_body_pivot.position.y = lerpf(_spider_body_pivot.position.y, 0.36, clampf(18.0 * delta, 0.0, 1.0))
+		_spider_body_pivot.rotation.x = lerpf(_spider_body_pivot.rotation.x, 0.24, clampf(18.0 * delta, 0.0, 1.0))
+	elif _state == "riposte_open" or _state == "staggered" or _state == "stumbled":
+		_spider_body_pivot.position.y = lerpf(_spider_body_pivot.position.y, 0.34, clampf(10.0 * delta, 0.0, 1.0))
+		_spider_body_pivot.rotation.x = lerpf(_spider_body_pivot.rotation.x, -0.18, clampf(10.0 * delta, 0.0, 1.0))
+	else:
+		_spider_anim_phase += delta * (15.5 if horiz_spd > 0.5 else 3.8)
+		var bob := absf(sin(_spider_anim_phase)) * (0.06 if horiz_spd > 0.5 else 0.018)
+		_spider_body_pivot.position.y = lerpf(_spider_body_pivot.position.y, 0.44 + bob, clampf(12.0 * delta, 0.0, 1.0))
+		_spider_body_pivot.rotation.x = lerpf(_spider_body_pivot.rotation.x, sin(_spider_anim_phase * 0.5) * 0.05, clampf(10.0 * delta, 0.0, 1.0))
+
+	for i in range(_spider_legs.size()):
+		var lp := _spider_legs[i]
+		var side := float(lp.get_meta("side", 1.0))
+		var pair_idx := int(lp.get_meta("pair_idx", 0))
+		if _state == "windup" and pair_idx == 0:
+			lp.rotation.z = lerpf(lp.rotation.z, side * 0.62, clampf(14.0 * delta, 0.0, 1.0))
+			lp.rotation.x = lerpf(lp.rotation.x, -0.35, clampf(14.0 * delta, 0.0, 1.0))
+		else:
+			var alt := 0.0 if ((pair_idx + (0 if side < 0.0 else 1)) % 2 == 0) else PI
+			var amp := 0.42 if horiz_spd > 0.5 else 0.05
+			lp.rotation.z = sin(_spider_anim_phase + alt) * amp * 0.65
+			lp.rotation.x = cos(_spider_anim_phase + alt) * amp
 
 
 func _build_wraith_mesh() -> void:
@@ -1842,6 +1975,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 		var quest_actor: Node = attacker if (attacker and attacker.has_method("on_enemy_defeated")) else _player_ref
 		if quest_actor and is_instance_valid(quest_actor) and quest_actor.has_method("on_enemy_defeated"):
 			quest_actor.on_enemy_defeated(self)
+		enemy_defeated.emit(self)
 		HitboxDebug.log("COMBAT", "%s defeated (+%d Shards, +%d Coins, pool=%s)" % [entity_name, shards_award, coins_award, pool_id])
 		_play_anim(&"MeleeLib/Die1", 0.08, 1.0, true)
 		return
@@ -1915,6 +2049,8 @@ func _physics_process(delta: float) -> void:
 				_body_col.disabled = true
 		if enemy_archetype == "wither_hound":
 			_animate_wither_hound(delta)
+		elif enemy_archetype == "cave_spider":
+			_animate_cave_spider(delta)
 		elif enemy_archetype == "wraith":
 			_animate_wraith(delta)
 		elif enemy_archetype == "hollowed_ghoul":
@@ -2041,6 +2177,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if enemy_archetype == "wither_hound":
 			_animate_wither_hound(delta)
+		elif enemy_archetype == "cave_spider":
+			_animate_cave_spider(delta)
 		elif enemy_archetype == "wraith":
 			_animate_wraith(delta)
 		_sync_health_bar(delta)
@@ -2060,6 +2198,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if enemy_archetype == "wither_hound":
 		_animate_wither_hound(delta)
+	elif enemy_archetype == "cave_spider":
+		_animate_cave_spider(delta)
 	elif enemy_archetype == "wraith":
 		_animate_wraith(delta)
 	elif enemy_archetype == "hollowed_ghoul":
@@ -2110,7 +2250,7 @@ func _step_sparring_ai(delta: float) -> void:
 		dist_player = to_player.length()
 
 	var is_caster := (enemy_archetype == "arcane_acolyte")
-	var is_hound := (enemy_archetype == "wither_hound")
+	var is_hound := (enemy_archetype == "wither_hound" or enemy_archetype == "cave_spider")
 	var is_knight := (enemy_archetype == "shield_knight")
 	var is_wraith := (enemy_archetype == "wraith")
 

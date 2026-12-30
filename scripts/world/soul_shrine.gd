@@ -68,7 +68,7 @@ func _apply_carved_shrine_textures() -> void:
 
 
 func get_interact_prompt() -> String:
-	return "Rest at Soul Shrine" if is_kindled else "Kindle Soul Shrine"
+	return "Rest at Soul Shrine" if is_kindled else "Imbue Soul Shrine"
 
 
 func get_interact_range() -> float:

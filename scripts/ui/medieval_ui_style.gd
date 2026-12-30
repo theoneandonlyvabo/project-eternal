@@ -170,7 +170,7 @@ static func get_item_icon(item_id: String, def: Dictionary = {}) -> Texture2D:
 		return get_icon("icon_talisman")
 	if id_low.contains("helm") or id_low.contains("hood") or id_low.contains("cowl"):
 		return get_icon("icon_helm")
-	if id_low.contains("coat") or id_low.contains("cloak") or id_low.contains("plate") or id_low.contains("cuirass"):
+	if id_low.contains("coat") or id_low.contains("cloak") or id_low.contains("plate") or id_low.contains("cuirass") or id_low.contains("shirt") or id_low.contains("tunic"):
 		return get_icon("icon_armor")
 	if id_low.contains("greaves") or id_low.contains("trouser") or id_low.contains("wrap") or id_low.contains("legging"):
 		return get_icon("icon_greaves")

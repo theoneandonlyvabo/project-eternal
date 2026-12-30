@@ -354,6 +354,48 @@ const ITEM_DB: Dictionary = {
 		"stats": {"damage": 24.0, "arcane_dmg_mult": 0.25, "max_arcane": 20.0, "poise": 8.0},
 	},
 	# === ARMOR (head / chest / legs / feet) ===
+	"spawn_cloth": {
+		"id": "spawn_cloth",
+		"name": "Frayed Linen Cloth",
+		"short_name": "LINEN CLOTH",
+		"slot": "legs",
+		"category": "gear",
+		"weight": 0.4,
+		"value": 10,
+		"shard_value": 6,
+		"is_quest": false,
+		"color": Color(0.86, 0.83, 0.77),
+		"desc": "A single frayed sheet of bleached linen wrapped hastily around the waist when Eterna awoke in the dark.",
+		"stats": {"defense": 1.0, "poise": 0.0},
+	},
+	"homespun_shirt": {
+		"id": "homespun_shirt",
+		"name": "Homespun Linen Shirt",
+		"short_name": "LINEN SHIRT",
+		"slot": "chest",
+		"category": "gear",
+		"weight": 1.1,
+		"value": 24,
+		"shard_value": 14,
+		"is_quest": false,
+		"color": Color(0.78, 0.74, 0.66),
+		"desc": "Coarse plain-weave linen shirt given by Old Man Halvard against Wakeshore's salt wind.",
+		"stats": {"defense": 3.0, "max_hp": 6.0, "poise": 2.0},
+	},
+	"homespun_trousers": {
+		"id": "homespun_trousers",
+		"name": "Homespun Woven Trousers",
+		"short_name": "WOVEN PANTS",
+		"slot": "legs",
+		"category": "gear",
+		"weight": 1.4,
+		"value": 22,
+		"shard_value": 13,
+		"is_quest": false,
+		"color": Color(0.46, 0.41, 0.35),
+		"desc": "Rough woven earth-dyed trousers given by Old Man Halvard to replace a castaway's linen wrap.",
+		"stats": {"defense": 3.0, "guard_stability": 3.0, "poise": 2.0},
+	},
 	"shepherd_hood": {
 		"id": "shepherd_hood",
 		"name": "Old Shepherd's Cowl",
@@ -1145,6 +1187,8 @@ var magicka: int = 10
 
 # Active Roleplay/Combat Path (docs/Systems/Path System.md)
 var active_path_id: String = "unbound"
+var paths_unlocked: bool = true
+var skills_unlocked: bool = true
 
 # Dual Currency (starting sandbox coins/shards let player test Shrine leveling, Blacksmith & Shop immediately)
 var withershards: int = 120
@@ -1184,6 +1228,8 @@ func _init_starter_loadout() -> void:
 	# Default sandbox loadout (SandboxGym / UI tests): Broadsword + full drifter armor + combat spells
 	learned_spells = ["wither_bolt", "crater_nova", "soul_lance", "conjure_wisp", "aegis_of_ash", "conjure_light"]
 	restrict_to_learned_spells = false
+	paths_unlocked = true
+	skills_unlocked = true
 	active_spell_idx = 4 # Wither Bolt in sandbox tests
 
 	add_gear("broadsword", true)
@@ -1204,7 +1250,9 @@ func _init_starter_loadout() -> void:
 
 
 func apply_wakeshore_cold_open_loadout() -> void:
-	# Canon Wakeshore Chapter 1 opening: unarmed, zero spells, dressed in weathered drifter attire, clutching the Glowing Withershard!
+	# Canon Wakeshore Chapter 1 opening: unarmed, bare battered torso, barefoot, wearing ONLY the pure 1-layer
+	# Frayed Linen Cloth (spawn_cloth) as leggings. Zero spells, ZERO skills & ZERO Paths until leaving Wakeshore
+	# (Old Man Halvard gifts shirt, trousers, boots, potions & Conjure Light in Area 3)!
 	gear_items.clear()
 	world_items.clear()
 	weapon_upgrades.clear()
@@ -1214,14 +1262,18 @@ func apply_wakeshore_cold_open_loadout() -> void:
 	coins = 0
 	learned_spells.clear()
 	restrict_to_learned_spells = true
+	paths_unlocked = false
+	skills_unlocked = false
+	active_path_id = "unbound"
 	active_spell_idx = 0
 
-	add_gear("drifter_coat", true)
-	add_gear("drifter_trousers", true)
-	add_gear("drifter_boots", true)
+	add_gear("spawn_cloth", true)
 	add_world_item("glowing_withershard", 1)
-	add_world_item("crimson_vial", 2)
-	active_consumable_id = "crimson_vial"
+	active_consumable_id = ""
+	equipment_changed.emit("head", "")
+	equipment_changed.emit("chest", "")
+	equipment_changed.emit("legs", "spawn_cloth")
+	equipment_changed.emit("feet", "")
 	equipment_changed.emit("main_hand", "")
 	currency_changed.emit(withershards, coins, 0, 0)
 	stats_changed.emit()
@@ -1539,6 +1591,8 @@ func level_up_stat(stat_name: String) -> bool:
 # --- PATH SYSTEM ---
 
 func set_active_path(path_id: String) -> bool:
+	if not paths_unlocked and path_id != "unbound":
+		return false
 	if not PathSystem.PATH_DB.has(path_id):
 		return false
 	if active_path_id == path_id:
@@ -1551,6 +1605,8 @@ func set_active_path(path_id: String) -> bool:
 
 
 func get_path_mods() -> Dictionary:
+	if not paths_unlocked:
+		return PathSystem.get_path_mods("unbound")
 	return PathSystem.get_path_mods(active_path_id)
 
 

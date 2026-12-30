@@ -196,6 +196,8 @@ func _build_ui() -> void:
 		btn.text = str(hd["label"])
 		btn.add_theme_color_override("font_color", hd["col"])
 		var action_id: String = str(hd["id"])
+		btn.name = "HubBtn_" + action_id
+		btn.set_meta("action_id", action_id)
 		btn.mouse_entered.connect(func(): btn.grab_focus())
 		btn.pressed.connect(func(): _on_hub_action(action_id))
 		hub_btn_box.add_child(btn)
@@ -438,6 +440,8 @@ func _on_hub_action(action_id: String) -> void:
 		"level":
 			_set_view_mode("level")
 		"path":
+			if _inventory != null and not _inventory.paths_unlocked:
+				return
 			_set_view_mode("path")
 		"inventory":
 			shrine_inventory_requested.emit()
@@ -446,11 +450,15 @@ func _on_hub_action(action_id: String) -> void:
 
 
 func _switch_tab(tab_name: String) -> void:
+	if tab_name == "path" and _inventory != null and not _inventory.paths_unlocked:
+		return
 	_active_tab = tab_name
 	_set_view_mode(tab_name)
 
 
 func _set_view_mode(mode: String, hub_focus_idx: int = 0) -> void:
+	if mode == "path" and _inventory != null and not _inventory.paths_unlocked:
+		mode = "level"
 	_view_mode = mode
 	if mode == "level" or mode == "path":
 		_active_tab = mode
@@ -484,8 +492,19 @@ func _refresh_hub(focus_idx: int = 0) -> void:
 		_hub_status_label.text = "Level %d   ·   %s Shards  (Next: %s)" % [
 			lvl, MedievalUIStyle.format_number(_inventory.withershards), MedievalUIStyle.format_number(cost)
 		]
-	if not _hub_buttons.is_empty():
-		var target := _hub_buttons[clampi(focus_idx, 0, _hub_buttons.size() - 1)]
+	var visible_btns: Array[Button] = []
+	for btn in _hub_buttons:
+		var aid := str(btn.get_meta("action_id", ""))
+		btn.visible = not (aid == "path" and not _inventory.paths_unlocked)
+		if btn.visible:
+			visible_btns.append(btn)
+	for i in range(visible_btns.size()):
+		var prev_b := visible_btns[wrapi(i - 1, 0, visible_btns.size())]
+		var next_b := visible_btns[wrapi(i + 1, 0, visible_btns.size())]
+		visible_btns[i].focus_neighbor_top = prev_b.get_path()
+		visible_btns[i].focus_neighbor_bottom = next_b.get_path()
+	if not visible_btns.is_empty():
+		var target := visible_btns[clampi(focus_idx, 0, visible_btns.size() - 1)]
 		if target and target.is_inside_tree():
 			target.grab_focus()
 
@@ -501,6 +520,10 @@ func _refresh_all(focus_idx: int = 0) -> void:
 		lvl, MedievalUIStyle.format_number(_inventory.withershards), MedievalUIStyle.format_number(cost)
 	]
 
+	if _tab_path_btn != null:
+		_tab_path_btn.visible = _inventory.paths_unlocked
+	if not _inventory.paths_unlocked and _active_tab == "path":
+		_active_tab = "level"
 	_tab_level_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "level" else &"TabButton"
 	_tab_path_btn.theme_type_variation = &"TabActiveButton" if _active_tab == "path" else &"TabButton"
 
@@ -575,10 +598,11 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 		return
 	var st := _inventory.get_effective_stats(false, false)
 	var pdef := PathSystem.get_path_def(_inventory.active_path_id)
+	var path_line := ("[color=#999286]Sworn Path[/color]    %s\n" % str(pdef["name"])) if _inventory.paths_unlocked else ""
 	_detail_label.text = (
 		"[color=#c7b896][b]%s[/b][/color]\n"
 		+ "%s\n\n"
-		+ "[color=#999286]Sworn Path[/color]    %s\n"
+		+ "%s"
 		+ "[color=#999286]Max HP[/color]          %d       [color=#999286]Max Arcane[/color]    %d\n"
 		+ "[color=#999286]Max Stamina[/color]   %d       [color=#999286]Equip Load[/color]    %.1f / %.1f\n"
 		+ "[color=#999286]Attack Power[/color]  %d%%    [color=#999286]Spell Power[/color]   %d%%\n"
@@ -586,7 +610,7 @@ func _show_level_detail(stat_key: String, stat_desc: String) -> void:
 	) % [
 		stat_key.to_upper(),
 		stat_desc,
-		str(pdef["name"]),
+		path_line,
 		int(roundf(float(st["max_hp"]))), int(roundf(float(st["max_arcane"]))),
 		int(roundf(float(st.get("max_stamina", 120.0)))), float(st["equip_load"]), float(st["max_equip_load"]),
 		int(roundf(float(st["phys_dmg_mult"]) * 100.0)), int(roundf(float(st["arcane_dmg_mult"]) * 100.0)),
@@ -609,10 +633,15 @@ func _show_path_detail(path_id: String) -> void:
 
 
 func _wire_focus() -> void:
-	_tab_level_btn.focus_neighbor_right = _tab_path_btn.get_path()
-	_tab_path_btn.focus_neighbor_left = _tab_level_btn.get_path()
-	_tab_path_btn.focus_neighbor_right = _back_btn.get_path()
-	_back_btn.focus_neighbor_left = _tab_path_btn.get_path()
+	var has_path := _inventory == null or _inventory.paths_unlocked
+	if has_path:
+		_tab_level_btn.focus_neighbor_right = _tab_path_btn.get_path()
+		_tab_path_btn.focus_neighbor_left = _tab_level_btn.get_path()
+		_tab_path_btn.focus_neighbor_right = _back_btn.get_path()
+		_back_btn.focus_neighbor_left = _tab_path_btn.get_path()
+	else:
+		_tab_level_btn.focus_neighbor_right = _back_btn.get_path()
+		_back_btn.focus_neighbor_left = _tab_level_btn.get_path()
 	if not _row_buttons.is_empty():
 		_tab_level_btn.focus_neighbor_bottom = _row_buttons[0].get_path()
 		_tab_path_btn.focus_neighbor_bottom = _row_buttons[0].get_path()

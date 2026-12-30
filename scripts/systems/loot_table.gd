@@ -16,6 +16,11 @@ static var _rng: RandomNumberGenerator = null
 #     Currency entry: { "coins_min": int, "coins_max": int, "shards_min": int, "shards_max": int, "chance": float }
 const POOLS: Dictionary = {
 	# === MOBS & ENEMIES ===
+	"cave_spider": [
+		{"item_id": "wither_essence", "min": 1, "max": 1, "chance": 0.65},
+		{"item_id": "wither_leather", "min": 1, "max": 2, "chance": 0.80},
+		{"coins_min": 6, "coins_max": 14, "chance": 1.0},
+	],
 	"wither_hound": [
 		{"item_id": "hound_meat", "min": 2, "max": 3, "chance": 1.0},
 		{"item_id": "wither_leather", "min": 1, "max": 2, "chance": 1.0},
@@ -138,7 +143,7 @@ static func resolve_npc_pool_id(npc: Node) -> String:
 		if not explicit.is_empty():
 			return explicit
 	var nm := str(npc.get("npc_name")).to_lower() if "npc_name" in npc else ""
-	if "old man" in nm or "keeper" in nm:
+	if "old man" in nm or "halvard" in nm or "keeper" in nm:
 		return "npc_island_keeper"
 	var role := str(npc.get("npc_role")).to_lower() if "npc_role" in npc else "ambient"
 	var by_role := "npc_" + role

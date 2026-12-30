@@ -1014,7 +1014,7 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			bark = "YOU'LL TASTE IRON!"
 		elif npc_role == "merchant":
 			bark = "THIEF! GUARDS!"
-		elif "old man" in npc_name.to_lower() or "keeper" in npc_name.to_lower():
+		elif "old man" in npc_name.to_lower() or "halvard" in npc_name.to_lower() or "keeper" in npc_name.to_lower():
 			bark = "FOOLISH WANDERER..."
 		_set_status(bark, Color(1.0, 0.42, 0.30), 48)
 

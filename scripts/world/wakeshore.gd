@@ -120,9 +120,9 @@ const LANDMARKS: Dictionary = {
 }
 
 const LANDMARK_DISTRICTS: Dictionary = {
-	"awakening_cave_overlook": {"name": "LAKESIDE OVERLOOK", "radius": 46.0},
+	"awakening_cave_overlook": {"name": "LAKESIDE", "radius": 46.0},
 	"lookout_d_south_islet": {"name": "SOUTHERN WATCH ISLET", "radius": 46.0},
-	"village_d_central_hub": {"name": "KEEPER'S CROSSROADS", "radius": 56.0},
+	"village_d_central_hub": {"name": "CENTRAL WAKESHORE VILLAGE", "radius": 56.0},
 	"village_e_se_beach": {"name": "GRAVEKEEPER HAMLET", "radius": 48.0},
 	"village_a_sw": {"name": "SOUTHWEST HAMLET", "radius": 48.0},
 	"village_b_nw_bay": {"name": "NORTHWEST BAY HAMLET", "radius": 48.0},
@@ -398,9 +398,9 @@ func _setup_player_spawn() -> void:
 		player.quests.load_wakeshore_chapter1_quests()
 		_sync_wakeshore_quests_from_world_bank(player)
 	if "player_hud" in player and player.player_hud != null and player.player_hud.has_method("set_zone_name"):
-		player.player_hud.set_zone_name("AWAKENING SANCTUM" if spawn_in_awakening else "LAKESIDE OVERLOOK")
+		player.player_hud.set_zone_name("SPAWN CAVE" if spawn_in_awakening else "LAKESIDE")
 	_current_district_id = "awakening_cave_overlook"
-	_current_district_name = "AWAKENING SANCTUM" if spawn_in_awakening else "LAKESIDE OVERLOOK"
+	_current_district_name = "SPAWN CAVE" if spawn_in_awakening else "LAKESIDE"
 	WorldStateBankRef.set_world_event("wakeshore_discovered_awakening_cave_overlook", 1)
 	if player.has_signal("player_respawned") and not player.player_respawned.is_connected(_on_player_respawned):
 		player.player_respawned.connect(_on_player_respawned)
@@ -413,14 +413,14 @@ func _setup_player_spawn() -> void:
 	if _area_overlay:
 		var narrator_whisper := ""
 		if not landscape_only:
-			narrator_whisper = "Awaken, remnant of the shattered hour. Beyond the mountain veil, the lake and storm await over Wakeshore."
-		_area_overlay.show_area_arrival("WAKESHORE", true, "", narrator_whisper)
+			narrator_whisper = "Awaken within the stones, nameless one. Nothing remains of your past—only the door you must open."
+		_area_overlay.show_area_arrival("WAKESHORE", true, "SPAWN CAVE" if spawn_in_awakening else "LAKESIDE", narrator_whisper)
 		if not landscape_only:
 			var has_pad := Input.get_connected_joypads().size() > 0
 			var entries: Array = (
-				[["LS", "Move"], ["B", "Roll / Hold Sprint"], ["L3", "Crouch"], ["RB", "Attack"], ["Y", "Interact"]]
+				[["LS", "Move"], ["B", "Roll / Sprint"], ["L3", "Crouch"], ["Y", "Interact"]]
 				if has_pad else
-				[["WASD", "Move"], ["SHIFT", "Sprint"], ["SPACE", "Roll"], ["C", "Crouch"], ["LMB", "Attack"], ["E", "Interact"]]
+				[["WASD", "Move"], ["SHIFT", "Roll / Sprint"], ["C", "Crouch"], ["E", "Interact"]]
 			)
 			_area_overlay.show_onboarding_controls(entries, has_pad, 210)
 
@@ -447,7 +447,7 @@ func _on_player_respawned() -> void:
 		var z_id := "catacombs" if in_catacombs else ("cellar" if in_cellar else ("awakening" if in_awakening else "overworld"))
 		_stream_opt.set_active_zone(z_id)
 	if _area_overlay != null:
-		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else ("OLD SHEPHERD'S CELLAR" if in_cellar else ("AWAKENING SANCTUM" if in_awakening else "WAKESHORE"))
+		var area_lbl := "WAKESHORE CATACOMBS" if in_catacombs else ("HALVARD'S CELLAR" if in_cellar else ("SPAWN CAVE" if in_awakening else "WAKESHORE"))
 		_area_overlay.show_area_arrival(area_lbl, true, "", "")
 
 
@@ -477,10 +477,10 @@ func _update_mental_map_district(player: Node3D) -> void:
 	if player.global_position.y < -60.0:
 		if player.global_position.x > 30.0:
 			next_id = "keeper_cellar"
-			next_name = "OLD SHEPHERD'S CELLAR"
+			next_name = "HALVARD'S CELLAR"
 		elif player.global_position.x < -220.0:
 			next_id = "awakening"
-			next_name = "AWAKENING SANCTUM"
+			next_name = "SPAWN CAVE"
 		else:
 			next_id = "catacombs"
 			next_name = "WAKESHORE CATACOMBS"
@@ -616,6 +616,7 @@ func _sync_wakeshore_quests_from_world_bank(player: Node) -> void:
 	if player == null or not ("quests" in player) or player.quests == null:
 		return
 	for ev: String in [
+		"wakeshore_spawn_cave_cleared",
 		"wakeshore_dog_arrived_village",
 		"wakeshore_village_shrine_kindled",
 		"wakeshore_keeper_met",
@@ -2412,19 +2413,19 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
 	var abbey_c: Vector2 = LANDMARKS["mine_c"]
 
-	# 1. OLD MAN / THE ISLAND KEEPER — Positioned outside his enlarged west-facing "lived_in" cottage in Village D!
-	#    Starts hidden indoors until Eterna kindles Soul Shrine #2 in the Village D square, after which he emerges
-	#    cautiously in shock that a living soul lit a shrine after 45 years!
+	# 1. OLD MAN HALVARD — Curse-aware semi-undead watcher of Central Wakeshore Village!
+	#    Starts out of sight until Eterna imbues the village's FIRST Soul Shrine ("SHRINE IMBUED"),
+	#    which cuts immediately into shocked face-to-face dialogue with Old Man Halvard!
 	var keeper_xz := hub + Vector2(8.8, -2.5) # (228.8, -68.5) on his enlarged west-facing cottage front yard
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
 	keeper.position = Vector3(keeper_xz.x, get_faceted_terrain_height(keeper_xz.x, keeper_xz.y) + 0.08, keeper_xz.y)
-	keeper.set("npc_name", "Old Man")
+	keeper.set("npc_name", "Old Man Halvard")
 	keeper.set("is_dedicated_npc", true)
 	keeper.set("npc_role", "story")
 	keeper.set("loot_pool_id", "npc_island_keeper")
 	keeper.set("tunic_color", Color(0.28, 0.34, 0.28))
-	keeper.set("initial_facing_yaw", deg_to_rad(-95.0)) # Facing West toward Village D square & Soul Shrine #2
+	keeper.set("initial_facing_yaw", deg_to_rad(-95.0)) # Facing West toward Village Square & First Soul Shrine
 	keeper.set("enable_voice_grunts", true)
 	keeper.set("voice_pitch_hz", 114.0)
 	keeper.set("dialogue_tree", _build_keeper_dialogue_tree())
@@ -2439,18 +2440,19 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	)
 	_set_keeper_revealed(already_revealed)
 
-	# Wire Village D's Soul Shrine #2 kindling -> reveals the startled Old Shepherd!
+	# Wire Central Wakeshore Village's First Soul Shrine kindling -> reveals Halvard & cuts straight to dialogue!
 	var sh2_node := _find_poi_node("SoulShrine_2_VillageCrossroads")
 	if sh2_node != null and sh2_node.has_signal("shrine_kindled"):
 		if not sh2_node.shrine_kindled.is_connected(_on_village_d_shrine_kindled):
 			sh2_node.shrine_kindled.connect(_on_village_d_shrine_kindled)
 
-	# 1B. TWO ROAD MINI-HORDES + PROJECTED ANATOLIAN KANGAL GUIDE DOG (Awakening Cave -> Village D Escort!)
+	# 1B. AREA 2 LAKESIDE — TWO NATURAL SINGLE-CATEGORY FOREST ENCOUNTERS + GRIM (Halvard's Conjured Kangal!)
+	#     Strictly obeys Natural Mob Grouping Rule: NEVER mix unrelated species in one encounter!
+	#     Encounter 1: Pure Undead Pack (Hollowed Ghouls ONLY) lingering in the wooded trail clearing
 	var horde1_mobs: Array[Node] = []
 	for h1: Dictionary in [
-		{"name": "RoadHorde1_Ghoul1", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(24.0, -78.0), "yaw": -1.4, "hp": 52.0, "dmg": 9.0},
-		{"name": "RoadHorde1_Ghoul2", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(29.5, -74.5), "yaw": -1.7, "hp": 52.0, "dmg": 9.0},
-		{"name": "RoadHorde1_Hound",  "scene": WITHER_HOUND_SCENE,            "p": Vector2(27.0, -82.0), "yaw": -1.5, "hp": 46.0, "dmg": 8.0},
+		{"name": "RoadEncounter1_Ghoul1", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(24.0, -78.0), "yaw": -1.4, "hp": 52.0, "dmg": 9.0},
+		{"name": "RoadEncounter1_Ghoul2", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(29.5, -74.5), "yaw": -1.7, "hp": 52.0, "dmg": 9.0},
 	]:
 		var m1: Node3D = (h1["scene"] as PackedScene).instantiate()
 		var p1: Vector2 = h1["p"]
@@ -2462,16 +2464,16 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		m1.set("can_stumble_fodder", true)
 		m1.set("stumble_chance", 0.24)
 		m1.set("use_territory_aggro", true)
-		m1.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		m1.set("territory_half_extents", Vector3(24.0, 12.0, 24.0))
 		ent.add_child(m1)
 		horde1_mobs.append(m1)
 		_entity_chunk_anchors.append(p1)
 
+	#     Encounter 2: Pure Beast Pack (Wither Hounds ONLY) prowling the forested ridge east toward Village D
 	var horde2_mobs: Array[Node] = []
 	for h2: Dictionary in [
-		{"name": "RoadHorde2_Ghoul1", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(142.0, -78.0), "yaw": -1.5, "hp": 56.0, "dmg": 10.0},
-		{"name": "RoadHorde2_Ghoul2", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(147.5, -83.0), "yaw": -1.8, "hp": 56.0, "dmg": 10.0},
-		{"name": "RoadHorde2_Hound",  "scene": WITHER_HOUND_SCENE,            "p": Vector2(145.5, -73.5), "yaw": -1.3, "hp": 50.0, "dmg": 9.0},
+		{"name": "RoadEncounter2_Hound1", "scene": WITHER_HOUND_SCENE, "p": Vector2(142.0, -78.0), "yaw": -1.5, "hp": 50.0, "dmg": 9.0},
+		{"name": "RoadEncounter2_Hound2", "scene": WITHER_HOUND_SCENE, "p": Vector2(147.5, -82.5), "yaw": -1.8, "hp": 50.0, "dmg": 9.0},
 	]:
 		var m2: Node3D = (h2["scene"] as PackedScene).instantiate()
 		var p2: Vector2 = h2["p"]
@@ -2483,27 +2485,27 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		m2.set("can_stumble_fodder", true)
 		m2.set("stumble_chance", 0.22)
 		m2.set("use_territory_aggro", true)
-		m2.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		m2.set("territory_half_extents", Vector3(24.0, 12.0, 24.0))
 		ent.add_child(m2)
 		horde2_mobs.append(m2)
 		_entity_chunk_anchors.append(p2)
 
-	# Old Shepherd's Projected Anatolian Kangal Guide Dog — sleeps cleanly in view on the trail outside Awakening Cave mouth!
+	# Old Man Halvard's Conjured Anatolian Kangal — GRIM — waiting outside Spawn Cave mouth at Lakeside!
 	var dog := GuideDogNpcRef.new()
 	dog.name = "WakeshoreGuideKangal"
 	dog.world_ref = self
 	var dog_spawn_xz := Vector2(-100.5, -19.5)
 	dog.position = Vector3(dog_spawn_xz.x, get_faceted_terrain_height(dog_spawn_xz.x, dog_spawn_xz.y) + 0.08, dog_spawn_xz.y)
 	var dog_wps: Array[Vector2] = [
-		Vector2(-100.5, -19.5), # 0: Sleeping outside Awakening Cave mouth (clear of Soul Shrine #1B!)
-		Vector2(-74.0, -28.0),  # 1: Lakeside trail heading east
+		Vector2(-100.5, -19.5), # 0: Waiting outside Spawn Cave mouth beside Lakeside Stone Statue
+		Vector2(-74.0, -28.0),  # 1: Lakeside wooded trail heading east
 		Vector2(-50.0, -50.0),  # 2: West bank of NaturalRockBridge_LakesideCanyon
-		Vector2(-6.0, -72.0),   # 3: East bank of NaturalRockBridge_LakesideCanyon
-		Vector2(8.0, -72.0),    # 4: Mini-Horde #1 ambush stop (cowers until cleared!)
-		Vector2(72.0, -84.0),   # 5: Mid-ridge climb east
-		Vector2(124.0, -79.0),  # 6: Mini-Horde #2 ambush stop (cowers until cleared!)
-		Vector2(184.0, -68.0),  # 7: West approach into Village D
-		Vector2(214.5, -62.5),  # 8: Beside unlit Soul Shrine #2 in Village D square!
+		Vector2(-6.0, -72.0),   # 3: East bank entering the Lakeside woods
+		Vector2(8.0, -72.0),    # 4: Natural Encounter 1 stop (pure Hollowed Ghouls in the woods)
+		Vector2(72.0, -84.0),   # 5: Wooded mid-ridge trail east
+		Vector2(124.0, -79.0),  # 6: Natural Encounter 2 stop (pure Wither Hounds in the forest)
+		Vector2(184.0, -68.0),  # 7: West approach into Central Wakeshore Village
+		Vector2(214.5, -62.5),  # 8: Directly beside the FIRST Soul Shrine in Central Wakeshore Village!
 	]
 	dog.waypoints = dog_wps
 	var dog_stops: Array[Dictionary] = [
@@ -2514,13 +2516,13 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	dog.escort_started.connect(func() -> void:
 		var pl := get_node_or_null("Player")
 		if pl != null and pl.has_signal("banner_requested"):
-			pl.banner_requested.emit("THE STRAY KANGAL BOLTS EAST  ·  FOLLOW IT DOWN THE TRAIL!", Color(0.92, 0.86, 0.56), 120)
+			pl.banner_requested.emit("GRIM TROTS INTO THE LAKESIDE WOODS  ·  FOLLOW HIM!", Color(0.92, 0.86, 0.56), 120)
 	)
 	dog.arrived_at_village.connect(func() -> void:
 		_notify_wakeshore_quest_event("wakeshore_dog_arrived_village")
 		var pl := get_node_or_null("Player")
 		if pl != null and pl.has_signal("banner_requested"):
-			pl.banner_requested.emit("THE KANGAL HALTS BY THE EXTINGUISHED SOUL SHRINE  ·  KINDLE IT!", Color(0.54, 0.98, 0.72), 130)
+			pl.banner_requested.emit("GRIM HALTS BY THE EXTINGUISHED SOUL SHRINE  ·  IMBUE IT!", Color(0.54, 0.98, 0.72), 130)
 	)
 	ent.add_child(dog)
 	_guide_dog_npc = dog
@@ -2610,9 +2612,11 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	#     Contains Soul Shrine #1A, grounded Starter Stick, Crouch/Jump/Combat trial & daylight Exit Portal -> Lakeside Overlook!
 	_build_awakening_underground_sanctuary(ent, ent_root)
 
-	# 3. GROUNDED UNIVERSAL ITEM PICKUPS (aligned cleanly with POIs!)
-	# A. Rusted Broadsword — resting right beside the Old Shepherd's front porch yard so he can urge Eterna to arm up!
-	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(6.5, 1.2), true)
+	# 3. GROUNDED UNIVERSAL ITEM PICKUPS & AREA 3 VILLAGE LOOTABLES
+	# A. Abandoned Central Village Square Chest & Scattered Lootables (Halvard gifts Rusted Broadsword + gear in dialogue!)
+	_spawn_treasure_chest(ent, "VillageD_SquareSupplyChest", hub + Vector2(-8.2, -9.2), 0.52, "Abandoned Village Stash", "traveler_ration", 16, 20)
+	_spawn_clutter_world_pickup(ent, "VillageD_AbandonedPouch", "tarnished_coin_pouch", "Forgotten Villager's Pouch", "wakeshore_villaged_pouch", hub + Vector2(6.5, 1.2), 10, 18)
+	_spawn_clutter_world_pickup(ent, "VillageD_ScatteredLeather", "wither_leather", "Weathered Saddle Leather", "wakeshore_villaged_leather", hub + Vector2(-5.5, 10.5), 12, 0)
 
 	# B. Graveyard Gate Key — guarded in Village B (NW Bay) so players explore west first to unlock the southern Graveyard!
 	var gkey_pk := _spawn_universal_pickup(ent, "WakeshoreGraveyardKey", "graveyard_key", "wakeshore_graveyard_key", LANDMARKS["village_b_nw_bay"] + Vector2(-1.2, 2.5), true)
@@ -2778,8 +2782,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 		)
 	ent.add_child(gy_lock)
 
-	# Restore vanished Old Shepherd state cleanly if Great Bridge was already unsealed across reload
-	if WorldStateBankRef.has_world_event("wakeshore_keeper_vanished") or WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"):
+	# Restore vanished Halvard state ONLY if his liberation event explicitly completed
+	if WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"):
 		_apply_keeper_vanish_state(ent)
 
 	# B. One-Way Highland Plateau Barricade Shortcut near Village D
@@ -3248,15 +3252,12 @@ func _on_shard_golem_defeated(_boss: Node3D) -> void:
 
 
 func _on_bridge_seal_unsealed(actor: Node3D) -> void:
-	WorldStateBankRef.set_world_event("wakeshore_keeper_vanished", 1)
+	# PIVOT NOTE: Old Man Halvard is cursed (semi-undead) to Wakeshore until freed via his optional Graveyard/west quest.
+	# Unsealing the Great Bridge opens passage to the main island WITHOUT auto-vanishing Halvard so players can return later!
 	_notify_wakeshore_quest_event("wakeshore_bridge_unsealed")
 	_bridge_storm_active = true
-	var ent := get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities/OverworldEntities") as Node3D
-	if ent == null:
-		ent = get_node_or_null(GENERATED_CONTAINER_NAME + "/WakeshoreEntities") as Node3D
-	_apply_keeper_vanish_state(ent)
 
-	# Roaring Wither Storm fog & wind surge sweeps across MainlandGreatBridge_B!
+	# Roaring Wither Storm fog & wind surge sweeps across MainlandGreatBridge_North!
 	if _world_env != null and _world_env.environment != null:
 		_world_env.environment.fog_enabled = true
 		_world_env.environment.fog_light_color = Color(0.20, 0.34, 0.28, 1.0)
@@ -3265,7 +3266,7 @@ func _on_bridge_seal_unsealed(actor: Node3D) -> void:
 
 	if actor != null and actor.has_signal("banner_requested"):
 		actor.banner_requested.emit(
-			"THE GREAT BRIDGE SEAL SHATTERS  ·  THE OLD MAN HAS VANISHED INTO THE STORM",
+			"THE GREAT BRIDGE SEAL SHATTERS  ·  CROSS INTO THE WITHER STORM (OR RETURN TO FREE HALVARD)",
 			Color(0.44, 0.98, 0.70),
 			150
 		)
@@ -3462,12 +3463,17 @@ func _build_awakening_underground_sanctuary(ow_ent: Node3D, ent_root: Node3D) ->
 	var exit_world := Vector3(ov.x, get_faceted_terrain_height(ov.x, ov.y) + 0.14, ov.y - 2.0)
 	var exit_yaw := 0.25 # Faces North-Northwest directly overlooking the inland lake/fjord!
 
-	var on_exit_cb := func(_actor: Node3D) -> void:
+	var on_exit_cb := func(actor: Node3D) -> void:
 		if _awakening_atmo != null and is_instance_valid(_awakening_atmo):
 			_awakening_atmo.set_player_inside_immediate(false)
 		_update_terrain_collision_bubble(Vector2(exit_world.x, exit_world.z))
 		if _stream_opt != null and is_instance_valid(_stream_opt):
 			_stream_opt.set_active_zone("overworld")
+		_notify_wakeshore_quest_event("wakeshore_spawn_cave_cleared")
+		# Area 2 Beat: Stepping out of Spawn Cave immediately jumps to symbol dialogue ("?" -> "!!!") with Grim!
+		if _guide_dog_npc != null and is_instance_valid(_guide_dog_npc) and not WorldStateBankRef.has_world_event("wakeshore_dog_met"):
+			if _guide_dog_npc.has_method("trigger_surface_cut_dialogue"):
+				_guide_dog_npc.call("trigger_surface_cut_dialogue", actor)
 
 	var refs := WakeshoreAwakeningBuilderRef.build_awakening_sanctuary(
 		host,
@@ -3478,18 +3484,18 @@ func _build_awakening_underground_sanctuary(ow_ent: Node3D, ent_root: Node3D) ->
 		Callable(self, "_on_lore_note_read")
 	)
 	_awakening_atmo = refs.get("atmo", null) as DungeonAtmosphereZone
-	_awakening_spawn_world = AWAKENING_OFFSET + (refs.get("spawn_local", Vector3(0.0, 0.14, 21.6)) as Vector3)
-	_awakening_return_world = AWAKENING_OFFSET + (refs.get("return_local", Vector3(0.0, 2.12, -25.4)) as Vector3)
+	_awakening_spawn_world = AWAKENING_OFFSET + (refs.get("spawn_local", Vector3(0.0, 0.18, 22.0)) as Vector3)
+	_awakening_return_world = AWAKENING_OFFSET + (refs.get("return_local", Vector3(0.0, 4.00, -67.8)) as Vector3)
 
 	# Exterior Cave Mouth Re-Entry Portal nestled inside the hillside portal at (-104, -3.5)
 	var ret_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
 	ret_portal.name = "AwakeningCaveReturnPortal"
 	ret_portal.position = Vector3(ov.x, get_faceted_terrain_height(ov.x, ov.y + 9.2) + 0.10, ov.y + 9.2)
-	ret_portal.portal_label = "Awakening Cavern"
+	ret_portal.portal_label = "Spawn Cave"
 	ret_portal.prompt_verb = "Enter"
 	ret_portal.destination_pos = _awakening_return_world
 	ret_portal.destination_yaw_rad = PI # Facing south back into the cavern
-	ret_portal.destination_area_name = "AWAKENING SANCTUM"
+	ret_portal.destination_area_name = "SPAWN CAVE"
 	ret_portal.destination_subtitle = "BENEATH WAKESHORE"
 	ret_portal.interact_range = 3.2
 	ret_portal.marker_color = Color(0.42, 0.94, 0.68, 0.72)
@@ -3568,18 +3574,24 @@ func _on_village_d_shrine_kindled(_shrine: Node3D, actor: Node3D) -> void:
 	_notify_wakeshore_quest_event("wakeshore_village_shrine_kindled")
 	if not _keeper_revealed and not WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"):
 		_set_keeper_revealed(true)
-		# Old Shepherd steps cautiously closer toward the newly lit Soul Shrine!
+		# Old Man Halvard rushes out toward the newly imbued Soul Shrine in utter disbelief!
 		var hub: Vector2 = LANDMARKS["village_d_central_hub"]
-		var step_xz := hub + Vector2(4.2, 0.8)
+		var step_xz := hub + Vector2(3.6, 1.4)
 		if _keeper_npc != null and is_instance_valid(_keeper_npc):
 			_keeper_npc.position = Vector3(step_xz.x, get_faceted_terrain_height(step_xz.x, step_xz.y) + 0.08, step_xz.y)
 		_refresh_keeper_dialogue()
-		if actor != null and actor.has_signal("banner_requested"):
-			actor.banner_requested.emit(
-				"THE OLD SHEPHERD STEPS CAUTIOUSLY FROM HIS COTTAGE — STARTLED BY THE REKINDLED SHRINE!",
-				Color(0.86, 0.96, 0.72),
-				140
-			)
+		# Cut directly into dialogue with Old Man Halvard the moment Eterna's "SHRINE IMBUED" animation finishes!
+		if actor != null and actor.has_signal("shrine_imbue_finished"):
+			var on_done := func(_s: Node3D) -> void:
+				if _keeper_npc == null or not is_instance_valid(_keeper_npc) or actor == null or not is_instance_valid(actor):
+					return
+				if (_keeper_npc.has_method("is_dead") and bool(_keeper_npc.call("is_dead"))) or (_keeper_npc.has_method("is_hostile") and bool(_keeper_npc.call("is_hostile"))):
+					return
+				if WorldStateBankRef.has_world_event("wakeshore_keeper_met"):
+					return
+				if actor.has_method("start_dedicated_dialogue"):
+					actor.start_dedicated_dialogue(_keeper_npc, "Old Man Halvard", _keeper_npc.get("dialogue_tree"))
+			actor.shrine_imbue_finished.connect(on_done, CONNECT_ONE_SHOT)
 
 
 func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
@@ -3590,15 +3602,32 @@ func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
 		if _guide_dog_npc != null and is_instance_valid(_guide_dog_npc) and _guide_dog_npc.has_method("begin_escort"):
 			_guide_dog_npc.call("begin_escort")
 		return
-	if action_id == "give_conjure_book" and not _conjure_book_given:
+	if (action_id == "give_halvard_survival_kit" or action_id == "give_conjure_book") and not _conjure_book_given:
 		_conjure_book_given = true
 		WorldStateBankRef.set_world_event("wakeshore_conjure_book_given", 1)
+		WorldStateBankRef.set_world_event("wakeshore_halvard_kit_given", 1)
 		if "inventory" in player and player.inventory != null:
-			player.inventory.add_world_item("tome_conjure_light", 1)
-			player.inventory.active_consumable_id = "tome_conjure_light"
-			player.inventory.quick_slots_changed.emit()
+			# Area 3 Gift: Sword + Starter Clothing (Homespun Shirt, Woven Trousers & Leather Boots) + Potions + Book of Conjure Light!
+			var pinv: InventorySystem = player.inventory
+			pinv.add_gear("rusted_broadsword", true)
+			if str(pinv.equipped.get("main_hand", "")) == "starter_stick":
+				pinv.equip_gear("rusted_broadsword")
+			pinv.add_gear("homespun_shirt", true)
+			pinv.add_gear("homespun_trousers", true)
+			if str(pinv.equipped.get("legs", "")) == "spawn_cloth":
+				pinv.equip_gear("homespun_trousers")
+			pinv.add_gear("drifter_boots", true)
+			pinv.add_world_item("crimson_vial", 3)
+			pinv.add_world_item("arcane_draught", 2)
+			pinv.add_world_item("tome_conjure_light", 1)
+			pinv.active_consumable_id = "tome_conjure_light"
+			pinv.quick_slots_changed.emit()
 		if player.has_signal("banner_requested"):
-			player.banner_requested.emit("RECEIVED BOOK OF CONJURE LIGHT  ·  READ IT TO LEARN THE SPELL", Color(0.86, 0.98, 0.72), 140)
+			player.banner_requested.emit(
+				"RECEIVED HALVARD'S KIT: RUSTED BROADSWORD · SHIRT, TROUSERS & BOOTS · POTIONS · CONJURE LIGHT",
+				Color(0.86, 0.98, 0.72),
+				160
+			)
 		_refresh_keeper_dialogue()
 	elif action_id == "give_conjure_dog_book" and not _conjure_dog_book_given:
 		_conjure_dog_book_given = true
@@ -3608,7 +3637,7 @@ func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
 			player.inventory.active_consumable_id = "tome_conjure_dog"
 			player.inventory.quick_slots_changed.emit()
 		if player.has_signal("banner_requested"):
-			player.banner_requested.emit("RECEIVED BOOK OF CONJURE DOG  ·  READ IT TO SUMMON THE KANGAL", Color(0.74, 0.98, 0.76), 145)
+			player.banner_requested.emit("RECEIVED BOOK OF CONJURE DOG  ·  READ IT TO SUMMON GRIM", Color(0.74, 0.98, 0.76), 145)
 		_refresh_keeper_dialogue()
 
 
@@ -3639,16 +3668,16 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 		var fare_next := "farewell_done" if _conjure_dog_book_given else "testament"
 		return {
 			"start": {
-				"text": "You actually felled it... the Shard Golem's heart still burns cold in your hand. Carry it up to the high Great Bridge north of Mine B and shatter the emerald chains.",
+				"text": "You actually felled the Shard Golem... its heart still burns cold in your hand. You can carry it up to the North Great Bridge to shatter the seal to the main island—or, if you're willing to hear an old man's confession first, there is something I hid from you.",
 				"npc_anim": "greet",
 				"voice_grunt": "surprised",
 				"choices": [
-					{"label": "Wait — what about the Kangal dog that led me here?", "next": fare_next},
-					{"label": "I'll break the seal now.", "next": ""},
+					{"label": "What did you hide from me, Halvard?", "next": fare_next},
+					{"label": "I'll head for the Great Bridge now. I can come back later.", "next": ""},
 				],
 			},
 			"testament": {
-				"text": "Hah... sharp eyes, child. That Kangal was never flesh and bone — it is a shepherd's projection conjured by my own old spell to guide lost strays home. Take this grimoire so its loyalty walks with you across the storm. When you reach Hearthshore, seek the Bell-Keeper. My watch ends here.",
+				"text": "I can't cross that bridge with you, child. I'm cursed to Wakeshore—half-dead, half-bound—because a piece of my soul is still trapped down in the Graveyard to the south. Even Grim was never flesh and blood; he's purely my conjure magic. If you ever unlock the Graveyard through the western reaches and free my soul, I'll pass that magic on—or take this grimoire now so Grim's loyalty never leaves you.",
 				"npc_anim": "hand_off",
 				"hold_item": "spellbook_conjure_dog",
 				"hand_item": "spellbook_conjure_dog",
@@ -3657,33 +3686,33 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 				"voice_grunt": "offer",
 				"clear_hand": true,
 				"choices": [
-					{"label": "Take the Book of Conjure Dog. Farewell, Old Man.", "next": ""},
+					{"label": "I'll free you from this island, Halvard—and take Grim's grimoire.", "next": ""},
 				],
 			},
 			"farewell_done": {
-				"text": "Break the seal on the northern Great Bridge, child, and push straight through the storm. Keep my Kangal at your heel on Hearthshore.",
+				"text": "The North Great Bridge awaits whenever you're ready to push across to the main island. If you leave before breaking my curse in the Graveyard, I'll still be waiting here whenever you return.",
 				"npc_anim": "nod",
 				"voice_grunt": "yes",
 				"choices": [
-					{"label": "Farewell, Old Man.", "next": ""},
+					{"label": "I won't forget, Halvard.", "next": ""},
 				],
 			},
 		}
 	if _conjure_light_practiced:
 		return {
 			"start": {
-				"text": "Hah—steady and bright! Take that rusted broadsword resting by my porch if you haven't already, follow the trail north up to the Hilltop Abbey atop Mine C, descend into the pitch-dark Catacombs, claim the Shard Golem Heart, and shatter the seal on the high Great Bridge north of Mine B.",
+				"text": "Hah—steady and bright! Keep that blade close, follow the trail up to the Hilltop Abbey atop Mine C, and claim the Shard Golem's Heart. If anyone can break the seal out of Wakeshore, it's you.",
 				"npc_anim": "nod",
 				"voice_grunt": "yes",
 				"choices": [
-					{"label": "I will descend into the Catacombs.", "next": ""},
+					{"label": "I'll find the Golem's Heart and get us off this island.", "next": ""},
 				],
 			},
 		}
 	if _conjure_light_learned:
 		return {
 			"start": {
-				"text": "Good—you learned the prayer. Cast Conjure Light here before you climb up to the Hilltop Abbey and descend into the dark catacombs.",
+				"text": "Good—you learned the prayer. Cast Conjure Light here before you head out so I know the flame holds.",
 				"npc_anim": "talk",
 				"voice_grunt": "hmph",
 				"choices": [
@@ -3694,7 +3723,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 	if _conjure_book_given:
 		return {
 			"start": {
-				"text": "Open your pack and read that Book of Conjure Light I handed you. Then cast it so I see the flame hold.",
+				"text": "Open your pack, read the Book of Conjure Light I gave you, and cast it once right here before you head into the dark.",
 				"npc_anim": "talk",
 				"voice_grunt": "hmph",
 				"choices": [
@@ -3704,45 +3733,81 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 		}
 	return {
 		"start": {
-			"text": "Halt—stand back! By the broken hour... how did you rekindle a dead Soul Shrine?! Forty-five years I have tended this dead plot, and not one living soul has walked Wakeshore since the sky tore open. My hound brought you straight here... pick up that rusted broadsword beside my porch—you will need cold iron out here.",
+			"text": "Hold it—who the hell are you?! How did you even get onto this island?!",
 			"npc_anim": "greet",
 			"voice_grunt": "surprised",
 			"set_event": "wakeshore_keeper_met",
 			"choices": [
-				{"label": "What happened to Wakeshore?", "next": "island_lore"},
-				{"label": "How do I cross the sealed Great Bridge to the north?", "next": "bridge_seal"},
-				{"label": "Leave.", "next": ""},
+				{"label": "I don't know who I am... or where this place is.", "next": "forty_five_years"},
+				{"label": "Your dog led me here. I woke up in a cave with nothing.", "next": "forty_five_years"},
 			],
 		},
-		"island_lore": {
-			"text": "Wakeshore's folk swallowed fallen green Withershards for glimpses of tomorrow. Relying on futuresight rotted their judgment—and the shards hollowed them from the inside out into shambling ghouls. Most drift passively in the southern graveyard now, unless stirred or still maddened by shard-fire.",
+		"forty_five_years": {
+			"text": "Not a single soul has set foot on Wakeshore in forty-five years. Ever since Theron—the god who watched over this realm—vanished, I've been the only one left watching over this dying rock.",
 			"npc_anim": "talk",
 			"voice_grunt": "stern",
 			"choices": [
-				{"label": "Tell me how to unseal the Great Bridge.", "next": "bridge_seal"},
-				{"label": "Farewell.", "next": ""},
+				{"label": "Wait—who are you?", "next": "who_are_you"},
+				{"label": "What is this place? What happened here?", "next": "what_happened"},
+				{"label": "None of this makes sense... the only thing I remember is I have to open a door.", "next": "the_door"},
+			],
+		},
+		"who_are_you": {
+			"text": "Name's Halvard. Used to tend these fields and watch over the village before everything rotted. Now it's just me, my hound Grim, and the dead soil—waiting on a shore no boat ever reaches.",
+			"npc_anim": "talk",
+			"voice_grunt": "hmph",
+			"choices": [
+				{"label": "What happened to everyone else on this island?", "next": "what_happened"},
+				{"label": "I barely understand where I am... all I remember is having to open a door.", "next": "the_door"},
+			],
+		},
+		"what_happened": {
+			"text": "Forty-five years ago, green Withershards corrupted the people of this island—hollowing their minds until nothing remained but monsters. Since then, the Wither Storm has grown wider and closer every day, and passage to the main island was sealed off so whatever's rotting here stays buried.",
+			"npc_anim": "talk",
+			"voice_grunt": "stern",
+			"choices": [
+				{"label": "Who are you, really? You stayed alone all this time?", "next": "who_are_you"},
+				{"label": "This whole world feels impossible... yet one thing sticks in my head: I have to open a door.", "next": "the_door"},
+			],
+		},
+		"the_door": {
+			"text": "A door? There's nothing like that on this ruined coast. If answers exist anywhere, they'd be across the sea on the main island—though reaching it's been impossible for decades... at least until a moment ago.",
+			"npc_anim": "talk",
+			"voice_grunt": "hmph",
+			"choices": [
+				{"label": "Wait—what changed?", "next": "pure_soul"},
+				{"label": "Because I lit that shrine?", "next": "pure_soul"},
+			],
+		},
+		"pure_soul": {
+			"text": "You imbued a dead Soul Shrine with your bare hands. Nobody can wake one of those except a pure soul—untouched by Withershard corruption or ego. Just who in the world are you...? Look—if anyone can break the seal out of this wasteland, it might be you. Help me get off this island, and I'll help you reach the mainland.",
+			"npc_anim": "greet",
+			"voice_grunt": "surprised",
+			"choices": [
+				{"label": "I still don't know who I am, but I can't leave you stranded here. What do we need?", "next": "bridge_seal"},
+				{"label": "Forty-five years alone is too long. Tell me how we break the seal.", "next": "bridge_seal"},
 			],
 		},
 		"bridge_seal": {
-			"text": "The high northern Great Bridge above Mine B is bound by emerald chains tied to the heart of the Shard Golem deep beneath the Hilltop Abbey. Take that rusted broadsword by my yard if you lack a blade—and you will not last a minute in that pitch-black dark without light. Take this old prayer book.",
+			"text": "The seal to the main island won't yield without the heart of the Shard Golem buried beneath the Hilltop Abbey—and other components we'll need to gather. You won't survive out there in a frayed linen wrap with a stick. Take this woven shirt, trousers, and boots, my spare iron, flasks, and this old prayer book—Conjure Light will keep the dark off your back.",
 			"npc_anim": "offer",
 			"hold_item": "spellbook_conjure_light",
 			"voice_grunt": "offer",
 			"choices": [
-				{"label": "Take the Book of Conjure Light.", "next": "hand_over_book"},
-				{"label": "Not yet.", "next": "", "clear_hand": true},
+				{"label": "Take the shirt, trousers, boots, sword, potions, and Book of Conjure Light.", "next": "hand_over_book"},
+				{"label": "Give me a moment first.", "next": "", "clear_hand": true},
 			],
 		},
 		"hand_over_book": {
-			"text": "Read it, learn the words, and cast the light right here before heading up to the Hilltop Abbey catacombs.",
+			"text": "Strap that blade on, read the book, and cast Conjure Light right here so I see the flame hold. Nothing's left on Wakeshore except monsters and storm—stay sharp, stranger.",
 			"npc_anim": "hand_off",
 			"hand_item": "spellbook_conjure_light",
-			"action": "give_conjure_book",
+			"action": "give_halvard_survival_kit",
 			"set_event": "wakeshore_conjure_book_given",
 			"voice_grunt": "yes",
 			"clear_hand": true,
 			"choices": [
-				{"label": "I will read and practice Conjure Light.", "next": ""},
+				{"label": "I'll learn the spell—and find a way to get us both off this island.", "next": ""},
 			],
 		},
 	}

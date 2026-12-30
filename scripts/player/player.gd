@@ -37,6 +37,7 @@ signal boss_encounter_ended
 signal weapon_sheathe_changed(sheathed: bool, mount_type: String)
 signal dialogue_action_requested(action_id: String, npc: Node3D)
 signal dialogue_ended(npc: Node3D)
+signal shrine_imbue_finished(shrine: Node3D)
 signal spell_cast(spell_id: String)
 signal spell_learned(spell_id: String)
 
@@ -212,6 +213,8 @@ var _dialogue_exit_cooldown_ticks: int = 0
 var _dialogue_npc: Node3D = null
 var _dialogue_cam_target_pos: Vector3 = Vector3.ZERO
 var _dialogue_cam_look_at: Vector3 = Vector3.ZERO
+var _dialogue_cam_target_fov: float = 42.0
+var _dialogue_cam_target_quat: Quaternion = Quaternion.IDENTITY
 
 # States (all timed in exact 30 TPS integer ticks)
 var _in_combat: bool = false
@@ -768,20 +771,35 @@ func start_dedicated_dialogue(npc: Node3D, npc_name: String, dialogue_tree: Dict
 	if npc and npc.has_method("set_in_dialogue"):
 		npc.set_in_dialogue(true)
 
+	var instant_cut := false
 	if npc and npc.has_method("get_dialogue_camera_pose"):
 		var pose: Dictionary = npc.get_dialogue_camera_pose()
 		_dialogue_cam_target_pos = pose.get("pos", npc.global_position + Vector3(0.0, 1.50, 1.65))
 		_dialogue_cam_look_at = pose.get("look_at", npc.global_position + Vector3(0.0, 1.34, 0.0))
+		_dialogue_cam_target_fov = float(pose.get("fov", 42.0))
+		instant_cut = bool(pose.get("instant_cut", false))
 	elif npc:
 		var dir_to_p := global_position - npc.global_position
 		dir_to_p.y = 0.0
 		dir_to_p = dir_to_p.normalized() if dir_to_p.length_squared() > 0.01 else Vector3.BACK
 		_dialogue_cam_target_pos = npc.global_position + dir_to_p * 1.65 + Vector3(0.0, 1.50, 0.0)
 		_dialogue_cam_look_at = npc.global_position + Vector3(0.0, 1.34, 0.0)
+		_dialogue_cam_target_fov = 42.0
+
+	if _dialogue_cam_target_pos.distance_squared_to(_dialogue_cam_look_at) > 0.01:
+		var final_xform := Transform3D(Basis.IDENTITY, _dialogue_cam_target_pos).looking_at(_dialogue_cam_look_at, Vector3.UP)
+		_dialogue_cam_target_quat = final_xform.basis.orthonormalized().get_rotation_quaternion()
+	elif camera:
+		_dialogue_cam_target_quat = camera.global_basis.orthonormalized().get_rotation_quaternion()
 
 	if dialogue_camera:
-		dialogue_camera.global_transform = camera.global_transform
-		dialogue_camera.fov = camera.fov
+		if instant_cut:
+			dialogue_camera.global_position = _dialogue_cam_target_pos
+			dialogue_camera.global_basis = Basis(_dialogue_cam_target_quat)
+			dialogue_camera.fov = _dialogue_cam_target_fov
+		else:
+			dialogue_camera.global_transform = camera.global_transform
+			dialogue_camera.fov = camera.fov
 		dialogue_camera.current = true
 
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -1186,11 +1204,16 @@ func _physics_process(delta: float) -> void:
 			velocity.y -= fall_gravity * delta
 			move_and_slide()
 		if dialogue_camera:
-			dialogue_camera.global_position = dialogue_camera.global_position.lerp(_dialogue_cam_target_pos, clampf(10.0 * delta, 0.0, 1.0))
-			if dialogue_camera.global_position.distance_squared_to(_dialogue_cam_look_at) > 0.01:
-				var desired_xform := Transform3D(Basis.IDENTITY, dialogue_camera.global_position).looking_at(_dialogue_cam_look_at, Vector3.UP)
-				dialogue_camera.global_basis = dialogue_camera.global_basis.orthonormalized().slerp(desired_xform.basis.orthonormalized(), clampf(10.0 * delta, 0.0, 1.0))
-			dialogue_camera.fov = lerpf(dialogue_camera.fov, 40.0, clampf(8.0 * delta, 0.0, 1.0))
+			var cam_t := 1.0 - exp(-7.5 * delta)
+			dialogue_camera.global_position = dialogue_camera.global_position.lerp(_dialogue_cam_target_pos, cam_t)
+			# Shortest-arc quaternion slerp toward precomputed final target orientation (never flips 180 deg mid-flight!)
+			var cur_q := dialogue_camera.global_basis.orthonormalized().get_rotation_quaternion()
+			var tgt_q := _dialogue_cam_target_quat
+			if cur_q.dot(tgt_q) < 0.0:
+				tgt_q = -tgt_q
+			var next_q := cur_q.slerp(tgt_q, cam_t).normalized()
+			dialogue_camera.global_basis = Basis(next_q)
+			dialogue_camera.fov = lerpf(dialogue_camera.fov, _dialogue_cam_target_fov, 1.0 - exp(-6.5 * delta))
 		return
 
 	if _in_shrine_menu:
@@ -2277,6 +2300,7 @@ func grant_loot_batch(entries: Array[Dictionary]) -> void:
 func kindle_soul_shrine(shrine: Node3D) -> void:
 	if _is_dead:
 		return
+	_active_shrine = shrine
 	if shrine and shrine.has_method("get_respawn_pose"):
 		var pose: Dictionary = shrine.get_respawn_pose(global_position)
 		_respawn_pos = pose.get("pos", global_position)
@@ -2285,8 +2309,30 @@ func kindle_soul_shrine(shrine: Node3D) -> void:
 	else:
 		_respawn_pos = global_position
 		_respawn_yaw = visual.rotation.y
-	# Free visual energy ignition: activates respawn checkpoint cleanly without opening rest menu yet!
-	banner_requested.emit("SOUL SHRINE KINDLED  ·  CHECKPOINT ACTIVATED", Color(0.46, 0.98, 0.68), 96)
+
+	_clear_combat_states()
+	_set_crouch(false)
+	velocity = Vector3.ZERO
+	_combat_timer_ticks = 0
+	_set_combat_state(false)
+
+	# Play Mixamo shrine-imbue interact animation + emerald glow burst + "SHRINE IMBUED" banner!
+	_in_shrine_menu = true
+	_shrine_phase = "imbuing"
+	_shrine_phase_ticks = 0
+	if interact_prompt_ui and interact_prompt_ui.has_method("hide_prompt"):
+		interact_prompt_ui.hide_prompt()
+	_capture_world_fog_state()
+	if _anim_ctrl:
+		var imbue_clip: StringName = &"UAL/Interact" if (anim_player and anim_player.has_animation(&"UAL/Interact")) else &"UAL/Spell_Simple_Enter"
+		_anim_ctrl.play_full_action(imbue_clip, 0.85, 0.08, 0.18)
+
+	banner_requested.emit("SHRINE IMBUED", Color(0.42, 1.0, 0.64), 96)
+	var tree := get_tree()
+	if tree != null and tree.root != null:
+		var ov := tree.root.find_child("AreaTitleOverlay", true, false) as AreaTitleOverlay
+		if ov != null:
+			ov.show_area_arrival("SHRINE IMBUED", false, "SOUL ANCHOR AWAKENED", "")
 
 
 func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
@@ -2365,6 +2411,24 @@ func _step_soul_shrine_rest(delta: float) -> void:
 	if _two_hand_ik:
 		_two_hand_ik.target_weight = 0.0
 		_two_hand_ik.loco_assist_weight = 0.0
+
+	if _shrine_phase == "imbuing":
+		_shrine_phase_ticks += 1
+		if _anim_ctrl:
+			_anim_ctrl.tick_full_action_only(delta)
+		# Soft emerald energy pulse while channeling into the Soul Shrine (36 ticks = 1.2s @ 30 TPS)
+		var u := clampf(float(_shrine_phase_ticks) / 36.0, 0.0, 1.0)
+		var pulse := sin(u * PI) * 0.28
+		_apply_shrine_green_fog(pulse, delta)
+		if _shrine_phase_ticks >= 36:
+			_apply_shrine_green_fog(0.0, delta)
+			var done_shrine := _active_shrine
+			_shrine_phase = ""
+			_in_shrine_menu = false
+			_dialogue_exit_cooldown_ticks = 4
+			shrine_imbue_finished.emit(done_shrine)
+		_update_camera(delta, false)
+		return
 
 	if _shrine_phase == "sitting_down":
 		_shrine_phase_ticks += 1
