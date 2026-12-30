@@ -6,6 +6,7 @@ tags: [moc, index]
 Master Map of Content (MOC). Open `docs/` as an Obsidian Vault to inspect Graph View and backlinks across lore, characters, regions, and systems.
 
 ## Core Pillars (MOCs)
+- [[KNOWLEDGE_CATALOG]] — **Start here for AI/context routing**: full 45-note inventory, size tiers, task routing & exact section line-ranges for heavy docs.
 - [[GAME_DESIGN]] — Core experience, middle-ground pacing, protagonist philosophy, reference pillars.
 - [[WORLD_LORE]] — Master overview of [[Witherfeld]], [[The Time Loop]], pantheon, and regions.
 - [[SYSTEMS]] — Master overview of RPG mechanics, stats, combat, and progression.
