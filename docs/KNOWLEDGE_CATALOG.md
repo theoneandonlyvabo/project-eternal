@@ -3,7 +3,7 @@ tags: [moc, catalog, index]
 ---
 # ETERNAFALL — Knowledge Catalog (On-Demand Context Router)
 
-> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (334.2 KB)**, of which **8 `HEAVY` notes make up 222.3 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
+> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **46 notes (337.0 KB)**, of which **8 `HEAVY` notes make up 222.5 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
 > Regenerate after editing vault docs: `python3 tools/generate_knowledge_catalog.py` (verify with `--check`).
 
 ## 1. Task → Context Routing (Pull Only What You Need)
@@ -29,10 +29,10 @@ tags: [moc, catalog, index]
 
 Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when directly on-topic) · `HEAVY` (>=10 KB, **read by §3 line range only**).
 
-### Core MOCs (6 notes · 80.6 KB)
+### Core MOCs (6 notes · 80.8 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
-| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 35.2 KB (122L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
+| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 35.4 KB (122L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
 | [[GAME_DESIGN]] | `docs/GAME_DESIGN.md` | 4.4 KB (37L) | `MED` | Core genre identity, middle-ground Soulslike-RPG pillars, reference games, playspace clarity rule. |
 | [[INDEX]] | `docs/INDEX.md` | 4.1 KB (45L) | `MED` | Master Obsidian Graph MOC, active 1-month Chapter 1 scope lock, naming queue & deferred list. |
 | [[SYSTEMS]] | `docs/SYSTEMS.md` | 2.6 KB (20L) | `TINY` | Top-level index of all 14 gameplay system notes. |
@@ -71,12 +71,13 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 | [[Wakeshore]] | `docs/Regions/Wakeshore.md` | 39.1 KB (136L) | `HEAVY` | Active Chapter 1 vertical slice (1440x928m v3 geography, Zones A-D, 16 POIs, 4 shrines, rewards & storm handover). |
 | [[Wyrmreach]] | `docs/Regions/Wyrmreach.md` | 1.6 KB (19L) | `TINY` | Northwest magic-steeped mountain region led by Drael. |
 
-### Characters (10 notes · 24.7 KB)
+### Characters (11 notes · 27.3 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Claude]] | `docs/Characters/Claude.md` | 0.6 KB (11L) | `TINY` | Grounded human curator/lorekeeper NPC exemplifying lived-in conversational tone. |
 | [[Drael]] | `docs/Characters/Drael.md` | 1.5 KB (17L) | `TINY` | Wyrmreach sorcerer leader, preserved dragon-blooded wife's heart, vengeance ideology. |
 | [[Eterna]] | `docs/Characters/Eterna.md` | 3.9 KB (28L) | `MED` | Playable amnesiac protagonist vs. Older Eterna (Narrator & true final boss) + writing rules. |
+| [[Grim]] | `docs/Characters/Grim.md` | 2.6 KB (16L) | `TINY` | [[The Island Keeper|Old Man Halvard]]'s loyal **Anatolian Kangal Shepherd Dog** (*Karabaş*) on [[Wakeshore]] — actually a permanent **C... |
 | [[Lucian]] | `docs/Characters/Lucian.md` | 2.3 KB (22L) | `TINY` | King of Citadel of Solvar (False Hope / False Shepherd), Morgott-inspired boss identity. |
 | [[Orion]] | `docs/Characters/Orion.md` | 2.5 KB (26L) | `TINY` | Unseen rival until boss battle, corrupted red time / destruction ideology, writing rule. |
 | [[Shard Golem]] | `docs/Characters/Shard Golem.md` | 4.1 KB (29L) | `MED` | Chapter 1 boss — basalt & Withershard heart colossus, scale, Boss Mode & 4-attack 30 TPS moveset. |
@@ -154,12 +155,12 @@ Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of readi
 | `L129–L134` | 0.8 KB | Chapter 1 Rewards & Spells Summary |
 | `L135–L136` | 0.2 KB | Connections |
 
-### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (35.2 KB, 122 lines)
+### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (35.4 KB, 122 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L8–L16` | 1.0 KB | Engine & Settings |
-| `L17–L116` | 33.1 KB | **Directory Layout** *(pick subsection below)* |
-| `L19–L39` | 5.5 KB | ↳ Vault, Textures, Models, Animations & Tools |
+| `L17–L116` | 33.3 KB | **Directory Layout** *(pick subsection below)* |
+| `L19–L39` | 5.7 KB | ↳ Vault, Textures, Models, Animations & Tools |
 | `L40–L63` | 7.8 KB | ↳ Levels, Player, Entities, Modular Prefabs & Props |
 | `L64–L78` | 5.3 KB | ↳ UI, Fonts, Theme & Debug Console |
 | `L79–L81` | 1.3 KB | ↳ Automated Tests |
