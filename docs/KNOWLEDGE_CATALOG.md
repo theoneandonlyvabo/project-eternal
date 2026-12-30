@@ -3,7 +3,7 @@ tags: [moc, catalog, index]
 ---
 # ETERNAFALL — Knowledge Catalog (On-Demand Context Router)
 
-> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (328.9 KB)**, of which **8 `HEAVY` notes make up 218.3 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
+> **Context Discipline**: Read **this file first** instead of opening multiple vault docs. The vault holds **45 notes (331.5 KB)**, of which **8 `HEAVY` notes make up 220.9 KB (66%)**. Target **< 12–15 KB** of vault context per prompt: pull only the `TINY`/`MED` notes or exact `L<start>-L<end>` sections needed.
 > Regenerate after editing vault docs: `python3 tools/generate_knowledge_catalog.py` (verify with `--check`).
 
 ## 1. Task → Context Routing (Pull Only What You Need)
@@ -29,21 +29,21 @@ tags: [moc, catalog, index]
 
 Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when directly on-topic) · `HEAVY` (>=10 KB, **read by §3 line range only**).
 
-### Core MOCs (6 notes · 79.8 KB)
+### Core MOCs (6 notes · 80.6 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
-| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 34.4 KB (120L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
+| [[ARCHITECTURE]] | `docs/ARCHITECTURE.md` | 35.2 KB (122L) | `HEAVY` | Godot 4.8 GL Compat + 30 TPS engine settings, full asset/scene/script/test/tool layout & pipeline. |
 | [[GAME_DESIGN]] | `docs/GAME_DESIGN.md` | 4.4 KB (37L) | `MED` | Core genre identity, middle-ground Soulslike-RPG pillars, reference games, playspace clarity rule. |
 | [[INDEX]] | `docs/INDEX.md` | 4.1 KB (45L) | `MED` | Master Obsidian Graph MOC, active 1-month Chapter 1 scope lock, naming queue & deferred list. |
 | [[SYSTEMS]] | `docs/SYSTEMS.md` | 2.6 KB (20L) | `TINY` | Top-level index of all 14 gameplay system notes. |
 | [[VISUAL_STYLE]] | `docs/VISUAL_STYLE.md` | 31.7 KB (141L) | `HEAVY` | Locked PSX keywords, Gouraud/no-shadow pipeline, texture resolutions, grass, particles, region palettes, HD UI art. |
 | [[WORLD_LORE]] | `docs/WORLD_LORE.md` | 2.6 KB (21L) | `TINY` | Narrative spine, writing principle (Deliberate Meaning), and top-level lore/character links. |
 
-### Systems (15 notes · 165.8 KB)
+### Systems (15 notes · 166.3 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Animation Principles]] | `docs/Systems/Animation Principles.md` | 8.8 KB (64L) | `MED` | Mandatory Mixamo-first sourcing, Sakurai 4-phase attack breakdown, ComboLib & 27 calibrated profiles. |
-| [[Asset Catalog]] | `docs/Systems/Asset Catalog.md` | 51.9 KB (455L) | `HEAVY` | All reusable modular .tscn prefabs, copy-paste GDScript recipes, 162 nature / 33 camp / 8 house / 12 ruin / 19 graveyard IDs & texture keys. |
+| [[Asset Catalog]] | `docs/Systems/Asset Catalog.md` | 52.4 KB (456L) | `HEAVY` | All reusable modular .tscn prefabs, copy-paste GDScript recipes, 162 nature / 33 camp / 8 house / 12 ruin / 19 graveyard IDs & texture keys. |
 | [[Combat System]] | `docs/Systems/Combat System.md` | 23.4 KB (99L) | `HEAVY` | In-combat cones, Stamina, Acuity, 6 spell types, 12 weapon classes/combos, hit-stop/blood, Parry-Only Riposte, enemies & AI. |
 | [[Controls & Movement]] | `docs/Systems/Controls & Movement.md` | 9.2 KB (47L) | `MED` | 30 TPS movement physics, analog curves, Elden Ring camera framing & controller/KB+M bindings. |
 | [[Core Gameplay Loop]] | `docs/Systems/Core Gameplay Loop.md` | 2.0 KB (23L) | `TINY` | Unbound player-driven exploration/combat/upgrade loop & macro progression spine. |
@@ -58,7 +58,7 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 | [[World Design Principles]] | `docs/Systems/World Design Principles.md` | 15.5 KB (72L) | `HEAVY` | Small open-world pillars, terrain/water, zero-shadow PSX tricks, organic villages, 30-second density. |
 | [[World Progression]] | `docs/Systems/World Progression.md` | 7.5 KB (57L) | `MED` | Master 34-node geographic progression route across all 6 macro acts (Chapter 1 = nodes 1-7). |
 
-### Regions (9 notes · 48.9 KB)
+### Regions (9 notes · 50.2 KB)
 | Note | Path | Size | Tier | Knowledge Summary |
 |---|---|---:|---|---|
 | [[Citadel of Solvar]] | `docs/Regions/Citadel of Solvar.md` | 1.0 KB (16L) | `TINY` | Center-east pure-white royal kingdom & Lucian's throne room. |
@@ -68,7 +68,7 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 | [[Hearthshore]] | `docs/Regions/Hearthshore.md` | 2.8 KB (31L) | `TINY` | Mainland fertile heartland, Arc 2 entry beats, optional encounters & borders. |
 | [[Oathspire]] | `docs/Regions/Oathspire.md` | 0.8 KB (14L) | `TINY` | Isolated northeast golden-ochre land of the gods behind Citadel of Solvar. |
 | [[The Crater]] | `docs/Regions/The Crater.md` | 1.3 KB (20L) | `TINY` | Meteor impact site where power/Withershards originated; central-west exploration landmark. |
-| [[Wakeshore]] | `docs/Regions/Wakeshore.md` | 37.0 KB (143L) | `HEAVY` | Active Chapter 1 vertical slice (1440x928m v3 geography, Zones A-D, 16 POIs, 4 shrines, rewards & storm handover). |
+| [[Wakeshore]] | `docs/Regions/Wakeshore.md` | 38.3 KB (145L) | `HEAVY` | Active Chapter 1 vertical slice (1440x928m v3 geography, Zones A-D, 16 POIs, 4 shrines, rewards & storm handover). |
 | [[Wyrmreach]] | `docs/Regions/Wyrmreach.md` | 1.6 KB (19L) | `TINY` | Northwest magic-steeped mountain region led by Drael. |
 
 ### Characters (10 notes · 23.8 KB)
@@ -98,75 +98,75 @@ Tiers: `TINY` (<3.5 KB, read whole freely) · `MED` (3.5–10 KB, read when dire
 
 Use `read_file(Path, StartLine, EndLine)` with the ranges below instead of reading any `HEAVY` file in full.
 
-### [[Asset Catalog]] — `docs/Systems/Asset Catalog.md` (51.9 KB, 455 lines)
+### [[Asset Catalog]] — `docs/Systems/Asset Catalog.md` (52.4 KB, 456 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L12–L25` | 2.1 KB | 0. Mandatory Placement & PSX Rules (Read Before Placing Anything) |
 | `L26–L94` | 2.7 KB | 1. Copy-Paste GDScript Recipes for AI World Assembly |
-| `L95–L109` | 2.0 KB | 2. Architecture & Traversal Prefabs (`scenes/modular/architecture/`) |
-| `L110–L119` | 0.7 KB | 3. Doors, Gates & Switches (`scenes/modular/doors/`) |
-| `L120–L130` | 1.0 KB | 4. World Props & Landmarks (`scenes/props/`) |
-| `L131–L156` | 3.9 KB | 5. Interactables, Pickups & Dungeon Mechanics |
-| `L157–L169` | 1.7 KB | 6. Atmosphere, Grass & Open-World Systems |
-| `L170–L177` | 0.9 KB | **7. Complete 162-Asset Solid PSX Low-Poly Nature Pack (`PsxNatureLibrary`)** *(intro)* |
-| `L178–L184` | 1.1 KB | ↳ 7.1 Trees (`trees/` — 34 assets) |
-| `L185–L190` | 0.9 KB | ↳ 7.2 Bushes, Ferns & Brambles (`bushes/` — 28 assets) |
-| `L191–L195` | 0.6 KB | ↳ 7.3 Woodland Decay: Stumps, Logs & Branches (`wood/` — 19 solid assets) |
-| `L196–L201` | 1.0 KB | ↳ 7.4 Rocks, Boulders & Clusters (`rocks/` — 24 assets) |
-| `L202–L206` | 0.8 KB | ↳ 7.5 Ground Flora: Grass, Wildflowers & Mushrooms (`grass/` 8 · `flowers/` 15 · `mushrooms/` 34 — all `solid: false`, `<= 120` tris) |
-| `L207–L214` | 0.6 KB | ↳ 7.6 Macro Geological & Sightline Landmarks (`ModularNatureKit` static factories) |
-| `L215–L232` | 1.5 KB | 8. Entities: Enemies, Bosses & NPCs (`scenes/entities/`) |
-| `L233–L245` | 2.0 KB | 9. Existing PSX Texture Keys (`PsxTexturePalette.get_texture(key)`) |
-| `L246–L254` | 1.2 KB | 10. Contract for Adding New Atomic Asset Packs (For All Agents) |
-| `L255–L262` | 0.8 KB | **11. Complete 33-Asset PSX Medieval Wooden Camp & Palisade Pack (`PsxCampLibrary`)** *(intro)* |
-| `L263–L278` | 0.5 KB | ↳ Plug-and-Play Usage Snippet |
-| `L279–L293` | 2.1 KB | ↳ 11.1 Palisades, Fences & Barricade Wall (`palisades/` — 9 assets) |
-| `L294–L301` | 1.0 KB | ↳ 11.2 Tents & Gates (`structures/` — 4 assets) |
-| `L302–L316` | 2.1 KB | ↳ 11.3 Camp Props & Furniture (`props/` — 11 assets, all `<= 120` tris) |
-| `L317–L324` | 0.9 KB | ↳ 11.4 Defensive Spikes (`defenses/` — 4 assets, all `<= 120` tris) |
-| `L325–L335` | 1.6 KB | ↳ 11.5 Watchtowers, Modular Platforms & Ladder (`towers/` — 5 assets) |
-| `L336–L353` | 2.6 KB | **12. Complete 8-Asset PSX Low-Poly Medieval House Pack (`PsxHouseLibrary`)** *(intro)* |
-| `L354–L366` | 0.5 KB | ↳ Plug-and-Play Usage Snippet |
-| `L367–L381` | 5.1 KB | ↳ 12.1 All 8 Unique Houses — Architecture, Footprint & Resident Profiles (`scenes/modular/houses/`) |
-| `L382–L405` | 3.6 KB | 13. Complete 12-Asset PSX Stone Ruin, Abbey, Quarry & Village Prop Kit (`PsxRuinLibrary`) |
-| `L406–L417` | 1.8 KB | **14. Complete 19-Asset PSX Graveyard & Grand Ruined Gothic Chapel Pack (`PsxGraveyardLibrary`)** *(intro)* |
-| `L418–L429` | 1.4 KB | ↳ 14.1 Headstones & Crosses (`headstones/` — 8 assets) |
-| `L430–L437` | 0.7 KB | ↳ 14.2 Grave Mounds & Coffins (`graves/` — 4 assets) |
-| `L438–L447` | 1.3 KB | ↳ 14.3 Fences, Pillars, Gates & Candelabra (`fences/` — 6 assets) |
-| `L448–L455` | 0.9 KB | ↳ 14.4 Seamless Hero Landmark (`chapel/` — 1 asset) |
+| `L95–L110` | 2.5 KB | 2. Architecture & Traversal Prefabs (`scenes/modular/architecture/`) |
+| `L111–L120` | 0.7 KB | 3. Doors, Gates & Switches (`scenes/modular/doors/`) |
+| `L121–L131` | 1.0 KB | 4. World Props & Landmarks (`scenes/props/`) |
+| `L132–L157` | 3.9 KB | 5. Interactables, Pickups & Dungeon Mechanics |
+| `L158–L170` | 1.7 KB | 6. Atmosphere, Grass & Open-World Systems |
+| `L171–L178` | 0.9 KB | **7. Complete 162-Asset Solid PSX Low-Poly Nature Pack (`PsxNatureLibrary`)** *(intro)* |
+| `L179–L185` | 1.1 KB | ↳ 7.1 Trees (`trees/` — 34 assets) |
+| `L186–L191` | 0.9 KB | ↳ 7.2 Bushes, Ferns & Brambles (`bushes/` — 28 assets) |
+| `L192–L196` | 0.6 KB | ↳ 7.3 Woodland Decay: Stumps, Logs & Branches (`wood/` — 19 solid assets) |
+| `L197–L202` | 1.0 KB | ↳ 7.4 Rocks, Boulders & Clusters (`rocks/` — 24 assets) |
+| `L203–L207` | 0.8 KB | ↳ 7.5 Ground Flora: Grass, Wildflowers & Mushrooms (`grass/` 8 · `flowers/` 15 · `mushrooms/` 34 — all `solid: false`, `<= 120` tris) |
+| `L208–L215` | 0.6 KB | ↳ 7.6 Macro Geological & Sightline Landmarks (`ModularNatureKit` static factories) |
+| `L216–L233` | 1.5 KB | 8. Entities: Enemies, Bosses & NPCs (`scenes/entities/`) |
+| `L234–L246` | 2.0 KB | 9. Existing PSX Texture Keys (`PsxTexturePalette.get_texture(key)`) |
+| `L247–L255` | 1.2 KB | 10. Contract for Adding New Atomic Asset Packs (For All Agents) |
+| `L256–L263` | 0.8 KB | **11. Complete 33-Asset PSX Medieval Wooden Camp & Palisade Pack (`PsxCampLibrary`)** *(intro)* |
+| `L264–L279` | 0.5 KB | ↳ Plug-and-Play Usage Snippet |
+| `L280–L294` | 2.1 KB | ↳ 11.1 Palisades, Fences & Barricade Wall (`palisades/` — 9 assets) |
+| `L295–L302` | 1.0 KB | ↳ 11.2 Tents & Gates (`structures/` — 4 assets) |
+| `L303–L317` | 2.1 KB | ↳ 11.3 Camp Props & Furniture (`props/` — 11 assets, all `<= 120` tris) |
+| `L318–L325` | 0.9 KB | ↳ 11.4 Defensive Spikes (`defenses/` — 4 assets, all `<= 120` tris) |
+| `L326–L336` | 1.6 KB | ↳ 11.5 Watchtowers, Modular Platforms & Ladder (`towers/` — 5 assets) |
+| `L337–L354` | 2.6 KB | **12. Complete 8-Asset PSX Low-Poly Medieval House Pack (`PsxHouseLibrary`)** *(intro)* |
+| `L355–L367` | 0.5 KB | ↳ Plug-and-Play Usage Snippet |
+| `L368–L382` | 5.1 KB | ↳ 12.1 All 8 Unique Houses — Architecture, Footprint & Resident Profiles (`scenes/modular/houses/`) |
+| `L383–L406` | 3.6 KB | 13. Complete 12-Asset PSX Stone Ruin, Abbey, Quarry & Village Prop Kit (`PsxRuinLibrary`) |
+| `L407–L418` | 1.8 KB | **14. Complete 19-Asset PSX Graveyard & Grand Ruined Gothic Chapel Pack (`PsxGraveyardLibrary`)** *(intro)* |
+| `L419–L430` | 1.4 KB | ↳ 14.1 Headstones & Crosses (`headstones/` — 8 assets) |
+| `L431–L438` | 0.7 KB | ↳ 14.2 Grave Mounds & Coffins (`graves/` — 4 assets) |
+| `L439–L448` | 1.3 KB | ↳ 14.3 Fences, Pillars, Gates & Candelabra (`fences/` — 6 assets) |
+| `L449–L456` | 0.9 KB | ↳ 14.4 Seamless Hero Landmark (`chapel/` — 1 asset) |
 
-### [[Wakeshore]] — `docs/Regions/Wakeshore.md` (37.0 KB, 143 lines)
+### [[Wakeshore]] — `docs/Regions/Wakeshore.md` (38.3 KB, 145 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L9–L19` | 2.8 KB | World Building & Island Identity |
 | `L20–L36` | 2.8 KB | Visual Direction & Atmosphere Locks (`docs/assets/wakeshore_refs/`) |
-| `L37–L89` | 22.1 KB | **Locked Full-Scale Wakeshore v3 Geography (`1440m × 928m`, Audit Map: `docs/assets/wakeshore_top_view_audit.png`)** *(pick subsection below)* |
+| `L37–L91` | 23.4 KB | **Locked Full-Scale Wakeshore v3 Geography (`1440m × 928m`, Audit Map: `docs/assets/wakeshore_top_view_audit.png`)** *(pick subsection below)* |
 | `L39–L53` | 6.7 KB | ↳ Terrain, v3 Overhaul, Plateaus, Roads, Cliffs & Rivers |
 | `L54–L62` | 3.1 KB | ↳ Forest Scattering, Grass Bubble, Sightlines & Performance |
-| `L63–L69` | 1.4 KB | ↳ Modular Bridges & Nature Kit |
-| `L70–L89` | 10.8 KB | ↳ 16 POIs, Villages, Catacombs, Island Keeper & Pickups |
-| `L90–L130` | 7.2 KB | **Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)** *(pick subsection below)* |
-| `L92–L97` | 1.5 KB | ↳ Zone A — Outer Islet: Indoor Awakening & Controls Onboarding (`1` → `2`) |
-| `L98–L109` | 2.3 KB | ↳ Zone B — Main Wakeshore Island: Untamed Forest, Pastoral Ruins & Old Shepherd (`3` → `4`) |
-| `L110–L125` | 2.2 KB | ↳ Zone C — Hilltop Abbey → Subterranean Catacombs, Puzzles & [[Shard Golem]] (`5` → `6`) |
-| `L126–L130` | 1.2 KB | ↳ Zone D — Sealed Great Bridge, Old Man Vanish & Storm Handover (`7` — Chapter 1 End) |
-| `L131–L136` | 0.6 KB | Intentional [[Soul Shrine]] Placement (4 Purposeful Checkpoints) |
-| `L137–L141` | 0.6 KB | Chapter 1 Rewards & Spells Summary |
-| `L142–L143` | 0.2 KB | Connections |
+| `L63–L71` | 2.7 KB | ↳ Modular Bridges & Nature Kit |
+| `L72–L91` | 10.8 KB | ↳ 16 POIs, Villages, Catacombs, Island Keeper & Pickups |
+| `L92–L132` | 7.2 KB | **Locked Chapter 1 Flow & Zone Blueprint (Ends at Great Bridge Storm Handover)** *(pick subsection below)* |
+| `L94–L99` | 1.5 KB | ↳ Zone A — Outer Islet: Indoor Awakening & Controls Onboarding (`1` → `2`) |
+| `L100–L111` | 2.3 KB | ↳ Zone B — Main Wakeshore Island: Untamed Forest, Pastoral Ruins & Old Shepherd (`3` → `4`) |
+| `L112–L127` | 2.2 KB | ↳ Zone C — Hilltop Abbey → Subterranean Catacombs, Puzzles & [[Shard Golem]] (`5` → `6`) |
+| `L128–L132` | 1.2 KB | ↳ Zone D — Sealed Great Bridge, Old Man Vanish & Storm Handover (`7` — Chapter 1 End) |
+| `L133–L138` | 0.6 KB | Intentional [[Soul Shrine]] Placement (4 Purposeful Checkpoints) |
+| `L139–L143` | 0.6 KB | Chapter 1 Rewards & Spells Summary |
+| `L144–L145` | 0.2 KB | Connections |
 
-### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (34.4 KB, 120 lines)
+### [[ARCHITECTURE]] — `docs/ARCHITECTURE.md` (35.2 KB, 122 lines)
 | Lines | Size | Section |
 |---|---:|---|
 | `L8–L16` | 1.0 KB | Engine & Settings |
-| `L17–L114` | 32.4 KB | **Directory Layout** *(pick subsection below)* |
-| `L19–L37` | 4.7 KB | ↳ Vault, Textures, Models, Animations & Tools |
-| `L38–L61` | 7.8 KB | ↳ Levels, Player, Entities, Modular Prefabs & Props |
-| `L62–L76` | 5.3 KB | ↳ UI, Fonts, Theme & Debug Console |
-| `L77–L79` | 1.3 KB | ↳ Automated Tests |
-| `L80–L99` | 7.8 KB | ↳ Core Entities, Systems, VFX & Shaders |
-| `L100–L114` | 5.5 KB | ↳ Player, Weapons & World Builders |
-| `L115–L118` | 0.7 KB | Asset Pipeline (No Blender MCP) |
-| `L119–L120` | 0.1 KB | Input Actions (`project.godot` — Controller + KB/M) |
+| `L17–L116` | 33.1 KB | **Directory Layout** *(pick subsection below)* |
+| `L19–L39` | 5.5 KB | ↳ Vault, Textures, Models, Animations & Tools |
+| `L40–L63` | 7.8 KB | ↳ Levels, Player, Entities, Modular Prefabs & Props |
+| `L64–L78` | 5.3 KB | ↳ UI, Fonts, Theme & Debug Console |
+| `L79–L81` | 1.3 KB | ↳ Automated Tests |
+| `L82–L101` | 7.8 KB | ↳ Core Entities, Systems, VFX & Shaders |
+| `L102–L116` | 5.5 KB | ↳ Player, Weapons & World Builders |
+| `L117–L120` | 0.7 KB | Asset Pipeline (No Blender MCP) |
+| `L121–L122` | 0.1 KB | Input Actions (`project.godot` — Controller + KB/M) |
 
 ### [[VISUAL_STYLE]] — `docs/VISUAL_STYLE.md` (31.7 KB, 141 lines)
 | Lines | Size | Section |

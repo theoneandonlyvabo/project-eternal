@@ -4,6 +4,7 @@ extends SceneTree
 #   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --script res://tests/test_wakeshore_world.gd
 
 const AreaTransitionPortalRef := preload("res://scripts/world/area_transition_portal.gd")
+const ModularNaturalRockBridgeRef := preload("res://scripts/modular/modular_natural_rock_bridge.gd")
 
 var _failed: int = 0
 
@@ -295,8 +296,14 @@ func _run() -> void:
 	_assert_true(world.find_child("Bridge_NE_LookoutB", true, false) == null, "Removed Bridge_NE_LookoutB must NOT exist in Wakeshore v3")
 	var sb := world.find_child("MainlandGreatBridge_North", true, false) as ModularStoneBridge
 	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null and sb.grand_monumental, "Monumental ModularStoneBridge 'MainlandGreatBridge_North' must exist with grand_monumental=true")
-	_assert_true(world.find_child("Bridge_LakeRiverCrossing_Main", true, false) is ModularStoneBridge, "Dry stone bridge Bridge_LakeRiverCrossing_Main must span the central river mouth on the Village D trail")
-	_assert_true(world.find_child("Bridge_LakeRiverCrossing_NorthFork", true, false) is ModularStoneBridge, "Dry stone bridge Bridge_LakeRiverCrossing_NorthFork must span the north fork toward Mine A")
+	# Old twin colliding spawn stone bridges MUST be replaced by one Natural Karst Rock Land-Bridge Canyon + edge fences!
+	_assert_true(world.find_child("Bridge_LakeRiverCrossing_Main", true, false) == null, "Old awkward Bridge_LakeRiverCrossing_Main must be removed")
+	_assert_true(world.find_child("Bridge_LakeRiverCrossing_NorthFork", true, false) == null, "Old awkward Bridge_LakeRiverCrossing_NorthFork must be removed")
+	var nrb := world.find_child("NaturalRockBridge_LakesideCanyon", true, false) as ModularNaturalRockBridgeRef
+	_assert_true(nrb != null and nrb.find_child("NaturalRockBridgeCollision", true, false) != null, "NaturalRockBridge_LakesideCanyon must span the central river canyon with walkable trimesh collision")
+	_assert_true(nrb != null and nrb.include_fences and nrb.find_child("BridgeEdgeFences", true, false) != null, "NaturalRockBridge_LakesideCanyon must include solid wooden safety fences along both edges")
+	# Verify rerouted Western Lakeside Ridge road (Mine A fork) is 100% dry & walkable!
+	_assert_true(float(world.call("get_road_weight", -63.0, -75.0)) >= 0.35 and float(world.call("get_faceted_terrain_height", -63.0, -75.0)) >= 11.5, "Rerouted Western Lakeside Ridge road must stay dry and walkable above river canyon")
 	# Verify North Peninsula elevation (35m+) & Mine C walkable switchback climb (35m -> 64m)!
 	_assert_true(float(world.call("get_faceted_terrain_height", 34.0, -404.0)) >= 34.0, "North Great Bridgehead (34,-404) must sit on elevated North Peninsula >= 34m")
 	_assert_true(float(world.call("get_faceted_terrain_height", -14.0, -374.0)) >= 33.5, "Village C (-14,-374) must sit on elevated North Peninsula >= 33.5m")
@@ -315,10 +322,23 @@ func _run() -> void:
 		"POI_Fort_NECoast", "POI_LookoutA_NWIslet", "POI_GreatBridgehead_North", "POI_GraveyardGateChokepoint", "POI_LookoutC_EastCape",
 		"POI_HilltopAbbey_MineC", "POI_MineA_NW", "POI_MineB_NorthPen", "POI_MineD_SE",
 		"POI_RuinedTemple_HiddenChapel", "POI_SeaCave_SmugglerLanding",
-		"RoadsideVignettes", "WildernessDiscoveries",
+		"RoadsideVignettes", "WildernessDiscoveries", "CrossroadsSignposts", "IslandSafetyFences",
 	]:
 		_assert_true(poi_root != null and poi_root.get_node_or_null(poi_name) != null, "Missing orchestrated world group: %s" % poi_name)
 	_assert_true(poi_root != null and poi_root.get_node_or_null("POI_LookoutB_GreatBridge") == null, "Removed POI_LookoutB_GreatBridge must NOT exist")
+
+	# Verify expanded Crossroads Signposts at road forks & Habitable-Island Safety Fences!
+	var sp_root := poi_root.get_node_or_null("CrossroadsSignposts") if poi_root != null else null
+	_assert_true(sp_root != null and sp_root.get_child_count() >= 12, "Expected >= 12 branching-road CrossroadsSignposts across Wakeshore (got %d)" % (sp_root.get_child_count() if sp_root else 0))
+	var fn_root := poi_root.get_node_or_null("IslandSafetyFences") if poi_root != null else null
+	var total_safety_fences := 0
+	if fn_root != null:
+		for fc in fn_root.get_children():
+			for fch in fc.get_children():
+				if fch is MultiMeshInstance3D and (fch as MultiMeshInstance3D).multimesh != null:
+					total_safety_fences += (fch as MultiMeshInstance3D).multimesh.instance_count
+	print("Habitable-island safety fences placed: %d segments across %d clusters | Crossroads signposts: %d" % [total_safety_fences, fn_root.get_child_count() if fn_root else 0, sp_root.get_child_count() if sp_root else 0])
+	_assert_true(total_safety_fences >= 120, "Habitable Wakeshore must place >= 120 cliff/water safety fence segments (got %d)" % total_safety_fences)
 
 	# Canon Soul Shrines across playable Wakeshore (#1A inside Awakening Cavern, #1B Lakeside Overlook, #2 Village D Hub, #3 Pre-Boss Catacombs Sanctum)
 	for sh_name: String in ["SoulShrine_1A_AwakeningCavern", "SoulShrine_1B_LakesideOverlook", "SoulShrine_2_VillageCrossroads", "Shrine3_PreBossSanctum"]:
@@ -421,6 +441,7 @@ func _run() -> void:
 				["Bridge_South_LookoutD", Vector2(177.0, 256.0)],
 				["Bridge_NW_LookoutA", Vector2(-538.0, -317.5)],
 				["MainlandGreatBridge_North", Vector2(34.0, -484.0)],
+				["NaturalRockBridge_LakesideCanyon", Vector2(-27.0, -61.0)],
 			]:
 				var found_br := false
 				for pe_v in pois_arr:

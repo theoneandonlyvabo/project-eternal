@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/modular/modular_natural_rock_bridge.gd" id="1_natural_rock_bridge"]
+
+[node name="ModularNaturalRockBridge" type="Node3D"]
+script = ExtResource("1_natural_rock_bridge")

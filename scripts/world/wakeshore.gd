@@ -95,6 +95,7 @@ const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
 const WorldStateObjectRef := preload("res://scripts/world/world_state_object.gd")
 const WakeshoreHouseInteriorsRef := preload("res://scripts/world/wakeshore_house_interiors.gd")
 const WakeshoreAwakeningBuilderRef := preload("res://scripts/world/wakeshore_awakening_builder.gd")
+const ModularNaturalRockBridgeRef := preload("res://scripts/modular/modular_natural_rock_bridge.gd")
 const PsxGrandChapelBuilderRef := preload("res://scripts/modular/graveyard_builders/psx_grand_chapel_builder.gd")
 const HitboxDebug := preload("res://scripts/debug/hitbox_debug.gd")
 
@@ -957,11 +958,13 @@ func _is_in_clear_zone(x: float, z: float, extra_pad: float = 0.0) -> bool:
 		var rr := r + extra_pad
 		if p.distance_squared_to(lp) < rr * rr:
 			return true
-	# 2. All Bridge landings, Graveyard Gate & Shortcut approaches (ZERO trees/boulders blocking bridge planks!)
+	# 2. All Bridge landings, Natural Rock Canyon Bridge, Western Ridge Road, Graveyard Gate & Shortcut approaches
 	for bp: Vector2 in [
 		Vector2(-574.0, -335.0), Vector2(-502.0, -300.0), Vector2(-492.0, -296.0),
 		Vector2(178.0, 226.0),   Vector2(178.0, 214.0),   Vector2(176.0, 286.0),  Vector2(176.0, 298.0),
 		Vector2(34.0, -404.0),   Vector2(34.0, -390.0),
+		Vector2(-48.0, -50.0),   Vector2(-27.0, -61.0),   Vector2(-6.0, -72.0),
+		Vector2(-58.0, -62.0),   Vector2(-62.5, -75.0),   Vector2(-64.5, -87.0),
 		Vector2(262.0, 106.0),
 		Vector2(160.0, -40.0),   Vector2(160.0, -30.0),
 	]:
@@ -1373,15 +1376,15 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	var mb_end := Vector3(34.0, mb_start.y, -564.0)
 	ModularStoneBridge.create_between(bridges, mb_start, mb_end, 8.4, 6, "MainlandGreatBridge_North", true, 54.0)
 
-	# 4. Dry Stone Bridges spanning the Central River Mouth where the mountain river drains into the inland lake
-	#    (ensures BOTH the main Awakening Cave -> Village D trail & North Fork -> Mine A/Village B stay 100% dry!)
-	var cr_main_a := Vector3(-48.0, get_faceted_terrain_height(-48.0, -50.0) + 0.18, -50.0)
-	var cr_main_b := Vector3(-6.0, get_faceted_terrain_height(-6.0, -72.0) + 0.18, -72.0)
-	ModularStoneBridge.create_between(bridges, cr_main_a, cr_main_b, 5.2, 3, "Bridge_LakeRiverCrossing_Main", false, 20.0)
-
-	var cr_fork_a := Vector3(-58.0, get_faceted_terrain_height(-58.0, -88.0) + 0.18, -88.0)
-	var cr_fork_b := Vector3(-8.0, get_faceted_terrain_height(-8.0, -74.0) + 0.18, -74.0)
-	ModularStoneBridge.create_between(bridges, cr_fork_a, cr_fork_b, 4.6, 3, "Bridge_LakeRiverCrossing_NorthFork", false, 20.0)
+	# 4. Natural Karst Rock Land-Bridge / Hollowed Canyon Causeway spanning the Central River Gorge outside Spawn!
+	#    Replaces the 2 artificial colliding viaducts with one organic landscape-blended rock plateau whose
+	#    underside is hollowed into a tall canyon arch so the mountain river streams underneath into the lake,
+	#    guarded along both drop-off rims by weathered wooden safety fences!
+	var cr_main_a := Vector3(-48.0, get_faceted_terrain_height(-48.0, -50.0) + 0.04, -50.0)
+	var cr_main_b := Vector3(-6.0, get_faceted_terrain_height(-6.0, -72.0) + 0.04, -72.0)
+	ModularNaturalRockBridgeRef.create_between(
+		bridges, cr_main_a, cr_main_b, 12.2, 10.5, true, 407, "NaturalRockBridge_LakesideCanyon"
+	)
 
 
 # ---------------------------------------------------------------------------
@@ -2494,8 +2497,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	var dog_wps: Array[Vector2] = [
 		Vector2(-100.5, -19.5), # 0: Sleeping outside Awakening Cave mouth (clear of Soul Shrine #1B!)
 		Vector2(-74.0, -28.0),  # 1: Lakeside trail heading east
-		Vector2(-50.0, -50.0),  # 2: West bank of Bridge_LakeRiverCrossing_Main
-		Vector2(-6.0, -72.0),   # 3: East bank of Bridge_LakeRiverCrossing_Main
+		Vector2(-50.0, -50.0),  # 2: West bank of NaturalRockBridge_LakesideCanyon
+		Vector2(-6.0, -72.0),   # 3: East bank of NaturalRockBridge_LakesideCanyon
 		Vector2(8.0, -72.0),    # 4: Mini-Horde #1 ambush stop (cowers until cleared!)
 		Vector2(72.0, -84.0),   # 5: Mid-ridge climb east
 		Vector2(124.0, -79.0),  # 6: Mini-Horde #2 ambush stop (cowers until cleared!)
@@ -3827,12 +3830,12 @@ func _build_stream_optimizer(container: Node3D) -> void:
 			if not (ch is Node3D):
 				continue
 			var n3 := ch as Node3D
-			if n3.name == "RoadsideVignettes" or n3.name == "WildernessDiscoveries":
+			if n3.name == "RoadsideVignettes" or n3.name == "WildernessDiscoveries" or n3.name == "IslandSafetyFences" or n3.name == "CrossroadsSignposts":
 				for vch in n3.get_children():
 					if vch is Node3D:
 						var vn := vch as Node3D
-						var vb := _compute_group_bounds_xz(vn, 10.0)
-						opt.register_poi_group(vn, vb["center"] as Vector2, maxf(float(vb["radius"]) + 6.0, 14.0), "prop")
+						var vb := _compute_group_bounds_xz(vn, 12.0)
+						opt.register_poi_group(vn, vb["center"] as Vector2, maxf(float(vb["radius"]) + 8.0, 16.0), "prop")
 			else:
 				var pb := _compute_group_bounds_xz(n3, 28.0)
 				opt.register_poi_group(n3, pb["center"] as Vector2, maxf(float(pb["radius"]) + 14.0, 36.0), "building")

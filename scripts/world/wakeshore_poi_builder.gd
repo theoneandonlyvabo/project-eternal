@@ -71,13 +71,15 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		beats.append({"pos": lp, "kind": "poi", "name": key})
 		clear_zones.append({"pos": lp, "radius": cz_r})
 
-	# 2. Seed existing authored world landmarks (bridges, giant hero trees, rock crowns, graveyard gate, shortcut ladders)
+	# 2. Seed existing authored world landmarks (bridges, natural rock canyon arch, giant hero trees, rock crowns, graveyard gate, shortcut ladders)
 	var static_anchors := [
 		["Bridge_NW_A", Vector2(-574.0, -335.0)],
 		["Bridge_NW_B", Vector2(-502.0, -300.0)],
 		["Bridge_S_A",  Vector2(178.0, 226.0)],
 		["Bridge_S_B",  Vector2(176.0, 286.0)],
 		["GreatBridge_North", Vector2(34.0, -404.0)],
+		["NaturalRockBridge_West", Vector2(-48.0, -50.0)],
+		["NaturalRockBridge_East", Vector2(-6.0, -72.0)],
 		["GraveyardGate", Vector2(262.0, 106.0)],
 		["HeroTree_West",    Vector2(-348.0, -68.0)],
 		["HeroTree_Central", Vector2(122.0, -162.0)],
@@ -92,6 +94,9 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 	# Keep clear zones around kick-down shortcut ladders, Graveyard Gate canyon, & Mine C climb ramp!
 	for lad_p: Vector2 in [Vector2(160.0, -40.0), Vector2(242.0, -112.0), Vector2(262.0, 106.0)]:
 		clear_zones.append({"pos": lad_p, "radius": 11.0})
+
+	# 2B. Crossroads Signposts at EVERY major road fork / branching intersection across Wakeshore!
+	var crossroads_signposts: Array[Dictionary] = _plan_crossroads_signposts(world, beats, clear_zones)
 
 	# 3. Pass A — Roadside Micro-Vignettes along EVERY dirt road so no road stretch exceeds ROAD_MAX_GAP_M (~20s walk)
 	var world_min_x: float = float(world.get("WORLD_MIN_X"))
@@ -186,6 +191,7 @@ static func compute_world_plan(world: Node, seed_val: int = 2026) -> Dictionary:
 		"clear_zones": clear_zones,
 		"road_vignettes": road_vignettes,
 		"wild_vignettes": wild_vignettes,
+		"crossroads_signposts": crossroads_signposts,
 	}
 
 
@@ -249,6 +255,12 @@ static func build_world_pois(parent: Node3D, world: Node, plan: Dictionary) -> N
 	root.add_child(wild_root)
 	for wv: Dictionary in (plan.get("wild_vignettes", []) as Array):
 		_build_wild_vignette(wild_root, world, wv)
+
+	# 12. Crossroads Signposts at EVERY Road Fork & Branching Intersection across Wakeshore!
+	_build_crossroads_signposts(root, world, plan.get("crossroads_signposts", []) as Array)
+
+	# 13. Habitable-Island Safety Fences (Cliff Rims, Waterfront Trails, Village Borders & Roadside Drop-Offs!)
+	_build_island_safety_fences(root, world, landmarks)
 
 	return root
 
@@ -766,7 +778,7 @@ static func _build_roadside_vignette(parent: Node3D, world: Node, rv: Dictionary
 
 	match preset:
 		0: # Crossroads Signpost + Waystone + Dead Lantern
-			_place_ruin(grp, world, "weathered_signpost", c, yaw, 1.0, 0.5)
+			_place_ruin(grp, world, "weathered_signpost", c, yaw, 1.18, 0.5)
 			_place_ruin(grp, world, "waystone_cairn", c + right * 2.1 - fwd * 0.8, yaw + 0.4, 1.0, 0.5)
 			_place_lamp(grp, world, c - right * 2.0, yaw)
 		1: # Abandoned Traveler Camp
@@ -1159,3 +1171,497 @@ static func _find_road_shoulder_spot(world: Node, road_pt: Vector2) -> Dictionar
 		return {"ok": false}
 	var face_yaw := atan2(road_pt.x - best_pos.x, road_pt.y - best_pos.y)
 	return {"ok": true, "pos": best_pos, "yaw": face_yaw}
+
+
+# ---------------------------------------------------------------------------
+# CROSSROADS SIGNPOSTS AT EVERY ROAD FORK & BRANCHING INTERSECTION
+# ---------------------------------------------------------------------------
+
+const CROSSROADS_JUNCTIONS: Array = [
+	{"name": "Signpost_SpawnCanyonFork",       "pos": Vector2(-53.5, -52.5),  "major": true},
+	{"name": "Signpost_EastCanyonFork",        "pos": Vector2(  9.5, -69.0),  "major": true},
+	{"name": "Signpost_CentralValleySplit",    "pos": Vector2( 65.0, -78.0),  "major": false},
+	{"name": "Signpost_CentralCrossroads",     "pos": Vector2(157.0, -84.0),  "major": true},
+	{"name": "Signpost_AbbeySwitchbackFork",   "pos": Vector2(154.0, -166.0), "major": true},
+	{"name": "Signpost_NorthPenFortSplit",     "pos": Vector2(103.5, -296.5), "major": true},
+	{"name": "Signpost_NorthPenAscent",        "pos": Vector2( 68.0, -358.0), "major": false},
+	{"name": "Signpost_GreatBridgeCrossroads", "pos": Vector2( 35.0, -380.5), "major": true},
+	{"name": "Signpost_VillageDEastFork",      "pos": Vector2(252.0, -48.0),  "major": true},
+	{"name": "Signpost_EastCapeFork",          "pos": Vector2(429.0, -72.5),  "major": true},
+	{"name": "Signpost_MineDGraveyardFork",    "pos": Vector2(256.0,  90.0),  "major": false},
+	{"name": "Signpost_WesternBayCrossroads",  "pos": Vector2(-286.0, -97.0), "major": true},
+	{"name": "Signpost_MineAFork",             "pos": Vector2(-120.0, -158.0),"major": false},
+	{"name": "Signpost_NWLookoutApproach",     "pos": Vector2(-468.0, -280.0),"major": false},
+	{"name": "Signpost_GraveyardChapelFork",   "pos": Vector2(176.0,  182.0), "major": true},
+	{"name": "Signpost_GraveyardWestSplit",    "pos": Vector2( 86.0,  190.0), "major": false},
+]
+
+
+static func _plan_crossroads_signposts(
+	world: Node,
+	beats: Array[Dictionary],
+	clear_zones: Array[Dictionary]
+) -> Array[Dictionary]:
+	var planned: Array[Dictionary] = []
+	for jspec: Dictionary in CROSSROADS_JUNCTIONS:
+		var jp: Vector2 = jspec["pos"] as Vector2
+		var spot := _find_junction_signpost_spot(world, jp)
+		if not bool(spot["ok"]):
+			continue
+		var sp: Vector2 = spot["pos"] as Vector2
+		var yaw: float = float(spot["yaw"])
+		var jname := str(jspec["name"])
+		planned.append({
+			"name": jname,
+			"pos": sp,
+			"junction": jp,
+			"yaw": yaw,
+			"major": bool(jspec["major"]),
+		})
+		beats.append({"pos": sp, "kind": "crossroads", "name": jname})
+		clear_zones.append({"pos": sp, "radius": 4.6})
+	return planned
+
+
+static func _find_junction_signpost_spot(world: Node, jp: Vector2) -> Dictionary:
+	# Find the cleanest grassy shoulder corner right beside the road fork (never blocking traffic!)
+	# and orient the signpost's directional boards along the actual diverging road branches.
+	var best_score := -1e9
+	var best_pos := jp
+	var ok := false
+	for pass_i in range(2):
+		var max_rw := 0.42 if pass_i == 0 else 0.62
+		var min_sy := 0.82 if pass_i == 0 else 0.70
+		var max_span := 1.20 if pass_i == 0 else 1.85
+		for dist: float in [4.2, 6.0, 8.0, 10.5, 13.5, 16.5]:
+			for i in range(16):
+				var ang := (float(i) / 16.0) * TAU + 0.18
+				var px := jp.x + cos(ang) * dist
+				var pz := jp.y + sin(ang) * dist
+				if float(world.call("get_land_weight", px, pz)) < 0.80:
+					continue
+				var rw: float = float(world.call("get_road_weight", px, pz))
+				if rw > max_rw:
+					continue
+				if float(world.call("get_river_weight", px, pz)) > 0.12:
+					continue
+				var py: float = float(world.call("get_faceted_terrain_height", px, pz))
+				if py < 2.2:
+					continue
+				var sy: float = float(world.call("get_faceted_terrain_slope_y", px, pz))
+				if sy < min_sy:
+					continue
+				var mm := _sample_ground_minmax(world, px, pz, 1.4)
+				var span := mm.y - mm.x
+				if span > max_span:
+					continue
+				# Prefer spots right next to the fork edge (close to road edge without sitting in center of trail)
+				var score := sy * 12.0 - span * 3.5 - absf(rw - 0.14) * 14.0 - dist * 0.55
+				if score > best_score:
+					best_score = score
+					best_pos = Vector2(px, pz)
+					ok = true
+			if ok:
+				break
+		if ok:
+			break
+	if not ok:
+		return {"ok": false}
+
+	# Sample road exits around junction to align signpost's +X/-X arrow boards along branching roads
+	var exit_vec := Vector2.ZERO
+	for i in range(16):
+		var a := (float(i) / 16.0) * TAU
+		var rx := jp.x + cos(a) * 20.0
+		var rz := jp.y + sin(a) * 20.0
+		if float(world.call("get_road_weight", rx, rz)) > 0.35:
+			exit_vec = Vector2(cos(a), sin(a))
+			break
+	var yaw := atan2(jp.x - best_pos.x, jp.y - best_pos.y)
+	if exit_vec.length_squared() > 0.1:
+		yaw = atan2(-exit_vec.y, exit_vec.x)
+	return {"ok": true, "pos": best_pos, "yaw": yaw}
+
+
+static func _build_crossroads_signposts(parent: Node3D, world: Node, signposts: Array) -> void:
+	var root := _make_group(parent, "CrossroadsSignposts")
+	for sp_d: Dictionary in signposts:
+		var c: Vector2 = sp_d["pos"] as Vector2
+		var yaw: float = float(sp_d["yaw"])
+		var is_major: bool = bool(sp_d["major"])
+		var grp := _make_group(root, str(sp_d["name"]))
+		_place_ruin(grp, world, "weathered_signpost", c, yaw, 1.18, 0.5)
+		if is_major:
+			# Subtle crossroads corner accent (weathered stone waystone or corner guardrail behind signpost)
+			var b := Basis(Vector3.UP, yaw)
+			var right := Vector2(b.x.x, b.x.z)
+			var back := -Vector2(b.z.x, b.z.z)
+			var accent_p := c + right * 1.65 + back * 0.85
+			if float(world.call("get_road_weight", accent_p.x, accent_p.y)) <= 0.16 and float(world.call("get_land_weight", accent_p.x, accent_p.y)) >= 0.80:
+				if c.y >= 108.0 and c.x >= -240.0 and c.x <= 480.0:
+					_place_graveyard(grp, world, "cemetery_pillar", accent_p, yaw, 0.85, 0.5)
+				else:
+					_place_ruin(grp, world, "waystone_cairn", accent_p, yaw + 0.3, 0.88, 0.5)
+
+
+# ---------------------------------------------------------------------------
+# HABITABLE-ISLAND SAFETY FENCES (CLIFF RIMS, WATERFRONT TRAILS & ROADSIDE DROPS)
+# ---------------------------------------------------------------------------
+
+static func _build_island_safety_fences(parent: Node3D, world: Node, landmarks: Dictionary) -> void:
+	var fences_root := _make_group(parent, "IslandSafetyFences")
+	var blockers := _collect_fence_blockers(parent, landmarks)
+	var placed_pts: Array[Vector2] = []
+	var cluster_buckets: Dictionary = {} # Vector2i -> {w1: Array, w2: Array, g1: Array, g2: Array, cols: Array}
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4099
+
+	# PART A: Handcrafted Hero Guardrail Polylines along high-traffic cliff overlooks, canyon rims,
+	# coastal villages, bridge approaches & dramatic water drop-offs!
+	var vd: Vector2 = landmarks["village_d_central_hub"] as Vector2
+	var va: Vector2 = landmarks["village_a_sw"] as Vector2
+	var vb: Vector2 = landmarks["village_b_nw_bay"] as Vector2
+	var vc: Vector2 = landmarks["village_c_north_pen"] as Vector2
+	var lc: Vector2 = landmarks["lookout_c_east_cape"] as Vector2
+	var mc: Vector2 = landmarks["mine_c"] as Vector2
+
+	var hero_polylines: Array = [
+		# 1. Lakeside Overlook cliff rim outside Awakening Cave (facing North over the inland lake!)
+		{"pts": [Vector2(-118.0, -23.0), Vector2(-109.0, -25.5), Vector2(-99.0, -25.5), Vector2(-89.0, -27.5)], "gap": 0.0},
+		# 2. Spawn-to-Canyon Lakeside Trail cliff rim (left/NW side overlooking inland lake)
+		{"pts": [Vector2(-82.0, -31.0), Vector2(-73.0, -37.0), Vector2(-64.0, -44.0), Vector2(-58.0, -49.0)], "gap": 0.06},
+		# 3. Western Lakeside Ridge — WEST RIM (top cliff lip overlooking deep Inland Lake!)
+		{"pts": [Vector2(-60.5, -56.0), Vector2(-62.6, -64.0), Vector2(-65.8, -72.0), Vector2(-68.5, -80.0), Vector2(-68.5, -88.0)], "gap": 0.04},
+		# 4. Western Lakeside Ridge — EAST RIM (top cliff lip overlooking the hollowed Natural Rock Canyon Arch & river!)
+		{"pts": [Vector2(-54.5, -58.0), Vector2(-57.0, -65.0), Vector2(-60.2, -72.0), Vector2(-61.5, -80.0), Vector2(-61.0, -88.0)], "gap": 0.04},
+		# 5. East Canyon Bridgehead cliff rim flanks (right after crossing Natural Rock Canyon Bridge)
+		{"pts": [Vector2(-7.5, -62.5), Vector2(0.0, -60.5), Vector2(7.0, -60.0)], "gap": 0.0},
+		{"pts": [Vector2(-8.0, -81.5), Vector2(-1.0, -82.5), Vector2(6.5, -82.0)], "gap": 0.0},
+		# 6. Village D (Keeper's Crossroads) lived-in settlement roadside & terrace boundary fences
+		{"pts": [vd + Vector2(-24.0, -10.0), vd + Vector2(-16.5, -13.0), vd + Vector2(-11.0, -14.5)], "gap": 0.08},
+		{"pts": [vd + Vector2(-18.0, 22.5), vd + Vector2(-10.0, 24.0), vd + Vector2(-1.0, 23.5)], "gap": 0.08},
+		{"pts": [vd + Vector2(18.0, -18.5), vd + Vector2(24.0, -14.0), vd + Vector2(26.0, -6.5)], "gap": 0.08},
+		# 7. Village A (SW Coastal Hamlet) sea-cliff & pasture guardrails
+		{"pts": [va + Vector2(-18.5, 11.0), va + Vector2(-11.0, 18.0), va + Vector2(0.0, 19.5), va + Vector2(9.5, 16.5)], "gap": 0.10},
+		{"pts": [va + Vector2(-20.0, -11.0), va + Vector2(-13.0, -17.0), va + Vector2(-4.0, -18.0)], "gap": 0.10},
+		# 8. Village B (NW Bay Fishing Hamlet) bay-front cliff guardrails
+		{"pts": [vb + Vector2(-18.0, -17.5), vb + Vector2(-6.0, -20.0), vb + Vector2(8.0, -19.5), vb + Vector2(18.0, -14.0)], "gap": 0.08},
+		# 9. Village C & Elevated North Peninsula (35m sea-cliff guardrails!)
+		{"pts": [vc + Vector2(-19.0, -14.0), vc + Vector2(-8.0, -20.0), vc + Vector2(6.0, -21.5), vc + Vector2(18.0, -19.0)], "gap": 0.08},
+		{"pts": [Vector2(45.0, -400.0), Vector2(56.0, -394.0), Vector2(66.0, -384.0)], "gap": 0.08},
+		{"pts": [Vector2(18.0, -400.0), Vector2(8.0, -396.0), Vector2(-2.0, -392.0)], "gap": 0.08},
+		# 10. Lookout C East Cape (17m sheer ocean cliff rim!)
+		{"pts": [lc + Vector2(4.0, -15.0), lc + Vector2(12.0, -6.0), lc + Vector2(12.5, 6.0), lc + Vector2(6.0, 14.5)], "gap": 0.06},
+		# 11. Hilltop Abbey Summit (64m cliff terrace rims!)
+		{"pts": [mc + Vector2(-18.0, 10.0), mc + Vector2(-14.0, 17.5), mc + Vector2(-6.5, 19.5)], "gap": 0.08},
+		{"pts": [mc + Vector2(7.0, 19.0), mc + Vector2(15.0, 15.5), mc + Vector2(19.0, 8.0)], "gap": 0.08},
+		# 12. NW Rope Bridge & South Rope Bridge headland cliff approaches
+		{"pts": [Vector2(-506.0, -290.0), Vector2(-496.0, -284.0), Vector2(-485.0, -280.0)], "gap": 0.0},
+		{"pts": [Vector2(-496.0, -309.0), Vector2(-486.0, -303.0), Vector2(-476.0, -297.0)], "gap": 0.0},
+		{"pts": [Vector2(169.0, 222.0), Vector2(162.0, 215.0), Vector2(156.0, 208.0)], "gap": 0.0},
+		{"pts": [Vector2(186.0, 222.0), Vector2(194.0, 215.0), Vector2(202.0, 208.0)], "gap": 0.0},
+	]
+	for hp: Dictionary in hero_polylines:
+		_emit_fence_polyline(
+			world, hp["pts"] as Array, float(hp["gap"]),
+			blockers, placed_pts, cluster_buckets, rng, true
+		)
+
+	# PART B: Automated Island-Wide Roadside Cliff & Water Drop-Off Safety Fences!
+	# Scans every dry road segment across Wakeshore; wherever a steep drop (>= 3.8m) or deep water
+	# lies within 16m of the road, traces a clean contour-hugging wooden (or graveyard iron) guardrail!
+	var world_min_x: float = float(world.get("WORLD_MIN_X"))
+	var world_max_x: float = float(world.get("WORLD_MAX_X"))
+	var world_min_z: float = float(world.get("WORLD_MIN_Z"))
+	var world_max_z: float = float(world.get("WORLD_MAX_Z"))
+
+	var scan_step := 8.5
+	var rx := world_min_x + 30.0
+	while rx < world_max_x - 30.0:
+		var rz := world_min_z + 28.0
+		while rz < world_max_z - 28.0:
+			var rw: float = float(world.call("get_road_weight", rx, rz))
+			if rw >= 0.40 and float(world.call("get_land_weight", rx, rz)) >= 0.78:
+				var ry: float = float(world.call("get_faceted_terrain_height", rx, rz))
+				if ry >= 2.2:
+					# Find steepest cliff or water drop direction around this road cell
+					var best_danger := 0.0
+					var danger_dir := Vector2.ZERO
+					for di in range(12):
+						var a := (float(di) / 12.0) * TAU
+						var dv := Vector2(cos(a), sin(a))
+						var h11: float = float(world.call("get_faceted_terrain_height", rx + dv.x * 11.0, rz + dv.y * 11.0))
+						var h16: float = float(world.call("get_faceted_terrain_height", rx + dv.x * 16.0, rz + dv.y * 16.0))
+						var drop := maxf(ry - h11, ry - h16)
+						var water_bonus := 3.5 if (h11 <= 0.6 or h16 <= 0.4) else 0.0
+						var score := drop + water_bonus
+						if score > best_danger:
+							best_danger = score
+							danger_dir = dv
+					if best_danger >= 3.8:
+						# March from road centerline toward drop-off to locate exact flat outer road shoulder!
+						var sh_found := false
+						var sh_pt := Vector2.ZERO
+						for dist_s: float in [3.8, 4.8, 5.8, 7.0, 8.4]:
+							var cand := Vector2(rx, rz) + danger_dir * dist_s
+							var crw: float = float(world.call("get_road_weight", cand.x, cand.y))
+							if crw > 0.34:
+								continue
+							if float(world.call("get_land_weight", cand.x, cand.y)) < 0.78:
+								break
+							if float(world.call("get_river_weight", cand.x, cand.y)) > 0.14:
+								break
+							var cy: float = float(world.call("get_faceted_terrain_height", cand.x, cand.y))
+							if cy < 1.8 or absf(cy - ry) > 1.45:
+								break
+							if float(world.call("get_faceted_terrain_slope_y", cand.x, cand.y)) < 0.74:
+								break
+							sh_pt = cand
+							sh_found = true
+							break
+						if sh_found:
+							# Trace a clean 4-segment guardrail tangent to the cliff/water drop!
+							var tangent := Vector2(-danger_dir.y, danger_dir.x)
+							var run_pts: Array[Vector2] = [
+								sh_pt - tangent * 4.4,
+								sh_pt - tangent * 2.2,
+								sh_pt,
+								sh_pt + tangent * 2.2,
+								sh_pt + tangent * 4.4,
+							]
+							_emit_fence_polyline(
+								world, run_pts, 0.08,
+								blockers, placed_pts, cluster_buckets, rng, false
+							)
+			rz += scan_step
+		rx += scan_step
+
+	# Commit all spatially bucketed fence clusters (1-2 MultiMesh draw calls + 1 StaticBody3D per 64m cluster!)
+	var m_w1 := PsxCampLibrary.build_mesh("fence_1")
+	var m_w2 := PsxCampLibrary.build_mesh("fence_2")
+	var m_g1 := PsxGraveyardLibrary.build_mesh("cemetery_fence_old")
+	var m_g2 := PsxGraveyardLibrary.build_mesh("cemetery_fence_broken")
+
+	for ck: Vector2i in cluster_buckets.keys():
+		var b: Dictionary = cluster_buckets[ck]
+		var w1: Array[Transform3D] = b["w1"]
+		var w2: Array[Transform3D] = b["w2"]
+		var g1: Array[Transform3D] = b["g1"]
+		var g2: Array[Transform3D] = b["g2"]
+		var cols: Array[Dictionary] = b["cols"]
+		if w1.is_empty() and w2.is_empty() and g1.is_empty() and g2.is_empty():
+			continue
+
+		var c_node := Node3D.new()
+		c_node.name = "FenceCluster_%d_%d" % [ck.x, ck.y]
+		fences_root.add_child(c_node)
+
+		if not w1.is_empty() and m_w1 != null:
+			ModularNatureKit.create_multimesh_layer(c_node, m_w1, w1, [], "WoodFences_A")
+		if not w2.is_empty() and m_w2 != null:
+			ModularNatureKit.create_multimesh_layer(c_node, m_w2, w2, [], "WoodFences_B")
+		if not g1.is_empty() and m_g1 != null:
+			ModularNatureKit.create_multimesh_layer(c_node, m_g1, g1, [], "IronFences_A")
+		if not g2.is_empty() and m_g2 != null:
+			ModularNatureKit.create_multimesh_layer(c_node, m_g2, g2, [], "IronFences_B")
+
+		var col_body := StaticBody3D.new()
+		col_body.name = "FenceColliders"
+		c_node.add_child(col_body)
+		for cd: Dictionary in cols:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = cd["size"] as Vector3
+			cs.shape = bs
+			cs.transform = cd["xf"] as Transform3D
+			col_body.add_child(cs)
+
+
+static func _collect_fence_blockers(poi_root: Node3D, landmarks: Dictionary) -> Array[Dictionary]:
+	# Gather all buildings, shrines, portals, gates, bridge landings & shortcut ladders so ZERO safety
+	# fences ever clip into houses or block doorways, shrines, bridges, or ladders!
+	var blockers: Array[Dictionary] = []
+	var stack: Array[Node] = [poi_root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is PsxHouseProp:
+			var gp := (cur as Node3D).position
+			blockers.append({"pos": Vector2(gp.x, gp.z), "r": 9.2})
+		elif cur is PsxRuinProp:
+			var aid := (cur as PsxRuinProp).asset_id
+			var gp := (cur as Node3D).position
+			if aid == "hilltop_abbey_gatehouse":
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 12.0})
+			elif aid == "mine_portal_timber" or aid == "stone_gateway_arch" or aid == "stone_village_well":
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 5.5})
+			elif aid == "weathered_signpost":
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 2.4})
+		elif cur is PsxGraveyardProp:
+			var gaid := (cur as PsxGraveyardProp).asset_id
+			var gp := (cur as Node3D).position
+			if gaid == "grand_ruined_chapel":
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 16.5})
+			elif gaid.begins_with("cemetery_gate"):
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 5.2})
+		elif cur is PsxCampProp:
+			var caid := (cur as PsxCampProp).asset_id
+			var gp := (cur as Node3D).position
+			if caid in ["gate", "gate_with_doors", "big_tower", "tall_tower", "big_tent", "tent", "fence_1", "fence_2"]:
+				blockers.append({"pos": Vector2(gp.x, gp.z), "r": 3.4 if caid.begins_with("fence") else 5.2})
+		elif cur is Node3D and cur.name.begins_with("SoulShrine"):
+			var gp := (cur as Node3D).position
+			blockers.append({"pos": Vector2(gp.x, gp.z), "r": 4.2})
+		for ch in cur.get_children():
+			stack.append(ch)
+
+	# Keep bridge decks/landings, Natural Rock Canyon Bridge, Graveyard Gate throat, Fort courtyard & shortcut ladders clear!
+	for static_b: Array in [
+		[Vector2(-574.0, -335.0), 8.5], [Vector2(-502.0, -300.0), 8.5],
+		[Vector2(178.0, 226.0), 8.5],   [Vector2(176.0, 286.0), 8.5],
+		[Vector2(34.0, -404.0), 11.0],
+		[Vector2(-48.0, -50.0), 9.5],   [Vector2(-27.0, -61.0), 15.0], [Vector2(-6.0, -72.0), 9.5],
+		[Vector2(262.0, 106.0), 13.5],
+		[Vector2(160.0, -40.0), 7.5],   [Vector2(242.0, -112.0), 7.5],
+		[landmarks["fort_ne_coast"] as Vector2, 22.0],
+		[landmarks["awakening_cave_overlook"] as Vector2 + Vector2(0.0, 12.0), 9.0],
+	]:
+		blockers.append({"pos": static_b[0] as Vector2, "r": float(static_b[1])})
+	return blockers
+
+
+static func _is_blocked_for_fence(p: Vector2, blockers: Array[Dictionary], placed_pts: Array[Vector2], min_spacing: float) -> bool:
+	for bl: Dictionary in blockers:
+		var r: float = float(bl["r"])
+		if p.distance_squared_to(bl["pos"] as Vector2) < r * r:
+			return true
+	var ms2 := min_spacing * min_spacing
+	for pp: Vector2 in placed_pts:
+		if p.distance_squared_to(pp) < ms2:
+			return true
+	return false
+
+
+static func _emit_fence_polyline(
+	world: Node,
+	pts: Array,
+	gap_chance: float,
+	blockers: Array[Dictionary],
+	placed_pts: Array[Vector2],
+	cluster_buckets: Dictionary,
+	rng: RandomNumberGenerator,
+	is_hero_rim: bool = false
+) -> void:
+	if pts.size() < 2:
+		return
+	var total_len := 0.0
+	for i in range(pts.size() - 1):
+		total_len += (pts[i] as Vector2).distance_to(pts[i + 1] as Vector2)
+	if total_len < 1.8:
+		return
+
+	var cur_d := 0.0
+	var seg_i := 0
+	var max_rw_mid := 0.96 if is_hero_rim else 0.34
+	var max_rw_end := 0.98 if is_hero_rim else 0.38
+	var min_slope := 0.56 if is_hero_rim else 0.72
+	while cur_d + 1.4 <= total_len:
+		var p_mid_est := _sample_poly2d(pts, minf(total_len, cur_d + 1.06))
+		var is_graveyard := (p_mid_est.y >= 110.0 and p_mid_est.x >= -240.0 and p_mid_est.x <= 480.0)
+		var seg_step := 3.55 if is_graveyard else 2.12
+		if cur_d + seg_step * 0.72 > total_len:
+			break
+
+		var a2 := _sample_poly2d(pts, cur_d)
+		var b2 := _sample_poly2d(pts, minf(total_len, cur_d + seg_step))
+		cur_d += seg_step
+		seg_i += 1
+
+		# Occasional weathered missing rail segment on long abandoned runs (habitable island now deserted!)
+		if gap_chance > 0.0 and seg_i > 1 and rng.randf() < gap_chance:
+			continue
+
+		var m2 := (a2 + b2) * 0.5
+		var spacing := 3.25 if is_graveyard else 1.92
+		if _is_blocked_for_fence(m2, blockers, placed_pts, spacing):
+			continue
+
+		# Verify BOTH post feet + midpoint sit cleanly on dry, non-road, non-vertical faceted terrain!
+		if float(world.call("get_land_weight", a2.x, a2.y)) < 0.76 or float(world.call("get_land_weight", b2.x, b2.y)) < 0.76:
+			continue
+		if float(world.call("get_river_weight", m2.x, m2.y)) > 0.14:
+			continue
+		if float(world.call("get_road_weight", m2.x, m2.y)) > max_rw_mid or float(world.call("get_road_weight", a2.x, a2.y)) > max_rw_end or float(world.call("get_road_weight", b2.x, b2.y)) > max_rw_end:
+			continue
+		if float(world.call("get_faceted_terrain_slope_y", m2.x, m2.y)) < min_slope:
+			continue
+
+		var ya: float = float(world.call("get_faceted_terrain_height", a2.x, a2.y))
+		var yb: float = float(world.call("get_faceted_terrain_height", b2.x, b2.y))
+		var ym: float = float(world.call("get_faceted_terrain_height", m2.x, m2.y))
+		if ya < 1.6 or yb < 1.6 or ym < 1.6:
+			continue
+		if absf(yb - ya) > (1.20 if is_graveyard else 0.96):
+			continue
+		# Reject fence bridging over a sudden terrain ridge peak or gully dip between its two posts
+		if absf(ym - (ya + yb) * 0.5) > 0.48:
+			continue
+
+		# Pitch-matched post grounding: BOTH posts sink -0.09m into exact faceted terrain (ZERO floating!)
+		var p_a := Vector3(a2.x, ya - 0.09, a2.y)
+		var p_b := Vector3(b2.x, yb - 0.09, b2.y)
+		var dir3 := p_b - p_a
+		if dir3.length_squared() < 0.5:
+			continue
+		var x_axis := dir3.normalized()
+		var z_axis := x_axis.cross(Vector3.UP)
+		if z_axis.length_squared() < 0.01:
+			continue
+		z_axis = z_axis.normalized()
+		var y_axis := z_axis.cross(x_axis).normalized()
+		var basis := Basis(x_axis, y_axis, z_axis).orthonormalized()
+		var mid3 := (p_a + p_b) * 0.5
+		var xf := Transform3D(basis, mid3)
+
+		var ck := Vector2i(int(floor(m2.x / 64.0)), int(floor(m2.y / 64.0)))
+		if not cluster_buckets.has(ck):
+			cluster_buckets[ck] = {
+				"w1": [] as Array[Transform3D],
+				"w2": [] as Array[Transform3D],
+				"g1": [] as Array[Transform3D],
+				"g2": [] as Array[Transform3D],
+				"cols": [] as Array[Dictionary],
+			}
+		var bkt: Dictionary = cluster_buckets[ck]
+		if is_graveyard:
+			if seg_i % 3 == 0:
+				(bkt["g2"] as Array[Transform3D]).append(xf)
+			else:
+				(bkt["g1"] as Array[Transform3D]).append(xf)
+			(bkt["cols"] as Array[Dictionary]).append({
+				"xf": Transform3D(basis, mid3 + y_axis * 0.92),
+				"size": Vector3(3.55, 1.80, 0.34),
+			})
+		else:
+			if seg_i % 2 == 0:
+				(bkt["w1"] as Array[Transform3D]).append(xf)
+			else:
+				(bkt["w2"] as Array[Transform3D]).append(xf)
+			(bkt["cols"] as Array[Dictionary]).append({
+				"xf": Transform3D(basis, mid3 + y_axis * 0.55),
+				"size": Vector3(2.22, 1.12, 0.30),
+			})
+		placed_pts.append(m2)
+
+
+static func _sample_poly2d(pts: Array, dist: float) -> Vector2:
+	var accum := 0.0
+	for i in range(pts.size() - 1):
+		var p0: Vector2 = pts[i] as Vector2
+		var p1: Vector2 = pts[i + 1] as Vector2
+		var seg := p0.distance_to(p1)
+		if accum + seg >= dist or i == pts.size() - 2:
+			var t := clampf((dist - accum) / maxf(0.001, seg), 0.0, 1.0)
+			return p0.lerp(p1, t)
+		accum += seg
+	return pts[pts.size() - 1] as Vector2
