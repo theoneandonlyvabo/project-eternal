@@ -83,20 +83,8 @@ func _build_visual() -> void:
 	_mesh_box(_lid_pivot, Vector3(0.42, 0.12, 0.36), Vector3(0.09, 0.26, 0.77), iron)
 
 	_glint_beacon = null
-	if show_glint_beacon:
-		var b_mi := MeshInstance3D.new()
-		b_mi.name = "ChestGlintBeacon"
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.13, 0.20, 0.13)
-		b_mi.mesh = pm
-		var g_mat := PsxTexturePalette.make_psx_material(Color(0.98, 0.84, 0.36), "clay", 0.5)
-		g_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		b_mi.material_override = g_mat
-		b_mi.position = Vector3(0.0, 1.08, 0.0)
-		b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		b_mi.visible = not is_open
-		root.add_child(b_mi)
-		_glint_beacon = b_mi
+	if show_glint_beacon and not is_open:
+		PsxInteractOutline.apply_to_tree(root, Color(1.0, 0.86, 0.42, 1.0), 0.020, 2.2)
 
 	_glow_light = null
 	if use_glow_light:
@@ -134,8 +122,9 @@ func interact(actor: Node3D) -> void:
 	if not state_key.is_empty():
 		WorldStateBankRef.set_object_state(state_key, true)
 	_target_pitch = deg_to_rad(open_angle_deg)
-	if _glint_beacon != null:
-		_glint_beacon.visible = false
+	var vis_root := get_node_or_null("_ChestVisual")
+	if vis_root != null:
+		PsxInteractOutline.clear_from_tree(vis_root)
 	if _glow_light != null:
 		_glow_light.light_energy = 2.2
 		_glow_light.visible = true

@@ -173,13 +173,16 @@ func _scan_lights_under(root_node: Node3D) -> void:
 					parts.append(ch as CPUParticles3D)
 			if not lights.is_empty() or not shafts.is_empty() or not parts.is_empty():
 				var p3 := c3.global_position if c3.is_inside_tree() else c3.position
+				var init_active := true
+				if "is_kindled" in c3:
+					init_active = bool(c3.get("is_kindled"))
 				_light_entries.append({
 					"node": c3,
 					"center": Vector2(p3.x, p3.z),
 					"lights": lights,
 					"shafts": shafts,
 					"particles": parts,
-					"active": true,
+					"active": init_active,
 				})
 			continue
 		for ch in cur.get_children():
@@ -450,8 +453,11 @@ func refresh_now() -> void:
 		var owner_n: Node3D = le["node"]
 		if owner_n == null or not is_instance_valid(owner_n):
 			continue
-		# If parent POI is hidden, don't bother enabling lights inside it
-		var in_range := owner_n.is_visible_in_tree() and (center.distance_squared_to(le["center"] as Vector2) <= l_r2)
+		# If parent POI is hidden OR this is an unlit SoulShrine, keep its light/beam/particles OFF!
+		var shrine_lit := true
+		if "is_kindled" in owner_n:
+			shrine_lit = bool(owner_n.get("is_kindled"))
+		var in_range := owner_n.is_visible_in_tree() and shrine_lit and (center.distance_squared_to(le["center"] as Vector2) <= l_r2)
 		if bool(le["active"]) != in_range:
 			le["active"] = in_range
 			for l: Light3D in le["lights"]:

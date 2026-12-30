@@ -11,6 +11,7 @@ class_name SpellSystem
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 const ConjuredWispScript := preload("res://scripts/entities/conjured_wisp.gd")
 const ConjuredLightOrbScript := preload("res://scripts/entities/conjured_light_orb.gd")
+const ConjuredDogScript := preload("res://scripts/entities/conjured_dog.gd")
 const WitherLanternAuraScript := preload("res://scripts/entities/wither_lantern_aura.gd")
 
 
@@ -33,6 +34,9 @@ static func execute_spell(player: Node3D, spell: Dictionary, arcane_dmg_mult: fl
 		"conjure":
 			var dur_ticks := int(roundf(float(spell.get("duration_sec", 20.0)) * 30.0))
 			return _cast_conjure(player, dmg, poise, dur_ticks)
+		"conjure_dog":
+			var dog_ticks := int(roundf(float(spell.get("duration_sec", 28.0)) * 30.0))
+			return _cast_conjure_dog(player, dmg, poise, dog_ticks)
 		"buff":
 			var dur_ticks := int(roundf(float(spell.get("duration_sec", 15.0)) * 30.0))
 			return _cast_buff(player, dur_ticks, col)
@@ -199,6 +203,32 @@ static func _cast_conjure(player: Node3D, dmg: float, poise: float, duration_tic
 	parent.add_child(wisp)
 	wisp.global_position = player.global_position + Vector3(0.9, 1.7, 0.4)
 	return {"type": "conjure", "node": wisp}
+
+
+static func _cast_conjure_dog(player: Node3D, dmg: float, poise: float, duration_ticks: int) -> Dictionary:
+	var parent := player.get_tree().current_scene if player.get_tree() and player.get_tree().current_scene else player.get_parent()
+	if parent == null:
+		return {"type": "conjure_dog", "node": null}
+	for existing in player.get_tree().get_nodes_in_group("conjured_dogs"):
+		if is_instance_valid(existing) and "owner_player" in existing and existing.get("owner_player") == player:
+			existing.queue_free()
+
+	var visual: Node3D = player.get_node_or_null("Visual") as Node3D
+	var fwd := Vector3(sin(visual.rotation.y), 0.0, cos(visual.rotation.y)).normalized() if visual else Vector3.FORWARD
+	var spawn_p := player.global_position + fwd * 1.9 + Vector3(0.0, 0.06, 0.0)
+
+	var dog := CharacterBody3D.new()
+	dog.name = "ConjuredKangalDog"
+	dog.set_script(ConjuredDogScript)
+	dog.add_to_group("conjured_dogs")
+	dog.set("owner_player", player)
+	dog.set("damage", dmg)
+	dog.set("poise_dmg", poise)
+	dog.set("lifetime_ticks", duration_ticks)
+	parent.add_child(dog)
+	dog.global_position = spawn_p
+	_spawn_expanding_ring_vfx(parent, spawn_p + Vector3(0.0, 0.35, 0.0), 1.85, Color(0.56, 0.96, 0.72))
+	return {"type": "conjure_dog", "node": dog}
 
 
 static func _cast_buff(player: Node3D, duration_ticks: int, col: Color) -> Dictionary:

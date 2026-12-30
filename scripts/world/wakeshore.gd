@@ -82,6 +82,9 @@ const AWAKENING_OFFSET: Vector3 = Vector3(-320.0, -160.0, 0.0)
 
 const WITHER_HOUND_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wither_hound.tscn")
 const WRAITH_ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_wraith.tscn")
+const HOLLOWED_GHOUL_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_hollowed_ghoul.tscn")
+const HOLLOWED_GHOUL_FRENZIED_SCENE: PackedScene = preload("res://scenes/entities/enemies/enemy_hollowed_ghoul_frenzied.tscn")
+const GuideDogNpcRef := preload("res://scripts/entities/guide_dog_npc.gd")
 const NPC_STORY_SCENE: PackedScene = preload("res://scenes/entities/npcs/npc_story.tscn")
 const LADDER_SCENE: PackedScene = preload("res://scenes/modular/architecture/shortcut_drop_ladder.tscn")
 const UNIV_PICKUP_SCENE: PackedScene = preload("res://scenes/modular/interactables/universal_item_pickup.tscn")
@@ -186,10 +189,13 @@ var _poi_plan_cache: Dictionary = {}
 
 # Wired God's Tears gameplay entity references (active when landscape_only = false)
 var _keeper_npc: Node3D = null
+var _guide_dog_npc: Node3D = null
+var _keeper_revealed: bool = false
 var _dormant_church_wraith: Node3D = null
 var _church_ambush_parent: Node3D = null
 var _church_ambush_triggered: bool = false
 var _conjure_book_given: bool = false
+var _conjure_dog_book_given: bool = false
 var _conjure_light_learned: bool = false
 var _conjure_light_practiced: bool = false
 var _catacombs_atmo: DungeonAtmosphereZone = null
@@ -410,12 +416,12 @@ func _setup_player_spawn() -> void:
 		_area_overlay.show_area_arrival("WAKESHORE", true, "", narrator_whisper)
 		if not landscape_only:
 			var has_pad := Input.get_connected_joypads().size() > 0
-			var hint := (
-				"[LS] Move  ·  [Hold B] Sprint  ·  [B] Roll  ·  [L3] Crouch  ·  [RB] Attack"
+			var entries: Array = (
+				[["LS", "Move"], ["B", "Roll / Hold Sprint"], ["L3", "Crouch"], ["RB", "Attack"], ["Y", "Interact"]]
 				if has_pad else
-				"[WASD] Move  ·  [Hold Shift] Sprint  ·  [Space] Roll  ·  [C] Crouch  ·  [LMB] Attack"
+				[["WASD", "Move"], ["SHIFT", "Sprint"], ["SPACE", "Roll"], ["C", "Crouch"], ["LMB", "Attack"], ["E", "Interact"]]
 			)
-			_area_overlay.show_onboarding_hint(hint, 180)
+			_area_overlay.show_onboarding_controls(entries, has_pad, 210)
 
 
 func _on_player_respawned() -> void:
@@ -609,6 +615,8 @@ func _sync_wakeshore_quests_from_world_bank(player: Node) -> void:
 	if player == null or not ("quests" in player) or player.quests == null:
 		return
 	for ev: String in [
+		"wakeshore_dog_arrived_village",
+		"wakeshore_village_shrine_kindled",
 		"wakeshore_keeper_met",
 		"wakeshore_conjure_practiced",
 		"wakeshore_shard_golem_defeated",
@@ -692,10 +700,13 @@ func _rebuild_world() -> void:
 	_lightning_bolt_plane = null
 	_lightning_bolt_mat = null
 	_keeper_npc = null
+	_guide_dog_npc = null
+	_keeper_revealed = false
 	_dormant_church_wraith = null
 	_church_ambush_parent = null
 	_church_ambush_triggered = false
 	_conjure_book_given = WorldStateBankRef.has_world_event("wakeshore_conjure_book_given")
+	_conjure_dog_book_given = WorldStateBankRef.has_world_event("wakeshore_conjure_dog_book_given")
 	_conjure_light_learned = false
 	_conjure_light_practiced = WorldStateBankRef.has_world_event("wakeshore_conjure_practiced")
 	_catacombs_atmo = null
@@ -1188,21 +1199,14 @@ func _build_ocean_and_shallow_rivers(parent: Node3D) -> void:
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water_mi)
 
-	var raw_rivers_px := [
-		[[278, 232], [252, 238], [222, 240], [200, 246], [190, 266], [170, 276], [160, 298], [144, 304], [126, 292]],
-		[[318, 174], [314, 192], [304, 210], [294, 224]],
-		[[378, 214], [394, 228], [404, 248], [418, 258]],
-		[[422, 250], [444, 238], [464, 252], [470, 272]],
-		[[420, 326], [412, 348], [404, 372], [398, 396], [384, 418]],
-		[[468, 324], [452, 340], [432, 352], [408, 364]],
-		[[604, 332], [588, 348], [572, 354], [558, 348]],
+	# Strictly monotonic downhill mountain streams (headwaters high Y -> lake/ocean mouth low Y, zero uphill climb!)
+	var river_polylines_world: Array = [
+		[Vector2(-148.0, -152.0), Vector2(-156.0, -120.0), Vector2(-172.0, -88.0), Vector2(-192.0, -62.0)],
+		[Vector2(126.0, 22.0), Vector2(110.0, -12.0), Vector2(78.0, -34.0), Vector2(36.0, -12.0), Vector2(6.0, -22.0), Vector2(-16.0, -54.0), Vector2(-44.0, -78.0)],
+		[Vector2(36.0, 120.0), Vector2(24.0, 158.0), Vector2(16.0, 198.0), Vector2(4.0, 240.0), Vector2(-18.0, 278.0)],
+		[Vector2(122.0, 116.0), Vector2(90.0, 145.0), Vector2(56.0, 168.0), Vector2(18.0, 186.0)],
+		[Vector2(367.0, 131.0), Vector2(338.0, 159.0), Vector2(310.0, 170.0), Vector2(284.0, 159.0)],
 	]
-	var river_polylines_world: Array = []
-	for poly_px in raw_rivers_px:
-		var wpoly: Array[Vector2] = []
-		for pt in poly_px:
-			wpoly.append(map_px_to_world(float(pt[0]), float(pt[1])))
-		river_polylines_world.append(wpoly)
 
 	ModularNatureKit.build_shallow_rivers_node(
 		root, river_polylines_world, Callable(self, "_get_height_cb"), 9.5, 0.95, SEA_LEVEL_Y, "ShallowMountainRivers", Callable(self, "_get_land_cb")
@@ -1368,6 +1372,16 @@ func _build_reusable_island_bridges(parent: Node3D) -> void:
 	var mb_start := Vector3(34.0, get_faceted_terrain_height(34.0, -404.0) + 0.45, -404.0)
 	var mb_end := Vector3(34.0, mb_start.y, -564.0)
 	ModularStoneBridge.create_between(bridges, mb_start, mb_end, 8.4, 6, "MainlandGreatBridge_North", true, 54.0)
+
+	# 4. Dry Stone Bridges spanning the Central River Mouth where the mountain river drains into the inland lake
+	#    (ensures BOTH the main Awakening Cave -> Village D trail & North Fork -> Mine A/Village B stay 100% dry!)
+	var cr_main_a := Vector3(-48.0, get_faceted_terrain_height(-48.0, -50.0) + 0.18, -50.0)
+	var cr_main_b := Vector3(-6.0, get_faceted_terrain_height(-6.0, -72.0) + 0.18, -72.0)
+	ModularStoneBridge.create_between(bridges, cr_main_a, cr_main_b, 5.2, 3, "Bridge_LakeRiverCrossing_Main", false, 20.0)
+
+	var cr_fork_a := Vector3(-58.0, get_faceted_terrain_height(-58.0, -88.0) + 0.18, -88.0)
+	var cr_fork_b := Vector3(-8.0, get_faceted_terrain_height(-8.0, -74.0) + 0.18, -74.0)
+	ModularStoneBridge.create_between(bridges, cr_fork_a, cr_fork_b, 4.6, 3, "Bridge_LakeRiverCrossing_NorthFork", false, 20.0)
 
 
 # ---------------------------------------------------------------------------
@@ -2395,9 +2409,10 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	var rt: Vector2 = LANDMARKS["ruined_temple_south"]
 	var abbey_c: Vector2 = LANDMARKS["mine_c"]
 
-	# 1. OLD MAN / THE ISLAND KEEPER — Positioned outside his lone "lived_in" cottage in Village D!
-	#    Physical in-dialogue choreography (holds & hands off spellbook_conjure_light) + PS1 voice grunts.
-	var keeper_xz := hub + Vector2(-8.2, 0.0) # (211.8, -66.0) right on his cottage front terrace beside his lantern
+	# 1. OLD MAN / THE ISLAND KEEPER — Positioned outside his enlarged west-facing "lived_in" cottage in Village D!
+	#    Starts hidden indoors until Eterna kindles Soul Shrine #2 in the Village D square, after which he emerges
+	#    cautiously in shock that a living soul lit a shrine after 45 years!
+	var keeper_xz := hub + Vector2(8.8, -2.5) # (228.8, -68.5) on his enlarged west-facing cottage front yard
 	var keeper := NPC_STORY_SCENE.instantiate()
 	keeper.name = "TheIslandKeeper"
 	keeper.position = Vector3(keeper_xz.x, get_faceted_terrain_height(keeper_xz.x, keeper_xz.y) + 0.08, keeper_xz.y)
@@ -2406,7 +2421,7 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	keeper.set("npc_role", "story")
 	keeper.set("loot_pool_id", "npc_island_keeper")
 	keeper.set("tunic_color", Color(0.28, 0.34, 0.28))
-	keeper.set("initial_facing_yaw", deg_to_rad(82.0)) # Facing East toward Village D crossroads & Shrine #2
+	keeper.set("initial_facing_yaw", deg_to_rad(-95.0)) # Facing West toward Village D square & Soul Shrine #2
 	keeper.set("enable_voice_grunts", true)
 	keeper.set("voice_pitch_hz", 114.0)
 	keeper.set("dialogue_tree", _build_keeper_dialogue_tree())
@@ -2414,8 +2429,133 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	_keeper_npc = keeper
 	_entity_chunk_anchors.append(keeper_xz)
 
-	# 2. OVERWORLD ENEMIES — Fodder Stumble Quirk, Zone Territory Aggro & Dormant Head-Snap Stalker!
-	#    Every overworld mob enforces territory aggro so none ever chase Eterna back into the Old Man's cottage.
+	var already_revealed := (
+		WorldStateBankRef.has_world_event("wakeshore_village_shrine_kindled")
+		or WorldStateBankRef.has_world_event("wakeshore_keeper_met")
+		or WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated")
+	)
+	_set_keeper_revealed(already_revealed)
+
+	# Wire Village D's Soul Shrine #2 kindling -> reveals the startled Old Shepherd!
+	var sh2_node := _find_poi_node("SoulShrine_2_VillageCrossroads")
+	if sh2_node != null and sh2_node.has_signal("shrine_kindled"):
+		if not sh2_node.shrine_kindled.is_connected(_on_village_d_shrine_kindled):
+			sh2_node.shrine_kindled.connect(_on_village_d_shrine_kindled)
+
+	# 1B. TWO ROAD MINI-HORDES + PROJECTED ANATOLIAN KANGAL GUIDE DOG (Awakening Cave -> Village D Escort!)
+	var horde1_mobs: Array[Node] = []
+	for h1: Dictionary in [
+		{"name": "RoadHorde1_Ghoul1", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(24.0, -78.0), "yaw": -1.4, "hp": 52.0, "dmg": 9.0},
+		{"name": "RoadHorde1_Ghoul2", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(29.5, -74.5), "yaw": -1.7, "hp": 52.0, "dmg": 9.0},
+		{"name": "RoadHorde1_Hound",  "scene": WITHER_HOUND_SCENE,            "p": Vector2(27.0, -82.0), "yaw": -1.5, "hp": 46.0, "dmg": 8.0},
+	]:
+		var m1: Node3D = (h1["scene"] as PackedScene).instantiate()
+		var p1: Vector2 = h1["p"]
+		m1.name = str(h1["name"])
+		m1.position = Vector3(p1.x, get_faceted_terrain_height(p1.x, p1.y) + 0.12, p1.y)
+		m1.set("initial_facing_yaw", float(h1["yaw"]))
+		m1.set("max_hp", float(h1["hp"]))
+		m1.set("attack_damage", float(h1["dmg"]))
+		m1.set("can_stumble_fodder", true)
+		m1.set("stumble_chance", 0.24)
+		m1.set("use_territory_aggro", true)
+		m1.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		ent.add_child(m1)
+		horde1_mobs.append(m1)
+		_entity_chunk_anchors.append(p1)
+
+	var horde2_mobs: Array[Node] = []
+	for h2: Dictionary in [
+		{"name": "RoadHorde2_Ghoul1", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(142.0, -78.0), "yaw": -1.5, "hp": 56.0, "dmg": 10.0},
+		{"name": "RoadHorde2_Ghoul2", "scene": HOLLOWED_GHOUL_FRENZIED_SCENE, "p": Vector2(147.5, -83.0), "yaw": -1.8, "hp": 56.0, "dmg": 10.0},
+		{"name": "RoadHorde2_Hound",  "scene": WITHER_HOUND_SCENE,            "p": Vector2(145.5, -73.5), "yaw": -1.3, "hp": 50.0, "dmg": 9.0},
+	]:
+		var m2: Node3D = (h2["scene"] as PackedScene).instantiate()
+		var p2: Vector2 = h2["p"]
+		m2.name = str(h2["name"])
+		m2.position = Vector3(p2.x, get_faceted_terrain_height(p2.x, p2.y) + 0.12, p2.y)
+		m2.set("initial_facing_yaw", float(h2["yaw"]))
+		m2.set("max_hp", float(h2["hp"]))
+		m2.set("attack_damage", float(h2["dmg"]))
+		m2.set("can_stumble_fodder", true)
+		m2.set("stumble_chance", 0.22)
+		m2.set("use_territory_aggro", true)
+		m2.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		ent.add_child(m2)
+		horde2_mobs.append(m2)
+		_entity_chunk_anchors.append(p2)
+
+	# Old Shepherd's Projected Anatolian Kangal Guide Dog — sleeps cleanly in view on the trail outside Awakening Cave mouth!
+	var dog := GuideDogNpcRef.new()
+	dog.name = "WakeshoreGuideKangal"
+	dog.world_ref = self
+	var dog_spawn_xz := Vector2(-100.5, -19.5)
+	dog.position = Vector3(dog_spawn_xz.x, get_faceted_terrain_height(dog_spawn_xz.x, dog_spawn_xz.y) + 0.08, dog_spawn_xz.y)
+	var dog_wps: Array[Vector2] = [
+		Vector2(-100.5, -19.5), # 0: Sleeping outside Awakening Cave mouth (clear of Soul Shrine #1B!)
+		Vector2(-74.0, -28.0),  # 1: Lakeside trail heading east
+		Vector2(-50.0, -50.0),  # 2: West bank of Bridge_LakeRiverCrossing_Main
+		Vector2(-6.0, -72.0),   # 3: East bank of Bridge_LakeRiverCrossing_Main
+		Vector2(8.0, -72.0),    # 4: Mini-Horde #1 ambush stop (cowers until cleared!)
+		Vector2(72.0, -84.0),   # 5: Mid-ridge climb east
+		Vector2(124.0, -79.0),  # 6: Mini-Horde #2 ambush stop (cowers until cleared!)
+		Vector2(184.0, -68.0),  # 7: West approach into Village D
+		Vector2(214.5, -62.5),  # 8: Beside unlit Soul Shrine #2 in Village D square!
+	]
+	dog.waypoints = dog_wps
+	var dog_stops: Array[Dictionary] = [
+		{"wp_idx": 4, "mobs": horde1_mobs, "announced": false},
+		{"wp_idx": 6, "mobs": horde2_mobs, "announced": false},
+	]
+	dog.horde_stops = dog_stops
+	dog.escort_started.connect(func() -> void:
+		var pl := get_node_or_null("Player")
+		if pl != null and pl.has_signal("banner_requested"):
+			pl.banner_requested.emit("THE STRAY KANGAL BOLTS EAST  ·  FOLLOW IT DOWN THE TRAIL!", Color(0.92, 0.86, 0.56), 120)
+	)
+	dog.arrived_at_village.connect(func() -> void:
+		_notify_wakeshore_quest_event("wakeshore_dog_arrived_village")
+		var pl := get_node_or_null("Player")
+		if pl != null and pl.has_signal("banner_requested"):
+			pl.banner_requested.emit("THE KANGAL HALTS BY THE EXTINGUISHED SOUL SHRINE  ·  KINDLE IT!", Color(0.54, 0.98, 0.72), 130)
+	)
+	ent.add_child(dog)
+	_guide_dog_npc = dog
+	_entity_chunk_anchors.append(dog_spawn_xz)
+	_entity_chunk_anchors.append(Vector2(214.5, -62.5))
+
+	# 2. OVERWORLD ENEMIES — Hollowed Ghouls (Passive vs Aggressive Shard-Eyed), Wither Hounds & Wraiths!
+	#    Southern Graveyard is heavily populated with Hollowed Ghouls (passive unless provoked + frenzied shard-eyed variants).
+	var ghoul_specs := [
+		# Southern Graveyard — Passive Hollowed Ghouls (do NOT attack unless player initiates strike!)
+		{"name": "GraveyardGhoul_VillageE_1", "frenzied": false, "p": Vector2(253.0, 139.0), "yaw": 0.4},
+		{"name": "GraveyardGhoul_VillageE_2", "frenzied": false, "p": Vector2(266.0, 134.0), "yaw": -1.1},
+		{"name": "GraveyardGhoul_Road_1",     "frenzied": false, "p": Vector2(186.0, 176.0), "yaw": 0.8},
+		{"name": "GraveyardGhoul_Road_2",     "frenzied": false, "p": Vector2(108.0, 188.0), "yaw": -0.6},
+		{"name": "GraveyardGhoul_Road_3",     "frenzied": false, "p": Vector2(42.0, 192.0),  "yaw": 1.3},
+		{"name": "GraveyardGhoul_Chapel_1",   "frenzied": false, "p": Vector2(-32.0, 184.0), "yaw": 0.2},
+		{"name": "GraveyardGhoul_Chapel_2",   "frenzied": false, "p": Vector2(-28.0, 212.0), "yaw": -1.9},
+		{"name": "GraveyardGhoul_SouthShore", "frenzied": false, "p": Vector2(76.0, 194.0),  "yaw": 2.4},
+		# Southern Graveyard — Aggressive Shard-Eyed Frenzied Hollowed Ghouls (strong lingering shard corruption!)
+		{"name": "GraveyardFrenziedGhoul_1",  "frenzied": true,  "p": Vector2(222.0, 162.0), "yaw": -0.8},
+		{"name": "GraveyardFrenziedGhoul_2",  "frenzied": true,  "p": Vector2(146.0, 182.0), "yaw": 1.5},
+		{"name": "GraveyardFrenziedGhoul_3",  "frenzied": true,  "p": Vector2(4.0, 178.0),   "yaw": -2.2},
+		# Abandoned Outer Villages — Passive Hollowed Villagers shambling aimlessly
+		{"name": "VillageAGhoul_Passive",     "frenzied": false, "p": LANDMARKS["village_a_sw"] + Vector2(-4.0, -5.0), "yaw": 0.7},
+		{"name": "VillageCGhoul_Passive",     "frenzied": false, "p": LANDMARKS["village_c_north_pen"] + Vector2(-5.0, 3.0), "yaw": -0.9},
+	]
+	for gs: Dictionary in ghoul_specs:
+		var gp2: Vector2 = gs["p"]
+		var is_fr := bool(gs["frenzied"])
+		var g_scene := HOLLOWED_GHOUL_FRENZIED_SCENE if is_fr else HOLLOWED_GHOUL_SCENE
+		var g := g_scene.instantiate()
+		g.name = str(gs["name"])
+		g.position = Vector3(gp2.x, get_faceted_terrain_height(gp2.x, gp2.y) + 0.12, gp2.y)
+		g.set("initial_facing_yaw", float(gs["yaw"]))
+		g.set("use_territory_aggro", true)
+		g.set("territory_half_extents", Vector3(26.0, 12.0, 26.0))
+		ent.add_child(g)
+		_entity_chunk_anchors.append(gp2)
 	var hound_specs := [
 		{"name": "AwakeningIsletHound", "p": Vector2(182.0, 214.0), "yaw": 0.1, "hp": 50.0, "dmg": 8.0, "stumble": 0.26, "ext": Vector3(24.0, 12.0, 24.0)},
 		{"name": "StormwakeHound_1",    "p": hub + Vector2(24.0, 8.0), "yaw": 2.2, "hp": 65.0, "dmg": 10.0, "stumble": 0.22, "ext": Vector3(24.0, 12.0, 24.0)},
@@ -2468,8 +2608,8 @@ func _build_gameplay_entities_layer(parent: Node3D) -> void:
 	_build_awakening_underground_sanctuary(ent, ent_root)
 
 	# 3. GROUNDED UNIVERSAL ITEM PICKUPS (aligned cleanly with POIs!)
-	# A. Rusted Broadsword — resting flat along the main village route approaching Village D!
-	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(3.5, 13.5), true)
+	# A. Rusted Broadsword — resting right beside the Old Shepherd's front porch yard so he can urge Eterna to arm up!
+	_spawn_universal_pickup(ent, "WakeshoreRustedBroadsword", "rusted_broadsword", "wakeshore_rusted_broadsword", hub + Vector2(6.5, 1.2), true)
 
 	# B. Graveyard Gate Key — guarded in Village B (NW Bay) so players explore west first to unlock the southern Graveyard!
 	var gkey_pk := _spawn_universal_pickup(ent, "WakeshoreGraveyardKey", "graveyard_key", "wakeshore_graveyard_key", LANDMARKS["village_b_nw_bay"] + Vector2(-1.2, 2.5), true)
@@ -3144,11 +3284,25 @@ func _apply_keeper_vanish_state(ent: Node3D) -> void:
 			if col != null:
 				col.set_deferred("disabled", true)
 
+	if _guide_dog_npc != null and is_instance_valid(_guide_dog_npc):
+		_guide_dog_npc.set_meta("permanently_vanished", true)
+		_guide_dog_npc.visible = false
+		_guide_dog_npc.process_mode = Node.PROCESS_MODE_DISABLED
+		_guide_dog_npc.set_physics_process(false)
+		if _guide_dog_npc.is_in_group("interactable"):
+			_guide_dog_npc.remove_from_group("interactable")
+		if _guide_dog_npc.is_in_group("npcs"):
+			_guide_dog_npc.remove_from_group("npcs")
+		for dch in _guide_dog_npc.find_children("*", "CollisionShape3D", true, false):
+			var dcol := dch as CollisionShape3D
+			if dcol != null:
+				dcol.set_deferred("disabled", true)
+
 	if _keeper_vanish_spawned or ent == null or not is_instance_valid(ent):
 		return
 	_keeper_vanish_spawned = true
 
-	# Spawn Old Shepherd's complete lootable gear (Crook + Full Shepherd Armor Set + Farewell Testament)
+	# Spawn Old Shepherd's complete lootable gear (Crook + Full Shepherd Armor Set + Farewell Testament + Conjure Dog Tome if missed)
 	# right behind the elevated North Great Bridgehead threshold above Mine B where he watched over Eterna's crossing!
 	var crook_pk := _spawn_universal_pickup(
 		ent,
@@ -3160,6 +3314,18 @@ func _apply_keeper_vanish_state(ent: Node3D) -> void:
 	)
 	if crook_pk != null:
 		crook_pk.set("display_name_override", "Old Shepherd's Crook")
+
+	if not _conjure_dog_book_given:
+		var dog_tome_pk := _spawn_universal_pickup(
+			ent,
+			"OldShepherdDogTomePickup",
+			"spellbook_conjure_dog",
+			"wakeshore_conjure_dog_tome_drop",
+			Vector2(34.0, -394.2),
+			true
+		)
+		if dog_tome_pk != null:
+			dog_tome_pk.set("display_name_override", "Book of Conjure Dog")
 
 	var attire_pk := _spawn_universal_pickup(
 		ent,
@@ -3367,9 +3533,58 @@ func _on_ancient_sword_picked_up(_item_id: String, _item_name: String, actor: No
 		actor.banner_requested.emit("THE SANCTUARY GROWS ICE COLD  ·  WRAITHS MATERIALIZE FROM THE SHADOWS!", Color(0.56, 0.98, 0.80), 130)
 
 
+func _set_keeper_revealed(revealed: bool) -> void:
+	_keeper_revealed = revealed
+	if _keeper_npc == null or not is_instance_valid(_keeper_npc):
+		return
+	if _keeper_npc.get_meta("permanently_vanished", false):
+		return
+	_keeper_npc.set_meta("hidden_until_shrine", not revealed)
+	_keeper_npc.visible = revealed
+	if _keeper_npc.has_method("set_sleep_frozen"):
+		_keeper_npc.call("set_sleep_frozen", not revealed)
+	else:
+		_keeper_npc.process_mode = Node.PROCESS_MODE_INHERIT if revealed else Node.PROCESS_MODE_DISABLED
+	if revealed:
+		if not _keeper_npc.is_in_group("interactable"):
+			_keeper_npc.add_to_group("interactable")
+		if not _keeper_npc.is_in_group("npcs"):
+			_keeper_npc.add_to_group("npcs")
+	else:
+		if _keeper_npc.is_in_group("interactable"):
+			_keeper_npc.remove_from_group("interactable")
+	for ch in _keeper_npc.find_children("*", "CollisionShape3D", true, false):
+		var col := ch as CollisionShape3D
+		if col != null:
+			col.set_deferred("disabled", not revealed)
+
+
+func _on_village_d_shrine_kindled(_shrine: Node3D, actor: Node3D) -> void:
+	WorldStateBankRef.set_world_event("wakeshore_village_shrine_kindled", 1)
+	_notify_wakeshore_quest_event("wakeshore_village_shrine_kindled")
+	if not _keeper_revealed and not WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"):
+		_set_keeper_revealed(true)
+		# Old Shepherd steps cautiously closer toward the newly lit Soul Shrine!
+		var hub: Vector2 = LANDMARKS["village_d_central_hub"]
+		var step_xz := hub + Vector2(4.2, 0.8)
+		if _keeper_npc != null and is_instance_valid(_keeper_npc):
+			_keeper_npc.position = Vector3(step_xz.x, get_faceted_terrain_height(step_xz.x, step_xz.y) + 0.08, step_xz.y)
+		_refresh_keeper_dialogue()
+		if actor != null and actor.has_signal("banner_requested"):
+			actor.banner_requested.emit(
+				"THE OLD SHEPHERD STEPS CAUTIOUSLY FROM HIS COTTAGE — STARTLED BY THE REKINDLED SHRINE!",
+				Color(0.86, 0.96, 0.72),
+				140
+			)
+
+
 func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
 	var player := get_node_or_null("Player")
 	if player == null:
+		return
+	if action_id == "dog_begin_escort":
+		if _guide_dog_npc != null and is_instance_valid(_guide_dog_npc) and _guide_dog_npc.has_method("begin_escort"):
+			_guide_dog_npc.call("begin_escort")
 		return
 	if action_id == "give_conjure_book" and not _conjure_book_given:
 		_conjure_book_given = true
@@ -3380,6 +3595,16 @@ func _on_dialogue_action_requested(action_id: String, _npc: Node3D) -> void:
 			player.inventory.quick_slots_changed.emit()
 		if player.has_signal("banner_requested"):
 			player.banner_requested.emit("RECEIVED BOOK OF CONJURE LIGHT  ·  READ IT TO LEARN THE SPELL", Color(0.86, 0.98, 0.72), 140)
+		_refresh_keeper_dialogue()
+	elif action_id == "give_conjure_dog_book" and not _conjure_dog_book_given:
+		_conjure_dog_book_given = true
+		WorldStateBankRef.set_world_event("wakeshore_conjure_dog_book_given", 1)
+		if "inventory" in player and player.inventory != null:
+			player.inventory.add_world_item("tome_conjure_dog", 1)
+			player.inventory.active_consumable_id = "tome_conjure_dog"
+			player.inventory.quick_slots_changed.emit()
+		if player.has_signal("banner_requested"):
+			player.banner_requested.emit("RECEIVED BOOK OF CONJURE DOG  ·  READ IT TO SUMMON THE KANGAL", Color(0.74, 0.98, 0.76), 145)
 		_refresh_keeper_dialogue()
 
 
@@ -3407,18 +3632,32 @@ func _refresh_keeper_dialogue() -> void:
 
 func _build_keeper_dialogue_tree() -> Dictionary:
 	if WorldStateBankRef.has_world_event("wakeshore_shard_golem_defeated"):
+		var fare_next := "farewell_done" if _conjure_dog_book_given else "testament"
 		return {
 			"start": {
 				"text": "You actually felled it... the Shard Golem's heart still burns cold in your hand. Carry it up to the high Great Bridge north of Mine B and shatter the emerald chains.",
 				"npc_anim": "greet",
 				"voice_grunt": "surprised",
 				"choices": [
-					{"label": "I got it. What lies beyond the bridge?", "next": "testament"},
+					{"label": "Wait — what about the Kangal dog that led me here?", "next": fare_next},
 					{"label": "I'll break the seal now.", "next": ""},
 				],
 			},
 			"testament": {
-				"text": "Then break the seal, child, and push straight through the storm. When the gale spits you onto Hearthshore, find the Bell-Keeper who remembers the first hour. My watch ends here.",
+				"text": "Hah... sharp eyes, child. That Kangal was never flesh and bone — it is a shepherd's projection conjured by my own old spell to guide lost strays home. Take this grimoire so its loyalty walks with you across the storm. When you reach Hearthshore, seek the Bell-Keeper. My watch ends here.",
+				"npc_anim": "hand_off",
+				"hold_item": "spellbook_conjure_dog",
+				"hand_item": "spellbook_conjure_dog",
+				"action": "give_conjure_dog_book",
+				"set_event": "wakeshore_conjure_dog_book_given",
+				"voice_grunt": "offer",
+				"clear_hand": true,
+				"choices": [
+					{"label": "Take the Book of Conjure Dog. Farewell, Old Man.", "next": ""},
+				],
+			},
+			"farewell_done": {
+				"text": "Break the seal on the northern Great Bridge, child, and push straight through the storm. Keep my Kangal at your heel on Hearthshore.",
 				"npc_anim": "nod",
 				"voice_grunt": "yes",
 				"choices": [
@@ -3429,7 +3668,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 	if _conjure_light_practiced:
 		return {
 			"start": {
-				"text": "Hah—steady and bright! Follow the switchback trail north up to the Hilltop Abbey atop Mine C, descend into the pitch-dark Catacombs, claim the Shard Golem Heart, and shatter the seal on the high Great Bridge north of Mine B.",
+				"text": "Hah—steady and bright! Take that rusted broadsword resting by my porch if you haven't already, follow the trail north up to the Hilltop Abbey atop Mine C, descend into the pitch-dark Catacombs, claim the Shard Golem Heart, and shatter the seal on the high Great Bridge north of Mine B.",
 				"npc_anim": "nod",
 				"voice_grunt": "yes",
 				"choices": [
@@ -3461,7 +3700,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 		}
 	return {
 		"start": {
-			"text": "Halt—easy there, child. Forty-five years I have kept watch over these plateaus, and not a living soul has stepped out of the Wither Storm since the sky broke... yet here you stand clutching a glowing Withershard.",
+			"text": "Halt—stand back! By the broken hour... how did you rekindle a dead Soul Shrine?! Forty-five years I have tended this dead plot, and not one living soul has walked Wakeshore since the sky tore open. My hound brought you straight here... pick up that rusted broadsword beside my porch—you will need cold iron out here.",
 			"npc_anim": "greet",
 			"voice_grunt": "surprised",
 			"set_event": "wakeshore_keeper_met",
@@ -3472,7 +3711,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 		"island_lore": {
-			"text": "Wakeshore is one of the last outer islands the Wither Storm hasn't swallowed whole. My neighbors consumed fallen green shards, saw visions of a storm erasing the world, and dug catacombs beneath the Hilltop Abbey without safeguards.",
+			"text": "Wakeshore's folk swallowed fallen green Withershards for glimpses of tomorrow. Relying on futuresight rotted their judgment—and the shards hollowed them from the inside out into shambling ghouls. Most drift passively in the southern graveyard now, unless stirred or still maddened by shard-fire.",
 			"npc_anim": "talk",
 			"voice_grunt": "stern",
 			"choices": [
@@ -3481,7 +3720,7 @@ func _build_keeper_dialogue_tree() -> Dictionary:
 			],
 		},
 		"bridge_seal": {
-			"text": "The high northern Great Bridge above Mine B is bound by emerald chains tied to the heart of the Shard Golem deep beneath the Hilltop Abbey. You will not last a minute in that pitch-black dark without light—take this old prayer book.",
+			"text": "The high northern Great Bridge above Mine B is bound by emerald chains tied to the heart of the Shard Golem deep beneath the Hilltop Abbey. Take that rusted broadsword by my yard if you lack a blade—and you will not last a minute in that pitch-black dark without light. Take this old prayer book.",
 			"npc_anim": "offer",
 			"hold_item": "spellbook_conjure_light",
 			"voice_grunt": "offer",

@@ -159,9 +159,13 @@ func _test_wakeshore_ai_facing_detection_and_keeper_kill() -> void:
 		_assert_true(inv.get_item_count("hound_meat") >= 2, "Looting hound_meat via LootPopupUI must add to InventorySystem")
 		_assert_true(inv.get_item_count("wither_leather") >= 1, "Looting wither_leather via LootPopupUI must add to InventorySystem")
 
-	# 4. Verify Old Man (The Island Keeper) faces player accurately, is killable, and spawns 1 corpse containing Conjure Light Scroll!
+	# 4. Verify Old Man (The Island Keeper) emerges when Shrine #2 is kindled, faces player accurately, is killable, and spawns 1 corpse containing Conjure Light Scroll!
+	var sh2 := world.find_child("SoulShrine_2_VillageCrossroads", true, false)
+	if sh2 != null and player != null and not bool(sh2.get("is_kindled")):
+		sh2.call("interact", player)
+		await physics_frame
 	var keeper := world.find_child("TheIslandKeeper", true, false) as CharacterBody3D
-	_assert_true(keeper != null, "TheIslandKeeper must exist in Wakeshore")
+	_assert_true(keeper != null and keeper.visible, "TheIslandKeeper must exist and emerge in Wakeshore once Shrine #2 is kindled")
 	if keeper and player:
 		var inv2: InventorySystem = player.get("inventory")
 		_assert_true(not inv2.has_spell("conjure_light"), "Player should not know conjure_light yet before killing Keeper")

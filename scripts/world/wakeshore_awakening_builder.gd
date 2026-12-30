@@ -81,11 +81,12 @@ static func build_awakening_sanctuary(
 	_mount_light(root, atmo, Vector3(-3.2, 2.2, 17.5), Color(0.45, 0.96, 0.70), 1.5, 10.0, 1.3)
 	_mount_light(root, atmo, Vector3( 3.6, 2.4, 16.8), Color(0.98, 0.82, 0.52), 1.4, 10.0, 2.6)
 
-	# Soul Shrine #1A — Inside the Underground Mountain Belly!
+	# Soul Shrine #1A — Inside the Underground Mountain Belly (starts UNLIT by default!)
 	var shrine_in := SOUL_SHRINE_SCENE.instantiate() as Node3D
 	shrine_in.name = "SoulShrine_1A_AwakeningCavern"
 	shrine_in.position = Vector3(-3.6, 0.0, 17.5)
 	shrine_in.rotation.y = 0.75
+	shrine_in.set("state_key", "wakeshore_shrine_1a")
 	root.add_child(shrine_in)
 
 	# Grounded Starter Stick right inside the Awakening Sanctum directly ahead of spawn under the skylight!

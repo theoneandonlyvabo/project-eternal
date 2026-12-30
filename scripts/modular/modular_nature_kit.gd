@@ -915,17 +915,22 @@ static func build_shallow_rivers_node(
 				nxt_w[i] = clampf(avg, lo, hi)
 			wy_arr = nxt_w
 
-		# Mid-segment clearance lift: ensure every quad center stays strictly above the 8m faceted mesh!
-		for i in range(n_pts - 1):
+		# STRICT MONOTONIC DOWNHILL HYDROLOGY PASS (Y_high -> Y_low, NEVER rises back uphill!):
+		# First pull upstream segments up slightly if a downstream terrain bump protrudes, then
+		# clamp every downstream vertex strictly <= its upstream neighbor so water ONLY flows downhill!
+		for i in range(n_pts - 2, -1, -1):
 			var mid_p := (pts[i] + pts[i + 1]) * 0.5
 			var h_mid: float = float(height_fn.call(mid_p.x, mid_p.y))
 			var wy_mid := (wy_arr[i] + wy_arr[i + 1]) * 0.5
-			if h_mid > sea_level_y and wy_mid < h_mid + 0.26:
-				var lift := (h_mid + 0.30) - wy_mid
+			if h_mid > sea_level_y and wy_mid < h_mid + 0.22:
+				var lift := (h_mid + 0.26) - wy_mid
 				if wy_arr[i] > sea_level_y:
 					wy_arr[i] += lift
-				if wy_arr[i + 1] > sea_level_y:
-					wy_arr[i + 1] += lift
+			if wy_arr[i] < wy_arr[i + 1]:
+				wy_arr[i] = wy_arr[i + 1]
+		for i in range(1, n_pts):
+			if wy_arr[i] > wy_arr[i - 1]:
+				wy_arr[i] = wy_arr[i - 1]
 
 		var left_ring: Array[Vector3] = []
 		var right_ring: Array[Vector3] = []

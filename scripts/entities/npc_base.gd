@@ -187,6 +187,8 @@ func is_sleep_frozen() -> bool:
 
 
 func set_sleep_frozen(frozen: bool) -> void:
+	if get_meta("permanently_vanished", false) or get_meta("hidden_until_shrine", false):
+		frozen = true
 	if _sleep_frozen == frozen:
 		return
 	_sleep_frozen = frozen

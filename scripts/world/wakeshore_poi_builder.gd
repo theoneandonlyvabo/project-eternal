@@ -262,9 +262,9 @@ static func _build_awakening_cave_overlook(parent: Node3D, world: Node, c: Vecto
 	var grp := _make_group(parent, "POI_AwakeningCaveOverlook")
 	# Stone cave portal recessed into the north flank of the 46m hill behind (-104, -1) facing North (PI) toward lake
 	_place_ruin(grp, world, "mine_portal_timber", c + Vector2(0.0, 12.2), PI, 1.15, 2.8)
-	# Soul Shrine #1B — Exterior Lakeside Overlook Shrine right outside the cave mouth!
-	var sh1b := _place_shrine(grp, world, "SoulShrine_1B_LakesideOverlook", c + Vector2(6.8, -1.2), -0.85)
-	PsxBeaconPlume.create_plume(
+	# Soul Shrine #1B — Exterior Lakeside Overlook Shrine right outside the cave mouth (starts UNLIT!)
+	var sh1b := _place_shrine(grp, world, "SoulShrine_1B_LakesideOverlook", c + Vector2(6.8, -1.2), -0.85, "wakeshore_shrine_1b")
+	var sh1b_plume := PsxBeaconPlume.create_plume(
 		grp,
 		sh1b.position + Vector3(0.0, 1.55, 0.0),
 		"Shrine1BBeaconPlume",
@@ -277,6 +277,8 @@ static func _build_awakening_cave_overlook(parent: Node3D, world: Node, c: Vecto
 		7,
 		0.17
 	)
+	sh1b_plume.visible = false
+	sh1b.set_meta("linked_plume", sh1b_plume)
 	# Ruined ancient pillars & signpost framing the overlook vista & pulling player's eye right (East) toward Village D!
 	_place_ruin(grp, world, "ruined_pillar_tall", c + Vector2(-5.4, 7.2), 0.25, 1.0, 0.6)
 	_place_ruin(grp, world, "ruined_pillar_broken", c + Vector2(5.6, 7.5), -0.45, 1.0, 1.0)
@@ -300,17 +302,19 @@ static func _build_lookout_d_optional_islet(parent: Node3D, world: Node, c: Vect
 
 
 static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Main Pastoral Crossroads Village + The Island Keeper's LONE intact "lived_in" cottage + Shrine #2!
+	# Organic Niklas-Wistedt Pastoral Crossroads Village oriented to FACE WEST (-X) toward the arriving Awakening Cave trail!
+	# Player + Kangal arrive from West into the village square -> Soul Shrine #2 (unlit) sits dead-ahead ->
+	# Old Man's enlarged lived_in cottage faces West across the square, flanked by a barren dead crop field!
 	var grp := _make_group(parent, "POI_VillageD_CentralHub")
 
-	# 1. THE ISLAND KEEPER'S HOUSE — Lone intact "lived_in" cottage with warm hearth & fenced garden!
+	# 1. THE ISLAND KEEPER'S ENLARGED COTTAGE — Lone intact "lived_in" cottage (1.26x uniform roomy scale!) facing WEST (-PI*0.48)!
 	#    Crowned by the ONLY living woodsmoke chimney plume on Wakeshore so players spot it through the mist!
-	var keeper_house := _place_house(grp, world, "house_stone_hearth_cottage", "lived_in", c + Vector2(-17.0, -2.0), PI * 0.5, true)
+	var keeper_house := _place_house(grp, world, "house_stone_hearth_cottage", "lived_in", c + Vector2(16.5, -3.0), -PI * 0.48, true, Vector3(1.26, 1.26, 1.26))
 	PsxBeaconPlume.create_plume(
 		grp,
-		keeper_house.position + Vector3(-0.8, 7.15, 4.65),
+		keeper_house.position + Vector3(1.0, 8.35, -4.6),
 		"KeeperChimneySmokePlume",
-		18.5,
+		19.5,
 		Color(0.88, 0.85, 0.76),
 		Color(0.68, 0.71, 0.60),
 		0.48,
@@ -319,19 +323,21 @@ static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> voi
 		10,
 		0.13
 	)
-	# Fenced Shepherd's Garden Plot beside Old Man's house
-	_place_camp(grp, world, "fence_1", c + Vector2(-12.5, 8.2), 0.05, 1.0, 1.0)
-	_place_camp(grp, world, "fence_2", c + Vector2(-14.8, 8.4), -0.04, 1.0, 1.0)
-	_place_camp(grp, world, "fence_1", c + Vector2(-17.2, 8.3), 0.08, 1.0, 1.0)
-	_place_camp(grp, world, "fence_2", c + Vector2(-10.4, 6.2), PI * 0.5, 1.0, 1.0)
-	_place_camp(grp, world, "firewood", c + Vector2(-10.2, -5.8), 0.15, 1.0, 0.8)
-	_place_camp(grp, world, "bench", c + Vector2(-9.8, 1.2), PI * 0.5, 1.0, 0.8)
-	_place_camp(grp, world, "barrel", c + Vector2(-10.4, 3.2), 0.4, 1.0, 0.4)
-	_place_lamp(grp, world, c + Vector2(-8.2, -1.8), 0.0)
+	# Old Man's porch clutter & warm dark-fantasy candle pillars flanking his front yard
+	_place_camp(grp, world, "firewood", c + Vector2(8.8, -8.8), 0.15, 1.0, 0.8)
+	_place_camp(grp, world, "bench", c + Vector2(9.2, 0.8), -PI * 0.48, 1.0, 0.8)
+	_place_camp(grp, world, "barrel", c + Vector2(9.6, -6.2), 0.4, 1.0, 0.4)
+	_place_lamp(grp, world, c + Vector2(7.6, -0.8), 0.0)
+	_place_lamp(grp, world, c + Vector2(-8.8, 1.8), 0.25)
 
-	# 2. SOUL SHRINE #2 — Central Crossroads Hub Checkpoint (clean apron + emerald beacon wisps!)
-	var sh2 := _place_shrine(grp, world, "SoulShrine_2_VillageCrossroads", c + Vector2(6.5, 11.5), -2.4)
-	PsxBeaconPlume.create_plume(
+	# 1B. BARREN DEAD CROP FIELD (SAWAH / LADANG MATI) beside Old Man's cottage — subtle foreshadowing!
+	#     Plowed grey-umber earth furrows, dead withered crop stubs, split-rail fence & scarecrow (ZERO living crops!)
+	_build_dead_crop_field(grp, world, c + Vector2(13.5, 13.5), -0.10)
+
+	# 2. SOUL SHRINE #2 — Focal Crossroads Shrine in the West-facing Village Square (starts UNLIT by default!)
+	#    Kangal leads Eterna right here; kindling it prompts the Old Man to step out cautiously from his cottage!
+	var sh2 := _place_shrine(grp, world, "SoulShrine_2_VillageCrossroads", c + Vector2(-2.0, 4.5), -PI * 0.5, "wakeshore_shrine_2")
+	var sh2_plume := PsxBeaconPlume.create_plume(
 		grp,
 		sh2.position + Vector3(0.0, 1.55, 0.0),
 		"Shrine2BeaconPlume",
@@ -344,89 +350,97 @@ static func _build_village_d_hub(parent: Node3D, world: Node, c: Vector2) -> voi
 		7,
 		0.17
 	)
+	sh2_plume.visible = false # Lights up automatically when player kindles Soul Shrine #2!
+	sh2.set_meta("linked_plume", sh2_plume)
 
-	# 3. Three Abandoned Rural Houses (pastoral & woodcutter — strictly lore-accurate!)
-	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(18.5, -9.0), -PI * 0.65, false)
-	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(10.5, 20.5), -PI * 0.85, false)
-	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(-10.0, -21.0), 0.25, false)
+	# 3. Three Abandoned Rural Houses clustered organically around the square & alleys (ALL facing inward toward road/square!)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(-6.5, -19.5), -0.22, false)
+	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(-10.5, 18.0), PI - 0.32, false)
+	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(8.5, -21.5), -0.55, false)
 
-	# 4. Village Plaza Clutter: Stone Well, Broken Cart, Cold Bonfire, Signpost, Furniture & Crates
-	_place_ruin(grp, world, "stone_village_well", c + Vector2(1.0, -10.0), 0.3, 1.0, 1.0)
-	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(-5.5, -11.5), 0.85, 1.0, 1.2)
-	_place_ruin(grp, world, "weathered_signpost", c + Vector2(4.2, 4.5), -0.4, 1.0, 0.5)
-	_place_camp(grp, world, "bonfire", c + Vector2(8.5, -5.0), 0.0, 1.0, 0.7)
-	_place_camp(grp, world, "holder", c + Vector2(8.5, -5.0), 0.45, 1.0, 0.9)
-	_place_camp(grp, world, "pot", c + Vector2(9.4, -4.4), 0.2, 1.0, 0.3)
-	_place_camp(grp, world, "table", c + Vector2(11.8, -1.5), -0.35, 1.0, 0.9)
-	_place_camp(grp, world, "bench", c + Vector2(11.0, 0.0), -0.35, 1.0, 0.9)
-	_place_camp(grp, world, "chair_2", c + Vector2(12.8, -2.8), 0.8, 1.0, 0.3)
-	_place_camp(grp, world, "closed_chest", c + Vector2(10.2, -13.0), 0.2, 1.0, 0.6)
-	_place_camp(grp, world, "open_chest", c + Vector2(11.4, -12.6), -0.4, 1.0, 0.6)
-	_place_camp(grp, world, "barrel", c + Vector2(9.5, -12.2), 0.0, 1.0, 0.4)
-	_place_camp(grp, world, "fence_1", c + Vector2(5.5, 19.0), 0.15, 1.0, 1.0)
-	_place_camp(grp, world, "fence_2", c + Vector2(7.8, 19.3), -0.08, 1.0, 1.0)
+	# 4. Organic Village Square Details: Stone Well, Broken Cart, Signpost, Cold Hearth, Crates & Fences
+	_place_ruin(grp, world, "stone_village_well", c + Vector2(-3.5, -5.5), 0.3, 1.0, 1.0)
+	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(-11.0, -7.2), 0.78, 1.0, 1.2)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(-12.5, 0.5), 0.12, 1.0, 0.5)
+	_place_camp(grp, world, "bonfire", c + Vector2(1.5, -10.5), 0.0, 1.0, 0.7)
+	_place_camp(grp, world, "holder", c + Vector2(1.5, -10.5), 0.45, 1.0, 0.9)
+	_place_camp(grp, world, "pot", c + Vector2(2.4, -9.9), 0.2, 1.0, 0.3)
+	_place_camp(grp, world, "table", c + Vector2(3.8, -13.2), -0.25, 1.0, 0.9)
+	_place_camp(grp, world, "bench", c + Vector2(3.0, -11.8), -0.25, 1.0, 0.9)
+	_place_camp(grp, world, "chair_2", c + Vector2(4.8, -14.2), 0.8, 1.0, 0.3)
+	_place_camp(grp, world, "closed_chest", c + Vector2(-0.5, -13.5), 0.2, 1.0, 0.6)
+	_place_camp(grp, world, "barrel", c + Vector2(-1.6, -12.8), 0.0, 1.0, 0.4)
+	_place_camp(grp, world, "fence_1", c + Vector2(-15.5, 11.5), 0.45, 1.0, 1.0)
+	_place_camp(grp, world, "fence_2", c + Vector2(-13.4, 10.4), 0.35, 1.0, 1.0)
 
 
 static func _build_village_e_se_beach(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Reskinned Abandoned Gravekeeper Hamlet inside the locked Southern Graveyard Biome!
+	# Re-laid out Abandoned Gravekeeper Hamlet facing NORTH (-Z) directly toward the Locked Graveyard Iron Gate!
 	var grp := _make_group(parent, "POI_VillageE_GravekeeperHamlet")
 	_place_graveyard(grp, world, "cemetery_gate_open", c + Vector2(-13.5, 17.5), 0.52, 1.0, 2.4)
-	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-13.5, -4.5), 1.35, false)
-	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(13.5, -8.5), -1.85, false)
-	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(11.5, 13.0), -2.45, false)
-	_place_ruin(grp, world, "stone_village_well", c + Vector2(-1.5, 1.5), 0.8, 1.0, 1.0)
-	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(3.5, 8.5), -0.65, 1.0, 1.2)
+	# Organic horseshoe facing North into the gravekeeper square
+	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(2.0, 16.5), PI - 0.14, false)
+	_place_house(grp, world, "house_raised_daub_homestead", "abandoned", c + Vector2(15.5, -2.5), -1.48, false)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(-14.5, 0.5), 1.38, false)
+	_place_ruin(grp, world, "stone_village_well", c + Vector2(-0.8, 1.2), 0.8, 1.0, 1.0)
+	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(4.2, -7.8), -0.65, 1.0, 1.2)
+	_place_lamp(grp, world, c + Vector2(-3.6, -5.8), 0.1)
+	_place_lamp(grp, world, c + Vector2(4.5, 6.2), -0.2)
 	# Gravekeeper's burial plots, coffins, headstones & wrought-iron cemetery fences lining the hamlet!
-	_place_graveyard(grp, world, "wooden_coffin_cross", c + Vector2(4.2, -3.5), 0.35, 1.0, 0.9)
-	_place_graveyard(grp, world, "wooden_coffin_plain", c + Vector2(5.6, -2.4), 0.15, 1.0, 0.9)
-	_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(-10.5, 6.5), 0.15, 1.0, 1.4)
-	_place_graveyard(grp, world, "cemetery_fence_broken", c + Vector2(-6.8, 7.0), -0.10, 1.0, 1.4)
-	_place_graveyard(grp, world, "grave_mound_earth", c + Vector2(-9.5, 10.5), 0.15, 1.0, 1.0)
-	_place_graveyard(grp, world, "headstone_arched", c + Vector2(-9.5, 9.2), 0.15, 1.0, 0.5)
-	_place_graveyard(grp, world, "grave_mound_open", c + Vector2(-6.2, 11.2), -0.10, 1.0, 1.0)
-	_place_graveyard(grp, world, "wood_grave_cross", c + Vector2(-6.2, 9.9), -0.10, 1.0, 0.4)
-	_place_graveyard(grp, world, "headstone_gothic_spire", c + Vector2(8.2, 3.8), -0.55, 1.0, 0.5)
-	_place_graveyard(grp, world, "headstone_broken", c + Vector2(6.5, 5.2), 0.4, 1.0, 0.5)
-	_place_graveyard(grp, world, "headstone_tilted_mossy", c + Vector2(-5.5, -7.8), 0.6, 1.0, 0.5)
-	_place_camp(grp, world, "barrel", c + Vector2(-5.5, -2.0), 0.0, 1.0, 0.4)
-	_place_camp(grp, world, "open_chest", c + Vector2(-4.4, -2.5), 0.6, 1.0, 0.5)
+	_place_graveyard(grp, world, "wooden_coffin_cross", c + Vector2(6.5, -1.8), 0.35, 1.0, 0.9)
+	_place_graveyard(grp, world, "wooden_coffin_plain", c + Vector2(7.8, -0.5), 0.15, 1.0, 0.9)
+	_place_graveyard(grp, world, "cemetery_fence_old", c + Vector2(-10.5, 8.5), 0.15, 1.0, 1.4)
+	_place_graveyard(grp, world, "cemetery_fence_broken", c + Vector2(-6.8, 9.0), -0.10, 1.0, 1.4)
+	_place_graveyard(grp, world, "grave_mound_earth", c + Vector2(-9.5, 12.2), 0.15, 1.0, 1.0)
+	_place_graveyard(grp, world, "headstone_arched", c + Vector2(-9.5, 10.9), 0.15, 1.0, 0.5)
+	_place_graveyard(grp, world, "grave_mound_open", c + Vector2(-6.2, 12.8), -0.10, 1.0, 1.0)
+	_place_graveyard(grp, world, "wood_grave_cross", c + Vector2(-6.2, 11.5), -0.10, 1.0, 0.4)
+	_place_graveyard(grp, world, "headstone_gothic_spire", c + Vector2(8.5, 6.8), -0.55, 1.0, 0.5)
+	_place_graveyard(grp, world, "headstone_broken", c + Vector2(6.8, 8.2), 0.4, 1.0, 0.5)
+	_place_graveyard(grp, world, "headstone_tilted_mossy", c + Vector2(-6.2, -7.2), 0.6, 1.0, 0.5)
+	_place_camp(grp, world, "barrel", c + Vector2(-5.5, -1.5), 0.0, 1.0, 0.4)
+	_place_camp(grp, world, "open_chest", c + Vector2(-4.4, -2.0), 0.6, 1.0, 0.5)
 
 
 static func _build_village_a_sw(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Abandoned SW Coastal Shepherd Hamlet
+	# Re-laid out SW Coastal Shepherd Hamlet facing EAST (+X) toward arriving Lakeside Overlook road!
 	var grp := _make_group(parent, "POI_VillageA_SW")
-	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(-12.0, -5.0), 1.20, false)
-	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(11.0, 7.5), -2.25, false)
-	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(9.5, -11.5), -0.75, false)
-	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(-1.5, 6.0), 1.1, 1.0, 1.2)
-	_place_ruin(grp, world, "weathered_signpost", c + Vector2(3.5, -2.0), -0.3, 1.0, 0.5)
-	_place_camp(grp, world, "bonfire", c + Vector2(-1.0, -3.0), 0.0, 1.0, 0.7)
-	_place_camp(grp, world, "holder", c + Vector2(-1.0, -3.0), 0.2, 1.0, 0.9)
-	_place_camp(grp, world, "pot", c + Vector2(-0.1, -2.4), 0.0, 1.0, 0.3)
-	_place_camp(grp, world, "fence_1", c + Vector2(3.5, 11.5), 0.0, 1.0, 1.0)
-	_place_camp(grp, world, "fence_2", c + Vector2(5.9, 11.6), 0.1, 1.0, 1.0)
-	_place_camp(grp, world, "barrel", c + Vector2(-3.5, 1.0), 0.0, 1.0, 0.4)
-	_place_camp(grp, world, "open_chest", c + Vector2(-2.4, 1.4), 0.5, 1.0, 0.5)
-	_place_camp(grp, world, "firewood", c + Vector2(4.0, -6.5), 0.5, 1.0, 0.8)
+	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-13.5, -1.5), PI * 0.46, false)
+	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(-3.5, 14.5), PI - 0.35, false)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(6.5, -14.0), 0.32, false)
+	_place_ruin(grp, world, "stone_village_well", c + Vector2(-1.5, 0.5), 0.25, 1.0, 1.0)
+	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(4.2, 6.2), 1.1, 1.0, 1.2)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(7.5, -1.5), -0.25, 1.0, 0.5)
+	_place_lamp(grp, world, c + Vector2(5.2, 1.8), 0.2)
+	_place_camp(grp, world, "bonfire", c + Vector2(-4.5, -5.5), 0.0, 1.0, 0.7)
+	_place_camp(grp, world, "holder", c + Vector2(-4.5, -5.5), 0.2, 1.0, 0.9)
+	_place_camp(grp, world, "pot", c + Vector2(-3.6, -4.9), 0.0, 1.0, 0.3)
+	_place_camp(grp, world, "fence_1", c + Vector2(-8.5, 9.2), 0.15, 1.0, 1.0)
+	_place_camp(grp, world, "fence_2", c + Vector2(-6.1, 9.6), 0.22, 1.0, 1.0)
+	_place_camp(grp, world, "barrel", c + Vector2(-5.5, 2.2), 0.0, 1.0, 0.4)
+	_place_camp(grp, world, "open_chest", c + Vector2(-4.4, 2.6), 0.5, 1.0, 0.5)
+	_place_camp(grp, world, "firewood", c + Vector2(1.5, -8.5), 0.5, 1.0, 0.8)
 
 
 static func _build_village_b_nw_bay(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Abandoned NW Bay Fishing & Logging Village
+	# Re-laid out NW Bay Fishing & Logging Village facing SOUTH-SOUTHWEST toward arriving trail from Mine A!
 	var grp := _make_group(parent, "POI_VillageB_NWBay")
-	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(-15.5, -8.5), 1.1, false)
-	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(8.5, -16.5), -0.4, false)
-	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-11.5, 14.5), 2.5, false)
-	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(16.5, 8.0), -1.75, false)
-	_place_ruin(grp, world, "stone_village_well", c + Vector2(-1.0, 1.0), 0.4, 1.0, 1.0)
-	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(6.5, -3.0), -0.9, 1.0, 1.2)
-	_place_ruin(grp, world, "weathered_signpost", c + Vector2(-6.5, 6.5), 0.5, 1.0, 0.5)
-	_place_camp(grp, world, "tier_2", c + Vector2(-5.0, -13.0), 0.1, 1.0, 1.4)
-	_place_camp(grp, world, "tier_1", c + Vector2(-5.0, -10.4), 0.1, 1.0, 1.4)
+	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(-14.5, -10.5), 0.52, false)
+	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(9.5, -14.5), -0.35, false)
+	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-14.0, 11.5), 1.62, false)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(16.0, 6.5), -1.35, false)
+	_place_ruin(grp, world, "stone_village_well", c + Vector2(-0.8, 0.8), 0.4, 1.0, 1.0)
+	_place_ruin(grp, world, "broken_wooden_cart", c + Vector2(6.2, -3.5), -0.9, 1.0, 1.2)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(-6.0, 7.5), 0.45, 1.0, 0.5)
+	_place_lamp(grp, world, c + Vector2(-3.8, 5.2), 0.15)
+	_place_lamp(grp, world, c + Vector2(5.4, -5.8), -0.2)
+	_place_camp(grp, world, "tier_2", c + Vector2(-4.2, -13.0), 0.1, 1.0, 1.4)
+	_place_camp(grp, world, "tier_1", c + Vector2(-4.2, -10.4), 0.1, 1.0, 1.4)
 	_place_camp(grp, world, "bonfire", c + Vector2(3.5, 6.5), 0.0, 1.0, 0.7)
 	_place_camp(grp, world, "table", c + Vector2(6.2, 8.5), -0.5, 1.0, 0.9)
 	_place_camp(grp, world, "bench", c + Vector2(5.4, 9.8), -0.5, 1.0, 0.9)
-	_place_camp(grp, world, "barrel", c + Vector2(-4.5, -12.6), 0.0, 1.0, 0.4)
-	_place_camp(grp, world, "firewood", c + Vector2(10.5, 2.5), 0.3, 1.0, 0.8)
+	_place_camp(grp, world, "barrel", c + Vector2(-3.6, -12.6), 0.0, 1.0, 0.4)
+	_place_camp(grp, world, "firewood", c + Vector2(10.0, 1.5), 0.3, 1.0, 0.8)
 	_place_camp(grp, world, "fence_1", c + Vector2(-4.5, 14.0), 0.1, 1.0, 1.0)
 	_place_camp(grp, world, "fence_2", c + Vector2(-2.2, 14.1), -0.1, 1.0, 1.0)
 	# Defensive wooden palisade & spike barricade guarding the Graveyard Key cache in Village B!
@@ -436,20 +450,22 @@ static func _build_village_b_nw_bay(parent: Node3D, world: Node, c: Vector2) -> 
 
 
 static func _build_village_c_north_pen(parent: Node3D, world: Node, c: Vector2) -> void:
-	# Abandoned Storm-Beaten Northern Peninsula Crossing Hamlet
+	# Re-laid out Elevated North Peninsula Hamlet facing EAST/SE toward the coastal climb & Mine B!
 	var grp := _make_group(parent, "POI_VillageC_NorthPen")
-	_place_house(grp, world, "house_nordic_longhouse", "abandoned", c + Vector2(-14.5, -2.5), 1.4, false)
-	_place_house(grp, world, "house_stilt_lakehouse", "abandoned", c + Vector2(12.5, -12.5), -0.8, false)
-	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-4.0, 16.5), 2.9, false)
-	_place_ruin(grp, world, "weathered_signpost", c + Vector2(7.5, 4.0), 0.0, 1.0, 0.5)
-	_place_camp(grp, world, "wall", c + Vector2(-3.0, -14.5), 0.1, 1.0, 1.2)
-	_place_camp(grp, world, "spike_short", c + Vector2(-3.0, -16.8), PI, 1.0, 1.0)
-	_place_camp(grp, world, "big_spike_1", c + Vector2(1.5, -16.2), 0.4, 1.0, 0.9)
-	_place_camp(grp, world, "bonfire", c + Vector2(1.5, 2.0), 0.0, 1.0, 0.7)
-	_place_camp(grp, world, "holder", c + Vector2(1.5, 2.0), 0.5, 1.0, 0.9)
-	_place_camp(grp, world, "pot", c + Vector2(2.4, 2.5), 0.0, 1.0, 0.3)
-	_place_camp(grp, world, "closed_chest", c + Vector2(-5.5, 4.0), 0.4, 1.0, 0.6)
-	_place_camp(grp, world, "barrel", c + Vector2(-6.5, 3.4), 0.0, 1.0, 0.4)
+	_place_house(grp, world, "house_nordic_longhouse", "abandoned", c + Vector2(-15.0, -2.0), 1.48, false)
+	_place_house(grp, world, "house_woodcutter_cabin", "abandoned", c + Vector2(6.5, -14.5), -0.28, false)
+	_place_house(grp, world, "house_stone_hearth_cottage", "abandoned", c + Vector2(-2.5, 16.0), 2.85, false)
+	_place_ruin(grp, world, "stone_village_well", c + Vector2(-1.8, 1.0), 0.15, 1.0, 1.0)
+	_place_ruin(grp, world, "weathered_signpost", c + Vector2(8.0, 3.8), -0.15, 1.0, 0.5)
+	_place_lamp(grp, world, c + Vector2(4.2, -1.8), 0.0)
+	_place_camp(grp, world, "wall", c + Vector2(-4.0, -14.5), 0.1, 1.0, 1.2)
+	_place_camp(grp, world, "spike_short", c + Vector2(-4.0, -16.8), PI, 1.0, 1.0)
+	_place_camp(grp, world, "big_spike_1", c + Vector2(0.5, -16.2), 0.4, 1.0, 0.9)
+	_place_camp(grp, world, "bonfire", c + Vector2(2.5, 2.2), 0.0, 1.0, 0.7)
+	_place_camp(grp, world, "holder", c + Vector2(2.5, 2.2), 0.5, 1.0, 0.9)
+	_place_camp(grp, world, "pot", c + Vector2(3.4, 2.7), 0.0, 1.0, 0.3)
+	_place_camp(grp, world, "closed_chest", c + Vector2(-5.5, 4.5), 0.4, 1.0, 0.6)
+	_place_camp(grp, world, "barrel", c + Vector2(-6.5, 3.9), 0.0, 1.0, 0.4)
 	_place_camp(grp, world, "firewood", c + Vector2(-6.0, -5.5), 0.2, 1.0, 0.8)
 
 
@@ -879,6 +895,86 @@ static func _sample_ground_minmax(world: Node, x: float, z: float, radius: float
 	return Vector2(y_min, y_max)
 
 
+static func _build_dead_crop_field(parent: Node3D, world: Node, center: Vector2, yaw: float) -> void:
+	# Barren dead crop field (sawah / ladang mati) beside The Island Keeper's cottage —
+	# plowed grey-umber furrows, brittle dead crop stalks, split-rail fence & leaning scarecrow (ZERO healthy crops!).
+	var field := Node3D.new()
+	field.name = "KeeperDeadCropField"
+	var base_y: float = float(world.call("get_faceted_terrain_height", center.x, center.y))
+	field.position = Vector3(center.x, base_y, center.y)
+	field.rotation.y = yaw
+	parent.add_child(field)
+
+	var mat_soil := PsxTexturePalette.make_psx_material(Color(0.54, 0.50, 0.44), "ds_dark_loam", 0.55)
+	var mat_dead := PsxTexturePalette.make_psx_material(Color(0.56, 0.50, 0.36), "psx_dirty_wood", 0.80)
+	var mat_cloth := PsxTexturePalette.make_psx_material(Color(0.50, 0.47, 0.40), "tunic_cloth", 0.85)
+
+	# 7 parallel plowed dead-soil furrows (11.6m x 8.4m total plot, sunk -0.35m for slope grounding)
+	for fi in range(-3, 4):
+		var z_off := float(fi) * 1.18
+		var ridge := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(11.4, 0.54, 0.78)
+		ridge.mesh = bm
+		ridge.material_override = mat_soil
+		ridge.position = Vector3(0.0, -0.14, z_off)
+		ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		field.add_child(ridge)
+		# Sparse brittle withered stalks along each furrow (clearly dead — zero green!)
+		for si in range(-4, 5, 2):
+			var st := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.042
+			cm.bottom_radius = 0.058
+			cm.height = 0.34 + float((absi(fi * 3 + si * 7)) % 3) * 0.09
+			cm.radial_segments = 5
+			st.mesh = cm
+			st.material_override = mat_dead
+			st.position = Vector3(float(si) * 1.15 + float((fi * 17) % 5) * 0.08, 0.24, z_off + 0.06)
+			st.rotation = Vector3(0.18 * float(((fi + si) % 3) - 1), float(si) * 0.7, 0.22 * float((fi % 2) * 2 - 1))
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			field.add_child(st)
+
+	# Chunky leaning wooden scarecrow in the dead field (PS1/N64 chunky minimum radii!)
+	var sc := Node3D.new()
+	sc.name = "DeadFieldScarecrow"
+	sc.position = Vector3(2.8, 0.0, -1.2)
+	sc.rotation = Vector3(0.06, -0.85, -0.09)
+	field.add_child(sc)
+	var post_m := MeshInstance3D.new()
+	var post_c := CylinderMesh.new()
+	post_c.top_radius = 0.072; post_c.bottom_radius = 0.092; post_c.height = 2.45; post_c.radial_segments = 6
+	post_m.mesh = post_c; post_m.material_override = mat_dead; post_m.position = Vector3(0.0, 1.05, 0.0)
+	sc.add_child(post_m)
+	var arm_m := MeshInstance3D.new()
+	var arm_b := BoxMesh.new()
+	arm_b.size = Vector3(1.55, 0.13, 0.13)
+	arm_m.mesh = arm_b; arm_m.material_override = mat_dead; arm_m.position = Vector3(0.0, 1.72, 0.0)
+	sc.add_child(arm_m)
+	var torso_m := MeshInstance3D.new()
+	var torso_b := BoxMesh.new()
+	torso_b.size = Vector3(0.58, 0.82, 0.32)
+	torso_m.mesh = torso_b; torso_m.material_override = mat_cloth; torso_m.position = Vector3(0.0, 1.48, 0.0)
+	sc.add_child(torso_m)
+	var head_m := MeshInstance3D.new()
+	var head_b := BoxMesh.new()
+	head_b.size = Vector3(0.36, 0.40, 0.34)
+	head_m.mesh = head_b; head_m.material_override = mat_cloth; head_m.position = Vector3(0.0, 2.08, 0.0)
+	sc.add_child(head_m)
+
+	# Split-rail wooden fences framing 3 sides of the dead field
+	var cos_y := cos(yaw); var sin_y := sin(yaw)
+	var fence_pts := [
+		[Vector2(-4.2, -5.0), 0.0], [Vector2(-1.4, -5.0), 0.04], [Vector2(1.4, -5.0), -0.05], [Vector2(4.2, -5.0), 0.03],
+		[Vector2(-4.2,  5.0), 0.05], [Vector2(-1.4,  5.0), -0.04], [Vector2(1.4,  5.0), 0.02], [Vector2(4.2,  5.0), -0.03],
+		[Vector2(6.4, -3.2), PI * 0.5], [Vector2(6.4, 0.0), PI * 0.5], [Vector2(6.4, 3.2), PI * 0.5],
+	]
+	for fp: Array in fence_pts:
+		var lp: Vector2 = fp[0] as Vector2
+		var wp := center + Vector2(lp.x * cos_y + lp.y * sin_y, -lp.x * sin_y + lp.y * cos_y)
+		_place_camp(parent, world, "fence_1" if (int(absf(lp.x + lp.y)) % 2 == 0) else "fence_2", wp, yaw + float(fp[1]), 1.0, 1.0)
+
+
 static func _place_house(
 	parent: Node3D,
 	world: Node,
@@ -886,9 +982,10 @@ static func _place_house(
 	occupancy: String,
 	pos_xz: Vector2,
 	yaw: float,
-	lights_on: bool
+	lights_on: bool,
+	scale_vec: Vector3 = Vector3(1.16, 1.16, 1.16)
 ) -> PsxHouseProp:
-	var mm := _sample_ground_minmax(world, pos_xz.x, pos_xz.y, 5.2)
+	var mm := _sample_ground_minmax(world, pos_xz.x, pos_xz.y, 5.8)
 	# Houses have -0.65m..-1.80m deep grounded foundations -> rest near lower edge + slight lift for clean doorway step!
 	var y := minf(mm.x + 0.32, (mm.x + mm.y) * 0.5)
 	var h := PsxHouseProp.new()
@@ -900,6 +997,7 @@ static func _place_house(
 	h.cull_interior_when_closed = true
 	h.position = Vector3(pos_xz.x, y, pos_xz.y)
 	h.rotation.y = yaw
+	h.scale = scale_vec
 	parent.add_child(h)
 	return h
 
@@ -972,12 +1070,14 @@ static func _place_graveyard(
 	return p
 
 
-static func _place_shrine(parent: Node3D, world: Node, node_name: String, pos_xz: Vector2, yaw: float) -> Node3D:
+static func _place_shrine(parent: Node3D, world: Node, node_name: String, pos_xz: Vector2, yaw: float, state_key: String = "") -> Node3D:
 	var mm := _sample_ground_minmax(world, pos_xz.x, pos_xz.y, 0.9)
 	var sh := SOUL_SHRINE_SCENE.instantiate() as Node3D
 	sh.name = node_name
 	sh.position = Vector3(pos_xz.x, mm.x - 0.04, pos_xz.y)
 	sh.rotation.y = yaw
+	if not state_key.is_empty():
+		sh.set("state_key", state_key)
 	parent.add_child(sh)
 	return sh
 

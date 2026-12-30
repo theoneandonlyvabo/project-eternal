@@ -536,7 +536,7 @@ static func build_hinged_door(
 	door_w: float,
 	door_h: float,
 	m: Dictionary,
-	open_angle_deg: float = 98.0,
+	open_angle_deg: float = 138.0,
 	node_name: String = "ExteriorDoor"
 ) -> Node3D:
 	# Builds a real framed doorway + InteractableDoor swinging cleanly from left jamb.

@@ -267,3 +267,119 @@ static func format_number(val: int) -> String:
 		out = s[i] + out
 		cnt += 1
 	return ("-" + out) if neg else out
+
+
+# Hardware-authentic Xbox controller circular/pill icons & tactile beveled keyboard keycaps!
+static func style_input_badge(panel: PanelContainer, label: Label, token: String, using_gamepad: bool, badge_size: int = 26) -> void:
+	if panel == null or label == null:
+		return
+	var tok := token.strip_edges().to_upper()
+	var sb := StyleBoxFlat.new()
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	var txt_col := COL_PARCHMENT
+
+	if using_gamepad:
+		var is_circle := tok in ["A", "B", "X", "Y", "L3", "R3", "LS", "RS"]
+		var rad := int(badge_size / 2) if is_circle else 7
+		sb.corner_radius_top_left = rad
+		sb.corner_radius_top_right = rad
+		sb.corner_radius_bottom_left = rad
+		sb.corner_radius_bottom_right = rad
+		sb.border_width_left = 2
+		sb.border_width_right = 2
+		sb.border_width_top = 2
+		sb.border_width_bottom = 2
+		match tok:
+			"Y":
+				sb.bg_color = Color(0.92, 0.74, 0.14, 0.98)
+				sb.border_color = Color(1.0, 0.90, 0.48, 1.0)
+				txt_col = Color(0.08, 0.06, 0.03, 1.0)
+			"A":
+				sb.bg_color = Color(0.22, 0.66, 0.28, 0.98)
+				sb.border_color = Color(0.56, 0.92, 0.58, 1.0)
+				txt_col = Color(0.98, 0.98, 0.94, 1.0)
+			"B":
+				sb.bg_color = Color(0.78, 0.20, 0.18, 0.98)
+				sb.border_color = Color(0.98, 0.54, 0.48, 1.0)
+				txt_col = Color(0.98, 0.96, 0.92, 1.0)
+			"X":
+				sb.bg_color = Color(0.18, 0.46, 0.82, 0.98)
+				sb.border_color = Color(0.54, 0.78, 0.98, 1.0)
+				txt_col = Color(0.96, 0.98, 1.0, 1.0)
+			"L3", "R3", "LS", "RS":
+				sb.bg_color = Color(0.08, 0.08, 0.09, 0.98)
+				sb.border_color = Color(0.62, 0.64, 0.68, 0.95)
+				txt_col = Color(0.94, 0.95, 0.96, 1.0)
+			_:
+				# LB / RB / LT / RT / START / BACK / D-PAD
+				sb.bg_color = Color(0.13, 0.14, 0.16, 0.98)
+				sb.border_color = Color(0.58, 0.60, 0.62, 0.95)
+				txt_col = Color(0.94, 0.94, 0.90, 1.0)
+		panel.custom_minimum_size = Vector2(float(badge_size), float(badge_size)) if is_circle else Vector2(float(badge_size + 10), float(badge_size - 2))
+	else:
+		# Tactile beveled keyboard keycap badge!
+		sb.bg_color = Color(0.12, 0.115, 0.105, 0.98)
+		sb.border_color = Color(0.76, 0.70, 0.56, 0.95)
+		sb.border_width_left = 1
+		sb.border_width_right = 1
+		sb.border_width_top = 1
+		sb.border_width_bottom = 3
+		sb.corner_radius_top_left = 4
+		sb.corner_radius_top_right = 4
+		sb.corner_radius_bottom_left = 4
+		sb.corner_radius_bottom_right = 4
+		txt_col = Color(0.96, 0.93, 0.84, 1.0)
+		var min_w := float(badge_size) if tok.length() <= 1 else float(badge_size + tok.length() * 6)
+		panel.custom_minimum_size = Vector2(min_w, float(badge_size))
+
+	panel.add_theme_stylebox_override("panel", sb)
+	label.text = tok
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", txt_col)
+	label.add_theme_font_size_override("font_size", 13 if tok.length() > 2 else 14)
+
+
+static func make_input_glyph_badge(token: String, using_gamepad: bool, badge_size: int = 24) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_override("font", get_display_font())
+	pc.add_child(lbl)
+	style_input_badge(pc, lbl, token, using_gamepad, badge_size)
+	return pc
+
+
+static func populate_prompt_strip(hbox: HBoxContainer, entries: Array, using_gamepad: bool, badge_size: int = 22) -> void:
+	if hbox == null:
+		return
+	for ch in hbox.get_children():
+		hbox.remove_child(ch)
+		ch.queue_free()
+	for i in range(entries.size()):
+		var item: Array = entries[i]
+		if item.size() < 2:
+			continue
+		var tok := str(item[0])
+		var act := str(item[1])
+		hbox.add_child(make_input_glyph_badge(tok, using_gamepad, badge_size))
+		var albl := Label.new()
+		albl.text = act
+		albl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		albl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		albl.add_theme_font_override("font", get_body_font())
+		albl.add_theme_font_size_override("font_size", 15)
+		albl.add_theme_color_override("font_color", COL_PARCHMENT)
+		hbox.add_child(albl)
+		if i < entries.size() - 1:
+			var sep := Label.new()
+			sep.text = " · "
+			sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sep.add_theme_color_override("font_color", COL_PARCHMENT_DIM)
+			hbox.add_child(sep)

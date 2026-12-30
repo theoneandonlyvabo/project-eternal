@@ -47,14 +47,8 @@ func set_input_mode(using_gamepad: bool) -> void:
 
 
 func _apply_input_badge() -> void:
-	if key_label:
-		key_label.text = "Y" if _using_gamepad else "E"
-		key_label.add_theme_color_override(
-			"font_color",
-			MedievalUIStyle.COL_GOLD_BRIGHT if _using_gamepad else MedievalUIStyle.COL_PARCHMENT
-		)
-	if key_badge:
-		key_badge.theme_type_variation = &"KeyBadgePad" if _using_gamepad else &"KeyBadgeKB"
+	if key_badge and key_label:
+		MedievalUIStyle.style_input_badge(key_badge, key_label, "Y" if _using_gamepad else "E", _using_gamepad, 28)
 
 
 func _physics_process(delta: float) -> void:

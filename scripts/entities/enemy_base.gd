@@ -13,7 +13,7 @@ const WeaponMeshBuilder := preload("res://scripts/weapons/weapon_mesh_builder.gd
 const ArcaneBoltScript := preload("res://scripts/weapons/arcane_bolt.gd")
 const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 
-@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith") var enemy_archetype: String = "skeleton"
+@export_enum("skeleton", "arcane_acolyte", "shield_knight", "wither_hound", "wraith", "hollowed_ghoul") var enemy_archetype: String = "skeleton"
 @export var loot_pool_id: String = ""
 @export var model_scene: PackedScene = DEFAULT_ENEMY_SCENE
 @export var entity_name: String = "Skeleton"
@@ -66,6 +66,10 @@ const LootTableScript := preload("res://scripts/systems/loot_table.gd")
 @export var dormant_watch_radius: float = 13.0
 @export var dormant_wake_radius: float = 3.6
 
+# Passive-unless-provoked mode (standard Hollowed Ghouls shamble docilely until player initiates combat!)
+@export var provoke_only: bool = false
+@export var aggressive_shard_variant: bool = false
+
 # Fodder stumble quirk (optional vulnerable stumble after missing an attack; never opens Parry-Only Riposte)
 @export var can_stumble_fodder: bool = false
 @export_range(0.0, 1.0, 0.05) var stumble_chance: float = 0.18
@@ -93,6 +97,13 @@ var _wraith_strips: Array[Node3D] = []
 var _wraith_anim_phase: float = 0.0
 var _wraith_blink_cd: int = 0
 var _wraith_is_ranged_attack: bool = false
+var _ghoul_rig: Node3D = null
+var _ghoul_body_pivot: Node3D = null
+var _ghoul_head_pivot: Node3D = null
+var _ghoul_arms: Array[Node3D] = []
+var _ghoul_legs: Array[Node3D] = []
+var _ghoul_anim_phase: float = 0.0
+var _provoked: bool = false
 var _hound_pounce_cd: int = 0
 var _hound_is_pounce: bool = false
 var _is_dormant: bool = false
@@ -211,6 +222,11 @@ func _init_archetype_damage_modifiers() -> void:
 			b = 1.10
 			p = 1.20
 			a = 0.75
+		"hollowed_ghoul":
+			s = 1.22
+			b = 1.05
+			p = 1.12
+			a = 1.15
 	_damage_type_mults = {
 		"slash": slash_damage_mult if slash_damage_mult >= 0.0 else s,
 		"blunt": blunt_damage_mult if blunt_damage_mult >= 0.0 else b,
@@ -640,6 +656,14 @@ func _update_vision_and_alert() -> void:
 		_lose_sight_ticks = 0
 		return
 
+	# Passive-unless-provoked Hollowed Ghouls shamble/crouch peacefully until hit by player!
+	if provoke_only and not _provoked:
+		_is_alerted = false
+		_detect_ticks = 0
+		_lose_sight_ticks = 0
+		_sync_vision_cone_visual()
+		return
+
 	# Dormant statue mode: stays eerily still snapping facing toward player until provoked or approached closely
 	if _is_dormant:
 		if _player_ref != null and is_instance_valid(_player_ref):
@@ -815,6 +839,8 @@ func _build_body() -> void:
 		_build_wither_hound_mesh()
 	elif enemy_archetype == "wraith":
 		_build_wraith_mesh()
+	elif enemy_archetype == "hollowed_ghoul":
+		_build_hollowed_ghoul_mesh()
 	else:
 		_build_humanoid_or_skeleton_mesh()
 
@@ -1303,6 +1329,153 @@ func _animate_wraith(delta: float) -> void:
 		_wraith_arms[1].rotation.x = lerpf(_wraith_arms[1].rotation.x, arm_pitch * 0.92, clampf(14.0 * delta, 0.0, 1.0))
 
 
+func _build_hollowed_ghoul_mesh() -> void:
+	# Hunched zombie-like Hollowed Ghoul (~185 tris, gaunt exposed knobby spine, elongated clawed arms,
+	# tattered burial loincloth — glowing emerald eyes & jaw mist when aggressive_shard_variant == true!)
+	_ghoul_rig = Node3D.new()
+	_ghoul_rig.name = "HollowedGhoulRig"
+	_visual.add_child(_ghoul_rig)
+
+	_ghoul_body_pivot = Node3D.new()
+	_ghoul_body_pivot.position = Vector3(0.0, 0.78, 0.0)
+	_ghoul_rig.add_child(_ghoul_body_pivot)
+
+	var skin_col := Color(0.60, 0.58, 0.50) if not aggressive_shard_variant else Color(0.56, 0.62, 0.54)
+	var skin_mat := PsxTexturePalette.make_psx_material(skin_col, "clay", 0.72)
+	var dark_flesh := PsxTexturePalette.make_psx_material(Color(0.36, 0.30, 0.28), "ds_dark_loam", 0.78)
+	var rag_mat := PsxTexturePalette.make_psx_material(Color(0.28, 0.24, 0.20), "tunic_cloth", 0.85)
+	var bone_mat := PsxTexturePalette.make_psx_material(Color(0.76, 0.72, 0.62), "cobblestone", 0.62)
+	var shackle_mat := PsxTexturePalette.make_psx_material(Color(0.34, 0.36, 0.38), "psx_riveted_iron", 0.70)
+
+	# Hunched emaciated torso + sunken belly + loincloth rags
+	_add_hound_box(_ghoul_body_pivot, Vector3(0.34, 0.24, 0.24), Vector3(0.0, 0.0, 0.0), rag_mat)
+	var cloth_f := _add_hound_box(_ghoul_body_pivot, Vector3(0.24, 0.34, 0.06), Vector3(0.0, -0.18, 0.13), rag_mat)
+	cloth_f.rotation_degrees.x = -12.0
+	var waist := _add_hound_box(_ghoul_body_pivot, Vector3(0.26, 0.26, 0.20), Vector3(0.0, 0.20, 0.05), dark_flesh)
+	waist.rotation_degrees.x = 24.0
+	var chest := _add_hound_box(_ghoul_body_pivot, Vector3(0.46, 0.38, 0.30), Vector3(0.0, 0.44, 0.18), skin_mat)
+	chest.rotation_degrees.x = 34.0
+	# Exposed knobby vertebral spine bumps protruding along hunched back (signature ghoul silhouette!)
+	for si in range(4):
+		var t_s := float(si) / 3.0
+		var knob := _add_hound_box(_ghoul_body_pivot, Vector3(0.09, 0.11, 0.12), Vector3(0.0, 0.26 + t_s * 0.34, -0.05 + t_s * 0.14), bone_mat)
+		knob.rotation_degrees.x = -22.0
+
+	# Gaunt skull-like head craned forward
+	_ghoul_head_pivot = Node3D.new()
+	_ghoul_head_pivot.position = Vector3(0.0, 0.62, 0.34)
+	_ghoul_body_pivot.add_child(_ghoul_head_pivot)
+	_add_hound_box(_ghoul_head_pivot, Vector3(0.26, 0.28, 0.28), Vector3(0.0, 0.06, 0.04), skin_mat)
+	var jaw := _add_hound_box(_ghoul_head_pivot, Vector3(0.20, 0.12, 0.22), Vector3(0.0, -0.09, 0.08), dark_flesh)
+	jaw.rotation_degrees.x = 14.0
+
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if aggressive_shard_variant:
+		eye_mat.albedo_color = Color(0.36, 1.0, 0.56)
+		eye_mat.emission_enabled = true
+		eye_mat.emission = Color(0.28, 1.0, 0.50)
+		eye_mat.emission_energy_multiplier = 3.4
+		# Faint internal Withershard green mist puff around mouth/jaw (ate shards!)
+		var jaw_glow := MeshInstance3D.new()
+		var jgm := SphereMesh.new()
+		jgm.radius = 0.12; jgm.height = 0.14; jgm.radial_segments = 6; jgm.rings = 3
+		jaw_glow.mesh = jgm
+		var jg_mat := StandardMaterial3D.new()
+		jg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		jg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		jg_mat.albedo_color = Color(0.30, 0.96, 0.52, 0.48)
+		jaw_glow.material_override = jg_mat
+		jaw_glow.position = Vector3(0.0, -0.08, 0.18)
+		_ghoul_head_pivot.add_child(jaw_glow)
+	else:
+		eye_mat.albedo_color = Color(0.06, 0.07, 0.06)
+	for ex in [-0.06, 0.06]:
+		var eye := MeshInstance3D.new()
+		var ebm := BoxMesh.new()
+		ebm.size = Vector3(0.048, 0.036, 0.032)
+		eye.mesh = ebm
+		eye.material_override = eye_mat
+		eye.position = Vector3(ex, 0.08, 0.18)
+		_ghoul_head_pivot.add_child(eye)
+
+	# Elongated hunched clawed arms (reaching low toward knees — chunky PS1 radii!)
+	_ghoul_arms.clear()
+	for sx in [-0.28, 0.28]:
+		var ap := Node3D.new()
+		ap.position = Vector3(sx, 0.54, 0.20)
+		_ghoul_body_pivot.add_child(ap)
+		var uarm := _add_hound_box(ap, Vector3(0.13, 0.44, 0.13), Vector3(0.0, -0.20, 0.04), skin_mat)
+		uarm.rotation_degrees.x = -12.0
+		var farm := _add_hound_box(ap, Vector3(0.12, 0.46, 0.12), Vector3(0.0, -0.58, 0.16), dark_flesh)
+		farm.rotation_degrees.x = -26.0
+		var claw := _add_hound_box(ap, Vector3(0.13, 0.18, 0.14), Vector3(0.0, -0.82, 0.26), bone_mat)
+		claw.rotation_degrees.x = -38.0
+		_ghoul_arms.append(ap)
+
+	# Crouched springy legs w/ bandaged ankles & rusted shackle
+	_ghoul_legs.clear()
+	for sx in [-0.14, 0.14]:
+		var lp := Node3D.new()
+		lp.position = Vector3(sx, 0.72, 0.0)
+		_ghoul_rig.add_child(lp)
+		var thigh := _add_hound_box(lp, Vector3(0.15, 0.42, 0.16), Vector3(0.0, -0.18, 0.06), skin_mat)
+		thigh.rotation_degrees.x = -22.0
+		var shin := _add_hound_box(lp, Vector3(0.13, 0.42, 0.14), Vector3(0.0, -0.50, -0.02), rag_mat)
+		shin.rotation_degrees.x = 18.0
+		_add_hound_box(lp, Vector3(0.16, 0.08, 0.16), Vector3(0.0, -0.62, -0.03), shackle_mat)
+		_add_hound_box(lp, Vector3(0.14, 0.09, 0.24), Vector3(0.0, -0.68, 0.05), skin_mat)
+		_ghoul_legs.append(lp)
+
+
+func _animate_hollowed_ghoul(delta: float) -> void:
+	if _ghoul_body_pivot == null:
+		return
+	if _is_dead:
+		_ghoul_body_pivot.position.y = lerpf(_ghoul_body_pivot.position.y, 0.18, clampf(8.0 * delta, 0.0, 1.0))
+		_ghoul_body_pivot.rotation.x = lerpf(_ghoul_body_pivot.rotation.x, 1.48, clampf(8.0 * delta, 0.0, 1.0))
+		return
+	var horiz_spd := Vector2(velocity.x, velocity.z).length()
+	var is_passive_idle := (provoke_only and not _provoked and not _is_alerted)
+	_ghoul_anim_phase += delta * (1.8 if is_passive_idle else (9.5 if horiz_spd > 0.4 else 3.2))
+
+	var body_y := (0.60 if is_passive_idle else 0.78) + sin(_ghoul_anim_phase) * (0.03 if is_passive_idle else 0.07)
+	var body_pitch := 0.36 if is_passive_idle else 0.14
+	if _state == "windup":
+		body_y = 0.90
+		body_pitch = -0.26
+	elif _state == "strike":
+		body_y = 0.70
+		body_pitch = 0.54
+	elif _state == "staggered" or _state == "hurt" or _state == "riposte_open":
+		body_pitch = -0.35
+
+	_ghoul_body_pivot.position.y = lerpf(_ghoul_body_pivot.position.y, body_y, clampf(12.0 * delta, 0.0, 1.0))
+	_ghoul_body_pivot.rotation.x = lerpf(_ghoul_body_pivot.rotation.x, body_pitch, clampf(12.0 * delta, 0.0, 1.0))
+	_ghoul_body_pivot.rotation.z = sin(_ghoul_anim_phase * 0.7) * (0.05 if is_passive_idle else 0.10)
+
+	if _ghoul_head_pivot != null:
+		_ghoul_head_pivot.rotation.y = sin(_ghoul_anim_phase * 0.65) * (0.28 if is_passive_idle else 0.10)
+
+	if _ghoul_arms.size() == 2:
+		var a0 := 0.25 + sin(_ghoul_anim_phase) * 0.14
+		var a1 := 0.25 - sin(_ghoul_anim_phase) * 0.14
+		if _state == "windup":
+			a0 = -1.65; a1 = -1.55
+		elif _state == "strike":
+			a0 = 0.95; a1 = 0.88
+		elif horiz_spd > 0.4:
+			a0 = sin(_ghoul_anim_phase) * 0.82
+			a1 = -sin(_ghoul_anim_phase) * 0.82
+		_ghoul_arms[0].rotation.x = lerpf(_ghoul_arms[0].rotation.x, a0, clampf(14.0 * delta, 0.0, 1.0))
+		_ghoul_arms[1].rotation.x = lerpf(_ghoul_arms[1].rotation.x, a1, clampf(14.0 * delta, 0.0, 1.0))
+
+	if _ghoul_legs.size() == 2:
+		var l_sw := sin(_ghoul_anim_phase) * 0.68 if horiz_spd > 0.4 else 0.0
+		_ghoul_legs[0].rotation.x = lerpf(_ghoul_legs[0].rotation.x, l_sw, clampf(12.0 * delta, 0.0, 1.0))
+		_ghoul_legs[1].rotation.x = lerpf(_ghoul_legs[1].rotation.x, -l_sw, clampf(12.0 * delta, 0.0, 1.0))
+
+
 func _spawn_wraith_smoke_puff(world_pos: Vector3) -> void:
 	var parent := get_tree().current_scene if get_tree() and get_tree().current_scene else get_parent()
 	if parent == null:
@@ -1564,8 +1737,14 @@ func take_hit(damage: float, attacker: Node3D, impact: Dictionary = {}, hit_poin
 			var away := global_position - attacker.global_position
 			away.y = 0.0
 			strike_dir = away.normalized() if away.length_squared() > 0.001 else Vector3.FORWARD
-		# Physically striking a mob makes it immediately notice the player!
-		if has_vision_cone:
+		# Physically striking a mob makes it immediately notice & retaliate against the player!
+		if provoke_only and not _provoked:
+			_provoked = true
+			_is_alerted = true
+			_detect_ticks = detect_time_ticks
+			_lose_sight_ticks = 0
+			_set_status("PROVOKED!", Color(0.96, 0.56, 0.24), 40)
+		elif has_vision_cone:
 			_is_alerted = true
 			_detect_ticks = detect_time_ticks
 			_lose_sight_ticks = 0
@@ -1738,6 +1917,8 @@ func _physics_process(delta: float) -> void:
 			_animate_wither_hound(delta)
 		elif enemy_archetype == "wraith":
 			_animate_wraith(delta)
+		elif enemy_archetype == "hollowed_ghoul":
+			_animate_hollowed_ghoul(delta)
 		return
 
 	# Impact Hit-Stop freeze (1..5 frames @ 30 TPS): pause enemy animation/motion with crisp PSX vibration!
@@ -1881,6 +2062,8 @@ func _physics_process(delta: float) -> void:
 		_animate_wither_hound(delta)
 	elif enemy_archetype == "wraith":
 		_animate_wraith(delta)
+	elif enemy_archetype == "hollowed_ghoul":
+		_animate_hollowed_ghoul(delta)
 	_sync_health_bar(delta)
 	_update_hitbox_visuals()
 
@@ -1912,6 +2095,13 @@ func _fire_hostile_arcane_bolt() -> void:
 
 
 func _step_sparring_ai(delta: float) -> void:
+	# Passive Hollowed Ghouls stay idle/shambling peacefully unless provoked!
+	if provoke_only and not _provoked:
+		velocity.x = lerpf(velocity.x, 0.0, clampf(8.0 * delta, 0.0, 1.0))
+		velocity.z = lerpf(velocity.z, 0.0, clampf(8.0 * delta, 0.0, 1.0))
+		_state = "idle"
+		return
+
 	var dist_player := INF
 	var to_player := Vector3.ZERO
 	if _player_ref:

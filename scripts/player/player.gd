@@ -2258,6 +2258,21 @@ func grant_loot_batch(entries: Array[Dictionary]) -> void:
 	banner_requested.emit("LOOTED: " + summary, Color(0.94, 0.86, 0.56), 68)
 
 
+func kindle_soul_shrine(shrine: Node3D) -> void:
+	if _is_dead:
+		return
+	if shrine and shrine.has_method("get_respawn_pose"):
+		var pose: Dictionary = shrine.get_respawn_pose(global_position)
+		_respawn_pos = pose.get("pos", global_position)
+		_respawn_yaw = float(pose.get("yaw", visual.rotation.y))
+		visual.rotation.y = _respawn_yaw
+	else:
+		_respawn_pos = global_position
+		_respawn_yaw = visual.rotation.y
+	# Free visual energy ignition: activates respawn checkpoint cleanly without opening rest menu yet!
+	banner_requested.emit("SOUL SHRINE KINDLED  ·  CHECKPOINT ACTIVATED", Color(0.46, 0.98, 0.68), 96)
+
+
 func rest_at_soul_shrine(shrine: Node3D, was_already_kindled: bool) -> void:
 	if _in_shrine_menu or _is_dead:
 		return
@@ -2619,7 +2634,9 @@ func _update_nearest_interactable() -> void:
 
 		var norm_d := d / maxf(0.5, max_range)
 		var behind_penalty := 1.65 if aim_dot < 0.25 else 0.0
-		var score := norm_d * 0.72 + (1.0 - aim_dot) * 0.95 + behind_penalty
+		# Deprioritize already-open doors ("Close") so chests, books, pickups & NPCs ALWAYS take precedence!
+		var open_door_penalty := 0.90 if ("is_open" in node and bool(node.get("is_open")) and node.has_method("get_interact_prompt") and str(node.get_interact_prompt()) == "Close") else 0.0
+		var score := norm_d * 0.72 + (1.0 - aim_dot) * 0.95 + behind_penalty + open_door_penalty
 		if score < best_score:
 			best_score = score
 			best_node = node as Node3D

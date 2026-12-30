@@ -85,12 +85,14 @@ func load_wakeshore_chapter1_quests() -> void:
 			"shards_reward": 180,
 			"coins_reward": 80,
 			"completed": false,
-			"desc": "Cross Wakeshore's broken trails, speak with the lone shepherd in Village D, descend beneath the Hilltop Abbey for the Shard Golem Heart, and shatter the seal upon the Great Bridge.",
+			"desc": "Follow the stray Kangal east to Village D, kindle its Soul Shrine to awaken the lone shepherd, descend beneath the Hilltop Abbey for the Shard Golem Heart, and shatter the seal upon the North Great Bridge.",
 			"objectives": [
-				{"id": "meet_keeper", "label": "Seek the lone survivor in Village D", "current": 0, "target": 1},
+				{"id": "follow_dog", "label": "Follow the stray Kangal east along the trail", "current": 0, "target": 1},
+				{"id": "kindle_village_shrine", "label": "Kindle the Soul Shrine in Village D", "current": 0, "target": 1},
+				{"id": "meet_keeper", "label": "Speak with the Old Shepherd in Village D", "current": 0, "target": 1},
 				{"id": "practice_light", "label": "Learn and cast Conjure Light", "current": 0, "target": 1},
 				{"id": "slay_shard_golem", "label": "Claim the Shard Golem Heart beneath Hilltop Abbey", "current": 0, "target": 1},
-				{"id": "unseal_bridge", "label": "Unseal the Great Bridge at Lookout B", "current": 0, "target": 1},
+				{"id": "unseal_bridge", "label": "Unseal the North Great Bridge above Mine B", "current": 0, "target": 1},
 				{"id": "brave_storm", "label": "Cross the Great Bridge into the Wither Storm", "current": 0, "target": 1},
 			],
 		},
@@ -127,22 +129,37 @@ func load_wakeshore_chapter1_quests() -> void:
 
 func on_world_event(event_id: String) -> void:
 	match event_id:
+		"wakeshore_dog_arrived_village":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+		"wakeshore_village_shrine_kindled":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 		"wakeshore_keeper_met":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 			_increment_objective("wakeshore_main", "meet_keeper", 1)
 		"wakeshore_conjure_practiced":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 			_increment_objective("wakeshore_main", "meet_keeper", 1)
 			_increment_objective("wakeshore_main", "practice_light", 1)
 		"wakeshore_shard_golem_defeated":
 			# Sequence-break resilience: defeating Shard Golem without visiting Old Man still advances cleanly!
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 			_increment_objective("wakeshore_main", "meet_keeper", 1)
 			_increment_objective("wakeshore_main", "practice_light", 1)
 			_increment_objective("wakeshore_main", "slay_shard_golem", 1)
 		"wakeshore_bridge_unsealed":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 			_increment_objective("wakeshore_main", "meet_keeper", 1)
 			_increment_objective("wakeshore_main", "practice_light", 1)
 			_increment_objective("wakeshore_main", "slay_shard_golem", 1)
 			_increment_objective("wakeshore_main", "unseal_bridge", 1)
 		"wakeshore_chapter1_complete":
+			_increment_objective("wakeshore_main", "follow_dog", 1)
+			_increment_objective("wakeshore_main", "kindle_village_shrine", 1)
 			_increment_objective("wakeshore_main", "meet_keeper", 1)
 			_increment_objective("wakeshore_main", "practice_light", 1)
 			_increment_objective("wakeshore_main", "slay_shard_golem", 1)

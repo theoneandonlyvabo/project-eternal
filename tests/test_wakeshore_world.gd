@@ -85,6 +85,9 @@ func _run() -> void:
 		world.call("_update_mental_map_district", player)
 		_assert_true(str(world.call("get_current_district_name")) == "AWAKENING SANCTUM", "Underground Awakening Sanctum district name must stay AWAKENING SANCTUM (got %s)" % str(world.call("get_current_district_name")))
 
+		var guide_dog_pre := world.find_child("WakeshoreGuideKangal", true, false) as GuideDogNPC
+		_assert_true(guide_dog_pre != null and guide_dog_pre.state == "sleeping", "WakeshoreGuideKangal must start sleeping outside Awakening Cave before Eterna exits")
+
 		# Step through the non-Euclidean Daylight Exit Portal out to the Lakeside Overlook (-104, 14, -16)!
 		var awk_exit := world.find_child("AwakeningCaveExitPortal", true, false) as AreaTransitionPortalRef
 		var awk_ret := world.find_child("AwakeningCaveReturnPortal", true, false) as AreaTransitionPortalRef
@@ -101,6 +104,11 @@ func _run() -> void:
 			if opt != null:
 				_assert_true(opt.get_active_zone() == "overworld", "Exiting Awakening Sanctum must switch stream zone to 'overworld'")
 			_assert_true(awk_host != null and not awk_host.visible and awk_host.process_mode == Node.PROCESS_MODE_DISABLED, "WakeshoreAwakeningHost must freeze & hide once player exits outdoors")
+			await physics_frame
+			_assert_true(guide_dog_pre != null and guide_dog_pre.state == "waking", "Exiting Awakening Cave near WakeshoreGuideKangal must auto-wake it into 'waking' ('!!!') state")
+			var dlg_ui := player.get_node_or_null("DialogueUI")
+			if dlg_ui != null and bool(dlg_ui.get("is_open")) and dlg_ui.has_method("close_dialogue"):
+				dlg_ui.call("close_dialogue")
 
 		# Death narrator must NEVER show a speaker label
 		var death_ui := player.get_node_or_null("DeathOverlayUI")
@@ -287,6 +295,8 @@ func _run() -> void:
 	_assert_true(world.find_child("Bridge_NE_LookoutB", true, false) == null, "Removed Bridge_NE_LookoutB must NOT exist in Wakeshore v3")
 	var sb := world.find_child("MainlandGreatBridge_North", true, false) as ModularStoneBridge
 	_assert_true(sb != null and sb.find_child("StoneBridgeBody", true, false) != null and sb.grand_monumental, "Monumental ModularStoneBridge 'MainlandGreatBridge_North' must exist with grand_monumental=true")
+	_assert_true(world.find_child("Bridge_LakeRiverCrossing_Main", true, false) is ModularStoneBridge, "Dry stone bridge Bridge_LakeRiverCrossing_Main must span the central river mouth on the Village D trail")
+	_assert_true(world.find_child("Bridge_LakeRiverCrossing_NorthFork", true, false) is ModularStoneBridge, "Dry stone bridge Bridge_LakeRiverCrossing_NorthFork must span the north fork toward Mine A")
 	# Verify North Peninsula elevation (35m+) & Mine C walkable switchback climb (35m -> 64m)!
 	_assert_true(float(world.call("get_faceted_terrain_height", 34.0, -404.0)) >= 34.0, "North Great Bridgehead (34,-404) must sit on elevated North Peninsula >= 34m")
 	_assert_true(float(world.call("get_faceted_terrain_height", -14.0, -374.0)) >= 33.5, "Village C (-14,-374) must sit on elevated North Peninsula >= 33.5m")
@@ -422,17 +432,66 @@ func _run() -> void:
 						break
 				_assert_true(found_br, "%s must be registered in WorldStreamOptimizer" % str(br_check[0]))
 
-	# 7. ZONE B — The Island Keeper, Wakeshore Quests, Hidden Underground Cellar, Lore Notes & Chapel Ambush
+	# 7. ZONE B — Unlit Soul Shrines, Projected Kangal Guide Dog, 2 Road Mini-Hordes, Hollowed Ghouls, Shrine #2 -> Old Man Reveal, Dead Crop Field, Hidden Cellar & Conjure Dog!
 	var qsys: QuestSystem = player.get("quests") as QuestSystem
 	_assert_true(qsys != null and qsys.tracked_quest_id == "wakeshore_main", "Wakeshore must replace Sandbox Gym Proving Grounds quest with wakeshore_main")
 	if qsys != null:
 		var hud_q: Dictionary = qsys.get_hud_tracker_data()
 		_assert_true(str(hud_q.get("title", "")) == "Beyond the Withered Isle", "HUD quest tracker must show Beyond the Withered Isle (got '%s')" % str(hud_q.get("title", "")))
 
+	# Verify Kangal Guide Dog & 2 Road Mini-Hordes + Passive vs Frenzied Hollowed Ghouls in Southern Graveyard!
+	var guide_dog := world.find_child("WakeshoreGuideKangal", true, false) as GuideDogNPC
+	_assert_true(guide_dog != null and guide_dog.state == "waking", "WakeshoreGuideKangal must be awake ('waking') after Eterna emerges from Awakening Cave")
+	for hm_name: String in ["RoadHorde1_Ghoul1", "RoadHorde1_Ghoul2", "RoadHorde1_Hound", "RoadHorde2_Ghoul1", "RoadHorde2_Ghoul2", "RoadHorde2_Hound"]:
+		_assert_true(world.find_child(hm_name, true, false) != null, "Missing road escort mini-horde mob: %s" % hm_name)
+	var passive_ghoul := world.find_child("GraveyardGhoul_VillageE_1", true, false)
+	var frenzied_ghoul := world.find_child("GraveyardFrenziedGhoul_1", true, false)
+	_assert_true(passive_ghoul != null and bool(passive_ghoul.get("provoke_only")) and not bool(passive_ghoul.get("aggressive_shard_variant")), "Standard Hollowed Ghoul must be passive until provoked")
+	_assert_true(frenzied_ghoul != null and not bool(frenzied_ghoul.get("provoke_only")) and bool(frenzied_ghoul.get("aggressive_shard_variant")), "Frenzied Hollowed Ghoul must be aggressive shard-eyed variant")
+	if guide_dog != null:
+		world.call("_on_dialogue_action_requested", "dog_begin_escort", guide_dog)
+		_assert_true(guide_dog.state == "running" and WorldStateBankRef.has_world_event("wakeshore_dog_met"), "Silent '!!!' dog dialogue action must begin Kangal escort east")
+
+	# Verify Barren Dead Crop Field beside Old Man's enlarged cottage & nearby Rusted Broadsword!
+	_assert_true(world.find_child("KeeperDeadCropField", true, false) != null, "Barren dead crop field (KeeperDeadCropField) must exist beside Old Man's cottage in Village D")
+	var rusted_pk := world.find_child("WakeshoreRustedBroadsword", true, false) as UniversalItemPickup
+	_assert_true(rusted_pk != null and Vector2(rusted_pk.global_position.x, rusted_pk.global_position.z).distance_to(Vector2(226.5, -64.8)) < 2.0, "WakeshoreRustedBroadsword must rest right beside Old Man's porch yard")
+	var has_outline := false
+	var has_cone := false
+	if rusted_pk != null:
+		for m_ch in rusted_pk.find_children("*", "MeshInstance3D", true, false):
+			var mi := m_ch as MeshInstance3D
+			if mi.material_overlay is ShaderMaterial and (mi.material_overlay as ShaderMaterial).shader == PsxInteractOutline.OUTLINE_SHADER:
+				has_outline = true
+			if mi.name == "GlintBeacon" or mi.mesh is PrismMesh:
+				has_cone = true
+	_assert_true(has_outline and not has_cone, "UniversalItemPickup must use glowing breathing PsxInteractOutline shader overlay (not floating PrismMesh cone!)")
+
+	# Verify Soul Shrines start UNLIT by default & Old Man stays hidden until Village D Soul Shrine #2 is kindled!
+	var sh1b := world.find_child("SoulShrine_1B_LakesideOverlook", true, false)
+	var sh2 := world.find_child("SoulShrine_2_VillageCrossroads", true, false)
+	var sh2_plume := world.find_child("Shrine2BeaconPlume", true, false) as Node3D
+	_assert_true(sh1b != null and not bool(sh1b.get("is_kindled")), "SoulShrine_1B_LakesideOverlook must start unlit by default")
+	var sh1b_beam := sh1b.get_node_or_null("SpiritBeam") as Node3D if sh1b != null else null
+	var sh1b_light := sh1b.get_node_or_null("Lantern/SoulLight") as Light3D if sh1b != null else null
+	_assert_true(sh1b_beam != null and not sh1b_beam.visible, "Unlit SoulShrine_1B SpiritBeam must stay hidden even when player is nearby (WorldStreamOptimizer guard)")
+	_assert_true(sh1b_light != null and not sh1b_light.visible, "Unlit SoulShrine_1B SoulLight must stay hidden even when player is nearby")
+	_assert_true(sh2 != null and not bool(sh2.get("is_kindled")), "SoulShrine_2_VillageCrossroads must start unlit by default")
+	_assert_true(sh2_plume != null and not sh2_plume.visible, "Shrine2BeaconPlume must stay hidden while Soul Shrine #2 is unlit")
+
 	var keeper := world.find_child("TheIslandKeeper", true, false) as Node3D
-	_assert_true(keeper != null and keeper.visible, "TheIslandKeeper must exist and be visible outside his cottage in Village D")
+	_assert_true(keeper != null and not keeper.visible and not keeper.is_in_group("interactable"), "TheIslandKeeper must stay hidden inside his cottage until Eterna kindles Soul Shrine #2")
+
+	# 1st interact kindles Soul Shrine #2 for FREE -> lights shrine + plume & reveals the startled Old Shepherd!
+	if sh2 != null:
+		sh2.call("interact", player)
+		await physics_frame
+		_assert_true(bool(sh2.get("is_kindled")), "1st interact on SoulShrine_2_VillageCrossroads must kindle it")
+		_assert_true(sh2_plume != null and sh2_plume.visible, "Kindling Soul Shrine #2 must ignite Shrine2BeaconPlume")
+		_assert_true(WorldStateBankRef.has_world_event("wakeshore_village_shrine_kindled"), "Kindling Soul Shrine #2 must persist wakeshore_village_shrine_kindled")
+		_assert_true(keeper != null and keeper.visible and keeper.is_in_group("interactable"), "Kindling Soul Shrine #2 must reveal TheIslandKeeper stepping out cautiously")
 	if keeper != null:
-		_assert_true(Vector2(keeper.global_position.x, keeper.global_position.z).distance_to(Vector2(211.8, -66.0)) < 2.0, "TheIslandKeeper must stand outside his lone lived_in cottage in Village D")
+		_assert_true(Vector2(keeper.global_position.x, keeper.global_position.z).distance_to(Vector2(224.2, -65.2)) < 5.5, "TheIslandKeeper must step out near his west-facing cottage in Village D (got %s)" % str(keeper.global_position))
 		_assert_true(bool(keeper.get("enable_voice_grunts")), "Old Man must enable PS1 non-VO voice grunts")
 		_assert_true(is_equal_approx(float(keeper.get("voice_pitch_hz")), 114.0), "Old Man voice_pitch_hz must be 114.0")
 		var dtree: Dictionary = keeper.get("dialogue_tree")
@@ -444,6 +503,20 @@ func _run() -> void:
 	_assert_true(inv != null and inv.get_item_count("tome_conjure_light") == 1, "Old Man hand-off must add tome_conjure_light to inventory")
 	world.call("_on_player_spell_cast", "conjure_light")
 	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_practiced"), "Casting Conjure Light must persist wakeshore_conjure_practiced")
+
+	# Verify PauseMenuUI centered layout & AreaTitleOverlay weathered parchment texture!
+	var pause_ui := player.get_node_or_null("PauseMenuUI")
+	if pause_ui != null:
+		var p_rc := pause_ui.get("root_control") as Control
+		var hboxes := p_rc.find_children("*", "HBoxContainer", true, false) if p_rc != null else []
+		var centered_hb := false
+		for hb in hboxes:
+			if hb is HBoxContainer and (hb as HBoxContainer).alignment == BoxContainer.ALIGNMENT_CENTER:
+				centered_hb = true
+				break
+		_assert_true(centered_hb, "PauseMenuUI (ESC/Options) must be centered horizontally on screen")
+	var area_ov := world.find_child("AreaTitleOverlay", true, false) as AreaTitleOverlay
+	_assert_true(area_ov != null and FileAccess.file_exists("res://assets/ui/parchment_note.png"), "Weathered parchment_note.png texture must exist for lore popups")
 
 	# Secret Underground Cellar Basement beneath Old Shepherd's Cottage -> Wither Lantern Easter Egg!
 	var cellar_entry := world.find_child("KeeperCellarEntryPortal", true, false) as AreaTransitionPortalRef
@@ -565,6 +638,20 @@ func _run() -> void:
 	if keeper != null:
 		var post_tree: Dictionary = keeper.get("dialogue_tree")
 		_assert_true(post_tree.has("testament"), "TheIslandKeeper dialogue must advance to post-Shard Golem testament")
+		_assert_true(str(post_tree.get("testament", {}).get("action", "")) == "give_conjure_dog_book", "Old Man farewell testament must grant Book of Conjure Dog")
+	# Test Old Man gifting Book of Conjure Dog + learning & casting Conjure Dog to summon ConjuredDog!
+	world.call("_on_dialogue_action_requested", "give_conjure_dog_book", keeper)
+	_assert_true(WorldStateBankRef.has_world_event("wakeshore_conjure_dog_book_given"), "Farewell action must persist wakeshore_conjure_dog_book_given")
+	_assert_true(inv != null and inv.get_item_count("tome_conjure_dog") >= 1, "Farewell gift must add tome_conjure_dog to inventory")
+	if inv != null:
+		inv.learn_spell("conjure_dog", true)
+		_assert_true(inv.has_spell("conjure_dog"), "Reading tome_conjure_dog must teach conjure_dog spell")
+		var dog_spell: Dictionary = inv.get_active_spell()
+		var cast_res := SpellSystem.execute_spell(player, dog_spell, 1.0, 1.0)
+		_assert_true(str(cast_res.get("type", "")) == "conjure_dog" and cast_res.get("node", null) is ConjuredDog, "Casting conjure_dog must summon spectral ConjuredDog companion")
+		var c_dog := cast_res.get("node", null) as Node
+		if c_dog != null:
+			c_dog.queue_free()
 
 	if shortcut_portal != null and atmo != null:
 		shortcut_portal.interact(player)
@@ -589,6 +676,7 @@ func _run() -> void:
 		_assert_true(seal.is_activated and WorldStateBankRef.has_world_event("wakeshore_bridge_unsealed"), "Unsealing Great Bridge must persist wakeshore_bridge_unsealed")
 		_assert_true(WorldStateBankRef.has_world_event("wakeshore_keeper_vanished"), "Unsealing Great Bridge must trigger Old Shepherd vanish")
 		_assert_true(keeper != null and not keeper.visible and not keeper.is_in_group("interactable"), "TheIslandKeeper must vanish without a trace after Great Bridge is unsealed")
+		_assert_true(guide_dog != null and not guide_dog.visible and not guide_dog.is_in_group("interactable"), "Old Shepherd's projected Kangal guide dog must vanish alongside him when Great Bridge is unsealed")
 
 		var crook_pk := world.find_child("OldShepherdCrookPickup", true, false) as UniversalItemPickup
 		var attire_pk := world.find_child("OldShepherdAttirePickup", true, false) as UniversalItemPickup

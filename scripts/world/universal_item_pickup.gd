@@ -27,7 +27,7 @@ const WEAPON_IDS := [
 	"dragonslayer", "iron_dagger", "curved_falchion", "duelist_saber",
 	"needle_rapier", "knight_longsword", "ashen_katana", "iron_mace",
 	"greataxe", "crater_wand", "elder_staff", "shepherd_crook",
-	"spellbook_conjure_light", "spellbook_wither_lantern", "spellbook_fireball",
+	"spellbook_conjure_light", "spellbook_conjure_dog", "spellbook_wither_lantern", "spellbook_fireball",
 	"sanctum_key", "graveyard_key", "golem_heart", "crimson_vial", "arcane_draught", "lucid_shard",
 	"iron_relic", "wyrm_talisman", "wither_shard_cluster", "coin_pouch"
 ) var item_preset: String = "rusted_broadsword":
@@ -155,25 +155,10 @@ func _rebuild_visual_and_bounds() -> void:
 		sh_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		assembly.add_child(sh_mi)
 
-	if show_glint_beacon:
-		_beacon_mesh = MeshInstance3D.new()
-		_beacon_mesh.name = "PsxGlintBeacon"
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.14, 0.22, 0.14)
-		_beacon_mesh.mesh = pm
-		var gmat := StandardMaterial3D.new()
+	_beacon_mesh = null
+	if show_glint_beacon and _visual_root != null:
 		var b_col := _get_beacon_color(eff_id)
-		gmat.albedo_color = b_col
-		gmat.emission_enabled = true
-		gmat.emission = b_col
-		gmat.emission_energy_multiplier = 2.4
-		gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_beacon_mesh.material_override = gmat
-		_beacon_mesh.position = Vector3(aabb_center.x, aabb_center.y + aabb_size.y * 0.5 + 0.26, aabb_center.z)
-		_beacon_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		assembly.add_child(_beacon_mesh)
-	else:
-		_beacon_mesh = null
+		PsxInteractOutline.apply_to_tree(_visual_root, b_col, 0.018, 2.6)
 
 
 static func build_prop_mesh_for_id(eff_id: String) -> Node3D:
@@ -186,7 +171,7 @@ static func build_prop_mesh_for_id(eff_id: String) -> Node3D:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.28, 0.07, 0.36)
 		cover.mesh = bm
-		var cover_col := Color(0.16, 0.34, 0.26) if "light" in eff_id or "lantern" in eff_id else Color(0.46, 0.16, 0.14)
+		var cover_col := Color(0.28, 0.34, 0.22) if "dog" in eff_id else (Color(0.16, 0.34, 0.26) if ("light" in eff_id or "lantern" in eff_id) else Color(0.46, 0.16, 0.14))
 		cover.material_override = PsxTexturePalette.make_psx_material(cover_col, "tunic_cloth", 0.5)
 		cover.position.y = 0.035
 		root.add_child(cover)
@@ -203,7 +188,7 @@ static func build_prop_mesh_for_id(eff_id: String) -> Node3D:
 		sigil.mesh = sm
 		var smat := StandardMaterial3D.new()
 		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		smat.albedo_color = Color(0.44, 0.98, 0.72) if "light" in eff_id or "lantern" in eff_id else Color(1.0, 0.52, 0.22)
+		smat.albedo_color = Color(0.62, 0.98, 0.74) if "dog" in eff_id else (Color(0.44, 0.98, 0.72) if ("light" in eff_id or "lantern" in eff_id) else Color(1.0, 0.52, 0.22))
 		sigil.material_override = smat
 		sigil.position = Vector3(0.0, 0.074, 0.0)
 		root.add_child(sigil)
@@ -378,8 +363,13 @@ func interact(actor: Node3D) -> void:
 			if inv != null and inv.has_method("learn_spell"):
 				inv.learn_spell(grant_spell_id)
 		elif not eff_id.is_empty() and eff_id != "wither_shard_cluster" and eff_id != "coin_pouch":
+			var mapped_id := eff_id
+			if mapped_id == "spellbook_conjure_dog":
+				mapped_id = "tome_conjure_dog"
+			elif mapped_id == "spellbook_conjure_light":
+				mapped_id = "tome_conjure_light"
 			if actor.has_method("grant_item"):
-				actor.grant_item(eff_id, grant_amount, true)
+				actor.grant_item(mapped_id, grant_amount, true)
 		if (grant_withershards > 0 or grant_coins > 0) and actor.has_method("grant_currency"):
 			var msg := "+%d WITHERSHARDS" % grant_withershards if grant_coins <= 0 else (
 				"+%d COINS" % grant_coins if grant_withershards <= 0 else "+%d WITHERSHARDS  ·  +%d COINS" % [grant_withershards, grant_coins]

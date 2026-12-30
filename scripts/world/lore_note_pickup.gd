@@ -71,21 +71,10 @@ func build_visuals() -> void:
 			_add_box(vis, Vector3(0.0, 0.02, 0.0), Vector3(0.42, 0.03, 0.56), paper_mat, Vector3(0.0, 0.24, 0.0))
 			beacon_y = 0.30
 
-	# Zero-light PSX unread glint diamond (eye-catching in dim abandoned rooms, hides once read!)
+	# Glowing breathing PSX outline directly on the lore note/book (replaces floating arcade cone!)
 	_unread_beacon = null
-	if show_glint_beacon:
-		var b_mi := MeshInstance3D.new()
-		b_mi.name = "UnreadLoreBeacon"
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.11, 0.18, 0.11)
-		b_mi.mesh = pm
-		var b_mat := PsxTexturePalette.make_psx_material(Color(0.98, 0.88, 0.52), "clay", 0.5)
-		b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		b_mi.material_override = b_mat
-		b_mi.position = Vector3(0.0, beacon_y, 0.0)
-		b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		vis.add_child(b_mi)
-		_unread_beacon = b_mi
+	if show_glint_beacon and not has_been_read:
+		PsxInteractOutline.apply_to_tree(vis, Color(1.0, 0.90, 0.54, 1.0), 0.014, 2.3)
 
 	_glint_light = null
 	if enable_glint_light:
@@ -124,8 +113,12 @@ func _add_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material, rot: Vec
 
 
 func _sync_read_visual() -> void:
-	if _unread_beacon != null and is_instance_valid(_unread_beacon):
-		_unread_beacon.visible = not has_been_read
+	var vis := get_node_or_null("_NoteVisual")
+	if vis != null:
+		if has_been_read:
+			PsxInteractOutline.clear_from_tree(vis)
+		elif show_glint_beacon:
+			PsxInteractOutline.apply_to_tree(vis, Color(1.0, 0.90, 0.54, 1.0), 0.014, 2.3)
 
 
 func _ready() -> void:

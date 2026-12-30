@@ -334,49 +334,25 @@ func _build_visual() -> void:
 	main_mat.emission = glow_color * 0.85
 	main_mat.emission_energy_multiplier = 1.65 if is_corpse_container else 0.90
 
+	# Grounded leather satchel / shard pouch with glowing breathing outline (replaces floating arcade cones!)
+	var pouch := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.28, 0.16, 0.24) if is_corpse_container else Vector3(0.22, 0.14, 0.20)
+	pouch.mesh = pm
+	pouch.position = Vector3(0.0, 0.09, 0.0)
+	pouch.rotation.y = 0.35
+	pouch.material_override = PsxTexturePalette.make_psx_material(Color(0.54, 0.44, 0.34), "tunic_cloth", 0.65)
+	pouch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual.add_child(pouch)
+	PsxInteractOutline.apply_to_tree(pouch, glow_color, 0.020, 2.6)
+
 	if is_corpse_container:
-		# Single clean PSX Corpse Loot Beacon:
-		#   - Slender translucent vertical mote + floating faceted diamond crystal above the fallen body
-		#   - Subtle ground ring so the slain body is unmistakably lootable without cluttering the floor
-		var diamond := MeshInstance3D.new()
-		var dm := PrismMesh.new()
-		dm.size = Vector3(0.22, 0.34, 0.22)
-		diamond.mesh = dm
-		main_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		diamond.material_override = main_mat
-		diamond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_visual.add_child(diamond)
-
-		var beam := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		bm.top_radius = 0.025
-		bm.bottom_radius = 0.14
-		bm.height = 1.15
-		bm.radial_segments = 6
-		beam.mesh = bm
-		beam.position = Vector3(0.0, 0.25, 0.0)
-		var beam_mat := StandardMaterial3D.new()
-		beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		beam_mat.albedo_color = Color(glow_color.r, glow_color.g, glow_color.b, 0.24)
-		beam.material_override = beam_mat
-		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_visual.add_child(beam)
-
 		var light := OmniLight3D.new()
 		light.light_color = glow_color
-		light.light_energy = 0.95
-		light.omni_range = 2.8
+		light.light_energy = 0.85
+		light.omni_range = 2.4
 		light.shadow_enabled = false
 		_visual.add_child(light)
-	else:
-		var prism := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.26, 0.36, 0.26)
-		prism.mesh = pm
-		prism.material_override = main_mat
-		_visual.add_child(prism)
 
 	# Ground glint ring around the corpse
 	_ring = MeshInstance3D.new()

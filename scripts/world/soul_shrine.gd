@@ -2,6 +2,13 @@
 extends StaticBody3D
 
 signal shrine_interacted(actor: Node3D)
+signal shrine_kindled(shrine: Node3D, actor: Node3D)
+
+const WorldStateBankRef := preload("res://scripts/systems/world_state_bank.gd")
+
+@export_group("State & Persistence")
+@export var start_lit: bool = false
+@export var state_key: String = ""
 
 @export_group("Breathing Soul Light")
 @export var breath_speed: float = 1.65
@@ -15,6 +22,9 @@ signal shrine_interacted(actor: Node3D)
 
 @onready var lantern_light: OmniLight3D = $Lantern/SoulLight
 @onready var lantern_core: MeshInstance3D = $Lantern/LanternCore
+@onready var soul_motes: CPUParticles3D = get_node_or_null("Lantern/SoulMotes") as CPUParticles3D
+@onready var spirit_beam: Node3D = get_node_or_null("SpiritBeam") as Node3D
+@onready var shrine_mist: Node3D = get_node_or_null("ShrineMist") as Node3D
 
 var is_kindled: bool = false
 var _time: float = 0.0
@@ -33,6 +43,9 @@ func _ready() -> void:
 			lantern_core.material_override = _core_mat
 	_apply_carved_shrine_textures()
 	_time = fmod(absf(global_position.x * 0.37 + global_position.z * 0.53), TAU)
+	var persisted_lit := (not Engine.is_editor_hint() and not state_key.is_empty() and WorldStateBankRef.is_object_activated(state_key))
+	is_kindled = start_lit or persisted_lit
+	_apply_lit_visuals()
 
 
 func _apply_carved_shrine_textures() -> void:
@@ -80,18 +93,62 @@ func get_respawn_pose(actor_pos: Vector3 = Vector3.ZERO) -> Dictionary:
 	return {"pos": spawn_pos, "yaw": yaw}
 
 
+func _apply_lit_visuals() -> void:
+	if lantern_light:
+		lantern_light.visible = is_kindled
+		if not is_kindled:
+			lantern_light.light_energy = 0.0
+	if soul_motes:
+		soul_motes.visible = is_kindled
+		soul_motes.emitting = is_kindled
+	if spirit_beam:
+		spirit_beam.visible = is_kindled
+	if shrine_mist:
+		shrine_mist.visible = is_kindled
+	if _core_mat:
+		if is_kindled:
+			_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_core_mat.albedo_color = Color(0.32, 1.0, 0.58, 1.0)
+			_core_mat.emission_enabled = true
+			_core_mat.emission = Color(0.28, 0.96, 0.56, 1.0)
+		else:
+			_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			_core_mat.albedo_color = Color(0.18, 0.22, 0.20, 1.0)
+			_core_mat.emission_enabled = false
+	if has_meta("linked_plume"):
+		var pl: Variant = get_meta("linked_plume")
+		if pl is Node3D and is_instance_valid(pl):
+			(pl as Node3D).visible = is_kindled
+
+
 func interact(actor: Node3D) -> void:
-	var was_kindled := is_kindled
-	is_kindled = true
+	if not is_kindled:
+		# 1st interact: Channel Eterna's energy (free!) to ignite the dead Soul Shrine & activate checkpoint!
+		is_kindled = true
+		if not state_key.is_empty():
+			WorldStateBankRef.set_object_state(state_key, true)
+		_flare_boost = 4.2
+		_apply_lit_visuals()
+		if actor and actor.has_method("kindle_soul_shrine"):
+			actor.kindle_soul_shrine(self)
+		elif actor and actor.has_method("heal"):
+			actor.heal(9999.0)
+		shrine_kindled.emit(self, actor)
+		shrine_interacted.emit(actor)
+		return
+
+	# 2nd+ interact: Already kindled -> full Dark Souls emerald-fog Rest ritual & Soul Shrine menu!
 	_flare_boost = 2.8
 	if actor and actor.has_method("rest_at_soul_shrine"):
-		actor.rest_at_soul_shrine(self, was_kindled)
+		actor.rest_at_soul_shrine(self, true)
 	elif actor and actor.has_method("heal"):
 		actor.heal(9999.0)
 	shrine_interacted.emit(actor)
 
 
 func _physics_process(delta: float) -> void:
+	if not is_kindled:
+		return
 	_time += delta * breath_speed
 	_flare_boost = maxf(0.0, _flare_boost - delta * 3.8)
 	var breath := (sin(_time) + 0.25 * sin(_time * 2.0 - 0.6)) * 0.4 + 0.5
