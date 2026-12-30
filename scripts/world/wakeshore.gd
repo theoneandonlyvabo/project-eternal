@@ -338,7 +338,7 @@ func _ready() -> void:
 		_area_overlay = AreaTitleOverlay.new()
 		_area_overlay.name = "AreaTitleOverlay"
 		add_child(_area_overlay)
-		call_deferred("_setup_player_spawn")
+		_setup_player_spawn()
 
 
 func _setup_player_spawn() -> void:
@@ -361,8 +361,12 @@ func _setup_player_spawn() -> void:
 		cam_yaw_rad = 0.25 # Looking North-Northwest across the inland lake vista
 
 	player.global_position = spawn_pos
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
 	var cam_yaw := player.get_node_or_null("CameraYaw") as Node3D
 	if cam_yaw:
+		var cam_h: float = float(player.get("camera_height")) if "camera_height" in player else 1.34
+		cam_yaw.global_position = spawn_pos + Vector3(0.0, cam_h, 0.0)
 		cam_yaw.rotation.y = cam_yaw_rad
 	var vis := player.get_node_or_null("Visual") as Node3D
 	var vis_yaw := atan2(-sin(cam_yaw_rad), -cos(cam_yaw_rad))
@@ -556,7 +560,18 @@ func _enforce_instant_death_ocean() -> void:
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player == null:
 		return
-	# Never trigger ocean drowning while the player is exploring the subterranean Catacombs (Y ~ -148..-130)!
+	# Subterranean out-of-bounds safety net (never leave player falling in empty sky below underground rooms!)
+	if player.global_position.y < -172.0:
+		var safe_pos: Vector3 = player.get("_respawn_pos") if "_respawn_pos" in player else _awakening_spawn_world
+		if safe_pos == Vector3.ZERO or safe_pos.y < -172.0:
+			safe_pos = _awakening_spawn_world if _awakening_spawn_world != Vector3.ZERO else Vector3(-104.0, 14.5, -14.0)
+		player.global_position = safe_pos
+		player.velocity = Vector3.ZERO
+		var cy := player.get_node_or_null("CameraYaw") as Node3D
+		if cy != null:
+			cy.global_position = safe_pos + Vector3(0.0, 1.34, 0.0)
+		return
+	# Never trigger ocean drowning while the player is exploring subterranean rooms (Y ~ -160..-130)!
 	if player.global_position.y < -60.0:
 		return
 	if _catacombs_atmo != null and is_instance_valid(_catacombs_atmo) and _catacombs_atmo.is_player_inside:

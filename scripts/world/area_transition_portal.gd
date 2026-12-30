@@ -115,6 +115,8 @@ func interact(actor: Node3D) -> void:
 
 	var cam_yaw := actor.get_node_or_null("CameraYaw") as Node3D
 	if cam_yaw != null:
+		var cam_h: float = float(actor.get("camera_height")) if "camera_height" in actor else 1.34
+		cam_yaw.global_position = destination_pos + Vector3(0.0, cam_h, 0.0)
 		cam_yaw.rotation.y = destination_yaw_rad
 	var vis := actor.get_node_or_null("Visual") as Node3D
 	if vis != null:

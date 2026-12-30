@@ -56,6 +56,8 @@ func _run() -> void:
 	if player != null:
 		var awk_dist := player.global_position.distance_to(Vector3(-320.0, -159.86, 21.6))
 		_assert_true(awk_dist < 2.5, "Player must spawn inside underground Awakening Sanctum (got %s)" % str(player.global_position))
+		var spawn_cam := player.get_node_or_null("CameraYaw/CameraPitch/SpringArm3D/Camera3D") as Camera3D
+		_assert_true(spawn_cam != null and spawn_cam.global_position.distance_to(player.global_position) < 6.0, "Camera3D MUST snap inside Awakening Sanctum on Frame 1 (never stuck in sky; dist=%.1fm)" % (spawn_cam.global_position.distance_to(player.global_position) if spawn_cam else 999.0))
 		_assert_true(player.get("_is_dead") != true, "Spawning inside underground Awakening Sanctum must NEVER trigger ocean instant-death")
 		var resp_pos: Vector3 = player.get("_respawn_pos")
 		_assert_true(resp_pos.distance_to(player.global_position) < 0.25, "Player initial _respawn_pos must sync to Awakening Sanctum spawn")

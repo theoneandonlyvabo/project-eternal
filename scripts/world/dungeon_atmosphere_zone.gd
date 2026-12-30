@@ -21,6 +21,7 @@ signal player_exited_dungeon(zone_name: String)
 @export var indoor_fog_end: float = 54.0
 @export var indoor_fog_curve: float = 0.70
 @export var indoor_sun_energy: float = 0.12
+@export var show_enter_banner: bool = true
 
 var zone_boxes: Array[AABB] = []
 var flicker_lights: Array[OmniLight3D] = []
@@ -95,9 +96,16 @@ func sync_outdoor_fog_preset(preset: Dictionary) -> void:
 
 func _resolve_scene_refs() -> void:
 	var tree := get_tree()
-	if tree == null or tree.current_scene == null:
+	var scene_root: Node = tree.current_scene if (tree != null and tree.current_scene != null) else null
+	if scene_root == null:
+		var anc: Node = get_parent()
+		while anc != null:
+			if anc.get_node_or_null("WorldEnvironment") != null or anc.get_node_or_null("Player") != null:
+				scene_root = anc
+				break
+			anc = anc.get_parent()
+	if scene_root == null:
 		return
-	var scene_root := tree.current_scene
 	if _world_env == null or not is_instance_valid(_world_env):
 		_world_env = scene_root.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if _sun_light == null or not is_instance_valid(_sun_light):
@@ -149,7 +157,7 @@ func _notify_zone_change(inside: bool) -> void:
 		_player.player_hud.set_zone_name(zone_label)
 	if inside:
 		player_entered_dungeon.emit(zone_label)
-		if _player != null and _player.has_signal("banner_requested"):
+		if show_enter_banner and _player != null and _player.has_signal("banner_requested"):
 			_player.banner_requested.emit(
 				"ENTERED %s  ·  USE CONJURE LIGHT IN THE DARK" % indoor_zone_name,
 				Color(0.54, 0.86, 0.82),

@@ -71,4 +71,4 @@ light_energy = 0.42
 shadow_enabled = false
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 174.5, 7.2, 363.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -320, -159.86, 21.6)

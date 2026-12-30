@@ -38,44 +38,48 @@ static func build_awakening_sanctuary(
 	root.name = "WakeshoreAwakeningInterior"
 	host.add_child(root)
 
-	# Atmospheric underground cavern lighting (dim stone sanctum, warm skylight shafts — NOT pitch-black!)
+	# Atmospheric underground cavern lighting (clearly readable warm-moss stone sanctum — NOT pitch-black!)
 	var atmo := DungeonAtmosphereZone.new()
 	atmo.name = "WakeshoreAwakeningAtmosphere"
 	atmo.indoor_zone_name = "AWAKENING SANCTUM"
 	atmo.outdoor_zone_name = "WAKESHORE"
-	atmo.indoor_ambient_color = Color(0.24, 0.30, 0.28, 1.0)
-	atmo.indoor_ambient_energy = 0.42
-	atmo.indoor_fog_color = Color(0.11, 0.16, 0.15, 1.0)
-	atmo.indoor_fog_begin = 6.0
-	atmo.indoor_fog_end = 52.0
-	atmo.indoor_fog_curve = 0.80
-	atmo.indoor_sun_energy = 0.16
-	atmo.add_volume_box(Vector3(-18.0, -4.0, -34.0), Vector3(18.0, 14.0, 30.0))
+	atmo.show_enter_banner = false
+	atmo.indoor_ambient_color = Color(0.46, 0.50, 0.45, 1.0)
+	atmo.indoor_ambient_energy = 0.82
+	atmo.indoor_fog_color = Color(0.16, 0.21, 0.19, 1.0)
+	atmo.indoor_fog_begin = 10.0
+	atmo.indoor_fog_end = 58.0
+	atmo.indoor_fog_curve = 0.85
+	atmo.indoor_sun_energy = 0.30
+	atmo.add_volume_box(Vector3(-18.0, -4.0, -34.0), Vector3(18.0, 14.0, 32.0))
 	root.add_child(atmo)
 
 	# =========================================================================
-	# CHAMBER 1: AWAKENING ALTAR SANCTUM (Z = +26 .. +12, W = 12m, H = 6.8m)
+	# CHAMBER 1: AWAKENING ALTAR SANCTUM (Z = +28.4 .. +12, W = 12.8m, H = 6.8m)
 	# =========================================================================
-	_box(root, Vector3(0.0, -0.40, 19.0), Vector3(13.2, 0.80, 15.2), mats["flagstone"])
-	_box(root, Vector3(0.0,  7.00, 19.0), Vector3(13.4, 0.80, 15.4), mats["stone_dark"])
-	# South back wall + East/West walls
-	_box(root, Vector3( 0.0, 3.3,  26.4), Vector3(13.2, 7.2, 0.9), mats["dungeon_wall"])
-	_box(root, Vector3(-6.4, 3.3,  19.0), Vector3( 0.9, 7.2, 15.4), mats["dungeon_wall"])
-	_box(root, Vector3( 6.4, 3.3,  19.0), Vector3( 0.9, 7.2, 15.4), mats["dungeon_wall"])
+	_box(root, Vector3(0.0, -0.80, 20.0), Vector3(13.6, 1.60, 17.6), mats["flagstone"])
+	_box(root, Vector3(0.0,  7.00, 20.0), Vector3(13.8, 0.80, 17.8), mats["stone_dark"])
+	# South back wall + East/West walls (extra space behind spawn so camera never clips altar or wall!)
+	_box(root, Vector3( 0.0, 3.3,  28.4), Vector3(13.6, 7.6, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3(-6.4, 3.3,  20.0), Vector3( 0.9, 7.6, 17.6), mats["dungeon_wall"])
+	_box(root, Vector3( 6.4, 3.3,  20.0), Vector3( 0.9, 7.6, 17.6), mats["dungeon_wall"])
 	# North wall framing doorway (3.6m clear gap x = -1.8..+1.8) into Chamber 2
-	_box(root, Vector3(-4.1, 3.3,  11.6), Vector3( 4.6, 7.2, 0.9), mats["dungeon_wall"])
-	_box(root, Vector3( 4.1, 3.3,  11.6), Vector3( 4.6, 7.2, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3(-4.1, 3.3,  11.6), Vector3( 4.6, 7.6, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3( 4.1, 3.3,  11.6), Vector3( 4.6, 7.6, 0.9), mats["dungeon_wall"])
 	_box(root, Vector3( 0.0, 5.4,  11.6), Vector3( 4.0, 3.0, 0.9), mats["stone_dark"])
 
-	# Chunky stone sanctum columns & Awakening Stone Altar behind spawn
+	# Chunky stone sanctum columns & Awakening Stone Altar well behind spawn & camera
 	for sx: float in [-4.6, 4.6]:
-		for sz: float in [23.2, 14.8]:
+		for sz: float in [24.2, 14.8]:
 			_box(root, Vector3(sx, 3.3, sz), Vector3(1.05, 6.6, 1.05), mats["stone_light"])
-	_box(root, Vector3(0.0, 0.45, 24.0), Vector3(2.8, 0.90, 1.4), mats["stone_light"])
-	_box(root, Vector3(0.0, 1.00, 24.0), Vector3(0.55, 0.24, 0.55), mats["shard_emerald"], false)
+	_box(root, Vector3(0.0, 0.45, 26.4), Vector3(2.8, 0.90, 1.4), mats["stone_light"])
+	_box(root, Vector3(0.0, 1.00, 26.4), Vector3(0.55, 0.24, 0.55), mats["shard_emerald"], false)
 
-	# Overhead Skylight God-Ray illuminating the Awakening Altar & Starter Stick
-	_mount_shaft(root, Vector3(0.0, 6.5, 20.5), Vector3(14.0, 0.0, 0.0), Color(0.56, 0.92, 0.72, 1.0), 0.16, 7.4, 1.5, 4.2)
+	# Overhead Skylight God-Ray & Unshadowed PS1 Vertex Lights illuminating Chamber 1 cleanly!
+	_mount_shaft(root, Vector3(0.0, 6.5, 19.2), Vector3(12.0, 0.0, 0.0), Color(0.68, 0.94, 0.76, 1.0), 0.18, 7.4, 1.6, 4.4)
+	_mount_light(root, atmo, Vector3( 0.0, 4.6, 19.8), Color(0.86, 0.92, 0.80), 2.4, 16.0, 0.0)
+	_mount_light(root, atmo, Vector3(-3.2, 2.2, 17.5), Color(0.45, 0.96, 0.70), 1.5, 10.0, 1.3)
+	_mount_light(root, atmo, Vector3( 3.6, 2.4, 16.8), Color(0.98, 0.82, 0.52), 1.4, 10.0, 2.6)
 
 	# Soul Shrine #1A — Inside the Underground Mountain Belly!
 	var shrine_in := SOUL_SHRINE_SCENE.instantiate() as Node3D
@@ -84,10 +88,10 @@ static func build_awakening_sanctuary(
 	shrine_in.rotation.y = 0.75
 	root.add_child(shrine_in)
 
-	# Grounded Starter Stick right inside the Awakening Sanctum directly ahead of spawn!
+	# Grounded Starter Stick right inside the Awakening Sanctum directly ahead of spawn under the skylight!
 	var stick := UNIV_PICKUP_SCENE.instantiate() as Node3D
 	stick.name = "WakeshoreStarterStick"
-	stick.position = Vector3(0.0, 0.0, 16.0)
+	stick.position = Vector3(0.0, 0.0, 17.2)
 	stick.set("item_preset", "starter_stick")
 	stick.set("state_key", "wakeshore_starter_stick")
 	stick.set("grounded_rest", true)
@@ -108,10 +112,11 @@ static func build_awakening_sanctuary(
 	# =========================================================================
 	# CHAMBER 2: COLLAPSED STONE PASS (Z = +12 .. -2) — CROUCH & JUMP/ROLL TRIAL
 	# =========================================================================
-	_box(root, Vector3(0.0, -0.40,  4.8), Vector3(7.6, 0.80, 14.4), mats["dungeon_floor"])
-	_box(root, Vector3(0.0,  5.60,  4.8), Vector3(7.8, 0.80, 14.4), mats["stone_dark"])
-	_box(root, Vector3(-3.6, 2.6,   4.8), Vector3(0.9, 6.0, 14.4), mats["dungeon_wall"])
-	_box(root, Vector3( 3.6, 2.6,   4.8), Vector3(0.9, 6.0, 14.4), mats["dungeon_wall"])
+	_box(root, Vector3(0.0, -0.80,  4.8), Vector3(7.8, 1.60, 14.8), mats["dungeon_floor"])
+	_box(root, Vector3(0.0,  5.60,  4.8), Vector3(7.8, 0.80, 14.8), mats["stone_dark"])
+	_box(root, Vector3(-3.6, 2.6,   4.8), Vector3(0.9, 6.2, 14.8), mats["dungeon_wall"])
+	_box(root, Vector3( 3.6, 2.6,   4.8), Vector3(0.9, 6.2, 14.8), mats["dungeon_wall"])
+	_mount_light(root, atmo, Vector3(0.0, 3.4, 4.8), Color(0.98, 0.82, 0.56), 2.1, 14.0, 0.8)
 
 	# Low Crouch Tunnel Beam at Z = +7.6 (clearance 1.44m -> teaches Crouch organically!)
 	var ct := CROUCH_TUNNEL_SCENE.instantiate() as Node3D
@@ -131,17 +136,19 @@ static func build_awakening_sanctuary(
 	# =========================================================================
 	# CHAMBER 3: HOLLOW TRAINING CRYPT (Z = -2 .. -18, W = 14m) — COMBAT TRIAL
 	# =========================================================================
-	_box(root, Vector3(0.0, -0.40, -10.0), Vector3(15.2, 0.80, 16.8), mats["flagstone"])
-	_box(root, Vector3(0.0,  7.20, -10.0), Vector3(15.4, 0.80, 16.8), mats["stone_dark"])
-	_box(root, Vector3(-7.4, 3.4,  -10.0), Vector3( 0.9, 7.6, 16.8), mats["dungeon_wall"])
-	_box(root, Vector3( 7.4, 3.4,  -10.0), Vector3( 0.9, 7.6, 16.8), mats["dungeon_wall"])
-	# South wall flanking entry from Chamber 2
-	_box(root, Vector3(-5.5, 3.4,   -2.0), Vector3( 3.8, 7.6, 0.9), mats["dungeon_wall"])
-	_box(root, Vector3( 5.5, 3.4,   -2.0), Vector3( 3.8, 7.6, 0.9), mats["dungeon_wall"])
-	# North wall flanking exit tunnel toward daylight
-	_box(root, Vector3(-4.9, 3.4,  -18.0), Vector3( 5.0, 7.6, 0.9), mats["dungeon_wall"])
-	_box(root, Vector3( 4.9, 3.4,  -18.0), Vector3( 5.0, 7.6, 0.9), mats["dungeon_wall"])
-	_box(root, Vector3( 0.0, 5.6,  -18.0), Vector3( 5.2, 3.2, 0.9), mats["stone_dark"])
+	_box(root, Vector3(0.0, -0.80, -10.0), Vector3(15.6, 1.60, 17.2), mats["flagstone"])
+	_box(root, Vector3(0.0,  7.20, -10.0), Vector3(15.6, 0.80, 17.2), mats["stone_dark"])
+	_box(root, Vector3(-7.4, 3.4,  -10.0), Vector3( 0.9, 7.8, 17.2), mats["dungeon_wall"])
+	_box(root, Vector3( 7.4, 3.4,  -10.0), Vector3( 0.9, 7.8, 17.2), mats["dungeon_wall"])
+	# South wall flanking entry from Chamber 2 + upper sky-seam lintel
+	_box(root, Vector3(-5.5, 3.4,   -2.0), Vector3( 3.8, 7.8, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3( 5.5, 3.4,   -2.0), Vector3( 3.8, 7.8, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3( 0.0, 6.3,   -2.0), Vector3( 7.8, 2.2, 0.9), mats["stone_dark"])
+	# North wall flanking exit tunnel toward daylight + upper sky-seam seal
+	_box(root, Vector3(-4.9, 3.4,  -18.0), Vector3( 5.0, 7.8, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3( 4.9, 3.4,  -18.0), Vector3( 5.0, 7.8, 0.9), mats["dungeon_wall"])
+	_box(root, Vector3( 0.0, 6.2,  -18.0), Vector3( 5.6, 4.4, 0.9), mats["stone_dark"])
+	_mount_light(root, atmo, Vector3(0.0, 5.2, -10.0), Color(0.92, 0.86, 0.68), 2.6, 18.0, 1.9)
 
 	for sx: float in [-5.4, 5.4]:
 		for sz: float in [-5.5, -14.5]:
@@ -186,8 +193,9 @@ static func build_awakening_sanctuary(
 	)
 	_box(root, Vector3(0.0, 1.60, -26.8), Vector3(5.6, 0.80, 5.4), mats["flagstone"])
 
-	# Bright Golden-Sage Daylight Shaft pulling the player toward the world exit!
-	_mount_shaft(root, Vector3(0.0, 7.6, -26.6), Vector3(-18.0, 0.0, 0.0), Color(0.96, 0.92, 0.72, 1.0), 0.22, 6.8, 1.8, 4.6)
+	# Bright Golden-Sage Daylight Shaft + warm sunlit pool pulling the player toward the world exit!
+	_mount_shaft(root, Vector3(0.0, 7.6, -26.6), Vector3(-18.0, 0.0, 0.0), Color(0.96, 0.92, 0.72, 1.0), 0.24, 6.8, 1.8, 4.6)
+	_mount_light(root, atmo, Vector3(0.0, 5.4, -25.8), Color(1.0, 0.94, 0.76), 3.0, 16.0, 3.1)
 
 	var exit_portal := PORTAL_SCENE.instantiate() as AreaTransitionPortalRef
 	exit_portal.name = "AwakeningCaveExitPortal"
@@ -219,6 +227,10 @@ static func _box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material, solid
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = sz
+	# Low-poly PS1 Gouraud vertex grid (~2.5m spacing) so per-vertex OmniLight3D pools illuminate floors & walls!
+	bm.subdivide_width = clampi(int(sz.x / 2.5), 0, 8)
+	bm.subdivide_height = clampi(int(sz.y / 2.5), 0, 4)
+	bm.subdivide_depth = clampi(int(sz.z / 2.5), 0, 8)
 	mi.mesh = bm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -250,3 +262,16 @@ static func _mount_shaft(parent: Node3D, pos: Vector3, rot_deg: Vector3, col: Co
 	s.set("bottom_size", bot_s)
 	s.set("spawn_dust_motes", true)
 	parent.add_child(s)
+
+
+static func _mount_light(parent: Node3D, atmo: DungeonAtmosphereZone, pos: Vector3, col: Color, energy: float, rng_m: float, phase: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = rng_m
+	l.omni_attenuation = 1.15
+	l.shadow_enabled = false
+	parent.add_child(l)
+	if atmo != null:
+		atmo.register_flicker_light(l, phase)
